@@ -774,8 +774,7 @@ type StoreFilterMode =
   | 'all_stores'
   | 'active_stores'
   | 'pending_apps'
-  | 'suspended_stores'
-  | 'rejected_apps';
+  | 'suspended_stores';
 
 export function AdminStoresPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -840,22 +839,27 @@ export function AdminStoresPage() {
     };
   }, [loadData]);
 
-  const activeCount = stores.filter((s) => s.status === 'approved').length;
-  const suspendedCount = stores.filter((s) => s.status === 'suspended').length;
+  const visibleStores = useMemo(
+    () => stores.filter((s) => s.status !== 'rejected'),
+    [stores],
+  );
+  const activeCount = visibleStores.filter(
+    (s) => s.status === 'approved',
+  ).length;
+  const suspendedCount = visibleStores.filter(
+    (s) => s.status === 'suspended',
+  ).length;
+  const verifiedCount = visibleStores.filter((s) => s.is_verified).length;
   const pendingAppCount = applications.filter(
     (a) => a.status === 'pending',
   ).length;
-  const rejectedAppCount = applications.filter(
-    (a) => a.status === 'rejected',
-  ).length;
 
-  const isAppTab =
-    filterMode === 'pending_apps' || filterMode === 'rejected_apps';
+  const isAppTab = filterMode === 'pending_apps';
 
   const q = search.trim().toLowerCase();
 
   const filteredStores = useMemo(() => {
-    return stores.filter((s) => {
+    return visibleStores.filter((s) => {
       if (filterMode === 'active_stores' && s.status !== 'approved') {
         return false;
       }
@@ -870,14 +874,11 @@ export function AdminStoresPage() {
         (s.address || '').toLowerCase().includes(q)
       );
     });
-  }, [stores, filterMode, q]);
+  }, [visibleStores, filterMode, q]);
 
   const filteredApps = useMemo(() => {
     return applications.filter((a) => {
-      if (filterMode === 'pending_apps' && a.status !== 'pending') return false;
-      if (filterMode === 'rejected_apps' && a.status !== 'rejected') {
-        return false;
-      }
+      if (a.status !== 'pending') return false;
       if (!q) return true;
       return (
         a.store_name.toLowerCase().includes(q) ||
@@ -885,7 +886,7 @@ export function AdminStoresPage() {
         (a.user?.name || '').toLowerCase().includes(q)
       );
     });
-  }, [applications, filterMode, q]);
+  }, [applications, q]);
 
   const perPage = 10;
   const activeListLen = isAppTab ? filteredApps.length : filteredStores.length;
@@ -953,15 +954,18 @@ export function AdminStoresPage() {
     const targetApp = selectedApp;
     const reason = rejectReason.trim();
     const prevApps = applications;
-    showToast('Application rejected.');
+    const prevStores = stores;
+    showToast('Application rejected and removed.');
     void runOptimisticMutation({
       label: 'Reject store application',
       applyOptimistic: () => {
-        setApplications((prev) =>
-          prev.map((a) =>
-            a.id === targetApp.id
-              ? { ...a, status: 'rejected', rejection_reason: reason }
-              : a,
+        setApplications((prev) => prev.filter((a) => a.id !== targetApp.id));
+        setStores((prev) =>
+          prev.filter(
+            (s) =>
+              !(
+                s.owner?.id === targetApp.user_id && s.status !== 'approved'
+              ),
           ),
         );
         setSelectedApp(null);
@@ -974,6 +978,7 @@ export function AdminStoresPage() {
       },
       rollback: () => {
         setApplications(prevApps);
+        setStores(prevStores);
       },
       offlineRequest: {
         path: `/admin/store-applications/${targetApp.id}/reject`,
@@ -1179,11 +1184,11 @@ export function AdminStoresPage() {
       tone: suspendedCount > 0 ? 'red' : 'neutral',
     },
     {
-      label: 'Rejected apps',
-      value: String(rejectedAppCount),
-      sub: 'Incomplete or declined docs',
-      badge: `${applications.length} total`,
-      tone: 'neutral',
+      label: 'Verified stores',
+      value: String(verifiedCount),
+      sub: 'Official KYC badge granted',
+      badge: `${visibleStores.length} total`,
+      tone: 'green',
     },
   ];
 
@@ -1213,14 +1218,18 @@ export function AdminStoresPage() {
             onChange={(next) => {
               setFilterMode(next);
               setPage(1);
-              if (next === 'pending_apps' || next === 'rejected_apps') {
+              if (next === 'pending_apps') {
                 setSearchParams({ tab: 'applications' });
               } else {
                 setSearchParams({});
               }
             }}
             options={[
-              { id: 'all_stores', label: 'All stores', count: stores.length },
+              {
+                id: 'all_stores',
+                label: 'All stores',
+                count: visibleStores.length,
+              },
               { id: 'active_stores', label: 'Active', count: activeCount },
               {
                 id: 'pending_apps',
@@ -1231,11 +1240,6 @@ export function AdminStoresPage() {
                 id: 'suspended_stores',
                 label: 'Suspended',
                 count: suspendedCount,
-              },
-              {
-                id: 'rejected_apps',
-                label: 'Rejected',
-                count: rejectedAppCount,
               },
             ]}
           />
