@@ -254,7 +254,7 @@ export function Footer() {
               Careers
             </Link>
             <Link
-              to="/account/privacy"
+              to="/privacy"
               className="text-[14px] text-[#767676] hover:text-[#ff6e20]"
             >
               Privacy policy
@@ -295,7 +295,10 @@ export function Footer() {
         <div className="border-t border-[#ececec] pt-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <p className="text-[13px] text-[#767676]">
             © 2026 Kova Global Store &amp; Logistics Co., Ltd. &nbsp;·&nbsp;
-            Privacy &nbsp;·&nbsp; Terms of use
+            <Link to="/privacy" className="hover:text-[#ff6e20]">
+              Privacy
+            </Link>{' '}
+            &nbsp;·&nbsp; Terms of use
           </p>
           <div className="flex flex-col items-start lg:items-end gap-2.5">
             <div className="flex flex-wrap items-center gap-2">

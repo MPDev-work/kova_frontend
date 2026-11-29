@@ -323,7 +323,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-2.5 gap-1.5">
             {flashProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -358,7 +358,7 @@ export function HomePage() {
             </p>
           </div>
         ) : (
-          <div className="flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1 -mx-2.5 px-2.5 lg:mx-0 lg:px-0">
+          <div className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1 lg:mx-0 lg:px-0">
             {verifiedStores.map((store) => (
               <Link
                 key={store.id}
@@ -401,23 +401,25 @@ export function HomePage() {
             <h2 className="text-[22px] font-bold text-black mr-1">
               Discover Products
             </h2>
-            {GUESS_TABS.map((tab) => {
-              const active = activeTab === tab;
-              return (
-                <button
-                  key={tab}
-                  type="button"
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-3 py-1.5 rounded-full text-[12px] transition-colors ${
-                    active
-                      ? 'bg-[#ff6e20] text-white font-semibold'
-                      : 'bg-white text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
-                  }`}
-                >
-                  {tab}
-                </button>
-              );
-            })}
+            <div className="hidden w-max md:flex flex-row flex-wrap items-center gap-2.5">
+              {GUESS_TABS.map((tab) => {
+                const active = activeTab === tab;
+                return (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setActiveTab(tab)}
+                    className={`px-3 py-1.5 rounded-full text-[12px] transition-colors whitespace-nowrap ${
+                      active
+                        ? 'bg-[#ff6e20] text-white font-semibold'
+                        : 'bg-white text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                );
+              })}
+            </div>
           </div>
           <p className="text-[12px] font-medium text-[#767676]">
             {filteredProducts.length} product
@@ -444,7 +446,7 @@ export function HomePage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-2.5 gap-1.5">
             {filteredProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}

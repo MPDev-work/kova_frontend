@@ -57,6 +57,7 @@ import {
   VerificationFlowPage,
 } from './pages/client/AuthPages';
 import { AboutPage } from './pages/client/AboutPage';
+import { PrivacyPolicyPage } from './components/PrivacyPolicyContent';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import {
   AdminOverviewPage,
@@ -208,6 +209,8 @@ export default function App() {
 
             {/* Info & Seller Application */}
             <Route path="/about" element={<AboutPage mode="about" />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
             <Route
               path="/become-a-seller"
               element={<AboutPage mode="seller" />}

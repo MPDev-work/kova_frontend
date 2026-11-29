@@ -20,7 +20,7 @@ export function WishlistPage() {
             Products you saved to your Kova account.
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
+        {/* <div className="flex items-center gap-2.5">
           <Link
             to="/cart"
             className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[14px] font-semibold text-black px-5 py-2.5 rounded-full transition-colors"
@@ -33,7 +33,7 @@ export function WishlistPage() {
           >
             Browse products
           </Link>
-        </div>
+        </div> */}
       </div>
 
       {bootstrapping && isSignedIn ? (
@@ -75,7 +75,7 @@ export function WishlistPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-2.5 gap-1.5">
           {wishlist.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

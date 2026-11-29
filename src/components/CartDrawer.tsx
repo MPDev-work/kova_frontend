@@ -365,14 +365,14 @@ export function CartDrawer({
                       </div>
                     </Link>
                   </div>
-                  <Link
+                  {/* <Link
                     to={`/store/${group.store.slug}`}
                     onClick={onClose}
                     className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#ff6e20] hover:underline shrink-0 whitespace-nowrap"
                   >
                     <span>Visit store</span>
                     <FigmaIcon name="arrow-up-right" className="w-3.5 h-3.5" />
-                  </Link>
+                  </Link> */}
                 </div>
 
                 {/* Store Items */}

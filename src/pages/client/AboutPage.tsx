@@ -5,6 +5,7 @@ import { useStore } from '../../context/StoreContext';
 import { ApiError, customerApi, toFriendlyErrorMessage } from '../../services/api';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
 import { PasswordInput } from '../../components/PasswordInput';
+import { PrivacyPolicyContent } from '../../components/PrivacyPolicyContent';
 import type { StoreApplication } from '../../types/marketplace';
 
 export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
@@ -577,6 +578,13 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
             </div>
           ))}
         </div>
+      </div>
+
+      <div
+        id="privacy"
+        className="bg-white border border-[#ececec] p-6 sm:p-10 rounded-[24px] scroll-mt-24"
+      >
+        <PrivacyPolicyContent />
       </div>
     </div>
   );

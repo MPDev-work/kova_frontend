@@ -113,7 +113,7 @@ export function ProductCard({
       {/* Info */}
       {previewOnly ? (
         <div className="px-2.5 pb-2.5 flex flex-col gap-[5px] flex-1">
-          <p className="text-[14px] font-medium leading-[1.35] text-black line-clamp-2 min-h-[38px] group-hover:text-[#ff6e20] transition-colors">
+          <p className="text-[14px] font-medium leading-[1.35] text-black line-clamp-1 md:line-clamp-2 min-h-[38px] group-hover:text-[#ff6e20] transition-colors">
             {product.name}
           </p>
 
@@ -155,10 +155,8 @@ export function ProductCard({
         >
           <p
             className={`${
-              compact
-                ? 'text-[12.5px] min-h-[34px]'
-                : 'text-[14px] min-h-[38px]'
-            } font-medium leading-[1.35] text-black line-clamp-2 group-hover:text-[#ff6e20] transition-colors`}
+              compact ? 'text-[12.5px]' : 'text-[14px]'
+            } font-medium leading-[1.35] text-black line-clamp-1 md:line-clamp-2 group-hover:text-[#ff6e20] transition-colors`}
           >
             {product.name}
           </p>
