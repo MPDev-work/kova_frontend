@@ -647,36 +647,64 @@ export function MyOrdersPage() {
                   className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3.5 rounded-[24px]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#ececec]">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-8 h-8 rounded-full border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center">
-                        {pkg.store?.logo ? (
-                          <img
-                            src={pkg.store.logo}
-                            alt={pkg.store.name}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
+                    {pkg.store ? (
+                      <Link
+                        to={`/store/${pkg.store.slug}`}
+                        onClick={closeOrderModal}
+                        className="flex items-center gap-2.5 min-w-0 group"
+                      >
+                        <span className="w-8 h-8 rounded-full border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center">
+                          {pkg.store.logo ? (
+                            <img
+                              src={pkg.store.logo}
+                              alt={pkg.store.name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <FigmaIcon
+                              name="home"
+                              className="w-4 h-4 text-[#ff6e20]"
+                            />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold text-black group-hover:text-[#ff6e20] transition-colors flex items-center gap-1.5">
+                            <span className="truncate">
+                              Package {idx + 1} · {pkg.store.name}
+                            </span>
+                            {pkg.store.is_verified && <VerifiedBadge size="xs" />}
+                          </p>
+                          <p className="text-[11.5px] text-[#767676]">
+                            {pkg.shipping_method_name || 'Standard shipping'}
+                            {pkg.tracking_number
+                              ? ` · Tracking ${pkg.tracking_number}`
+                              : ''}
+                          </p>
+                        </div>
+                      </Link>
+                    ) : (
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-8 h-8 rounded-full border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center">
                           <FigmaIcon
                             name="home"
                             className="w-4 h-4 text-[#ff6e20]"
                           />
-                        )}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[14px] font-semibold text-black flex items-center gap-1.5">
-                          <span className="truncate">
-                            Package {idx + 1} · {pkg.store?.name || 'Store'}
-                          </span>
-                          {pkg.store?.is_verified && <VerifiedBadge size="xs" />}
-                        </p>
-                        <p className="text-[11.5px] text-[#767676]">
-                          {pkg.shipping_method_name || 'Standard shipping'}
-                          {pkg.tracking_number
-                            ? ` · Tracking ${pkg.tracking_number}`
-                            : ''}
-                        </p>
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[14px] font-semibold text-black flex items-center gap-1.5">
+                            <span className="truncate">
+                              Package {idx + 1} · Store
+                            </span>
+                          </p>
+                          <p className="text-[11.5px] text-[#767676]">
+                            {pkg.shipping_method_name || 'Standard shipping'}
+                            {pkg.tracking_number
+                              ? ` · Tracking ${pkg.tracking_number}`
+                              : ''}
+                          </p>
+                        </div>
                       </div>
-                    </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
@@ -692,31 +720,22 @@ export function MyOrdersPage() {
                         <span>Generate receipt</span>
                       </button>
                       {pkg.store && (
-                        <>
-                          <Link
-                            to={`/help/contact?storeId=${pkg.store.id}&storeName=${encodeURIComponent(pkg.store.name)}&storeSlug=${encodeURIComponent(pkg.store.slug)}&orderId=${selectedOrder.id}&orderNumber=${encodeURIComponent(selectedOrder.order_number)}`}
-                            onClick={() => {
-                              savePendingChatCard(
-                                pkg.store!.id,
-                                buildOrderChatCard(selectedOrder, pkg),
-                              );
-                              closeOrderModal();
-                            }}
-                            title="Contact store"
-                            aria-label={`Contact ${pkg.store.name}`}
-                            className="w-8 h-8 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors shrink-0"
-                          >
-                            <FigmaIcon name="message-circle" className="w-4 h-4" />
-                          </Link>
-                          <Link
-                            to={`/store/${pkg.store.slug}`}
-                            onClick={closeOrderModal}
-                            className="inline-flex items-center gap-1 bg-white hover:bg-[#ffefe6] border border-[#ececec] hover:border-[#ff6e20] text-[#ff6e20] text-[11.5px] font-semibold px-3 py-1 rounded-full transition-colors"
-                          >
-                            <span>Visit store</span>
-                            <FigmaIcon name="arrow-up-right" className="w-3.5 h-3.5" />
-                          </Link>
-                        </>
+                        <Link
+                          to={`/help/contact?storeId=${pkg.store.id}&storeName=${encodeURIComponent(pkg.store.name)}&storeSlug=${encodeURIComponent(pkg.store.slug)}&orderId=${selectedOrder.id}&orderNumber=${encodeURIComponent(selectedOrder.order_number)}`}
+                          onClick={() => {
+                            savePendingChatCard(
+                              pkg.store!.id,
+                              buildOrderChatCard(selectedOrder, pkg),
+                            );
+                            closeOrderModal();
+                          }}
+                          title="Contact store"
+                          aria-label={`Contact ${pkg.store.name}`}
+                          className="inline-flex items-center gap-1.5 bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white text-[11.5px] font-semibold px-3 py-1 rounded-full transition-colors shrink-0"
+                        >
+                          <FigmaIcon name="message-circle" className="w-3.5 h-3.5" />
+                          <span>Contact</span>
+                        </Link>
                       )}
                     </div>
                   </div>
@@ -1094,33 +1113,55 @@ export function OrderDetailsPage() {
               className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#ececec]">
-                <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 rounded-full border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center">
-                    {pkg.store?.logo ? (
-                      <img
-                        src={pkg.store.logo}
-                        alt={pkg.store.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
+                {pkg.store ? (
+                  <Link
+                    to={`/store/${pkg.store.slug}`}
+                    className="flex items-center gap-3 group"
+                  >
+                    <span className="w-9 h-9 rounded-full border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center">
+                      {pkg.store.logo ? (
+                        <img
+                          src={pkg.store.logo}
+                          alt={pkg.store.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <FigmaIcon name="home" className="w-4 h-4 text-[#ff6e20]" />
+                      )}
+                    </span>
+                    <div>
+                      <p className="text-[15px] font-semibold text-black group-hover:text-[#ff6e20] transition-colors flex items-center gap-1.5">
+                        <span>
+                          Package {idx + 1} · {pkg.store.name}
+                        </span>
+                        {pkg.store.is_verified && <VerifiedBadge size="xs" />}
+                      </p>
+                      <p className="text-[12px] text-[#767676]">
+                        {pkg.shipping_method_name || 'Standard shipping'}
+                        {pkg.tracking_number
+                          ? ` · Tracking ${pkg.tracking_number}`
+                          : ''}
+                      </p>
+                    </div>
+                  </Link>
+                ) : (
+                  <div className="flex items-center gap-3">
+                    <span className="w-9 h-9 rounded-full border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center">
                       <FigmaIcon name="home" className="w-4 h-4 text-[#ff6e20]" />
-                    )}
-                  </span>
-                  <div>
-                    <p className="text-[15px] font-semibold text-black flex items-center gap-1.5">
-                      <span>
-                        Package {idx + 1} · {pkg.store?.name || 'Store'}
-                      </span>
-                      {pkg.store?.is_verified && <VerifiedBadge size="xs" />}
-                    </p>
-                    <p className="text-[12px] text-[#767676]">
-                      {pkg.shipping_method_name || 'Standard shipping'}
-                      {pkg.tracking_number
-                        ? ` · Tracking ${pkg.tracking_number}`
-                        : ''}
-                    </p>
+                    </span>
+                    <div>
+                      <p className="text-[15px] font-semibold text-black flex items-center gap-1.5">
+                        <span>Package {idx + 1} · Store</span>
+                      </p>
+                      <p className="text-[12px] text-[#767676]">
+                        {pkg.shipping_method_name || 'Standard shipping'}
+                        {pkg.tracking_number
+                          ? ` · Tracking ${pkg.tracking_number}`
+                          : ''}
+                      </p>
+                    </div>
                   </div>
-                </div>
+                )}
                 <div className="flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
@@ -1134,29 +1175,21 @@ export function OrderDetailsPage() {
                     <span>Generate receipt</span>
                   </button>
                   {pkg.store && (
-                    <>
-                      <Link
-                        to={`/help/contact?storeId=${pkg.store.id}&storeName=${encodeURIComponent(pkg.store.name)}&storeSlug=${encodeURIComponent(pkg.store.slug)}&orderId=${order.id}&orderNumber=${encodeURIComponent(order.order_number)}`}
-                        onClick={() => {
-                          savePendingChatCard(
-                            pkg.store!.id,
-                            buildOrderChatCard(order, pkg),
-                          );
-                        }}
-                        title="Contact store"
-                        aria-label={`Contact ${pkg.store.name}`}
-                        className="w-8 h-8 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors shrink-0"
-                      >
-                        <FigmaIcon name="message-circle" className="w-4 h-4" />
-                      </Link>
-                      <Link
-                        to={`/store/${pkg.store.slug}`}
-                        className="inline-flex items-center gap-1 bg-white hover:bg-[#ffefe6] border border-[#ececec] hover:border-[#ff6e20] text-[#ff6e20] text-[12px] font-semibold px-3 py-1 rounded-full transition-colors"
-                      >
-                        <span>Visit store</span>
-                        <FigmaIcon name="arrow-up-right" className="w-3.5 h-3.5" />
-                      </Link>
-                    </>
+                    <Link
+                      to={`/help/contact?storeId=${pkg.store.id}&storeName=${encodeURIComponent(pkg.store.name)}&storeSlug=${encodeURIComponent(pkg.store.slug)}&orderId=${order.id}&orderNumber=${encodeURIComponent(order.order_number)}`}
+                      onClick={() => {
+                        savePendingChatCard(
+                          pkg.store!.id,
+                          buildOrderChatCard(order, pkg),
+                        );
+                      }}
+                      title="Contact store"
+                      aria-label={`Contact ${pkg.store.name}`}
+                      className="inline-flex items-center gap-1.5 bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white text-[12px] font-semibold px-3.5 py-1 rounded-full transition-colors shrink-0"
+                    >
+                      <FigmaIcon name="message-circle" className="w-3.5 h-3.5" />
+                      <span>Contact</span>
+                    </Link>
                   )}
                 </div>
               </div>

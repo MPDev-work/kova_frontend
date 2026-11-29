@@ -673,7 +673,11 @@ export function CheckoutDrawer({
                   return (
                     <div key={group.store.id} className="flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
+                        <Link
+                          to={`/store/${group.store.slug}`}
+                          onClick={onClose}
+                          className="flex items-center gap-1.5 min-w-0 group"
+                        >
                           {group.store.logo && (
                             <img
                               src={group.store.logo}
@@ -681,21 +685,10 @@ export function CheckoutDrawer({
                               className="w-4 h-4 rounded-full object-cover border border-[#ececec] shrink-0"
                             />
                           )}
-                          <span className="text-[12px] font-semibold text-black truncate">
+                          <span className="text-[12px] font-semibold text-black group-hover:text-[#ff6e20] transition-colors truncate">
                             {group.store.name}
                           </span>
                           {isStoreVerified && <VerifiedBadge size="xs" />}
-                        </div>
-                        <Link
-                          to={`/store/${group.store.slug}`}
-                          onClick={onClose}
-                          className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#ff6e20] hover:underline shrink-0"
-                        >
-                          <span>Visit store</span>
-                          <FigmaIcon
-                            name="arrow-up-right"
-                            className="w-3 h-3"
-                          />
                         </Link>
                       </div>
                       {group.items.map((item) => (
@@ -1039,7 +1032,11 @@ export function CheckoutDrawer({
                     className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 rounded-[24px]"
                   >
                     <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#ececec]">
-                      <div className="flex items-center gap-2.5 min-w-0">
+                      <Link
+                        to={`/store/${group.store.slug}`}
+                        onClick={onClose}
+                        className="flex items-center gap-2.5 min-w-0 group"
+                      >
                         <span className="w-9 h-9 rounded-full border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center">
                           {group.store.logo ? (
                             <img
@@ -1056,7 +1053,7 @@ export function CheckoutDrawer({
                         </span>
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[14px] font-semibold text-black truncate">
+                            <span className="text-[14px] font-semibold text-black group-hover:text-[#ff6e20] transition-colors truncate">
                               Package {idx + 1} · {group.store.name}
                             </span>
                             {isVerified && (
@@ -1068,18 +1065,6 @@ export function CheckoutDrawer({
                             {group.items.length > 1 ? 's' : ''}
                           </p>
                         </div>
-                      </div>
-
-                      <Link
-                        to={`/store/${group.store.slug}`}
-                        onClick={onClose}
-                        className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#ff6e20] hover:underline shrink-0 whitespace-nowrap"
-                      >
-                        <span>Visit</span>
-                        <FigmaIcon
-                          name="arrow-up-right"
-                          className="w-3 h-3"
-                        />
                       </Link>
                     </div>
 

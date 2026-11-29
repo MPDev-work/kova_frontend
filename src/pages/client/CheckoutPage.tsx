@@ -724,7 +724,10 @@ export function CheckoutPage() {
                   className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3 rounded-[24px]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#ececec]">
-                    <div className="flex items-center gap-3 min-w-0">
+                    <Link
+                      to={`/store/${group.store.slug}`}
+                      className="flex items-center gap-3 min-w-0 group"
+                    >
                       <span className="w-10 h-10 rounded-full border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center">
                         {group.store.logo ? (
                           <img
@@ -741,7 +744,7 @@ export function CheckoutPage() {
                       </span>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[15.5px] font-semibold text-black truncate">
+                          <span className="text-[15.5px] font-semibold text-black group-hover:text-[#ff6e20] transition-colors truncate">
                             Package {idx + 1} · {group.store.name}
                           </span>
                           {isVerified && (
@@ -753,17 +756,6 @@ export function CheckoutPage() {
                           {group.items.length > 1 ? 's' : ''}
                         </p>
                       </div>
-                    </div>
-
-                    <Link
-                      to={`/store/${group.store.slug}`}
-                      className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#ff6e20] hover:underline shrink-0"
-                    >
-                      <span>Visit store</span>
-                      <FigmaIcon
-                        name="arrow-up-right"
-                        className="w-3.5 h-3.5"
-                      />
                     </Link>
                   </div>
 
@@ -931,7 +923,10 @@ export function CheckoutPage() {
                   return (
                     <div key={group.store.id} className="flex flex-col gap-2">
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5 min-w-0">
+                        <Link
+                          to={`/store/${group.store.slug}`}
+                          className="flex items-center gap-1.5 min-w-0 group"
+                        >
                           {group.store.logo && (
                             <img
                               src={group.store.logo}
@@ -939,20 +934,10 @@ export function CheckoutPage() {
                               className="w-4 h-4 rounded-full object-cover border border-[#ececec] shrink-0"
                             />
                           )}
-                          <span className="text-[12px] font-semibold text-black truncate">
+                          <span className="text-[12px] font-semibold text-black group-hover:text-[#ff6e20] transition-colors truncate">
                             {group.store.name}
                           </span>
                           {isStoreVerified && <VerifiedBadge size="xs" />}
-                        </div>
-                        <Link
-                          to={`/store/${group.store.slug}`}
-                          className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#ff6e20] hover:underline shrink-0"
-                        >
-                          <span>Visit store</span>
-                          <FigmaIcon
-                            name="arrow-up-right"
-                            className="w-3 h-3"
-                          />
                         </Link>
                       </div>
                       {group.items.map((item) => (

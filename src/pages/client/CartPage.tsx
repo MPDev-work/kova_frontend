@@ -268,7 +268,7 @@ export function CartPage() {
                 key={group.store.id}
                 className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3 rounded-[24px]"
               >
-                {/* Store Header with Circular Checkbox + Store Image + Blue Verified Badge + Visit store */}
+                {/* Store Header with Circular Checkbox + Clickable Store Profile + Blue Verified Badge */}
                 <div className="flex items-center justify-between gap-2 pb-3 sm:pb-4 border-b border-[#ececec]">
                   <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <SelectionCheckbox
@@ -307,13 +307,6 @@ export function CartPage() {
                       </div>
                     </Link>
                   </div>
-                  <Link
-                    to={`/store/${group.store.slug}`}
-                    className="inline-flex items-center gap-1 text-[12px] sm:text-[13px] font-semibold text-[#ff6e20] hover:underline shrink-0 whitespace-nowrap"
-                  >
-                    <span>Visit store</span>
-                    <FigmaIcon name="arrow-up-right" className="w-3.5 h-3.5" />
-                  </Link>
                 </div>
 
                 <div className="flex flex-col gap-3.5 sm:gap-5">

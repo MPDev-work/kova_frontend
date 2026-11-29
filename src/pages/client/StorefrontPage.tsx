@@ -199,9 +199,10 @@ export function StorefrontPage() {
               onClick={() => openMessages({ storeId: store.id })}
               title="Contact store"
               aria-label={`Contact ${store.name}`}
-              className="w-9 h-9 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white text-[13px] font-semibold transition-colors shrink-0 cursor-pointer"
             >
               <FigmaIcon name="message-circle" className="w-4 h-4" />
+              <span>Contact</span>
             </button>
           </div>
         </div>

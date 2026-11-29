@@ -229,18 +229,12 @@ function ProductDetailContent({
               }}
               title="Contact store"
               aria-label={`Contact ${product.store_name}`}
-              className="w-9 h-9 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white text-[12.5px] font-semibold transition-colors shrink-0 cursor-pointer"
             >
               <FigmaIcon name="message-circle" className="w-4 h-4" />
+              <span>Contact</span>
             </button>
           )}
-          <Link
-            to={`/store/${product.store_slug}`}
-            className="inline-flex items-center gap-1.5 bg-white border border-[#ececec] hover:border-[#ff6e20] hover:text-[#ff6e20] text-black text-[12.5px] font-semibold px-3.5 h-9 rounded-full transition-colors"
-          >
-            <span>Visit store</span>
-            <FigmaIcon name="arrow-up-right" className="w-3.5 h-3.5" />
-          </Link>
         </div>
       </div>
 
