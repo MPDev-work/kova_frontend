@@ -397,13 +397,17 @@ export function Header() {
             </Link>
             <Link
               to={
-                user && (user.roles?.includes('store_owner') || user.store)
+                user &&
+                (user.roles?.includes('store_owner') ||
+                  (user.store && user.store.status !== 'rejected'))
                   ? '/seller'
                   : '/become-a-seller'
               }
               className="text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
             >
-              {user && (user.roles?.includes('store_owner') || user.store)
+              {user &&
+              (user.roles?.includes('store_owner') ||
+                (user.store && user.store.status !== 'rejected'))
                 ? 'Seller Center'
                 : 'Become a Seller'}
             </Link>

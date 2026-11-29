@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  Outlet,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import { useDashboardTheme } from '../../utils/useDashboardTheme';
 import {
@@ -214,13 +220,17 @@ export function SellerLayout() {
 
   if (!isApproved) {
     const storeStatus = user.store?.status || 'pending';
+    // Rejected applicants are alerted via in-app notification & email; send them directly to the store form.
+    if (storeStatus === 'rejected') {
+      return <Navigate to="/become-a-seller" replace />;
+    }
     return (
       <div className="min-h-screen w-full bg-[#f7f7f7] flex items-center justify-center p-4">
         <div className="bg-white border border-[#ececec] p-8 max-w-[500px] w-full text-center flex flex-col items-center gap-2.5 sm:gap-3 rounded-[24px]">
           <KovaLogo size="sm" />
           <span
             className={`text-[11px] font-bold px-3.5 py-1 rounded-full capitalize ${
-              storeStatus === 'suspended' || storeStatus === 'rejected'
+              storeStatus === 'suspended'
                 ? 'bg-[#fdecec] text-[#e5322d]'
                 : 'bg-[#ffefe6] text-[#ff6e20]'
             }`}
@@ -233,9 +243,7 @@ export function SellerLayout() {
           <p className="text-[13.5px] text-[#767676] leading-[1.6]">
             {storeStatus === 'pending'
               ? 'Your store application is awaiting Root Administrator approval. Once approved, your full Store Owner Dashboard will unlock automatically.'
-              : storeStatus === 'suspended'
-                ? 'Your store is currently suspended. Contact Kova Support for assistance.'
-                : 'Your store application was not approved. You can submit an updated application anytime.'}
+              : 'Your store is currently suspended. Contact Kova Support for assistance.'}
           </p>
           <div className="flex flex-wrap gap-2.5 pt-1">
             {storeStatus !== 'suspended' && (
