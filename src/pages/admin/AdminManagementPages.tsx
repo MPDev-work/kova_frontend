@@ -29,6 +29,7 @@ import {
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { PasswordInput } from '../../components/PasswordInput';
+import { telegramApi } from '../../services/telegramApi';
 import {
   DashboardKpiSkeleton,
   DashboardTableSkeleton,
@@ -1799,6 +1800,7 @@ export function AdminSettingsPage() {
   const savingGroup: string | null = null;
   const savingKey: string | null = null;
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [syncingWebhook, setSyncingWebhook] = useState(false);
 
   const loadSettings = useCallback(async () => {
     try {
@@ -1820,6 +1822,27 @@ export function AdminSettingsPage() {
       setLoading(false);
     }
   }, [showToast]);
+
+  const handleSyncTelegramWebhook = async () => {
+    setSyncingWebhook(true);
+    try {
+      const res = await telegramApi.syncWebhook();
+      showToast(
+        res.bot?.username
+          ? `Telegram webhook synced for @${res.bot.username}.`
+          : 'Telegram webhook & bot commands synced.',
+      );
+      void loadSettings();
+    } catch (err) {
+      showToast(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to sync Telegram webhook.',
+      );
+    } finally {
+      setSyncingWebhook(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -2481,7 +2504,26 @@ export function AdminSettingsPage() {
                   </div>
 
                   {editableItems.length > 0 && (
-                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#f1f1f1]">
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#f1f1f1]">
+                      {groupName === 'notification' && (
+                        <button
+                          type="button"
+                          disabled={syncingWebhook || isGroupDirty}
+                          onClick={() => void handleSyncTelegramWebhook()}
+                          title={
+                            isGroupDirty
+                              ? 'Save your Telegram settings first before syncing the webhook'
+                              : 'Register webhook URL & /login /logout /status commands with Telegram'
+                          }
+                          className="inline-flex items-center gap-1.5 bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] border border-[#ececec] text-black text-[12.5px] font-semibold px-4 py-2 rounded-full transition-colors disabled:opacity-50 cursor-pointer"
+                        >
+                          <span>
+                            {syncingWebhook
+                              ? 'Syncing webhook...'
+                              : 'Sync Telegram Webhook'}
+                          </span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={!isGroupDirty || isThisGroupSaving}
