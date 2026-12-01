@@ -390,6 +390,9 @@ export function normalizeProduct(raw: any): Product {
     reviews_count: Number(raw.reviews_count ?? 0),
     variants,
     specifications: specs,
+    seo_title: raw.seo_title ? String(raw.seo_title) : null,
+    seo_description: raw.seo_description ? String(raw.seo_description) : null,
+    seo_keywords: raw.seo_keywords ? String(raw.seo_keywords) : null,
   };
 }
 

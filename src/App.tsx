@@ -12,6 +12,7 @@ import {
 import { StoreProvider, useStore } from './context/StoreContext';
 import { ConfirmDeleteProvider } from './context/ConfirmDeleteContext';
 import { ClientDrawerProvider } from './context/ClientDrawerContext';
+import { RouteMetaSync } from './components/RouteMetaSync';
 import { getUserDashboardPath } from './utils/authRedirect';
 import { Layout } from './components/Layout';
 import { CustomerSettingsLayout } from './components/CustomerSettingsLayout';
@@ -180,6 +181,7 @@ export default function App() {
       <StoreProvider>
         <ConfirmDeleteProvider>
           <ClientDrawerProvider>
+            <RouteMetaSync />
             <RoleNavigationGate />
             <Routes>
           <Route element={<Layout />}>

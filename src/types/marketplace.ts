@@ -93,6 +93,9 @@ export interface Product {
   reviews_count: number;
   variants: ProductVariant[];
   specifications: Record<string, string>;
+  seo_title?: string | null;
+  seo_description?: string | null;
+  seo_keywords?: string | null;
 }
 
 export interface CartItem {

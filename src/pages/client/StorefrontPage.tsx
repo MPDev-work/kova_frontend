@@ -9,6 +9,7 @@ import { StorefrontSkeleton } from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { VoucherCard } from '../../components/VoucherCard';
 import { getStoreGoogleMapsHref } from '../../utils/storeLocation';
+import { truncateDescription, usePageMeta } from '../../utils/seo';
 import type { Product, Promotion, Store } from '../../types/marketplace';
 
 export function StorefrontPage() {
@@ -30,6 +31,47 @@ export function StorefrontPage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [followBusy, setFollowBusy] = useState(false);
+
+  usePageMeta(
+    store
+      ? {
+          title: `${store.name}${store.is_verified ? ' (Verified Store)' : ''} | KOVA`,
+          description:
+            truncateDescription(store.description) ||
+            `Shop products from ${store.name}${store.province ? ` in ${store.province}` : ''} on KOVA Cambodia with instant Bakong KHQR checkout.`,
+          keywords: `${store.name}, ${store.province || 'Cambodia'}, KOVA store`,
+          canonicalPath: `/store/${store.slug}`,
+          image: store.banner || store.logo || undefined,
+          type: 'profile',
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'Store',
+            name: store.name,
+            description:
+              truncateDescription(store.description) ||
+              `Official storefront of ${store.name} on KOVA.`,
+            ...(store.logo ? { logo: store.logo } : {}),
+            ...(store.banner || store.logo
+              ? { image: store.banner || store.logo }
+              : {}),
+            url:
+              typeof window !== 'undefined'
+                ? `${window.location.origin}/store/${store.slug}`
+                : `/store/${store.slug}`,
+            ...(store.address || store.province
+              ? {
+                  address: {
+                    '@type': 'PostalAddress',
+                    streetAddress: store.address || undefined,
+                    addressRegion: store.province || undefined,
+                    addressCountry: 'KH',
+                  },
+                }
+              : {}),
+          },
+        }
+      : null,
+  );
 
   useEffect(() => {
     if (!slug) return;

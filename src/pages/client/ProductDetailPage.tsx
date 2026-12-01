@@ -10,6 +10,7 @@ import { ProductDetailSkeleton } from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { savePendingChatCard } from '../../utils/chatContextCard';
 import { saveCheckoutSelection } from '../../utils/checkoutSelection';
+import { truncateDescription, usePageMeta } from '../../utils/seo';
 import type { Product, ReviewItem } from '../../types/marketplace';
 
 export function ProductDetailPage() {
@@ -136,6 +137,56 @@ function ProductDetailContent({
   useEffect(() => {
     trackProductView(product.id);
   }, [product.id, trackProductView]);
+
+  const metaDescription =
+    truncateDescription(
+      product.seo_description || product.short_description || product.description,
+    ) ||
+    `Buy ${product.name} from ${product.store_name} for $${product.price.toFixed(2)} on KOVA Cambodia.`;
+
+  usePageMeta({
+    title: product.seo_title?.trim() || `${product.name} — ${product.store_name} | KOVA`,
+    description: metaDescription,
+    keywords:
+      product.seo_keywords ||
+      `${product.name}, ${product.category_name}, ${product.store_name}, KOVA`,
+    canonicalPath: `/product/${product.slug}`,
+    image: product.image || product.gallery[0] || undefined,
+    type: 'product',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      image: product.gallery.length > 0 ? product.gallery : product.image ? [product.image] : [],
+      description: metaDescription,
+      ...(product.sku ? { sku: product.sku } : {}),
+      brand: {
+        '@type': 'Brand',
+        name: product.store_name,
+      },
+      offers: {
+        '@type': 'Offer',
+        priceCurrency: 'USD',
+        price: product.price.toFixed(2),
+        availability: product.in_stock
+          ? 'https://schema.org/InStock'
+          : 'https://schema.org/OutOfStock',
+        url:
+          typeof window !== 'undefined'
+            ? `${window.location.origin}/product/${product.slug}`
+            : `/product/${product.slug}`,
+      },
+      ...(product.reviews_count > 0 && product.rating > 0
+        ? {
+            aggregateRating: {
+              '@type': 'AggregateRating',
+              ratingValue: product.rating,
+              reviewCount: product.reviews_count,
+            },
+          }
+        : {}),
+    },
+  });
 
   const activeVariant =
     product.variants.find((v) => v.id === selectedVariantId) || null;
