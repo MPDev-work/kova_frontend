@@ -114,7 +114,6 @@ export function toFriendlyErrorMessage(
     .trim();
   const lower = cleaned.toLowerCase();
 
-  // Network / offline
   if (
     status === 0 &&
     (!cleaned ||
@@ -125,7 +124,6 @@ export function toFriendlyErrorMessage(
     return "We couldn't connect right now. Please check your internet connection and try again.";
   }
 
-  // Wrong login credentials
   if (
     lower.includes('invalid email/phone or password') ||
     lower.includes('these credentials do not match') ||
@@ -135,7 +133,6 @@ export function toFriendlyErrorMessage(
     return 'Email or phone number or password was not correct.';
   }
 
-  // Password broker translation keys
   if (lower === 'passwords.throttled' || lower.includes('please wait before retrying')) {
     return 'Please wait a minute before requesting another reset link.';
   }
@@ -146,7 +143,6 @@ export function toFriendlyErrorMessage(
     return "We couldn't find an account with that email address.";
   }
 
-  // Rate limits / out of attempts
   if (
     status === 429 ||
     lower === 'too many attempts.' ||
@@ -163,7 +159,6 @@ export function toFriendlyErrorMessage(
     return "You've tried too many times. Please wait a minute and try again.";
   }
 
-  // Auth / session errors
   if (
     status === 401 ||
     lower === 'unauthenticated.' ||
@@ -172,7 +167,6 @@ export function toFriendlyErrorMessage(
     return 'Please sign in again to continue.';
   }
 
-  // Forbidden / role errors
   if (
     status === 403 &&
     (!cleaned ||
@@ -185,7 +179,6 @@ export function toFriendlyErrorMessage(
     return "You don't have permission to do that.";
   }
 
-  // Not found
   if (
     status === 404 &&
     (!cleaned ||
@@ -197,12 +190,10 @@ export function toFriendlyErrorMessage(
     return "We couldn't find what you were looking for.";
   }
 
-  // Method not allowed
   if (status === 405) {
     return 'That action is not available right now.';
   }
 
-  // Technical errors or raw 5xx server failures
   if (!cleaned || TECHNICAL_ERROR_PATTERN.test(cleaned)) {
     return status >= 500
       ? 'Something went wrong on our end. Please try again in a moment.'
@@ -213,7 +204,6 @@ export function toFriendlyErrorMessage(
     return 'Something went wrong on our end. Please try again in a moment.';
   }
 
-  // Soften raw Laravel default validation phrasing ("The current password field is required.")
   if (/^the .+ field /i.test(cleaned)) {
     return cleaned
       .replace(/^the (.+?) field is required\.?$/i, 'Please enter your $1.')
@@ -306,10 +296,6 @@ export async function apiRequest<T>(
     message: json.message || '',
   };
 }
-
-// ==========================================
-// Response Normalizers
-// ==========================================
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function normalizeProduct(raw: any): Product {
@@ -481,10 +467,6 @@ export function normalizeOrder(raw: any): OrderRecord {
     status_histories: raw.status_histories || raw.statusHistories || [],
   };
 }
-
-// ==========================================
-// API Modules
-// ==========================================
 
 export const authApi = {
   async register(payload: {

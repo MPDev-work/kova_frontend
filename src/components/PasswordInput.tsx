@@ -6,10 +6,6 @@ import {
 } from 'react';
 import { FigmaIcon } from './FigmaIcon';
 
-/**
- * Triggers a re-playable horizontal shake animation whenever `triggerKey` increments
- * while `active` is true, without remounting the input element (preserving focus).
- */
 // eslint-disable-next-line react-refresh/only-export-components
 export function useShakeAnimation(active: boolean, triggerKey: number): boolean {
   const [shaking, setShaking] = useState(false);

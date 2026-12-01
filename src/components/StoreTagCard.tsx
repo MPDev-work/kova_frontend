@@ -92,9 +92,7 @@ export function StoreTagCard({
   return (
     <div className={containerClasses}>
       <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-        {/* Top Row on Mobile / Left+Center on Desktop */}
         <div className="flex items-center gap-4 flex-1 min-w-0">
-          {/* Square Store Logo */}
           <Link
             to={`/store/${store.slug}`}
             className="w-[74px] h-[74px] sm:w-[132px] sm:h-[132px] bg-[#fafafa] border border-[#ececec] overflow-hidden shrink-0 flex items-center justify-center hover:border-[#ff6e20]/60 transition-colors rounded-[14px]"
@@ -113,7 +111,6 @@ export function StoreTagCard({
             )}
           </Link>
 
-          {/* Store Identity, Stats & Location Pills */}
           <div className="flex-1 min-w-0 flex flex-col gap-0.5">
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <Link
@@ -147,26 +144,7 @@ export function StoreTagCard({
           </div>
         </div>
 
-        {/* Mobile Location Section (full width below logo row so pills breathe) */}
-        {/* <div className="flex sm:hidden flex-col gap-1.5 pt-0.5">
-          <p className="text-[13px] font-bold text-[#333333] inline-flex items-center gap-1.5 leading-tight">
-            <span>Store location</span>
-            <MapPin className="w-3.5 h-3.5 text-[#ff6e20] shrink-0" />
-          </p>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {locationTags.map((tag) => (
-              <span
-                key={tag}
-                className="inline-flex items-center border border-[#ff6e20]/65 bg-white text-[#ff6e20] text-[11px] font-medium px-2.5 py-0.5 rounded-full leading-tight"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        </div> */}
-
-        {/* Action Controls: Follow Pill + Navigate Icon + Google Maps Location Icon */}
-        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0 sm:self-start pt-0.5 sm:pt-0">
+<div className="flex items-center gap-2 sm:gap-2.5 shrink-0 sm:self-start pt-0.5 sm:pt-0">
           <button
             type="button"
             disabled={busy}

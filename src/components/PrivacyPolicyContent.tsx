@@ -32,11 +32,6 @@ function List({ items }: { items: ReactNode[] }) {
   );
 }
 
-/**
- * Full Kova privacy policy. Rendered on /privacy and embedded on /about so
- * that the URL registered on the Google OAuth consent screen always contains
- * a complete disclosure of data collection and usage.
- */
 export function PrivacyPolicyContent() {
   return (
     <article className="flex flex-col gap-7">

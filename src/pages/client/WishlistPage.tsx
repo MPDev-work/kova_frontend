@@ -20,20 +20,6 @@ export function WishlistPage() {
             Products you saved to your Kova account.
           </p>
         </div>
-        {/* <div className="flex items-center gap-2.5">
-          <Link
-            to="/cart"
-            className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[14px] font-semibold text-black px-5 py-2.5 rounded-full transition-colors"
-          >
-            View cart
-          </Link>
-          <Link
-            to="/products"
-            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[14px] font-semibold px-5 py-2.5 rounded-full transition-colors"
-          >
-            Browse products
-          </Link>
-        </div> */}
       </div>
 
       {bootstrapping && isSignedIn ? (

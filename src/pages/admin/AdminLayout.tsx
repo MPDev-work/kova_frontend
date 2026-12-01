@@ -381,7 +381,6 @@ export function AdminLayout() {
           : 'relative min-h-screen'
       }`}
     >
-      {/* Mobile Push Sidebar (240px) */}
       <aside
         aria-hidden={!mobileSidebarOpen}
         className={`lg:hidden fixed inset-y-0 left-0 z-40 w-[240px] px-[14px] py-[16px] flex flex-col justify-between bg-white border-r border-[#ececec] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -393,7 +392,6 @@ export function AdminLayout() {
         {renderSidebarBody(true)}
       </aside>
 
-      {/* Persistent Left Enterprise Sidebar (Desktop) */}
       <aside
         className={`${
           sidebarOpen
@@ -404,7 +402,6 @@ export function AdminLayout() {
         {renderSidebarBody(false)}
       </aside>
 
-      {/* Persistent Right Workspace (shifts +240px smoothly when mobile sidebar opens) */}
       <div
         className={`relative flex-1 min-w-0 flex flex-col ${
           isFullBleedPage ? 'h-full overflow-hidden' : 'min-h-screen'
@@ -549,7 +546,6 @@ export function AdminLayout() {
           </div>
         </header>
 
-        {/* ONLY INNER OUTLET SWAPS ON NAVIGATION */}
         <main
           className={
             isFullBleedPage

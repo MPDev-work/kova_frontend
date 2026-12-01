@@ -35,9 +35,6 @@ import {
   DashboardTableSkeleton,
 } from '../../components/Skeleton';
 
-// ==========================================
-// 3. Users & Roles (/admin/users) — Figma Admin · 04
-// ==========================================
 type UserFilterTab = 'all' | 'customer' | 'store_owner' | 'admin' | 'suspended';
 
 export function AdminUsersPage() {
@@ -51,7 +48,6 @@ export function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const busyId: number | null = null;
 
-  // User Detail & Role Drawer
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
   const [draftRoles, setDraftRoles] = useState<string[]>([]);
 
@@ -423,7 +419,6 @@ export function AdminUsersPage() {
         />
       </section>
 
-      {/* Safe Role & Status Management Drawer */}
       <SlideOverDrawer
         open={Boolean(selectedUser)}
         onClose={() => setSelectedUser(null)}
@@ -545,10 +540,6 @@ export function AdminUsersPage() {
   );
 }
 
-// ==========================================
-// 4. Categories & Brands (/admin/catalog) — Figma Admin · 18
-// Full-width clean table + Slide-Over Drawer for Create & Edit!
-// ==========================================
 export function AdminCatalogPage() {
   const { showToast, refreshCatalog } = useStore();
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'hidden'>(
@@ -559,12 +550,10 @@ export function AdminCatalogPage() {
   const [categories, setCategories] = useState<AdminCategoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Quick inline category input bar
   const [quickName, setQuickName] = useState('');
   const [quickCommission, setQuickCommission] = useState('');
   const quickSaving = false;
 
-  // Category drawer state (supports create + edit)
   const [catDrawerOpen, setCatDrawerOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<AdminCategoryItem | null>(null);
   const [catName, setCatName] = useState('');
@@ -783,7 +772,6 @@ export function AdminCatalogPage() {
         }
       />
 
-      {/* Quick Category Input Bar */}
       <form
         onSubmit={handleQuickAddCategory}
         className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-end gap-3 rounded-[24px]"
@@ -956,7 +944,6 @@ export function AdminCatalogPage() {
         )}
       </section>
 
-      {/* Category Create/Edit Drawer */}
       <SlideOverDrawer
         open={catDrawerOpen}
         onClose={() => setCatDrawerOpen(false)}
@@ -1065,9 +1052,6 @@ export function AdminCatalogPage() {
   );
 }
 
-// ==========================================
-// 5. Payments & Bakong Transactions (/admin/bakong) — Figma Admin · 11
-// ==========================================
 type BakongTab = 'all' | 'successful' | 'pending' | 'expired' | 'merchants';
 
 export function AdminBakongPage() {
@@ -1367,9 +1351,6 @@ export function AdminBakongPage() {
   );
 }
 
-// ==========================================
-// 6. Support & Disputes (/admin/disputes) — Figma Admin · 22
-// ==========================================
 export function AdminDisputesPage() {
   const { showToast } = useStore();
   const [disputes, setDisputes] = useState<AdminDisputeItem[]>([]);
@@ -1691,9 +1672,6 @@ export function AdminDisputesPage() {
   );
 }
 
-// ==========================================
-// 7. Platform & System Settings (/admin/settings) — Figma Admin · 26
-// ==========================================
 const CURRENCY_OPTIONS = [
   { code: 'USD', symbol: '$', label: 'US Dollar' },
   { code: 'KHR', symbol: '៛', label: 'Cambodian Riel' },
@@ -2081,7 +2059,6 @@ export function AdminSettingsPage() {
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {items.map((item) => {
-                      // 1. Secret platform Bakong Open API JWT Token
                       if (item.is_secret || item.key === 'bakong_api_token') {
                         return (
                           <label
@@ -2129,7 +2106,6 @@ export function AdminSettingsPage() {
                         );
                       }
 
-                      // 2. Branding file upload (site_logo, site_favicon) — saves immediately
                       if (BRANDING_FILE_KEYS.has(item.key)) {
                         const currentUrl = (draftValues[item.key] ?? '').trim();
                         const isLogo = item.key === 'site_logo';
@@ -2217,7 +2193,6 @@ export function AdminSettingsPage() {
                         );
                       }
 
-                      // 3. Toggle Switches for boolean flags — save immediately on toggle
                       if (
                         item.type === 'boolean' ||
                         BOOLEAN_SETTING_KEYS.has(item.key)
@@ -2264,7 +2239,6 @@ export function AdminSettingsPage() {
                         );
                       }
 
-                      // 4. Default Currency dropdown
                       if (item.key === 'default_currency') {
                         const currentVal = (
                           draftValues[item.key] || 'USD'
@@ -2312,7 +2286,6 @@ export function AdminSettingsPage() {
                         );
                       }
 
-                      // 5. Supported Currencies multi-select pill cards — save immediately
                       if (item.key === 'supported_currencies') {
                         const toggleCurrency = (code: string) => {
                           const active = supportedCurrencies.includes(code);
@@ -2409,7 +2382,6 @@ export function AdminSettingsPage() {
                         );
                       }
 
-                      // 6. Social Links as normal URL inputs
                       if (item.key === 'social_links') {
                         const linksMap = parseSocialLinks(
                           draftValues[item.key],
@@ -2475,7 +2447,6 @@ export function AdminSettingsPage() {
                         );
                       }
 
-                      // 7. Standard text / numeric inputs
                       return (
                         <label key={item.key} className="flex flex-col gap-1.5">
                           <span className="text-[12px] font-semibold text-black capitalize">
@@ -2552,7 +2523,6 @@ export function AdminSettingsPage() {
             })}
           </div>
 
-          {/* Right Summary Card (Exact Figma Admin · 26) */}
           <aside className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
             <h2 className="text-[15.5px] font-bold text-black">
               Live platform controls
@@ -2620,9 +2590,6 @@ export function AdminSettingsPage() {
   );
 }
 
-// ==========================================
-// 8. Enterprise Audit Logs (/admin/audit-logs) — Figma Admin · 29
-// ==========================================
 export function AdminAuditLogsPage() {
   const { showToast } = useStore();
   const [logs, setLogs] = useState<AuditLogItem[]>([]);

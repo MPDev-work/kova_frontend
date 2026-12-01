@@ -1,10 +1,5 @@
 import type { CSSProperties } from 'react';
 
-/**
- * Matching Lucide stroke width for icons missing from `/public/assets/icons - asset/`.
- * Every SVG in `icons - asset` uses a 1px stroke on a 16x16 viewBox, which equals
- * `1 * (24 / 16) = 1.5` on Lucide's 24x24 viewBox.
- */
 export const ICON_STROKE_WIDTH = 1.5;
 
 export type FigmaIconName =
@@ -99,11 +94,6 @@ interface FigmaIconProps {
   label?: string;
 }
 
-/**
- * Renders icons exclusively from `/public/assets/icons - asset/*.svg`
- * using CSS mask-image so every vector preserves exact 16x16 geometry and stroke
- * while inheriting `currentColor`.
- */
 export function FigmaIcon({
   name,
   className = 'w-4 h-4',

@@ -33,10 +33,6 @@ function normalizePaginated<T>(raw: PaginatedResult<T> | T[]): PaginatedResult<T
   };
 }
 
-// ==========================================
-// Admin Types & API
-// ==========================================
-
 export interface DashboardDateRangeParams {
   range?: 'today' | '7d' | '30d' | 'ytd' | 'all' | 'custom';
   start_date?: string;
@@ -698,10 +694,6 @@ export const adminApi = {
   },
 };
 
-// ==========================================
-// Store Owner Types & API
-// ==========================================
-
 export interface SellerDashboardData {
   range?: DashboardRangeMeta;
   financials: {
@@ -1094,7 +1086,6 @@ export const storeOwnerApi = {
     if (payload.banner) {
       const err = validateUploadFile(payload.banner, 'image');
       if (err) throw new ApiError(err, 422);
-      // Keep full resolution for store banner
       fd.append('banner', payload.banner);
     }
     return apiRequest<{ logo: string | null; banner: string | null }>(
@@ -1576,13 +1567,11 @@ export const storeOwnerApi = {
     );
     if (mediaIds.length === 0 && urls.length === 0) return;
 
-    // Fire-and-forget with keepalive so canceling/closing never blocks the UI
     void apiRequest<{ scheduled: number }>('/media/cleanup', {
       method: 'POST',
       body: JSON.stringify({ media_ids: mediaIds, urls }),
       keepalive: true,
     }).catch(() => {
-      // Background cloud cleanup is best-effort
     });
   },
 };

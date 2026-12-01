@@ -11,9 +11,6 @@ const SIZE_MAP = {
   lg: 21,
 } as const;
 
-/**
- * Facebook-style blue scalloped verified badge (#1877F2) with white checkmark.
- */
 export function VerifiedBadge({
   size = 'sm',
   className = '',

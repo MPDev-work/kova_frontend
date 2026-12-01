@@ -38,9 +38,6 @@ import { OrderStatusStepper } from '../../components/OrderStatusStepper';
 import { PosOrderReceiptModal } from '../../components/PosOrderReceiptModal';
 import { StorefrontPreviewModal } from './SellerStorePreviewPage';
 
-// ==========================================
-// 5. Seller Orders (/seller/orders) — Figma Seller · 07 + Seller · 08 Drawer
-// ==========================================
 type OrderStatusTab =
   | ''
   | 'pending'
@@ -65,7 +62,6 @@ export function SellerOrdersPage() {
   const [loading, setLoading] = useState(true);
   const handledOrderParamRef = useRef<string | null>(null);
 
-  // Order Detail & Fulfillment Drawer (Figma Seller · 08)
   const [selectedOrder, setSelectedOrder] = useState<SellerOrderItem | null>(
     null,
   );
@@ -105,7 +101,6 @@ export function SellerOrdersPage() {
         if (active) setStoreProfile(profile);
       })
       .catch(() => {
-        // Optional store metadata for POS receipt header
       });
     return () => {
       active = false;
@@ -209,7 +204,6 @@ export function SellerOrdersPage() {
         }
       })
       .catch(() => {
-        // Ignore lookup error
       });
     return () => {
       active = false;
@@ -531,7 +525,6 @@ export function SellerOrdersPage() {
         />
       </section>
 
-      {/* Rich Order Detail & Fulfillment Drawer (Exact Figma Seller · 08 layout) */}
       <SlideOverDrawer
         open={Boolean(selectedOrder)}
         onClose={closeOrderDrawer}
@@ -568,15 +561,6 @@ export function SellerOrdersPage() {
       >
         {selectedOrder && (
           <div className="flex flex-col gap-5">
-            {/* Workflow strip */}
-            {/* <div className="bg-[#ffefe6] border border-[#ffd8c2] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[12px] rounded-[14px]">
-              <span className="font-semibold text-[#ff6e20]">
-                Order status: {selectedOrder.status.toUpperCase()}
-              </span>
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold capitalize bg-[#ff6e20]/15 text-[#ff6e20]">
-                {selectedOrder.payment_status}
-              </span>
-            </div> */}
 
             <OrderStatusStepper
               status={selectedOrder.status}
@@ -585,7 +569,6 @@ export function SellerOrdersPage() {
               compact
             />
 
-            {/* Ordered products */}
             <div className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-3">
               <h3 className="text-[14px] font-bold text-black">
                 Ordered products
@@ -620,7 +603,6 @@ export function SellerOrdersPage() {
               )}
             </div>
 
-            {/* Payment & Payout Breakdown */}
             <div className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-2 text-[12.5px]">
               <h3 className="text-[14px] font-bold text-black pb-1">
                 Payment breakdown
@@ -655,7 +637,6 @@ export function SellerOrdersPage() {
               </div>
             </div>
 
-            {/* Customer & shipping */}
             <div className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-1.5 text-[12.5px]">
               <h3 className="text-[14px] font-bold text-black pb-0.5">
                 Customer &amp; shipping address
@@ -682,7 +663,6 @@ export function SellerOrdersPage() {
               )}
             </div>
 
-            {/* Fulfillment Update Form */}
             <form
               id="seller-order-fulfillment-form"
               onSubmit={handleUpdateOrder}
@@ -777,10 +757,6 @@ export function SellerOrdersPage() {
   );
 }
 
-// ==========================================
-// 6. Shipping & Logistics (/seller/shipping) — Exact Figma Seller · 09
-// 4 KPI Cards + Provider Cards Grid + Active Shipments Table + Add Method Drawer
-// ==========================================
 export function SellerShippingPage() {
   const { showToast } = useStore();
   const { confirmDelete } = useConfirmDelete();
@@ -1000,7 +976,6 @@ export function SellerShippingPage() {
         ]}
       />
 
-      {/* Connected Logistics Providers Grid (Exact Figma Seller · 09 card row) */}
       <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
         <div>
           <h2 className="text-[15.5px] font-bold text-black">
@@ -1081,7 +1056,6 @@ export function SellerShippingPage() {
         )}
       </section>
 
-      {/* Active Shipments Table (Exact Figma Seller · 09) */}
       <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
         <div className="flex items-center justify-between">
           <h2 className="text-[15.5px] font-bold text-black">
@@ -1264,10 +1238,6 @@ export function SellerShippingPage() {
   );
 }
 
-// ==========================================
-// 7. Discounts & Promotions (/seller/promotions) — Exact Figma Seller · 15
-// 4 KPI Cards + Full-Width Table + Create Discount Drawer
-// ==========================================
 type PromoFilterTab = 'all' | 'active' | 'percentage' | 'fixed_amount';
 
 function toLocalDateTimeInput(date: Date): string {
@@ -1971,9 +1941,6 @@ export function SellerPromotionsPage() {
   );
 }
 
-// ==========================================
-// 8. Bakong KHQR Settings & Ledger (/seller/bakong) — Figma Seller · 26
-// ==========================================
 export function SellerBakongPage() {
   const { user, showToast } = useStore();
   const [status, setStatus] = useState<SellerBakongStatus | null>(null);
@@ -2176,7 +2143,6 @@ export function SellerBakongPage() {
             />
           )}
 
-          {/* 2:1 Configuration + Connection Status (Exact Figma Seller · 26 proportions) */}
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-5 items-start">
             <form
               onSubmit={handleConnect}
@@ -2314,7 +2280,6 @@ export function SellerBakongPage() {
             </aside>
           </div>
 
-          {/* Full-width Store KHQR Transactions Ledger */}
           <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-[15.5px] font-bold text-black">
@@ -2402,9 +2367,6 @@ export function SellerBakongPage() {
   );
 }
 
-// ==========================================
-// 9. Finance & Payouts (/seller/payouts) — Exact Figma Seller · 20
-// ==========================================
 export function SellerPayoutsPage() {
   const { showToast } = useStore();
   const [dash, setDash] = useState<SellerDashboardData | null>(null);
@@ -2530,7 +2492,6 @@ export function SellerPayoutsPage() {
             ]}
           />
 
-          {/* Exact Figma Seller · 20 2:1 Layout (Payout History | Linked Payout Accounts) */}
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-5 items-start">
             <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
               <div>
@@ -2597,7 +2558,6 @@ export function SellerPayoutsPage() {
               )}
             </section>
 
-            {/* Right Linked Payout Accounts Card (Exact Figma Seller · 20) */}
             <aside className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
               <div>
                 <h2 className="text-[15.5px] font-bold text-black">
@@ -2712,9 +2672,6 @@ export function SellerPayoutsPage() {
   );
 }
 
-// ==========================================
-// 10. Storefront Profile & Branding (/seller/storefront) — Exact Figma Seller · 11
-// ==========================================
 export function SellerStorefrontPage() {
   const { showToast, refreshUser, refreshCatalog } = useStore();
   const [profile, setProfile] = useState<SellerStoreProfile | null>(null);
@@ -2951,7 +2908,6 @@ export function SellerStorefrontPage() {
         }
       />
 
-      {/* Exact Figma Seller · 11 2:1 Layout */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-5 items-start">
         <div className="flex flex-col gap-4">
           <form
@@ -3187,7 +3143,6 @@ export function SellerStorefrontPage() {
           </form>
         </div>
 
-        {/* Right Logo & Banner + Status Cards (Exact Figma Seller · 11) */}
         <div className="flex flex-col gap-4">
           <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
             <h2 className="text-[15.5px] font-bold text-black">

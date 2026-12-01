@@ -286,11 +286,6 @@
   animation: kova-toast-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* =========================================================
-   Scoped Light Mode — Seller & Root Admin Dashboards Only
-   (Automatically removed when leaving /seller/* or /admin/*;
-    Kova brand primary orange #ff6e20 is preserved)
-   ========================================================= */
 html.kova-dashboard-light {
   color-scheme: light;
 
@@ -300,7 +295,6 @@ html.kova-dashboard-light {
   --surface: #FFFFFF;
   --surface-secondary: #EBEBEB;
 
-  /* Keep Kova primary color (#ff6e20) */
   --primary: var(--brand-primary);
   --primary-foreground: #FFFFFF;
 
@@ -319,7 +313,6 @@ html.kova-dashboard-light {
   --success: #45A557;
   --warning: #FFB224;
 
-  /* Map shared dashboard tokens */
   --surface-canvas: var(--background);
   --surface-white: var(--surface);
   --surface-subtle: var(--muted);
@@ -337,7 +330,6 @@ html.kova-dashboard-light body {
   color: var(--foreground);
 }
 
-/* Dashboard canvas & elevated surfaces */
 html.kova-dashboard-light .bg-\[\#f7f7f7\],
 html.kova-dashboard-light .bg-\[\#f5f5f5\] {
   background-color: var(--background) !important;
@@ -350,7 +342,6 @@ html.kova-dashboard-light .bg-white\/95 {
   background-color: var(--surface) !important;
 }
 
-/* Nested muted containers, inputs, table headers & subtle chips */
 html.kova-dashboard-light .bg-white .bg-\[\#f7f7f7\],
 html.kova-dashboard-light header .bg-\[\#f7f7f7\],
 html.kova-dashboard-light aside .bg-\[\#f7f7f7\],
@@ -366,7 +357,6 @@ html.kova-dashboard-light .bg-\[\#f1f1f1\] {
   background-color: var(--muted) !important;
 }
 
-/* Secondary surface chips & subtle hover states */
 html.kova-dashboard-light .bg-\[\#f0f0f0\],
 html.kova-dashboard-light .bg-\[\#EFEFEF\],
 html.kova-dashboard-light .bg-\[\#eeeeee\],
@@ -390,7 +380,6 @@ html.kova-dashboard-light .focus\:bg-white:focus {
   background-color: var(--surface) !important;
 }
 
-/* Borders & Dividers (--border: #EAEAEA) */
 html.kova-dashboard-light .border-\[\#ececec\],
 html.kova-dashboard-light .border-\[\#e5e5e5\],
 html.kova-dashboard-light .border-\[\#dfdfe7\],
@@ -406,7 +395,6 @@ html.kova-dashboard-light .divide-\[\#ececec\] > :not(:last-child) {
   border-color: var(--border) !important;
 }
 
-/* Typography (--foreground: #171717, --muted-foreground: #8F8F8F) */
 html.kova-dashboard-light .text-black,
 html.kova-dashboard-light .text-\[\#1c1c1c\],
 html.kova-dashboard-light .text-\[\#111111\] {
@@ -422,14 +410,12 @@ html.kova-dashboard-light .hover\:text-black:hover {
   color: var(--foreground) !important;
 }
 
-/* Neutral dark buttons use --foreground (#171717) */
 html.kova-dashboard-light button.bg-black,
 html.kova-dashboard-light a.bg-black {
   background-color: var(--foreground) !important;
   color: var(--primary-foreground) !important;
 }
 
-/* Semantic Status Colors (--success, --accent, --destructive, --warning) */
 html.kova-dashboard-light .text-\[\#029500\],
 html.kova-dashboard-light .text-\[\#189a45\] {
   color: var(--success) !important;
@@ -487,7 +473,6 @@ html.kova-dashboard-light .bg-\[\#fffbeb\] {
   background-color: rgba(255, 178, 36, 0.16) !important;
 }
 
-/* Charts & Inputs in Dashboard Light Mode */
 html.kova-dashboard-light svg path[stroke='#029500'] {
   stroke: var(--success);
 }
@@ -523,10 +508,6 @@ html.kova-dashboard-light .kova-skeleton {
   background-size: 200% 100%;
 }
 
-/* =========================================================
-   Scoped Dark Mode — Seller & Root Admin Dashboards Only
-   (Automatically removed when leaving /seller/* or /admin/*)
-   ========================================================= */
 html.kova-dashboard-dark {
   --background: #000000;
   --foreground: #EDEDED;
@@ -548,7 +529,6 @@ html.kova-dashboard-dark {
   --success: #0070F3;
   --danger: #E5484D;
 
-  /* Map dashboard surface tokens (preserving --brand-orange: #ff6e20) */
   --surface-canvas: var(--background);
   --surface-white: var(--surface-elevated);
   --surface-subtle: var(--card);
@@ -562,7 +542,6 @@ html.kova-dashboard-dark body {
   color: var(--foreground);
 }
 
-/* Canvas, chrome & elevated card surfaces */
 html.kova-dashboard-dark .bg-\[\#f7f7f7\],
 html.kova-dashboard-dark .bg-\[\#f5f5f5\] {
   background-color: var(--background) !important;
@@ -578,7 +557,6 @@ html.kova-dashboard-dark .bg-white\/95 {
   background-color: var(--surface-elevated) !important;
 }
 
-/* Nested cards, table headers, search pills, soft chips */
 html.kova-dashboard-dark .bg-\[\#fafafa\],
 html.kova-dashboard-dark .bg-\[\#f9f9f9\],
 html.kova-dashboard-dark .bg-\[\#f9f9fb\],
@@ -608,7 +586,6 @@ html.kova-dashboard-dark section .bg-\[\#f7f7f7\] {
   background-color: var(--card) !important;
 }
 
-/* Primary Kova orange tint (brand primary preserved) */
 html.kova-dashboard-dark .bg-\[\#ffefe6\],
 html.kova-dashboard-dark .bg-\[\#fff6f1\],
 html.kova-dashboard-dark .bg-\[\#fff7ed\],
@@ -619,7 +596,6 @@ html.kova-dashboard-dark .bg-\[\#fffaf7\] {
   background-color: rgba(255, 110, 32, 0.12) !important;
 }
 
-/* Success (--success: #0070F3) & Danger (--danger: #E5484D) tints */
 html.kova-dashboard-dark .bg-\[\#e7f6e7\],
 html.kova-dashboard-dark .bg-\[\#eaf7ee\],
 html.kova-dashboard-dark .bg-\[\#ecfdf3\],
@@ -648,7 +624,6 @@ html.kova-dashboard-dark .bg-\[\#e5322d\] {
   background-color: var(--danger) !important;
 }
 
-/* Accent action buttons (--accent: #FFFFFF / --accent-foreground: #000000) */
 html.kova-dashboard-dark button.bg-black,
 html.kova-dashboard-dark a.bg-black {
   background-color: var(--accent) !important;
@@ -665,7 +640,6 @@ html.kova-dashboard-dark .bg-black:not(button):not(a) {
   border: 1px solid var(--border);
 }
 
-/* Hover surface overrides */
 html.kova-dashboard-dark .hover\:bg-\[\#fafafa\]:hover,
 html.kova-dashboard-dark .hover\:bg-\[\#f7f7f7\]:hover,
 html.kova-dashboard-dark .hover\:bg-\[\#f4f4f4\]:hover,
@@ -696,7 +670,6 @@ html.kova-dashboard-dark .focus\:bg-white:focus {
   background-color: var(--card) !important;
 }
 
-/* Borders & Dividers */
 html.kova-dashboard-dark aside.border-\[\#ececec\],
 html.kova-dashboard-dark header.border-\[\#ececec\],
 html.kova-dashboard-dark .border-\[\#f1f1f1\],
@@ -740,7 +713,6 @@ html.kova-dashboard-dark .hover\:border-\[\#cccccc\]:hover {
   border-color: var(--text-muted) !important;
 }
 
-/* Typography contrast */
 html.kova-dashboard-dark .text-black,
 html.kova-dashboard-dark .text-\[\#1c1c1c\],
 html.kova-dashboard-dark .text-\[\#171717\],
@@ -777,7 +749,6 @@ html.kova-dashboard-dark .hover\:text-\[\#e5322d\]:hover {
   color: var(--danger) !important;
 }
 
-/* Chart secondary stroke uses --success in dark mode */
 html.kova-dashboard-dark svg path[stroke='#029500'] {
   stroke: var(--success);
 }
@@ -790,7 +761,6 @@ html.kova-dashboard-dark svg line[stroke='#f1f1f1'] {
   stroke: var(--border-muted);
 }
 
-/* Form controls */
 html.kova-dashboard-dark input:not([type='checkbox']):not([type='radio']):not(.bg-transparent),
 html.kova-dashboard-dark select,
 html.kova-dashboard-dark textarea {
@@ -823,18 +793,15 @@ html.kova-dashboard-dark textarea:disabled {
   color: var(--text-secondary) !important;
 }
 
-/* Dark shimmer skeleton */
 html.kova-dashboard-dark .kova-skeleton {
   background: linear-gradient(90deg, #111111 25%, #1f1f1f 50%, #111111 75%);
   background-size: 200% 100%;
 }
 
-/* Shadows soften cleanly on pure black dark mode */
 html.kova-dashboard-dark [class*='shadow-'] {
   --tw-shadow-color: rgba(0, 0, 0, 0.7);
 }
 
-/* Order Status Stepper muted tones in dark mode */
 html.kova-dashboard-dark .kova-stepper-circle-muted {
   background-color: #242428 !important;
   color: #a1a1aa !important;
@@ -844,7 +811,6 @@ html.kova-dashboard-dark .kova-stepper-line-muted {
   background-color: #2e2e34 !important;
 }
 
-/* Thermal 80mm POS Slip Paper (always crisp white paper + dark ink, even in dark mode) */
 .kova-pos-slip .kova-pos-paper {
   background-color: #ffffff !important;
   color: #141414 !important;

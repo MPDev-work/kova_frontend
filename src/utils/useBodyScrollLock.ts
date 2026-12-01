@@ -5,11 +5,6 @@ let previousBodyOverflow = '';
 let previousBodyPaddingRight = '';
 let previousHtmlOverflow = '';
 
-/**
- * Reference-counted scroll lock that prevents background page scrolling
- * while one or more modals are open (including stacked modals) and compensates
- * for scrollbar width to prevent horizontal layout shift.
- */
 export function useBodyScrollLock(locked: boolean): void {
   useEffect(() => {
     if (!locked) return;

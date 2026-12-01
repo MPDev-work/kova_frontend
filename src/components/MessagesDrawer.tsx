@@ -25,7 +25,6 @@ export function MessagesDrawer({
   const { isSignedIn } = useStore();
   const [isMaximized, setIsMaximized] = useState(false);
 
-  // Reset maximized state cleanly after the drawer finishes closing
   useEffect(() => {
     if (open) return;
     const t = window.setTimeout(() => {

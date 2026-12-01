@@ -107,8 +107,6 @@ export function SellerLayout() {
   );
   const isApproved = user?.store?.status === 'approved';
 
-  // When an applicant clicks "Visit Your Store" from their approval email, refresh user profile
-  // immediately so their newly approved seller role & store unlock without re-login.
   useEffect(() => {
     if (isSignedIn && !isApproved) {
       void refreshUser();
@@ -220,7 +218,6 @@ export function SellerLayout() {
 
   if (!isApproved) {
     const storeStatus = user.store?.status || 'pending';
-    // Rejected applicants are alerted via in-app notification & email; send them directly to the store form.
     if (storeStatus === 'rejected') {
       return <Navigate to="/become-a-seller" replace />;
     }
@@ -411,7 +408,6 @@ export function SellerLayout() {
           )}
         </div>
 
-        {/* Store Identity Switcher Card */}
         <Link
           to="/seller/storefront"
           onClick={() => {
@@ -511,7 +507,6 @@ export function SellerLayout() {
           : 'relative min-h-screen'
       }`}
     >
-      {/* Mobile Push Sidebar (240px) */}
       <aside
         aria-hidden={!mobileSidebarOpen}
         className={`lg:hidden fixed inset-y-0 left-0 z-40 w-[240px] px-[14px] py-[16px] flex flex-col justify-between bg-white border-r border-[#ececec] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -523,7 +518,6 @@ export function SellerLayout() {
         {renderSidebarBody(true)}
       </aside>
 
-      {/* Persistent Left Seller Sidebar (Desktop) */}
       <aside
         className={`${
           sidebarOpen
@@ -534,7 +528,6 @@ export function SellerLayout() {
         {renderSidebarBody(false)}
       </aside>
 
-      {/* Persistent Right Workspace (shifts +240px smoothly when mobile sidebar opens) */}
       <div
         className={`relative flex-1 min-w-0 flex flex-col ${
           isFullBleedPage ? 'h-full overflow-hidden' : 'min-h-screen'
@@ -678,7 +671,6 @@ export function SellerLayout() {
           </div>
         </header>
 
-        {/* ONLY INNER OUTLET SWAPS ON NAVIGATION */}
         <main
           className={
             isFullBleedPage

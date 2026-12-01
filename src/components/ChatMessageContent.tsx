@@ -226,11 +226,6 @@ const VOICE_BAR_HEIGHTS = [35, 62, 48, 84, 56, 95, 72, 44, 88, 66, 52, 78, 42, 6
 
 let activeVoiceAudioEl: HTMLAudioElement | null = null;
 
-/**
- * Ensure Cloudinary-hosted voice messages (including legacy .webm/.ogg recordings)
- * are served as universally playable MP3 with valid duration headers and byte-range
- * seeking (required for reliable first-tap playback on iOS Safari and mobile Chrome).
- */
 function getPlayableVoiceUrl(rawUrl: string): string {
   if (!rawUrl || !rawUrl.includes('res.cloudinary.com')) return rawUrl;
   if (/\.mp3(\?|$)/i.test(rawUrl)) return rawUrl;
@@ -282,7 +277,6 @@ function VoiceMessagePlayer({
       try {
         audio.currentTime = 0;
       } catch {
-        // Ignore seek errors on unloaded streams
       }
       if (activeVoiceAudioEl === audio) {
         activeVoiceAudioEl = null;
@@ -294,7 +288,6 @@ function VoiceMessagePlayer({
 
     const syncDuration = () => {
       const d = audio.duration;
-      // Ignore Infinity / NaN / absurdly large bogus durations from streaming containers
       if (Number.isFinite(d) && d > 0 && d < 36000) {
         durationRef.current = d;
         setDuration(d);
@@ -313,7 +306,6 @@ function VoiceMessagePlayer({
         return;
       }
 
-      // Guard against mobile/WebM streams that fail to emit `ended` and count infinitely
       if (maxDur > 0 && t >= maxDur + 0.35) {
         finishPlayback();
         return;
@@ -348,7 +340,6 @@ function VoiceMessagePlayer({
     };
 
     const onError = () => {
-      // If transformed MP3 URL fails, fall back once to the original raw URL
       if (srcUrl !== voice.url) {
         setSrcUrl(voice.url);
       } else {
@@ -394,30 +385,25 @@ function VoiceMessagePlayer({
       return;
     }
 
-    // Pause any other currently playing voice message
     if (activeVoiceAudioEl && activeVoiceAudioEl !== audio) {
       activeVoiceAudioEl.pause();
     }
     activeVoiceAudioEl = audio;
 
-    // Reset if previous play finished or drifted near the end
     const maxDur = durationRef.current;
     if (audio.ended || (maxDur > 0 && audio.currentTime >= maxDur - 0.1)) {
       try {
         audio.currentTime = 0;
       } catch {
-        // Ignore
       }
       setCurrentTime(0);
     }
 
     setBuffering(audio.readyState < 2);
 
-    // Call play() directly inside the user-gesture tap handler (required by iOS Safari!)
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       void playPromise.catch(() => {
-        // On mobile browsers where first play fails before metadata loads, reload & retry once
         try {
           audio.load();
           void audio.play().catch(() => {
@@ -445,7 +431,6 @@ function VoiceMessagePlayer({
       audio.currentTime = ratio * maxDur;
       setCurrentTime(audio.currentTime);
     } catch {
-      // Ignore seek errors before audio is seekable
     }
   };
 

@@ -44,7 +44,6 @@ export function AdminShippingPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
 
-  // Method drawer state
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState<AdminShippingMethod | null>(null);
   const [name, setName] = useState('');
@@ -58,7 +57,6 @@ export function AdminShippingPage() {
   const [isActive, setIsActive] = useState(true);
   const saving = false;
 
-  // Shipment drawer state
   const [selectedShipment, setSelectedShipment] =
     useState<AdminShipmentItem | null>(null);
   const [shipStatus, setShipStatus] = useState<
@@ -383,7 +381,6 @@ export function AdminShippingPage() {
         ]}
       />
 
-      {/* Platform-wide Logistics Carriers (24px parent - 14px p-3.5 = 10px child) */}
       <section className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3 rounded-[24px]">
         <div>
           <h2 className="text-[15.5px] font-bold text-black">
@@ -476,7 +473,6 @@ export function AdminShippingPage() {
         )}
       </section>
 
-      {/* Active Shipments across all stores */}
       <section className="bg-white border border-[#ececec] p-3.5 sm:p-4 flex flex-col gap-3 rounded-[24px]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -585,7 +581,6 @@ export function AdminShippingPage() {
         )}
       </section>
 
-      {/* Add / Edit Global Shipping Method Drawer */}
       <SlideOverDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
@@ -719,7 +714,6 @@ export function AdminShippingPage() {
         </form>
       </SlideOverDrawer>
 
-      {/* Update Active Shipment Drawer */}
       <SlideOverDrawer
         open={Boolean(selectedShipment)}
         onClose={() => setSelectedShipment(null)}

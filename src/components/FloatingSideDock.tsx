@@ -69,14 +69,11 @@ export function FloatingSideDock() {
 
   return (
     <>
-      {/* Desktop Floating Right Side Dock */}
       <aside
         aria-label="Quick navigation"
         className="hidden md:flex fixed right-0 top-[calc(50%+50px)] -translate-y-1/2 z-40 flex-col gap-2.5 select-none"
       >
-        {/* Main Vertical Pill Card */}
         <div className="w-[48px] sm:w-[50px] bg-white border border-r-0 border-[#ececec] rounded-l-[17px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] py-1.5 flex flex-col items-center gap-1.5">
-          {/* Kova Brand Mark -> Home */}
           <Link
             to="/"
             state={{ allowStorefront: true }}
@@ -87,7 +84,6 @@ export function FloatingSideDock() {
             <DockTooltip label="Kova Home" />
           </Link>
 
-          {/* Wishlist */}
           <button
             type="button"
             onClick={() => openWishlist({ toggle: true })}
@@ -105,7 +101,6 @@ export function FloatingSideDock() {
             <DockTooltip label="Wishlist" />
           </button>
 
-          {/* Shopping Cart */}
           <button
             type="button"
             onClick={() => openCart({ toggle: true })}
@@ -124,7 +119,6 @@ export function FloatingSideDock() {
             <DockTooltip label="Cart" />
           </button>
 
-          {/* Messenger */}
           <button
             type="button"
             onClick={() => openMessages({ toggle: true })}
@@ -143,7 +137,6 @@ export function FloatingSideDock() {
             <DockTooltip label="Messenger" />
           </button>
 
-          {/* Notifications */}
           <button
             type="button"
             onClick={() => openNotifications({ toggle: true })}
@@ -161,7 +154,6 @@ export function FloatingSideDock() {
             <DockTooltip label="Notifications" />
           </button>
 
-          {/* Help / Support */}
           <Link
             to="/help"
             aria-label="Support"
@@ -176,7 +168,6 @@ export function FloatingSideDock() {
           </Link>
         </div>
 
-        {/* Separate Back-to-Top Pill Card */}
         <button
           type="button"
           onClick={scrollToTop}
@@ -191,7 +182,6 @@ export function FloatingSideDock() {
         </button>
       </aside>
 
-      {/* Mobile App Bottom Tab Bar (Home, Messenger, Cart, Wishlist, Following, Profile) */}
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-[12px] border-t border-[#ececec] pb-[env(safe-area-inset-bottom)] select-none"

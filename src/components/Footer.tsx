@@ -60,7 +60,6 @@ export function Footer() {
   return (
     <footer className="w-full bg-white border-t border-[#ececec] mt-8">
       <div className="kova-container px-4 lg:px-5 pt-10 pb-7 flex flex-col gap-10">
-        {/* Service Promises Pill Bar */}
         <div className="bg-[#ffefe6] rounded-[24px] px-6 lg:px-8 py-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {PROMISES.map((item) => (
             <div key={item.title} className="flex items-center gap-3.5">
@@ -77,9 +76,7 @@ export function Footer() {
           ))}
         </div>
 
-        {/* Footer Links Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:flex lg:justify-between lg:items-start gap-8 items-start">
-          {/* Brand Column */}
           <div className="lg:col-span-4 flex flex-col gap-4">
             <KovaLogo />
             <p className="text-[14px] text-[#767676] leading-[1.4] max-w-[300px]">
@@ -115,7 +112,6 @@ export function Footer() {
             )}
           </div>
 
-          {/* Shop */}
           <div className="lg:col-span-1 flex flex-col gap-3">
             <p className="text-[15px] font-semibold text-black">Shop</p>
             <Link
@@ -150,7 +146,6 @@ export function Footer() {
             </Link>
           </div>
 
-          {/* Customer care */}
           <div className="lg:col-span-2 flex flex-col gap-3">
             <p className="text-[15px] font-semibold text-black">
               Customer care
@@ -189,7 +184,6 @@ export function Footer() {
             </Link>
           </div>
 
-          {/* My Kova */}
           <div className="lg:col-span-1 flex flex-col gap-3">
             <p className="text-[15px] font-semibold text-black">My Kova</p>
             <Link
@@ -226,7 +220,6 @@ export function Footer() {
             </Link>
           </div>
 
-          {/* About Kova */}
           <div className="lg:col-span-1 flex flex-col gap-3">
             <p className="text-[15px] font-semibold text-black">About Kova</p>
             <Link
@@ -261,7 +254,6 @@ export function Footer() {
             </Link>
           </div>
 
-          {/* Newsletter */}
           <div className="lg:col-span-3 flex flex-col gap-3">
             <p className="text-[15px] font-semibold text-black">
               Get deals first
@@ -291,7 +283,6 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Legal & Payments */}
         <div className="border-t border-[#ececec] pt-5 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
           <p className="text-[13px] text-[#767676]">
             © 2026 Kova Global Store &amp; Logistics Co., Ltd. &nbsp;·&nbsp;

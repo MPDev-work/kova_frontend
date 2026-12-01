@@ -12,16 +12,10 @@ function readStoredTheme(scope: 'seller' | 'admin'): DashboardTheme {
       return saved;
     }
   } catch {
-    // Ignore storage access errors
   }
   return 'light';
 }
 
-/**
- * Scoped light/dark-mode controller exclusively for Seller and Root Admin dashboards.
- * Attaches `.kova-dashboard-light` or `.kova-dashboard-dark` to `<html>` while mounted
- * and always removes both on unmount so customer storefront and auth pages stay untouched.
- */
 export function useDashboardTheme(scope: 'seller' | 'admin') {
   const [theme, setTheme] = useState<DashboardTheme>(() =>
     readStoredTheme(scope),
@@ -41,7 +35,6 @@ export function useDashboardTheme(scope: 'seller' | 'admin') {
     try {
       window.localStorage.setItem(`kova_dashboard_theme_${scope}`, theme);
     } catch {
-      // Ignore storage quota errors
     }
   }, [scope, theme]);
 

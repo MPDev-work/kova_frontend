@@ -30,7 +30,6 @@ export function ProductCard({
         previewOnly ? 'cursor-pointer' : ''
       }`}
     >
-      {/* Photo Box */}
       <div className="relative aspect-square w-full overflow-hidden bg-[#f7f7f7] rounded-b-[24px]">
         {previewOnly ? (
           <div className="block w-full h-full">
@@ -66,7 +65,6 @@ export function ProductCard({
           </Link>
         )}
 
-        {/* Wishlist quick toggle */}
         {!previewOnly && (
           <button
             type="button"
@@ -88,14 +86,12 @@ export function ProductCard({
           </button>
         )}
 
-        {/* Discount Badge */}
         {product.discount_percent > 0 && (
           <div className="absolute top-2.5 right-2.5 bg-[#e5322d] text-white text-[11px] font-bold leading-[1.35] px-2 py-[3px] rounded-full">
             -{product.discount_percent}%
           </div>
         )}
 
-        {/* Free Delivery Badge (bottom-left corner) */}
         {(product.has_free_delivery || product.free_shipping) && (
           <div className="absolute bottom-0 left-0 z-10 bg-green-600 rounded-tr-[14px] px-2.5 py-1 flex items-center gap-1 leading-none shadow-sm">
             <span className="text-[11.5px] text-[#ffe169]">Free</span>
@@ -110,7 +106,6 @@ export function ProductCard({
         )}
       </div>
 
-      {/* Info */}
       {previewOnly ? (
         <div className="px-2.5 pb-2.5 flex flex-col gap-[5px] flex-1">
           <p className="text-[14px] font-medium leading-[1.35] text-black line-clamp-1 md:line-clamp-2 min-h-[38px] group-hover:text-[#ff6e20] transition-colors">

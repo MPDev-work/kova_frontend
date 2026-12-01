@@ -417,7 +417,6 @@ export function CheckoutSkeleton() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] gap-5 lg:gap-6 items-start">
         <div className="flex flex-col gap-4 min-w-0">
-          {/* Shipping Address Card */}
           <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px] min-w-0">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 min-w-0">
               <div className="flex flex-col gap-1.5 min-w-0 flex-1">
@@ -443,7 +442,6 @@ export function CheckoutSkeleton() {
             </div>
           </div>
 
-          {/* Delivery Options Section */}
           <div className="flex flex-col gap-3 min-w-0">
             <div className="flex flex-col gap-1.5 min-w-0">
               <Skeleton className="h-6 w-48 sm:w-52 max-w-full rounded-full" />
@@ -492,7 +490,6 @@ export function CheckoutSkeleton() {
           </div>
         </div>
 
-        {/* Right: Order Summary + Action Card */}
         <div className="flex flex-col gap-3 min-w-0">
           <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3 rounded-[24px] min-w-0">
             <div className="flex items-center justify-between gap-2">
@@ -571,7 +568,6 @@ export function CustomerSettingsSkeleton() {
       aria-hidden="true"
       className="min-h-screen w-full bg-[#f7f7f7] flex overflow-x-hidden"
     >
-      {/* Left Sidebar Skeleton */}
       <aside className="hidden lg:flex w-[260px] px-[14px] py-[16px] bg-white border-r border-[#ececec] flex-col justify-between shrink-0 h-screen sticky top-0">
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-2 px-1">
@@ -606,7 +602,6 @@ export function CustomerSettingsSkeleton() {
         <Skeleton className="h-[84px] w-full rounded-[14px]" />
       </aside>
 
-      {/* Right Workspace Skeleton */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         <header className="h-[60px] sm:h-[68px] bg-white border-b border-[#ececec] px-2.5 lg:px-7 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -765,7 +760,6 @@ export function CartDrawerSkeleton() {
 export function CheckoutDrawerSkeleton() {
   return (
     <div aria-hidden="true" className="flex flex-col gap-3">
-      {/* Order summary skeleton */}
       <div className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3 rounded-[24px]">
         <div className="flex items-center justify-between">
           <Skeleton className="h-5 w-32 rounded-full" />
@@ -791,7 +785,6 @@ export function CheckoutDrawerSkeleton() {
         </div>
       </div>
 
-      {/* Coupon skeleton */}
       <div className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-2.5 rounded-[24px]">
         <Skeleton className="h-5 w-28 rounded-full" />
         <div className="flex items-center gap-2">
@@ -800,7 +793,6 @@ export function CheckoutDrawerSkeleton() {
         </div>
       </div>
 
-      {/* Address skeleton */}
       <div className="bg-white border border-[#ececec] p-3 flex flex-col gap-2.5 rounded-[24px]">
         <div className="flex items-center justify-between gap-2">
           <Skeleton className="h-5 w-32 rounded-full" />

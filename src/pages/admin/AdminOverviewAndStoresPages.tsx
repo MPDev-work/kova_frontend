@@ -62,9 +62,6 @@ function formatAdminCompactRange(startIso: string, endIso: string): string {
     : `${fmt(startIso)} – ${fmt(endIso)}`;
 }
 
-// ==========================================
-// 1. Admin Platform Overview (/admin) — Figma Admin · 01
-// ==========================================
 export function AdminOverviewPage() {
   const { showToast, refreshCatalog } = useStore();
   const defaultCustom = useMemo(() => getDefaultAdminCustomRange(), []);
@@ -324,7 +321,6 @@ export function AdminOverviewPage() {
     },
   ];
 
-  // Real breakdown bars derived from filtered Bakong & Store metrics
   const succTxCount =
     m.successful_payments_count ?? bakong?.transactions.successful_count ?? 0;
   const pendingTxCount = m.pending_payments_count;
@@ -482,7 +478,6 @@ export function AdminOverviewPage() {
         </div>
       )}
 
-      {/* 8 KPI Cards (2 rows of 4 — Exact Figma Admin · 01) */}
       <div
         className={`flex flex-col gap-5 transition-opacity duration-200 ${
           refreshing ? 'opacity-65' : 'opacity-100'
@@ -490,7 +485,6 @@ export function AdminOverviewPage() {
       >
         <KpiGrid items={kpis} />
 
-        {/* Middle 2:1 Analytics Row (Exact Figma Admin · 01) */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4">
           <TrendAreaChart
             title="Platform GMV & commission revenue"
@@ -524,7 +518,6 @@ export function AdminOverviewPage() {
           />
         </div>
 
-        {/* Bottom 2:1 Operations Row (24px parent - 14px p-3.5 = 10px child) */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4 items-start">
           <section className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3 rounded-[24px]">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -766,10 +759,6 @@ export function AdminOverviewPage() {
   );
 }
 
-// ==========================================
-// 2. Admin Store & Application Management (/admin/stores)
-// Matches Figma Admin · 02 (Table) + Admin · 03 (Store Administration Drawer)
-// ==========================================
 type StoreFilterMode =
   | 'all_stores'
   | 'active_stores'
@@ -792,13 +781,11 @@ export function AdminStoresPage() {
   const [loading, setLoading] = useState(true);
   const busyId: number | null = null;
 
-  // Store Administration Drawer (Figma Admin · 03)
   const [selectedStore, setSelectedStore] = useState<AdminStoreItem | null>(
     null,
   );
   const [commissionDraft, setCommissionDraft] = useState('');
 
-  // Application KYC Review Drawer
   const [selectedApp, setSelectedApp] = useState<AdminStoreApplication | null>(
     null,
   );
@@ -1210,7 +1197,6 @@ export function AdminStoresPage() {
 
       <KpiGrid items={kpis} />
 
-      {/* Main White Table Card (Exact Figma Admin · 02) */}
       <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <FilterPillTabs<StoreFilterMode>
@@ -1462,7 +1448,6 @@ export function AdminStoresPage() {
         />
       </section>
 
-      {/* Store Administration Drawer (Exact Figma Admin · 03 structure) */}
       <SlideOverDrawer
         open={Boolean(selectedStore)}
         onClose={() => setSelectedStore(null)}
@@ -1506,7 +1491,6 @@ export function AdminStoresPage() {
       >
         {selectedStore && (
           <div className="flex flex-col gap-5">
-            {/* Mini KPI strip */}
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-[#f7f7f7] p-3.5 rounded-[14px]">
                 <p className="text-[11px] font-medium text-[#767676]">
@@ -1536,7 +1520,6 @@ export function AdminStoresPage() {
               </div>
             </div>
 
-            {/* Store & owner profile details */}
             <div className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <h3 className="text-[14px] font-bold text-black">
@@ -1600,7 +1583,6 @@ export function AdminStoresPage() {
               </dl>
             </div>
 
-            {/* Commission override card */}
             <form
               onSubmit={handleSaveCommission}
               className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-3"
@@ -1637,7 +1619,6 @@ export function AdminStoresPage() {
         )}
       </SlideOverDrawer>
 
-      {/* Application KYC Review Drawer */}
       <SlideOverDrawer
         open={Boolean(selectedApp)}
         onClose={() => {

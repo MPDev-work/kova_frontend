@@ -6,14 +6,9 @@ import { FigmaIcon, ICON_STROKE_WIDTH } from './FigmaIcon';
 import { useShakeAnimation } from './PasswordInput';
 
 interface ContactVerificationCardProps {
-  /** Current phone value in the profile form so verifying can save & send OTP seamlessly */
   phoneDraft?: string;
 }
 
-/**
- * Email & Phone OTP verification card available exclusively for Customer and Seller accounts
- * (never shown to Root Admin accounts).
- */
 export function ContactVerificationCard({
   phoneDraft,
 }: ContactVerificationCardProps) {
@@ -179,7 +174,6 @@ export function ContactVerificationCard({
         </div>
       </div>
 
-      {/* Email Verification Row (24px parent - 14px p-3.5 = 10px child) */}
       <div className="bg-[#fafafa] border border-[#ececec] p-3 flex flex-col gap-3 rounded-[10px]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -268,7 +262,6 @@ export function ContactVerificationCard({
         )}
       </div>
 
-      {/* Phone Verification Row (24px parent - 14px p-3.5 = 10px child) */}
       <div className="bg-[#fafafa] border border-[#ececec] p-3 flex flex-col gap-3 rounded-[10px]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">

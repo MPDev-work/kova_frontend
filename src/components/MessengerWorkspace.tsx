@@ -164,7 +164,6 @@ export function MessengerWorkspace({
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
 
-  // Voice messenger state
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [uploadingVoice, setUploadingVoice] = useState(false);
@@ -361,7 +360,6 @@ export function MessengerWorkspace({
     [mode, drawerMode, setSearchParams, showToast, fetchList],
   );
 
-  // Auto-open or create conversation when arriving from any "Contact" button
   const shouldStartParam =
     mode === 'customer' &&
     (drawerMode
@@ -821,7 +819,6 @@ export function MessengerWorkspace({
         try {
           mediaRecorderRef.current.stop();
         } catch {
-          // Ignore stop errors on unmount
         }
       }
       cleanupRecordingResources();
@@ -835,7 +832,6 @@ export function MessengerWorkspace({
       try {
         rec.stop();
       } catch {
-        // Ignore
       }
     }
     cleanupRecordingResources();
@@ -854,7 +850,6 @@ export function MessengerWorkspace({
       try {
         rec.requestData();
       } catch {
-        // Ignore if browser doesn't support requestData before stop
       }
       rec.stop();
     } else {
@@ -941,7 +936,6 @@ export function MessengerWorkspace({
         }
       });
 
-      // Try each supported MIME type, then fall back to browser default (no options)
       let recorder: MediaRecorder | null = null;
       let chosenMime = '';
       for (const mime of [...supportedCandidates, '']) {
@@ -953,7 +947,6 @@ export function MessengerWorkspace({
           chosenMime = candidate.mimeType || mime;
           break;
         } catch {
-          // Try next supported format
         }
       }
 
@@ -1026,7 +1019,6 @@ export function MessengerWorkspace({
           forceScrollBottomRef.current = true;
           setShowScrollBottom(false);
 
-          // Include any tagged order/product card (and optional text/photos) with the voice message
           const attachedCard = pendingContextCardRef.current;
           const attachedImages = [...replyAttachmentsRef.current];
           const attachedText = replyTextRef.current.trim();
@@ -1294,7 +1286,6 @@ export function MessengerWorkspace({
               } as UnifiedTicket)
             : prev,
         );
-        // Restore draft so the user never loses their message
         if (!replyTextRef.current && textToSend) {
           replyTextRef.current = textToSend;
           setReplyText(textToSend);
@@ -1355,7 +1346,6 @@ export function MessengerWorkspace({
           : 'bg-white border border-[#ececec] rounded-[24px] overflow-hidden shadow-[0_6px_24px_rgba(0,0,0,0.04)] flex h-[calc(100vh-124px)] min-h-[560px]'
       }
     >
-      {/* LEFT PANE: Messenger-style Chats Sidebar */}
       <aside
         className={
           drawerMode && !isMaximized
@@ -1365,7 +1355,6 @@ export function MessengerWorkspace({
               } w-full lg:w-[340px] xl:w-[360px] border-r border-[#ececec] bg-white flex-col shrink-0`
         }
       >
-        {/* Top Row: Title + Action Circles */}
         <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-1 min-w-0">
             {mode === 'customer' && !drawerMode && (
@@ -1523,7 +1512,6 @@ export function MessengerWorkspace({
           </div>
         </div>
 
-        {/* Search Input Pill */}
         <div className="px-4 pb-3 shrink-0">
           <div className="flex items-center gap-2 bg-[#f4f4f4] focus-within:bg-white border border-transparent focus-within:border-[#ff6e20] rounded-full px-3.5 h-[38px] transition-colors">
             <FigmaIcon
@@ -1540,7 +1528,6 @@ export function MessengerWorkspace({
           </div>
         </div>
 
-        {/* Selection Mode Header OR Filter Pills */}
         {selectionMode ? (
           <div className="px-4 pb-2.5 flex items-center justify-between gap-2 shrink-0 border-b border-[#f0f0f0] mb-1">
             <button
@@ -1601,7 +1588,6 @@ export function MessengerWorkspace({
           </div>
         )}
 
-        {/* Conversation List */}
         <div className="flex-1 overflow-y-auto px-2 pb-3 flex flex-col gap-0.5">
           {loadingList ? (
             <div className="py-12 text-center text-[13px] text-[#8a8a8a]">
@@ -1728,7 +1714,6 @@ export function MessengerWorkspace({
           )}
         </div>
 
-        {/* Sticky Bulk Action Bar in Selection Mode */}
         {selectionMode && (
           <div className="border-t border-[#ececec] bg-white px-3 py-2.5 flex items-center gap-2 shrink-0">
             <button
@@ -1770,7 +1755,6 @@ export function MessengerWorkspace({
         )}
       </aside>
 
-      {/* RIGHT PANE: Active Conversation OR "No chats selected" Empty State */}
       <section
         onDragEnter={handleChatDragEnter}
         onDragOver={handleChatDragOver}
@@ -1860,7 +1844,6 @@ export function MessengerWorkspace({
           </div>
         ) : (
           <>
-            {/* Active Chat Header */}
             <div
               className={`bg-white border-b border-[#ececec] ${
                 drawerMode && !isMaximized
@@ -2039,7 +2022,6 @@ export function MessengerWorkspace({
               </div>
             </div>
 
-            {/* Scrollable Message Thread */}
             {!matchedActiveTicket ? (
               <div className="flex-1 flex items-center justify-center text-[13.5px] text-[#767676]">
                 Loading messages...
@@ -2053,7 +2035,6 @@ export function MessengerWorkspace({
                     drawerMode ? 'px-3.5 py-4' : 'px-5 py-5'
                   } flex flex-col`}
                 >
-                  {/* Empty new conversation welcome header */}
                   {!matchedActiveTicket.message?.trim() &&
                     (!matchedActiveTicket.attachments ||
                       matchedActiveTicket.attachments.length === 0) &&
@@ -2267,7 +2248,6 @@ export function MessengerWorkspace({
               </div>
             )}
 
-            {/* Bottom Composer Bar OR Blocked Banner */}
             {headerTicket.is_blocked ? (
               <div className="bg-white border-t border-[#ececec] px-4 sm:px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-2 text-[13px] text-[#767676]">

@@ -1,4 +1,4 @@
-export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // 20MB
+export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 export const MAX_UPLOAD_LABEL = '20MB';
 
 export type ImageResizePreset = 'standard' | 'avatar' | 'logo' | 'banner' | 'full';
@@ -39,10 +39,6 @@ export function isSupportedImageFile(file: File): boolean {
   return IMAGE_EXTENSIONS.has(ext);
 }
 
-/**
- * Validates file size (<= 20MB) and basic MIME/extension type.
- * Returns an error message string if invalid, or null if valid.
- */
 export function validateUploadFile(
   file: File,
   kind: 'image' | 'audio' = 'image',
@@ -82,13 +78,6 @@ function replaceFileExtension(name: string, ext: string): string {
   return `${clean}.${ext}`;
 }
 
-/**
- * Downscales raster images in the browser before uploading to Cloudinary:
- * - 'standard': max 720p (1280x720 landscape / 720x1280 portrait), never upscales.
- * - 'avatar' | 'logo': max 256x256, never upscales.
- * - 'banner' | 'full': keeps full original resolution untouched.
- * Throws if the file exceeds 20MB.
- */
 export async function prepareImageForUpload(
   file: File,
   preset: ImageResizePreset = 'standard',
@@ -129,13 +118,11 @@ export async function prepareImageForUpload(
       maxW = 256;
       maxH = 256;
     } else if (height > width) {
-      // Portrait 720p
       maxW = 720;
       maxH = 1280;
     }
 
     if (width <= maxW && height <= maxH) {
-      // Already within bounds — keep original resolution untouched
       return file;
     }
 
@@ -175,7 +162,6 @@ export async function prepareImageForUpload(
       lastModified: Date.now(),
     });
   } catch {
-    // Browser could not decode format (e.g. HEIC/TIFF); let backend & Cloudinary convert/downscale
     return file;
   } finally {
     URL.revokeObjectURL(objectUrl);

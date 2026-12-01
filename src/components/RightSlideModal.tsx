@@ -81,7 +81,6 @@ export function RightSlideModal({
 
   useBodyScrollLock(rendered);
 
-  // Step 1: Mount immediately when opening, or trigger exit transition then unmount when closing
   useEffect(() => {
     if (open) {
       const mountTimer = window.setTimeout(() => {
@@ -109,7 +108,6 @@ export function RightSlideModal({
     };
   }, [open]);
 
-  // Step 2: Once mounted in DOM at translate-x-full, wait two animation frames then slide in right-to-left
   useEffect(() => {
     if (!open || !rendered) return;
     let raf2 = 0;
@@ -124,7 +122,6 @@ export function RightSlideModal({
     };
   }, [open, rendered]);
 
-  // Close on Escape (unless a confirm-delete or KHQR payment modal is stacked above)
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -219,7 +216,6 @@ export function RightSlideModal({
       aria-modal="true"
       aria-label={ariaLabel || title || 'Panel'}
     >
-      {/* Dimmed Backdrop */}
       <div
         role="presentation"
         onClick={onClose}
@@ -231,7 +227,6 @@ export function RightSlideModal({
         }`}
       />
 
-      {/* Right-to-Left Sliding Panel with rounded-l-[24px] */}
       <div
         ref={panelRef}
         onTouchStart={handleTouchStart}

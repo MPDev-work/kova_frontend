@@ -183,7 +183,6 @@ function ProductDetailContent({
 
   return (
     <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4">
-      {/* Top Store Strip */}
       <div className="bg-white border border-[#ececec] p-2 sm:px-3 sm:py-2 flex flex-wrap items-center justify-between gap-2.5 rounded-[24px] sm:rounded-full">
         <div className="flex flex-wrap items-center gap-3">
           <Link
@@ -238,7 +237,6 @@ function ProductDetailContent({
         </div>
       </div>
 
-      {/* Buy Box (24px parent - 10px p-2.5 = 14px child) */}
       <section
         className={`bg-white border border-[#ececec] rounded-[24px] p-2.5 grid grid-cols-1 gap-4 lg:gap-[22px] items-start ${
           moreFromStore.length > 0
@@ -246,7 +244,6 @@ function ProductDetailContent({
             : 'lg:grid-cols-[430px_minmax(0,1fr)]'
         }`}
       >
-        {/* Photo Gallery */}
         <div className="flex flex-col gap-2.5 w-full">
           <div className="w-full h-[360px] sm:h-[420px] overflow-hidden bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center rounded-[14px]">
             {displayImage ? (
@@ -308,7 +305,6 @@ function ProductDetailContent({
           </div>
         </div>
 
-        {/* Details & Actions */}
         <div className="flex flex-col gap-4 min-w-0">
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
             {product.category_id && (
@@ -328,7 +324,6 @@ function ProductDetailContent({
             {product.name}
           </h1>
 
-          {/* Price Box */}
           <div className="kova-gradient px-[18px] py-4 flex flex-col gap-1 rounded-[14px]">
             <div className="flex flex-wrap items-baseline gap-2.5">
               <span className="text-[32px] font-bold text-white leading-tight">
@@ -354,7 +349,6 @@ function ProductDetailContent({
             </p>
           </div>
 
-          {/* Product Description (below price card, above variants & quantity) */}
           {product.description?.trim() && (
             <div className="bg-[#f9f9f9] border border-[#f0f0f0] rounded-[14px] px-4 py-3.5">
               <p className="text-[13.5px] text-[#555555] leading-[1.65] whitespace-pre-line">
@@ -363,7 +357,6 @@ function ProductDetailContent({
             </div>
           )}
 
-          {/* Variants */}
           {product.variants.length > 0 && (
             <div className="flex flex-col gap-2">
               <p className="text-[13px] font-semibold text-black">
@@ -394,7 +387,6 @@ function ProductDetailContent({
             </div>
           )}
 
-          {/* Quantity */}
           <div className="flex flex-wrap items-center gap-3.5">
             <span className="text-[13px] font-semibold text-[#767676]">
               Quantity:
@@ -425,7 +417,6 @@ function ProductDetailContent({
             </span>
           </div>
 
-          {/* Text-Only CTAs */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
             <button
               type="button"
@@ -446,7 +437,6 @@ function ProductDetailContent({
           </div>
         </div>
 
-        {/* More from Store Sidebar Card (24px parent - 10px p-2.5 = 14px aside; 14px - 6px p-1.5 = 8px card) */}
         {moreFromStore.length > 0 && (
           <aside className="bg-[#f2f2f7] rounded-[14px] p-1.5 flex flex-col gap-2 w-full lg:col-span-2 xl:col-span-1">
             <h2 className="text-[15px] font-bold text-black px-2 pt-1 leading-snug truncate">
@@ -488,7 +478,6 @@ function ProductDetailContent({
         )}
       </section>
 
-      {/* Tabs: Specifications & Customer Reviews (24px parent - 14px p-3.5 = 10px child) */}
       <section className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3 rounded-[24px]">
         <div className="flex flex-wrap items-center gap-2">
           {[

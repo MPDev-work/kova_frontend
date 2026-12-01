@@ -84,7 +84,6 @@ interface StoreContextValue {
   settings: PlatformSettings;
   khrRate: number;
 
-  // Public Catalog
   categories: Category[];
   stores: Store[];
   products: Product[];
@@ -92,7 +91,6 @@ interface StoreContextValue {
   provinces: Province[];
   refreshCatalog: () => Promise<void>;
 
-  // Auth & Profile
   isSignedIn: boolean;
   user: UserProfile | null;
   login: (identifier: string, password: string) => Promise<LoginResult>;
@@ -135,7 +133,6 @@ interface StoreContextValue {
   deactivateAccount: (code: string) => Promise<void>;
   deleteAccount: (code: string) => Promise<void>;
 
-  // Cart & Coupons
   cart: CartSummary;
   cartCount: number;
   addToCart: (
@@ -159,7 +156,6 @@ interface StoreContextValue {
   ) => Promise<{ ok: boolean; message: string }>;
   removeCoupon: () => void;
 
-  // Wishlist, Following & Recently Viewed
   wishlist: Product[];
   wishlistIds: number[];
   toggleWishlist: (productId: number) => Promise<void>;
@@ -173,7 +169,6 @@ interface StoreContextValue {
   recentlyViewedIds: number[];
   trackProductView: (productId: number) => void;
 
-  // Orders & Checkout
   orders: OrderRecord[];
   refreshOrders: () => Promise<void>;
   submitCheckout: (payload: {
@@ -204,7 +199,6 @@ interface StoreContextValue {
     restoreToCart?: boolean,
   ) => Promise<void>;
 
-  // Addresses, Reviews & Tickets
   addresses: Address[];
   addAddress: (addr: Omit<Address, 'id'>) => Promise<Address>;
   updateAddress: (id: number, addr: Omit<Address, 'id'>) => Promise<Address>;
@@ -239,7 +233,6 @@ interface StoreContextValue {
     metadata?: ChatMessageMetadata | null,
   ) => Promise<void>;
 
-  // Live In-App Notifications
   notifications: UserNotificationItem[];
   unreadNotificationsCount: number;
   refreshNotifications: (silent?: boolean) => Promise<void>;
@@ -248,7 +241,6 @@ interface StoreContextValue {
   deleteNotification: (ids: number | number[]) => Promise<void>;
   clearAllNotifications: () => Promise<void>;
 
-  // Preferences (persisted in localStorage)
   notifPrefs: NotificationPrefs;
   updateNotifPrefs: (patch: Partial<NotificationPrefs>) => void;
   privacyPrefs: PrivacyPrefs;
@@ -408,7 +400,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           lastSeenNotifIdRef.current = 0;
         }
       } catch {
-        // Keep existing notifications on transient errors
       }
     },
     [showToast],
@@ -627,7 +618,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCachedUser(user);
   }, [user]);
 
-  // Initial fetch & live polling for real-time message notifications (Customer, Seller & Root Admin)
   useEffect(() => {
     if (!user) {
       lastSeenNotifIdRef.current = null;
@@ -679,7 +669,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const init = async () => {
       const token = getAuthToken();
 
-      // Keep auth screens lean: do not fetch marketplace catalog, cart, or extra data while on /login or /register
       if (isAuthRoute) {
         if (token && !sessionBootedRef.current) {
           try {
@@ -741,8 +730,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               }
             }
           } catch (err) {
-            // Only clear persistent session when token is explicitly rejected (401/403).
-            // Keep saved token intact on transient network/server errors.
             if (
               err instanceof ApiError &&
               (err.status === 401 || err.status === 403)
@@ -857,12 +844,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const meRes = await authApi.me();
       setUser(meRes.data);
     } catch {
-      // ignore
     }
   }, []);
 
-  // Automatically check approval status for customers with a pending store application
-  // so they switch smoothly to Seller Center as soon as Admin approves.
   const hasPendingStore = user?.store?.status === 'pending';
   useEffect(() => {
     if (!hasPendingStore) return;
@@ -904,7 +888,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         await authApi.logout();
       }
     } catch {
-      // ignore network error on logout
     }
     setAuthToken(null);
     clearOfflineQueue();
@@ -957,7 +940,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
   };
 
-  // Automatically reconcile global state whenever queued offline mutations finish syncing
   useEffect(() => {
     return subscribeSyncReconcile(() => {
       void refreshCart();
@@ -1625,7 +1607,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         });
         movedIds.push(product.id);
       } catch {
-        // Skip items that cannot be added so they stay safely in wishlist
       }
     }
 
@@ -1648,7 +1629,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const freshWishlist = await wishlistApi.getWishlist();
       setWishlist(freshWishlist);
     } catch {
-      // Keep optimistic wishlist state on transient fetch error
     }
 
     const skippedCount = wishlist.length - movedIds.length;
@@ -1856,8 +1836,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ...payload,
       coupon_code: resolvedCouponCode,
     });
-    // Keep cart intact for Bakong KHQR until payment actually completes;
-    // for non-KHQR selective/buy-now checkouts refresh cart so unselected items remain.
     if (payload.payment_method !== 'bakong_khqr') {
       if (payload.buy_now_item || payload.cart_item_ids) {
         await refreshCart();

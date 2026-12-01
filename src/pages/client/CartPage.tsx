@@ -62,8 +62,6 @@ export function CartPage() {
   const { confirmDelete } = useConfirmDelete();
   const [hiddenCartItemIds, setHiddenCartItemIds] = useState<number[]>([]);
 
-  // Track explicitly unchecked cart item IDs so all items default to selected
-  // and removed/added items stay synchronized automatically without effects.
   const [deselectedIds, setDeselectedIds] = useState<number[]>([]);
 
   const visibleCartStores = useMemo(() => {
@@ -240,7 +238,6 @@ export function CartPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_440px] gap-6 sm:gap-8 items-start">
-        {/* Left: Items Grouped by Store */}
         <div className="flex flex-col gap-3.5 sm:gap-5">
           {visibleCartStores.map((group) => {
             const storeMeta = stores.find((s) => s.id === group.store.id);
@@ -268,7 +265,6 @@ export function CartPage() {
                 key={group.store.id}
                 className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3 rounded-[24px]"
               >
-                {/* Store Header with Circular Checkbox + Clickable Store Profile + Blue Verified Badge */}
                 <div className="flex items-center justify-between gap-2 pb-3 sm:pb-4 border-b border-[#ececec]">
                   <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                     <SelectionCheckbox
@@ -456,7 +452,6 @@ export function CartPage() {
           })}
         </div>
 
-        {/* Right: Order Summary (Desktop & Tablet only — mobile uses docked bottom bar) */}
         <aside className="hidden md:flex bg-white border border-[#ececec] p-2.5 sm:p-3 sm:p-7 flex-col gap-3 sticky top-[120px] rounded-[24px]">
           <h2 className="text-[24px] font-semibold text-black">
             Order summary
@@ -573,7 +568,6 @@ export function CartPage() {
         </aside>
       </div>
 
-      {/* Mobile Sticky Cart Checkout Bar (docked flush above mobile bottom tab bar) */}
       <div
         aria-label="Cart checkout bar"
         className="md:hidden fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-40 bg-white/95 backdrop-blur-[12px] border-t border-[#ececec] rounded-t-[16px] shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-3 py-2 flex items-center justify-between gap-3"

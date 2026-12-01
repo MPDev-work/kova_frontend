@@ -67,7 +67,6 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
     setActiveDrawer(null);
   }, []);
 
-  // Close drawer smoothly whenever the user navigates to another route
   useEffect(() => {
     if (prevPathRef.current !== location.pathname) {
       prevPathRef.current = location.pathname;
@@ -78,8 +77,6 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
     }
   }, [location.pathname]);
 
-  // Keep mobile responsive experience untouched if viewport shrinks below md
-  // (keep 'notifications' open since NotificationModal adapts into a mobile centered modal)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const mq = window.matchMedia(DESKTOP_BREAKPOINT_QUERY);

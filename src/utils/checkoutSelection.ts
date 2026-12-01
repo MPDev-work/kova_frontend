@@ -35,7 +35,6 @@ export function saveCheckoutSelection(selection: CheckoutSelection): void {
   try {
     window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(selection));
   } catch {
-    // Ignore storage quota errors
   }
 }
 
@@ -74,7 +73,6 @@ export function clearCheckoutSelection(): void {
   try {
     window.sessionStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Ignore
   }
 }
 

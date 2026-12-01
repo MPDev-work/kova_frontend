@@ -3,9 +3,6 @@ import { createPortal } from 'react-dom';
 import { FigmaIcon } from './FigmaIcon';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
-// ==========================================
-// Status Pill (Exact Figma Market - v2 palette)
-// ==========================================
 export type BadgeTone = 'green' | 'orange' | 'red' | 'neutral' | 'blue';
 
 const TONE_CLASSES: Record<BadgeTone, string> = {
@@ -95,9 +92,6 @@ export function StatusPill({
   );
 }
 
-// ==========================================
-// Page Header
-// ==========================================
 export function DashboardPageHeader({
   title,
   subtitle,
@@ -128,9 +122,6 @@ export function DashboardPageHeader({
   );
 }
 
-// ==========================================
-// KPI Card (Exact Figma rounded-[18px] proportion)
-// ==========================================
 export interface KpiCardItem {
   label: string;
   value: string;
@@ -172,9 +163,6 @@ export function KpiGrid({ items }: { items: KpiCardItem[] }) {
   );
 }
 
-// ==========================================
-// Pill Filter Tabs (White bordered inactive + solid orange active)
-// ==========================================
 export interface FilterTabOption<T extends string = string> {
   id: T;
   label: string;
@@ -214,9 +202,6 @@ export function FilterPillTabs<T extends string>({
   );
 }
 
-// ==========================================
-// Smooth Dual-Line Area Chart (matches Figma Admin · 01 & Seller · 01)
-// ==========================================
 export interface TrendSeriesPoint {
   label: string;
   primary: number;
@@ -455,10 +440,6 @@ export function TrendAreaChart({
   );
 }
 
-// ==========================================
-// Horizontal Progress Breakdown Card
-// (matches Figma Admin · 01 Payment methods & Seller · 01 Order stats)
-// ==========================================
 export interface BreakdownBarItem {
   label: string;
   rightText: string;
@@ -529,9 +510,6 @@ export function ProgressBreakdownCard({
   );
 }
 
-// ==========================================
-// Table Pagination Footer (matches Figma Seller · 02 & Seller · 07)
-// ==========================================
 export function TablePagination({
   page,
   lastPage,
@@ -607,9 +585,6 @@ export function TablePagination({
   );
 }
 
-// ==========================================
-// Centered Modal (shared across Customer, Seller & Root Admin)
-// ==========================================
 export function SlideOverDrawer({
   open,
   title,

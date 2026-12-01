@@ -39,7 +39,6 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
 
   useBodyScrollLock(Boolean(modalRequest));
 
-  // Close confirmation modal on Escape
   useEffect(() => {
     if (!modalRequest) return;
     const onKey = (e: KeyboardEvent) => {
@@ -63,7 +62,6 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
     try {
       req.onOptimisticRemove?.();
     } catch {
-      /* non-blocking */
     }
 
     try {
@@ -72,7 +70,6 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
       try {
         req.onUndo?.();
       } catch {
-        /* ignore */
       }
       showToast(
         err instanceof ApiError
@@ -86,7 +83,6 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
     <ConfirmDeleteContext.Provider value={{ confirmDelete }}>
       {children}
 
-      {/* Verification Confirmation Modal */}
       {modalRequest &&
         typeof document !== 'undefined' &&
         createPortal(

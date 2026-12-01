@@ -34,28 +34,24 @@ export function DashboardAccountSettingsPage({
 
   const isAdminWorkspace = workspace === 'admin';
 
-  // Profile identity
   const [name, setName] = useState(user?.name || '');
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Verified Change Email
   const [emailChangeOpen, setEmailChangeOpen] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [emailCodeSent, setEmailCodeSent] = useState(false);
   const [emailCode, setEmailCode] = useState('');
   const [emailBusy, setEmailBusy] = useState(false);
 
-  // Verified Change Phone
   const [phoneChangeOpen, setPhoneChangeOpen] = useState(false);
   const [newPhone, setNewPhone] = useState('');
   const [phoneCodeSent, setPhoneCodeSent] = useState(false);
   const [phoneCode, setPhoneCode] = useState('');
   const [phoneBusy, setPhoneBusy] = useState(false);
 
-  // Change Password + Forgot Password
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -81,7 +77,6 @@ export function DashboardAccountSettingsPage({
     return () => window.clearInterval(timer);
   }, [resetCooldown]);
 
-  // Verified Deactivate Account (Seller)
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateChannel, setDeactivateChannel] = useState<'email' | 'phone'>(
     'email',
@@ -90,7 +85,6 @@ export function DashboardAccountSettingsPage({
   const [deactivateCode, setDeactivateCode] = useState('');
   const [deactivateBusy, setDeactivateBusy] = useState(false);
 
-  // Verified Delete Account with 30-day grace period (Seller)
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteChannel, setDeleteChannel] = useState<'email' | 'phone'>(
     'email',
@@ -437,7 +431,6 @@ export function DashboardAccountSettingsPage({
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-5 items-start">
         <div className="flex flex-col gap-5">
-          {/* 1. Profile & Avatar */}
           <form
             onSubmit={handleSaveProfile}
             className="bg-white border border-[#ececec] p-4 sm:p-5 flex flex-col gap-3.5 rounded-[24px]"
@@ -575,10 +568,8 @@ export function DashboardAccountSettingsPage({
             </div>
           </form>
 
-          {/* 2. Contact Verification */}
           <ContactVerificationCard phoneDraft={user.phone || ''} />
 
-          {/* 3. Verified Change Email & Change Phone (24px parent - 14px p-3.5 = 10px child) */}
           <section className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3 rounded-[24px]">
             <div>
               <h2 className="text-[15.5px] font-bold text-black">
@@ -591,7 +582,6 @@ export function DashboardAccountSettingsPage({
               </p>
             </div>
 
-            {/* Change Email */}
             <div className="border border-[#ececec] rounded-[10px] p-3.5 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -671,7 +661,6 @@ export function DashboardAccountSettingsPage({
               )}
             </div>
 
-            {/* Change Phone */}
             <div className="border border-[#ececec] rounded-[10px] p-3.5 flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
@@ -756,7 +745,6 @@ export function DashboardAccountSettingsPage({
             </div>
           </section>
 
-          {/* 4. Change Password + Forgot Password */}
           <form
             onSubmit={handleChangePassword}
             noValidate
@@ -883,7 +871,6 @@ export function DashboardAccountSettingsPage({
             </div>
           </form>
 
-          {/* 5. Account Deactivation & 30-Day Deletion (Seller only) */}
           {!isAdminWorkspace && (
             <section className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3 rounded-[24px]">
               <div>
@@ -897,7 +884,6 @@ export function DashboardAccountSettingsPage({
                 </p>
               </div>
 
-              {/* Deactivate */}
               <div className="border border-[#ececec] rounded-[10px] p-3.5 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -999,7 +985,6 @@ export function DashboardAccountSettingsPage({
                 )}
               </div>
 
-              {/* 30-Day Scheduled Delete */}
               <div className="border border-[#fdecec] rounded-[10px] p-3.5 flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
@@ -1112,7 +1097,6 @@ export function DashboardAccountSettingsPage({
           )}
         </div>
 
-        {/* Right Side: Account Overview & Session */}
         <div className="flex flex-col gap-4">
           <section className="bg-white border border-[#ececec] p-4 sm:p-5 flex flex-col gap-3 rounded-[24px]">
             <div className="flex items-center gap-2">

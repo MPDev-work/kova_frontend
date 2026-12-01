@@ -23,7 +23,6 @@ import { PasswordInput } from '../../components/PasswordInput';
 import { AvatarCropModal } from '../../components/AvatarCropModal';
 import { validateUploadFile } from '../../utils/mediaUpload';
 
-// My Profile (with real Cloudinary avatar upload + real API update)
 export function MyProfilePage() {
   const { user, updateProfile, uploadAvatar, showToast } = useStore();
 
@@ -231,7 +230,6 @@ export function MyProfilePage() {
   );
 }
 
-// Add / Edit Address Modal (used inside AddressBookPage)
 function AddressFormModal({
   open,
   editingAddress,
@@ -414,7 +412,6 @@ function AddressFormModal({
   );
 }
 
-// Address Book
 export function AddressBookPage() {
   const { addresses, setDefaultAddress, deleteAddress } = useStore();
   const { confirmDelete } = useConfirmDelete();
@@ -590,7 +587,6 @@ export function AddressBookPage() {
   );
 }
 
-// Route redirects so /account/addresses/new and /account/addresses/:id/edit open the modal
 export function AddAddressPage() {
   return <Navigate to="/account/addresses?add=1" replace />;
 }
@@ -609,7 +605,6 @@ export function EditAddressPage() {
   );
 }
 
-// Recently Viewed
 export function RecentlyViewedPage() {
   const { recentlyViewedIds, products } = useStore();
   const items = recentlyViewedIds
@@ -659,7 +654,6 @@ interface PendingReviewItem {
   orderStatus: string;
 }
 
-// My Reviews
 export function MyReviewsPage() {
   const {
     orders,
@@ -814,7 +808,6 @@ export function MyReviewsPage() {
         </div>
       </div>
 
-      {/* Top Switch Bar: Reviewed | To review */}
       <div className="bg-white border border-[#ececec] rounded-full p-1.5 inline-flex items-center gap-1.5 self-start">
         <button
           type="button"
@@ -861,7 +854,6 @@ export function MyReviewsPage() {
         </button>
       </div>
 
-      {/* Tab Content */}
       {activeTab === 'reviewed' ? (
         visibleReviews.length === 0 ? (
           <div className="bg-white border border-[#ececec] p-12 text-center flex flex-col items-center gap-2 rounded-[24px]">
@@ -1006,7 +998,6 @@ export function MyReviewsPage() {
         </div>
       )}
 
-      {/* Review Detail Modal (Reviewed card click) */}
       <DashboardModal
         open={Boolean(selectedReview)}
         onClose={() => setSelectedReview(null)}
@@ -1086,7 +1077,6 @@ export function MyReviewsPage() {
         )}
       </DashboardModal>
 
-      {/* Write Review Popup Modal (To review card click) */}
       <DashboardModal
         open={Boolean(reviewTarget)}
         onClose={() => setReviewTarget(null)}
@@ -1205,7 +1195,6 @@ export function MyReviewsPage() {
   );
 }
 
-// Write a Review
 export function WriteReviewPage() {
   const [searchParams] = useSearchParams();
   const { products, addReview, showToast } = useStore();
@@ -1326,7 +1315,6 @@ export function WriteReviewPage() {
   );
 }
 
-// Notification Preferences
 export function NotificationPrefsPage() {
   const { notifPrefs, updateNotifPrefs } = useStore();
   const items = [
@@ -1392,7 +1380,6 @@ export function NotificationPrefsPage() {
   );
 }
 
-// Privacy Settings
 export function PrivacySettingsPage() {
   const { privacyPrefs, updatePrivacyPrefs } = useStore();
   return (
@@ -1444,12 +1431,10 @@ export function PrivacySettingsPage() {
   );
 }
 
-// Account Security
 export function AccountSecurityPage() {
   const { user, refreshUser, deactivateAccount, showToast } = useStore();
   const navigate = useNavigate();
 
-  // Change Email state
   const [editingEmail, setEditingEmail] = useState(false);
   const [newEmail, setNewEmail] = useState('');
   const [emailCodeSentTo, setEmailCodeSentTo] = useState<string | null>(null);
@@ -1458,7 +1443,6 @@ export function AccountSecurityPage() {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [emailCooldown, setEmailCooldown] = useState(0);
 
-  // Change Phone state
   const [editingPhone, setEditingPhone] = useState(false);
   const [newPhone, setNewPhone] = useState('');
   const [phoneCodeSentTo, setPhoneCodeSentTo] = useState<string | null>(null);
@@ -1467,7 +1451,6 @@ export function AccountSecurityPage() {
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [phoneCooldown, setPhoneCooldown] = useState(0);
 
-  // Deactivate Account state
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateChannel, setDeactivateChannel] = useState<'email' | 'phone'>(
     'email',
@@ -1657,9 +1640,7 @@ export function AccountSecurityPage() {
         </p>
       </div>
 
-      {/* Sign-in & Contact Credentials */}
       <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 max-w-[820px] rounded-[24px]">
-        {/* Email Row */}
         <div className="flex flex-col gap-3 pb-4 border-b border-[#ececec]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0">
@@ -1748,7 +1729,6 @@ export function AccountSecurityPage() {
           )}
         </div>
 
-        {/* Phone Number Row */}
         <div className="flex flex-col gap-3 pb-4 border-b border-[#ececec]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0">
@@ -1837,7 +1817,6 @@ export function AccountSecurityPage() {
           )}
         </div>
 
-        {/* Password Row */}
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#ececec]">
           <div>
             <p className="text-[14px] font-semibold text-black">Password</p>
@@ -1853,7 +1832,6 @@ export function AccountSecurityPage() {
           </Link>
         </div>
 
-        {/* Deactivate Account Row */}
         <div className="flex flex-col gap-3 pb-4 border-b border-[#ececec]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
@@ -1971,7 +1949,6 @@ export function AccountSecurityPage() {
           )}
         </div>
 
-        {/* Delete Account Row */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="text-[14px] font-semibold text-[#e5322d]">
@@ -1994,7 +1971,6 @@ export function AccountSecurityPage() {
   );
 }
 
-// Change Password (with integrated Forgot Password flow)
 export function ChangePasswordPage() {
   const { user, changePassword } = useStore();
   const navigate = useNavigate();
@@ -2222,7 +2198,6 @@ export function ChangePasswordPage() {
   );
 }
 
-// Delete Account (Verified via Email/Phone OTP + 30-day scheduled deletion grace period)
 export function DeleteAccountPage() {
   const { user, deleteAccount, showToast } = useStore();
   const navigate = useNavigate();
@@ -2322,7 +2297,6 @@ export function DeleteAccountPage() {
           </p>
         )}
 
-        {/* Step 1: Verify Identity */}
         <div className="flex flex-col gap-2.5 pt-1">
           <p className="text-[13px] font-semibold text-black">
             1. Verify your identity
@@ -2389,7 +2363,6 @@ export function DeleteAccountPage() {
           )}
         </div>
 
-        {/* Step 2: Confirm DELETE */}
         <div className="flex flex-col gap-2 pt-1">
           <p className="text-[13px] font-semibold text-black">
             2. Type <span className="text-[#e5322d]">DELETE</span> to confirm

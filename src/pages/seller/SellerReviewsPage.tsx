@@ -379,7 +379,6 @@ export function SellerReviewsPage() {
         />
       </section>
 
-      {/* Review Details Modal */}
       <DashboardModal
         open={Boolean(selectedReview)}
         onClose={() => setSelectedReview(null)}
@@ -405,7 +404,6 @@ export function SellerReviewsPage() {
       >
         {selectedReview && (
           <div className="flex flex-col gap-4">
-            {/* Buyer Card */}
             <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 flex items-center justify-between gap-3 rounded-[14px]">
               <div className="flex items-center gap-3 min-w-0">
                 <span className="w-10 h-10 rounded-full border border-[#ececec] bg-[#ffefe6] text-[#ff6e20] overflow-hidden shrink-0 flex items-center justify-center text-[14px] font-bold">
@@ -448,7 +446,6 @@ export function SellerReviewsPage() {
               </div>
             </div>
 
-            {/* Product Card */}
             <div className="bg-white border border-[#ececec] p-3 flex items-center gap-3 rounded-[24px]">
               <div className="w-12 h-12 border border-[#ececec] bg-[#f7f7f7] overflow-hidden shrink-0 flex items-center justify-center rounded-[14px]">
                 {selectedReview.product?.primary_image?.image_url ? (
@@ -477,7 +474,6 @@ export function SellerReviewsPage() {
               </div>
             </div>
 
-            {/* Full Review Content */}
             <div className="flex flex-col gap-1.5">
               {selectedReview.title && (
                 <p className="text-[14.5px] font-bold text-black">

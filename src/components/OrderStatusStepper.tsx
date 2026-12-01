@@ -48,7 +48,6 @@ function resolveCompletedStep(
     return { completedStep: 2, isCancelled: false, isRefunded: false };
   }
 
-  // Default pending / awaiting payment -> Step 1 (Order Placed)
   return { completedStep: 1, isCancelled: false, isRefunded: false };
 }
 
@@ -80,7 +79,6 @@ export function OrderStatusStepper({
         </div>
       )}
 
-      {/* Desktop / tablet full-width horizontal numbered stepper */}
       <div
         className={`hidden sm:flex items-center justify-between w-full ${
           compact ? 'pb-6' : 'pb-7'
@@ -144,7 +142,6 @@ export function OrderStatusStepper({
         })}
       </div>
 
-      {/* Mobile compact vertical numbered stepper */}
       <div className="flex flex-col gap-2.5 sm:hidden">
         {ORDER_STEPS.map((step, idx) => {
           const isCompleted = step.number <= completedStep;

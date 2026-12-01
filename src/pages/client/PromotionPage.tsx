@@ -28,7 +28,6 @@ export function PromotionPage() {
   return (
     <div className="bg-[#f7f7f7] min-h-screen w-full">
       <div className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]">
-        {/* Hero Banner */}
         {bootstrapping ? (
           <Skeleton className="w-full aspect-[16/6] sm:aspect-[3616/1184] max-h-[458px] rounded-[24px]" />
         ) : (
@@ -45,7 +44,6 @@ export function PromotionPage() {
           </Link>
         )}
 
-        {/* 5-Tile Promotional Bento Grid */}
         {bootstrapping ? (
           <section className="grid grid-cols-2 lg:grid-cols-[276px_minmax(0,1fr)_560px] gap-2.5 sm:gap-3">
             <Skeleton className="aspect-[4/3] lg:aspect-auto lg:h-[268px] rounded-[24px]" />
@@ -124,7 +122,6 @@ export function PromotionPage() {
           </section>
         )}
 
-        {/* Active Vouchers from Backend Database */}
         <section className="flex flex-col gap-3">
           <h2 className="text-[18px] font-bold text-black">Active Vouchers</h2>
           {promotions.length === 0 ? (
@@ -148,7 +145,6 @@ export function PromotionPage() {
           )}
         </section>
 
-        {/* Discounted Products Grid */}
         <section className="flex flex-col gap-3">
           <h2 className="text-[18px] font-bold text-black">
             Discounted Products ({promoProducts.length})

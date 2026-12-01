@@ -219,12 +219,8 @@ function buildReceiptModel(
   };
 }
 
-/**
- * Generates an authentic 80mm thermal POS slip PDF using jsPDF.
- * Uses a two-pass layout calculation so the page height fits the content cleanly.
- */
 async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
-  const PAGE_W = 80; // 80mm thermal POS receipt roll
+  const PAGE_W = 80;
   const MARGIN_X = 5;
   const CONTENT_W = PAGE_W - MARGIN_X * 2;
   const RIGHT_X = PAGE_W - MARGIN_X;
@@ -282,7 +278,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
       y += Math.max(1, wrapped.length) * LINE_H + 0.9;
     };
 
-    // 1. Store Header
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     const storeLines = doc.splitTextToSize(
@@ -313,7 +308,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
       y += metaLines.length * 3.1 + 0.8;
     }
 
-    // Order timestamp
     doc.setFont('courier', 'normal');
     doc.setFontSize(7);
     if (!dryRun) {
@@ -322,7 +316,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
     }
     y += 4.5;
 
-    // 2. Dashed Rounded Order ID Box
     const boxTop = y;
     const boxH = model.childOrderNumber ? 15.5 : 12.5;
     if (!dryRun) {
@@ -332,7 +325,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
       doc.roundedRect(MARGIN_X, boxTop, CONTENT_W, boxH, 2.2, 2.2, 'S');
       doc.setLineDashPattern([], 0);
 
-      // White label pill breaking top border
       const pillW = 19;
       doc.setFillColor(255, 255, 255);
       doc.rect(PAGE_W / 2 - pillW / 2, boxTop - 1.6, pillW, 3.2, 'F');
@@ -342,7 +334,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
       doc.setTextColor(45, 45, 45);
       doc.text('Order ID', PAGE_W / 2, boxTop + 0.8, { align: 'center' });
 
-      // Main order number
       doc.setFont('courier', 'bold');
       doc.setFontSize(10.5);
       doc.setTextColor(15, 15, 15);
@@ -364,7 +355,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
     }
     y = boxTop + boxH + 4.5;
 
-    // 3. Payment & Order Status
     drawKeyValue('Payment', model.paymentMethod);
     drawKeyValue('Pay Status', model.paymentStatus, { boldValue: true });
     drawKeyValue('Order Status', model.orderStatus, { boldValue: true });
@@ -374,7 +364,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
 
     drawDottedDivider();
 
-    // 4. Customer Details (Ordered by)
     drawKeyValue('Ordered By', model.customerName, { boldValue: true });
     drawKeyValue('Phone', model.customerPhone);
     if (model.customerEmail) {
@@ -384,7 +373,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
 
     drawDottedDivider();
 
-    // 5. Delivery Details
     drawKeyValue('Delivery', model.deliveryName, { boldValue: true });
     if (model.shippingMethodName) {
       drawKeyValue('Method', model.shippingMethodName);
@@ -393,7 +381,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
 
     drawDottedDivider();
 
-    // 6. Itemized Order Items
     const totalQty = model.items.reduce((sum, it) => sum + it.quantity, 0);
     if (!dryRun) {
       doc.setFont('courier', 'bold');
@@ -450,7 +437,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
 
     drawDottedDivider();
 
-    // 7. Totals
     drawKeyValue('Subtotal', `$${model.subtotal.toFixed(2)}`);
     drawKeyValue(
       'Shipping',
@@ -469,11 +455,9 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
 
     drawDottedDivider();
 
-    // 8. Store & Operator
     drawKeyValue('Store', model.storeName);
     drawKeyValue('Operator', model.operator);
 
-    // 9. Bottom KOVA Brand Logo
     y += 3;
     if (logoAsset) {
       const logoW = 26;
@@ -509,7 +493,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
     }
     y += 5;
 
-    // Subtle serrated zig-zag bottom edge guide
     if (!dryRun) {
       doc.setDrawColor(210, 210, 210);
       doc.setLineWidth(0.22);
@@ -529,7 +512,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
     return y;
   };
 
-  // Pass 1: measure height
   const measureDoc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -537,7 +519,6 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
   });
   const requiredHeight = Math.max(125, Math.ceil(drawReceipt(measureDoc, true)));
 
-  // Pass 2: render exact 80mm POS slip height
   const finalDoc = new jsPDF({
     orientation: 'portrait',
     unit: 'mm',
@@ -722,11 +703,6 @@ function printPosSlip(model: ReceiptDataModel): void {
   }, 250);
 }
 
-/**
- * Renders the authentic 80mm thermal POS receipt directly onto an HTML5 Canvas
- * at 640px width (portrait 720p sharp, zero dark-mode/Tailwind CSS quirks)
- * and returns a PNG File ready to send in Kova chat.
- */
 async function renderPosReceiptToPngFile(
   model: ReceiptDataModel,
 ): Promise<File> {
@@ -809,7 +785,6 @@ async function renderPosReceiptToPngFile(
       y += Math.max(1, lines.length) * LINE_H + 6;
     };
 
-    // Store title
     ctx.font = '800 30px Inter, Arial, Helvetica, sans-serif';
     const storeLines = wrapText(ctx, model.storeName.toUpperCase(), CONTENT_W);
     if (!dryRun) {
@@ -845,7 +820,6 @@ async function renderPosReceiptToPngFile(
     }
     y += 38;
 
-    // Order ID Dashed Box
     const boxTop = y;
     const boxH = model.childOrderNumber ? 106 : 86;
     if (!dryRun) {
@@ -985,7 +959,6 @@ async function renderPosReceiptToPngFile(
     return y;
   };
 
-  // Pass 1: measure total height
   const measureCanvas = document.createElement('canvas');
   measureCanvas.width = WIDTH;
   measureCanvas.height = 100;
@@ -993,7 +966,6 @@ async function renderPosReceiptToPngFile(
   if (!measureCtx) throw new Error('Canvas unavailable');
   const totalHeight = Math.max(520, Math.ceil(drawReceipt(measureCtx, true)));
 
-  // Pass 2: render crisp white thermal receipt PNG
   const finalCanvas = document.createElement('canvas');
   finalCanvas.width = WIDTH;
   finalCanvas.height = totalHeight;
@@ -1122,10 +1094,8 @@ export function PosOrderReceiptModal({
       }
     >
       <div className="bg-[#f2f3f5] rounded-[16px] py-6 px-4 flex justify-center">
-        {/* Authentic 80mm Thermal POS Paper Slip (~304px width) */}
         <div className="kova-pos-slip w-full max-w-[316px] relative drop-shadow-[0_14px_28px_rgba(0,0,0,0.16)]">
           <div className="kova-pos-paper px-5 pt-6 pb-5 font-mono text-[11.5px] leading-[1.45]">
-            {/* Store Name & Timestamp */}
             <div className="text-center">
               <p className="font-sans text-[16px] font-extrabold tracking-wide uppercase kova-pos-ink">
                 {model.storeName}
@@ -1142,7 +1112,6 @@ export function PosOrderReceiptModal({
               </p>
             </div>
 
-            {/* Dashed Rounded Order ID Box */}
             <div className="relative mt-5 mb-4 border border-dashed kova-pos-box-border rounded-[10px] px-3 pt-3.5 pb-2.5 text-center">
               <span className="kova-pos-paper kova-pos-ink absolute -top-2.5 left-1/2 -translate-x-1/2 px-2.5 text-[10.5px] font-bold">
                 Order ID
@@ -1157,7 +1126,6 @@ export function PosOrderReceiptModal({
               )}
             </div>
 
-            {/* Payment & Status */}
             <div className="flex flex-col gap-1.5">
               <PosRow label="Payment" value={model.paymentMethod} />
               <PosRow label="Pay Status" value={model.paymentStatus} bold />
@@ -1169,7 +1137,6 @@ export function PosOrderReceiptModal({
 
             <div className="kova-pos-divider my-3.5" />
 
-            {/* Customer Info (Who was ordering) */}
             <div className="flex flex-col gap-1.5">
               <PosRow label="Ordered By" value={model.customerName} bold />
               <PosRow label="Phone" value={model.customerPhone} />
@@ -1190,7 +1157,6 @@ export function PosOrderReceiptModal({
 
             <div className="kova-pos-divider my-3.5" />
 
-            {/* Delivery Info */}
             <div className="flex flex-col gap-1.5">
               <PosRow label="Delivery" value={model.deliveryName} bold />
               {model.shippingMethodName && (
@@ -1204,7 +1170,6 @@ export function PosOrderReceiptModal({
 
             <div className="kova-pos-divider my-3.5" />
 
-            {/* Itemized Order Items */}
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider kova-pos-muted mb-2">
               <span>Items ({totalQty})</span>
               <span>Amount</span>
@@ -1235,7 +1200,6 @@ export function PosOrderReceiptModal({
 
             <div className="kova-pos-divider my-3.5" />
 
-            {/* Totals */}
             <div className="flex flex-col gap-1.5">
               <PosRow label="Subtotal" value={`$${model.subtotal.toFixed(2)}`} />
               <PosRow
@@ -1262,13 +1226,11 @@ export function PosOrderReceiptModal({
 
             <div className="kova-pos-divider my-3.5" />
 
-            {/* Store & Operator */}
             <div className="flex flex-col gap-1.5">
               <PosRow label="Store" value={model.storeName} />
               <PosRow label="Operator" value={model.operator} />
             </div>
 
-            {/* Bottom KOVA Brand Logo */}
             <div className="mt-5 flex flex-col items-center gap-1.5">
               <img
                 src="/images/kova-logo.png"
@@ -1281,7 +1243,6 @@ export function PosOrderReceiptModal({
             </div>
           </div>
 
-          {/* Crisp Serrated Zig-Zag Bottom Tear Edge */}
           <svg
             viewBox="0 0 320 12"
             preserveAspectRatio="none"

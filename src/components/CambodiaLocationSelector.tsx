@@ -25,10 +25,6 @@ const ALL_PROVINCES = getProvinces().sort((a, b) => {
   return a.en_name.localeCompare(b.en_name);
 });
 
-/**
- * Cascading Cambodia administrative division selector powered by official NCDD Gazetteer data:
- * 25 Provinces -> 210 Districts/Khans -> 1,652 Communes/Sangkats.
- */
 export function CambodiaLocationSelector({
   province,
   district,

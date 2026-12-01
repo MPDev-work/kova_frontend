@@ -77,9 +77,7 @@ export function HomePage() {
 
   return (
     <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4">
-      {/* 1. Hero Deck */}
       <section className="grid grid-cols-1 xl:grid-cols-[244px_minmax(0,1fr)_292px] gap-3 items-stretch">
-        {/* Left: Dynamic Categories from Backend (24px parent - 10px pad = 14px child) */}
         <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2 h-auto xl:h-[460px] rounded-[24px]">
           <p className="text-[15px] font-bold text-[#ff6e20] leading-[1.35] px-1.5 pt-0.5">
             Categories
@@ -113,7 +111,6 @@ export function HomePage() {
           )}
         </aside>
 
-        {/* Center: Hero & Promo Banners */}
         {bootstrapping ? (
           <HomeBannerDeckSkeleton />
         ) : (
@@ -164,7 +161,6 @@ export function HomePage() {
           </div>
         )}
 
-        {/* Right: User Quick-Hub */}
         <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 xl:h-[460px] rounded-[24px]">
           {bootstrapping ? (
             <HomeUserHubSkeleton />
@@ -244,7 +240,6 @@ export function HomePage() {
                 </div>
               )}
 
-              {/* Active Promotion Card from DB */}
               <div className="kova-gradient px-3.5 py-3 flex flex-col gap-1.5 rounded-[14px]">
                 <p className="text-[13px] font-bold text-white leading-[1.35]">
                   {promotions[0]
@@ -264,7 +259,6 @@ export function HomePage() {
                 </Link>
               </div>
 
-              {/* Latest Products Preview */}
               <div className="flex flex-col gap-2 mt-auto">
                 <p className="text-[12.5px] font-bold text-black">
                   Latest items
@@ -308,7 +302,6 @@ export function HomePage() {
         </aside>
       </section>
 
-      {/* 2. Flash Sale / Discounted Products (only if discounted products exist) */}
       {flashProducts.length > 0 && (
         <section className="bg-white border-[1.5px] border-[#ff6e20] p-2.5 flex flex-col gap-3 rounded-[24px]">
           <div className="kova-gradient px-4 lg:px-[18px] py-3 flex flex-wrap items-center justify-between gap-3 rounded-[14px]">
@@ -331,7 +324,6 @@ export function HomePage() {
         </section>
       )}
 
-      {/* 3. Verified Official Brand Stores */}
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-[20px] font-bold text-black">
@@ -394,7 +386,6 @@ export function HomePage() {
         )}
       </section>
 
-      {/* 4. Product Feed */}
       <section className="flex flex-col gap-4 pt-1">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">

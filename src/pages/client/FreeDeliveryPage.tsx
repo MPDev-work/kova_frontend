@@ -38,7 +38,6 @@ export function FreeDeliveryPage() {
   return (
     <div className="bg-[#f7f7f7] min-h-screen w-full">
       <div className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]">
-        {/* Hero Banner */}
         {bootstrapping ? (
           <Skeleton className="w-full aspect-[16/6] sm:aspect-[3616/1184] max-h-[458px] rounded-[24px]" />
         ) : (
@@ -55,7 +54,6 @@ export function FreeDeliveryPage() {
           </Link>
         )}
 
-        {/* Delivery Zone Callout */}
         <section className="bg-[#ff6d11] rounded-[24px] px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex flex-col gap-1">
             <h1 className="text-[16px] sm:text-[22px] font-bold text-white leading-[1.3]">
@@ -77,7 +75,6 @@ export function FreeDeliveryPage() {
           )}
         </section>
 
-        {/* Filter Pills */}
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5 -mx-2.5 px-2.5 sm:mx-0 sm:px-0">
           {[
             { id: 'all', label: 'All Products' },
@@ -100,7 +97,6 @@ export function FreeDeliveryPage() {
           ))}
         </div>
 
-        {/* Product Grid */}
         {bootstrapping && filteredProducts.length === 0 ? (
           <ProductGridSkeleton count={10} />
         ) : filteredProducts.length === 0 ? (

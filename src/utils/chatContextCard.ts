@@ -16,7 +16,6 @@ export function savePendingChatCard(
       }),
     );
   } catch {
-    // Ignore storage quota / privacy errors
   }
 }
 

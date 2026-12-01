@@ -103,7 +103,6 @@ export function formatUnableToSaveMessage(
     return detail;
   }
 
-  // Include concise, specific validation/permission detail when available (4xx)
   const isSpecificServerReason =
     err instanceof ApiError &&
     err.status >= 400 &&
@@ -150,7 +149,6 @@ function writeQueue(items: OfflineQueuedRequest[]): void {
       );
     }
   } catch {
-    // Ignore storage quota errors
   }
 }
 
@@ -172,7 +170,6 @@ function notifySyncListeners(): void {
     try {
       listener(snap);
     } catch {
-      // Non-blocking listener
     }
   });
 }
@@ -237,7 +234,6 @@ export function enqueueOfflineMutation(
     next.push(item);
   }
 
-  // Cap persistent queue to 50 most recent operations
   if (next.length > 50) {
     next = next.slice(-50);
   }
@@ -291,19 +287,16 @@ export async function flushOfflineQueue(
           try {
             reconciler();
           } catch {
-            // Non-blocking reconcile
           }
         }
       } catch (err) {
         if (isNetworkOfflineError(err)) {
-          // Connection dropped again: keep this and all subsequent items queued
           remaining.push({ ...item, attempts: item.attempts + 1 });
           for (let j = i + 1; j < snapshot.length; j++) {
             remaining.push(snapshot[j]);
           }
           break;
         }
-        // Server rejected (4xx/5xx): retry 5xx up to 3 times, drop unrecoverable 4xx
         const status = err instanceof ApiError ? err.status : 0;
         if (status >= 500 && item.attempts < 2) {
           remaining.push({ ...item, attempts: item.attempts + 1 });
@@ -328,7 +321,6 @@ export async function flushOfflineQueue(
         try {
           listener({ syncedCount: synced, paths: syncedPaths });
         } catch {
-          // Non-blocking
         }
       });
       const notify = onToast ?? globalToastHandler;
@@ -388,7 +380,6 @@ function ensureNetworkListeners(): void {
   window.addEventListener('offline', handleOffline);
   window.addEventListener('focus', handleFocus);
 
-  // Flush any persisted offline operations on initial load if already online
   if (isOnlineState && cachedQueue.length > 0) {
     window.setTimeout(() => {
       void flushOfflineQueue();
@@ -398,22 +389,16 @@ function ensureNetworkListeners(): void {
 
 export interface OptimisticMutationOptions<T> {
   label: string;
-  /** Runs synchronously before any network request for instant UI feedback */
   applyOptimistic: () => void;
-  /** Runs in the background against the server */
   commit: () => Promise<T>;
-  /** Synchronizes local state with the authoritative server response */
   onSuccess?: (result: T) => void;
-  /** Reverts local state when the server rejects or an unqueueable error occurs */
   rollback?: () => void;
-  /** Serializable replay specification for offline queuing and automatic retry */
   offlineRequest?: {
     path: string;
     method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     dedupeKey?: string;
   };
-  /** Optional callback to run after this queued item later finishes syncing */
   onReconcileAfterOffline?: () => void;
   onToast?: (msg: string) => void;
   successToast?: string | ((result: T) => string | null | undefined);
@@ -426,16 +411,6 @@ export type OptimisticMutationResult<T> =
   | { status: 'queued' }
   | { status: 'failed'; error: unknown };
 
-/**
- * Core optimistic UI + background sync + offline queue helper.
- *
- * 1. Immediately applies the optimistic UI change (0ms).
- * 2. If offline and an `offlineRequest` is provided, persists to the offline queue
- *    and automatically retries when connectivity returns.
- * 3. Otherwise runs `commit()` in the background, tracking in-flight state subtly,
- *    reconciling with `onSuccess(result)` on completion, or rolling back cleanly
- *    with `rollback()` + a friendly toast on failure.
- */
 export function runOptimisticMutation<T>(
   options: OptimisticMutationOptions<T>,
 ): Promise<OptimisticMutationResult<T>> {
@@ -444,10 +419,8 @@ export function runOptimisticMutation<T>(
   try {
     options.applyOptimistic();
   } catch {
-    // Keep going even if optimistic preview throws
   }
 
-  // Fast-path when browser already knows it is offline
   if (
     typeof navigator !== 'undefined' &&
     !navigator.onLine &&
@@ -480,7 +453,6 @@ export function runOptimisticMutation<T>(
       try {
         options.onSuccess?.(result);
       } catch {
-        // Non-blocking reconcile
       }
       if (options.onToast && options.successToast) {
         const msg =
@@ -514,7 +486,6 @@ export function runOptimisticMutation<T>(
       try {
         options.rollback?.();
       } catch {
-        // Ignore rollback errors
       }
 
       const notify = options.onToast ?? globalToastHandler;

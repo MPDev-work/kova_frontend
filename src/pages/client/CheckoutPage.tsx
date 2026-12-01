@@ -158,7 +158,6 @@ export function CheckoutPage() {
     addresses[0] ||
     null;
 
-  // Fetch real shipping methods per store in the active checkout selection
   useEffect(() => {
     let active = true;
     const storeIds = checkoutStoreIdsKey
@@ -518,16 +517,6 @@ export function CheckoutPage() {
           </p>
         </div>
 
-        {/* <div className="bg-white border border-[#ececec] rounded-full px-5 py-2.5 flex items-center gap-3 text-[13px]">
-          <span className="bg-[#ffefe6] text-[#ff6e20] font-bold px-3 py-1 rounded-full">
-            Step {khqrOpen ? '3' : '2'} of 3
-          </span>
-          <span className="text-[#767676] hidden sm:inline">
-            {khqrOpen
-              ? 'Bakong KHQR Payment'
-              : 'Shipping Address & Delivery Selection'}
-          </span>
-        </div> */}
       </div>
 
       {checkoutError && (
@@ -537,9 +526,7 @@ export function CheckoutPage() {
       )}
 
       <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_420px] gap-6 xl:gap-8 items-stretch">
-        {/* Left: Shipping Address + Delivery Selection on the SAME page */}
         <div className="order-2 md:order-1 flex flex-col gap-6">
-          {/* 1. Shipping Address */}
           <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -613,7 +600,6 @@ export function CheckoutPage() {
               </div>
             )}
 
-            {/* Add Address Form — hidden until user clicks "Add new address" */}
             {showAddAddressForm && (
               <form
                 onSubmit={handleSaveNewAddress}
@@ -698,7 +684,6 @@ export function CheckoutPage() {
             )}
           </section>
 
-          {/* 2. Delivery Method per Store Package */}
           <section className="flex flex-col gap-4">
             <div>
               <h2 className="text-[20px] font-semibold text-black">
@@ -759,7 +744,6 @@ export function CheckoutPage() {
                     </Link>
                   </div>
 
-                  {/* Items */}
                   <div className="flex flex-col gap-3">
                     {group.items.map((item) => (
                       <div key={item.id} className="flex items-center gap-3.5">
@@ -793,7 +777,6 @@ export function CheckoutPage() {
                     ))}
                   </div>
 
-                  {/* Store Shipping Methods from Backend */}
                   {methods.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                       {methods.map((m) => {
@@ -901,7 +884,6 @@ export function CheckoutPage() {
           </section>
         </div>
 
-        {/* Right: Apply Coupon + Order Summary + Fixed-Bottom Action Component (moves to top on mobile via flex order) */}
         <aside className="order-1 md:order-2 flex flex-col justify-between gap-4">
           <div className="flex flex-col gap-4">
             <div className="bg-white border border-[#ececec] p-3.5 sm:p-4 flex flex-col gap-3 rounded-[24px]">
@@ -1118,7 +1100,6 @@ export function CheckoutPage() {
         </aside>
       </div>
 
-      {/* Mobile Sticky Checkout Bar (docked flush above mobile bottom tab bar) */}
       {!khqrOpen &&
         (isBuyNow && buyNowItem
           ? (() => {
@@ -1190,7 +1171,6 @@ export function CheckoutPage() {
                         <span className="text-[11.5px] font-semibold leading-tight">
                           Buy Now - ${total.toFixed(2)}
                         </span>
-                        {/* <span className="text-[13px] font-bold leading-tight tabular-nums"></span> */}
                       </>
                     )}
                   </button>
@@ -1232,7 +1212,6 @@ export function CheckoutPage() {
               );
             })())}
 
-      {/* Real Bakong KHQR Modal */}
       <KhqrModal
         open={khqrOpen}
         storeOrders={khqrOrders}
@@ -1240,7 +1219,6 @@ export function CheckoutPage() {
         onCancel={async () => {
           try {
             if (checkoutSessionToken) {
-              // Deferred KHQR session: cancel session cleanly without ever creating an Order row!
               await checkoutApi.cancelCheckoutSession(checkoutSessionToken);
               showToast(
                 isBuyNow

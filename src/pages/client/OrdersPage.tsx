@@ -418,7 +418,6 @@ export function MyOrdersPage() {
         </Link>
       </div>
 
-      {/* Filters */}
       <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium">
         {STATUS_FILTERS.map((f) => (
           <button
@@ -580,7 +579,6 @@ export function MyOrdersPage() {
         )}
       </section>
 
-      {/* Customer Order Detail Modal */}
       <DashboardModal
         open={Boolean(selectedOrder)}
         onClose={closeOrderModal}

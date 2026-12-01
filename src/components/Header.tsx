@@ -75,13 +75,11 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-[12px] border-b border-[#dfdfe7]">
       <div className="kova-container px-3.5 md:px-4 lg:px-5 py-2.5 flex flex-col gap-2.5 md:gap-3">
-        {/* Top Row */}
         <div className="flex items-center justify-between gap-2.5 md:gap-4">
           <div className="hidden md:block shrink-0">
             <KovaLogo size="md" linkState={{ allowStorefront: true }} />
           </div>
 
-          {/* Search Bar */}
           <div
             ref={searchRef}
             className="relative flex-1 min-w-0 md:max-w-[640px]"
@@ -123,7 +121,6 @@ export function Header() {
               </button>
             </form>
 
-            {/* Live Search Suggestions Dropdown */}
             {showSuggestions && query.trim().length > 0 && (
               <div className="absolute left-0 right-0 top-[48px] bg-white border border-[#ececec] rounded-[24px] shadow-xl p-3.5 z-50">
                 {matchedProducts.length > 0 ? (
@@ -180,7 +177,6 @@ export function Header() {
             )}
           </div>
 
-          {/* Mobile Notification Trigger */}
           <button
             type="button"
             onClick={() => openNotifications({ toggle: true })}
@@ -202,7 +198,6 @@ export function Header() {
             )}
           </button>
 
-          {/* Right Profile / Guest Auth (desktop only — mobile uses bottom tab bar) */}
           <div className="hidden md:flex items-center shrink-0">
             {bootstrapping && (isSignedIn || Boolean(getAuthToken())) ? (
               <ProfilePillSkeleton />
@@ -343,7 +338,6 @@ export function Header() {
           </div>
         </div>
 
-        {/* Bottom Nav Row — horizontally scrollable from All category to Become a Seller */}
         <nav className="flex items-center md:justify-between gap-5 md:gap-4 text-[13px] md:text-[14px] tracking-[-0.28px] overflow-x-auto no-scrollbar">
           <div className="flex items-center gap-5 md:gap-6 lg:gap-[30px] shrink-0">
             <Link

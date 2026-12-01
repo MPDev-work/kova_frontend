@@ -164,7 +164,6 @@ export function CheckoutDrawer({
   } | null>(null);
   const [applyingCoupon, setApplyingCoupon] = useState(false);
 
-  // Sync coupon input & clear stale errors whenever the checkout drawer re-opens
   useEffect(() => {
     if (!open) return;
     const t = window.setTimeout(() => {
@@ -181,7 +180,6 @@ export function CheckoutDrawer({
     addresses[0] ||
     null;
 
-  // Fetch real shipping methods per store when the drawer is open
   useEffect(() => {
     if (!open || !isSignedIn) return;
     let active = true;
@@ -653,7 +651,6 @@ export function CheckoutDrawer({
               </div>
             )}
 
-            {/* 1. Order Summary (top on mobile responsive flow) */}
             <div className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3 rounded-[24px]">
               <div className="flex items-center justify-between">
                 <h3 className="text-[18px] font-semibold text-black">
@@ -807,7 +804,6 @@ export function CheckoutDrawer({
               </div>
             </div>
 
-            {/* 2. Apply Coupon */}
             <div className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-2.5 rounded-[24px]">
               <h3 className="text-[17px] font-semibold text-black">
                 Apply coupon
@@ -843,7 +839,6 @@ export function CheckoutDrawer({
               )}
             </div>
 
-            {/* 3. Shipping Address */}
             <section className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2.5 rounded-[24px]">
               <div className="flex items-center justify-between gap-2 px-1 pt-0.5">
                 <div className="min-w-0">
@@ -1006,7 +1001,6 @@ export function CheckoutDrawer({
               )}
             </section>
 
-            {/* 4. Delivery Options per Store Package */}
             <section className="flex flex-col gap-3">
               <div className="px-1">
                 <h3 className="text-[17px] font-semibold text-black">
@@ -1068,7 +1062,6 @@ export function CheckoutDrawer({
                       </Link>
                     </div>
 
-                    {/* Package Items */}
                     <div className="flex flex-col gap-2.5">
                       {group.items.map((item) => (
                         <div
@@ -1107,7 +1100,6 @@ export function CheckoutDrawer({
                       ))}
                     </div>
 
-                    {/* Shipping Methods */}
                     {methods.length > 0 ? (
                       <div className="flex flex-col gap-2 pt-0.5">
                         {methods.map((m) => {
@@ -1221,7 +1213,6 @@ export function CheckoutDrawer({
         )}
       </RightSlideModal>
 
-      {/* Bakong KHQR Payment Modal (portaled above right-slide drawer) */}
       <KhqrModal
         open={khqrOpen}
         storeOrders={khqrOrders}

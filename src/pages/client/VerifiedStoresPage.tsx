@@ -29,7 +29,6 @@ export function VerifiedStoresPage() {
   return (
     <div className="bg-[#f2f2f7] min-h-screen w-full">
       <div className="kova-container px-2.5 lg:px-[10px] pt-[10px] pb-12 flex flex-col gap-[12px]">
-        {/* Hero Banner */}
         {bootstrapping ? (
           <Skeleton className="w-full aspect-[16/7] sm:aspect-[3616/1184] max-h-[465px] rounded-[24px]" />
         ) : (
@@ -46,7 +45,6 @@ export function VerifiedStoresPage() {
           </Link>
         )}
 
-        {/* Two-Row Opposite-Direction Animated Marquee (pauses on hover) */}
         {bootstrapping && marqueeItems.length === 0 && (
           <section
             aria-hidden="true"
@@ -126,7 +124,6 @@ export function VerifiedStoresPage() {
           </section>
         )}
 
-        {/* Official Verified Store Showcases */}
         {bootstrapping && verifiedStores.length === 0 ? (
           <VerifiedStoreShowcaseSkeleton count={2} />
         ) : verifiedStores.length === 0 ? (
@@ -154,7 +151,6 @@ export function VerifiedStoresPage() {
                 .slice(0, 5);
               return (
                 <section key={store.id} className="flex flex-col gap-[11px]">
-                  {/* Brand Banner with Redesigned Store Tag Card (concentric: 24px overlay + 10px inset = 34px desktop) */}
                   <div className="relative w-full overflow-hidden bg-white border border-[#ececec] sm:border-0 sm:bg-[#1e1e1e] sm:h-[340px] lg:h-[400px] rounded-[24px] sm:rounded-[34px]">
                     <Link
                       to={`/store/${store.slug}`}
@@ -178,7 +174,6 @@ export function VerifiedStoresPage() {
                     />
                   </div>
 
-                  {/* 5-Column Product Row */}
                   {storeItems.length > 0 && (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-[10px]">
                       {storeItems.map((product) => (

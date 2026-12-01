@@ -16,10 +16,6 @@ interface StorefrontPreviewModalProps {
   onClose: () => void;
 }
 
-/**
- * Modal preview of the seller's live storefront matching the exact client StorefrontPage design,
- * without ever leaving Seller Center.
- */
 export function StorefrontPreviewModal({
   open,
   onClose,
@@ -191,7 +187,6 @@ export function StorefrontPreviewModal({
         </div>
       ) : (
         <div className="bg-[#f5f5f5] rounded-[34px] p-2.5 flex flex-col gap-3">
-          {/* Exact Client StorefrontPage Hero Card */}
           <section className="bg-white border border-[#ececec] px-2.5 pt-2.5 pb-4 flex flex-col gap-3 rounded-[24px]">
             <div className="h-[180px] sm:h-[240px] w-full overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px]">
               {store.banner ? (
@@ -322,10 +317,6 @@ export function StorefrontPreviewModal({
   );
 }
 
-/**
- * Route fallback (/seller/preview): opens the Storefront Preview modal cleanly and returns
- * to /seller/storefront when closed.
- */
 export function SellerStorePreviewPage() {
   const navigate = useNavigate();
 

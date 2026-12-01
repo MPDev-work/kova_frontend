@@ -50,7 +50,6 @@ export function SellerFollowersPage() {
       setStats(res.stats || EMPTY_STATS);
       setFollowers(res.followers);
     } catch {
-      // Keep previous state on transient error
     } finally {
       setLoading(false);
     }
@@ -65,7 +64,6 @@ export function SellerFollowersPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Page Heading */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-[22px] sm:text-[24px] font-bold text-black tracking-tight">
@@ -91,7 +89,6 @@ export function SellerFollowersPage() {
         </button>
       </div>
 
-      {/* KPI Summary Cards (24px parent - 14px p-3.5 = 10px icon tile) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
         <div className="bg-white border border-[#ececec] p-3.5 flex items-center gap-3.5 rounded-[24px]">
           <span className="w-11 h-11 bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0 rounded-[10px]">
@@ -136,7 +133,6 @@ export function SellerFollowersPage() {
         </div>
       </div>
 
-      {/* Followers Directory Card */}
       <div className="bg-white border border-[#ececec] overflow-hidden rounded-[24px]">
         <div className="p-3.5 border-b border-[#ececec] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="relative w-full sm:flex-1 sm:max-w-[360px]">
@@ -193,7 +189,6 @@ export function SellerFollowersPage() {
           </div>
         ) : (
           <>
-            {/* Desktop Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
@@ -267,7 +262,6 @@ export function SellerFollowersPage() {
               </table>
             </div>
 
-            {/* Mobile Card List */}
             <div className="md:hidden divide-y divide-[#f0f0f0]">
               {followers.data.map((f) => {
                 const initials = f.name

@@ -325,7 +325,6 @@ export function CartDrawer({
                 key={group.store.id}
                 className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 rounded-[24px]"
               >
-                {/* Store Header (exact mobile responsive CartPage layout) */}
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#ececec]">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <SelectionCheckbox
@@ -367,7 +366,6 @@ export function CartDrawer({
                   </div>
                 </div>
 
-                {/* Store Items */}
                 <div className="flex flex-col gap-3.5">
                   {group.items.map((item) => {
                     const isChecked = selectedSet.has(item.id);
@@ -477,7 +475,6 @@ export function CartDrawer({
                   })}
                 </div>
 
-                {/* Store Subtotal */}
                 <div className="pt-3 border-t border-[#ececec] flex items-center justify-between text-[13px]">
                   <span className="text-[#767676]">
                     Selected store subtotal ({selectedStoreCount}/
@@ -491,7 +488,6 @@ export function CartDrawer({
             );
           })}
 
-          {/* Applied Voucher Summary (if active) */}
           {appliedCoupon && (
             <div className="bg-white border border-[#ececec] p-3.5 rounded-[24px] flex flex-col gap-1.5 text-[13px]">
               <div className="flex items-center justify-between gap-2">

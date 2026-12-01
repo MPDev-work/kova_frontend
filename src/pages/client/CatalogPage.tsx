@@ -113,7 +113,6 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
 
   return (
     <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4">
-      {/* Filter Matrix */}
       <section className="bg-white border border-[#ececec] px-[18px] py-3.5 flex flex-col gap-2.5 rounded-[24px]">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
           <div>
@@ -141,7 +140,6 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
           )}
         </div>
 
-        {/* Category Row */}
         {categories.length > 0 && (
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[12px] font-semibold text-[#767676] w-[96px] shrink-0">
@@ -181,7 +179,6 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
           </div>
         )}
 
-        {/* Price & Filters Row */}
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[12px] font-semibold text-[#767676] w-[96px] shrink-0">
             Price &amp; Perks:
@@ -221,7 +218,6 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
         </div>
       </section>
 
-      {/* Sort Bar */}
       <section className="bg-white border border-[#ececec] p-2 sm:px-2.5 flex items-center justify-between gap-2.5 rounded-full overflow-x-auto no-scrollbar">
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {SORT_OPTIONS.map((opt) => {
@@ -285,7 +281,6 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
         </div>
       </section>
 
-      {/* Product Grid or Empty State */}
       {loading ? (
         <ProductGridSkeleton count={10} />
       ) : products.length > 0 ? (

@@ -363,7 +363,6 @@ export function CustomerSettingsLayout() {
 
   return (
     <div className="relative min-h-screen w-full overflow-x-clip bg-[#f7f7f7] text-black flex">
-      {/* Mobile Push Sidebar (240px) */}
       <aside
         aria-hidden={!mobileSidebarOpen}
         className={`lg:hidden fixed inset-y-0 left-0 z-40 w-[240px] px-[14px] py-[16px] flex flex-col justify-between bg-white border-r border-[#ececec] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
@@ -375,7 +374,6 @@ export function CustomerSettingsLayout() {
         {renderSidebarBody(true)}
       </aside>
 
-      {/* Persistent Left Enterprise Sidebar (Desktop) */}
       <aside
         className={`${
           sidebarOpen
@@ -386,7 +384,6 @@ export function CustomerSettingsLayout() {
         {renderSidebarBody(false)}
       </aside>
 
-      {/* Persistent Right Workspace (shifts +240px smoothly when mobile sidebar opens) */}
       <div
         className={`relative flex-1 min-w-0 flex flex-col min-h-screen transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           mobileSidebarOpen
@@ -566,7 +563,6 @@ export function CustomerSettingsLayout() {
           </div>
         </header>
 
-        {/* ONLY THIS INNER OUTLET SWAPS ON NAVIGATION */}
         <main className="flex-1 w-full max-w-[1220px] px-2.5 lg:px-[26px] pt-4 lg:pt-[22px] pb-[36px]">
           <Outlet />
         </main>

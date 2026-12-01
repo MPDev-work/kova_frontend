@@ -71,14 +71,12 @@ function AvatarCropModalDialog({
     origY: number;
   } | null>(null);
 
-  // Revoke object URL on unmount or file change
   useEffect(() => {
     return () => {
       URL.revokeObjectURL(imageUrl);
     };
   }, [imageUrl]);
 
-  // Measure responsive square viewport
   useEffect(() => {
     const measure = () => {
       const rect = stageRef.current?.getBoundingClientRect();
@@ -91,7 +89,6 @@ function AvatarCropModalDialog({
     return () => window.removeEventListener('resize', measure);
   }, []);
 
-  // Escape key cancels when not busy
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !uploading && !processing) {
@@ -174,7 +171,6 @@ function AvatarCropModalDialog({
       const dispW = naturalSize.w * totalScale;
       const dispH = naturalSize.h * totalScale;
 
-      // Top-left corner of the displayed image relative to the viewport (0, 0)
       const imgLeft = viewportSize / 2 + offset.x - dispW / 2;
       const imgTop = viewportSize / 2 + offset.y - dispH / 2;
 
@@ -186,7 +182,6 @@ function AvatarCropModalDialog({
         viewportSize / totalScale,
       );
 
-      // Output max 256x256 (keep smaller natural crop untouched — never upscale)
       const outSize = Math.min(
         MAX_AVATAR_PX,
         Math.max(1, Math.round(srcSize)),
@@ -266,7 +261,6 @@ function AvatarCropModalDialog({
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-[400px] bg-white border border-[#ececec] rounded-[24px] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-3.5"
       >
-        {/* Header */}
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-[16px] font-bold text-black leading-tight">
@@ -288,7 +282,6 @@ function AvatarCropModalDialog({
           </button>
         </div>
 
-        {/* 1:1 Interactive Crop Stage (24px parent - 14px p-3.5 = 10px child) */}
         <div
           ref={stageRef}
           onPointerDown={handlePointerDown}
@@ -321,13 +314,11 @@ function AvatarCropModalDialog({
             />
           )}
 
-          {/* Circular Avatar Guide Mask */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/90 shadow-[0_0_0_999px_rgba(0,0,0,0.45)]"
           />
 
-          {/* Subtle Rule-of-Thirds Grid While Dragging */}
           {dragging && (
             <div
               aria-hidden="true"
@@ -340,7 +331,6 @@ function AvatarCropModalDialog({
           )}
         </div>
 
-        {/* Zoom Controls */}
         <div className="flex items-center gap-2.5 px-1">
           <button
             type="button"
@@ -373,7 +363,6 @@ function AvatarCropModalDialog({
           </button>
         </div>
 
-        {/* Bottom X (Cancel) and Tick (Confirm) Icon Buttons */}
         <div className="flex items-center justify-center gap-4 pt-1">
           <button
             type="button"

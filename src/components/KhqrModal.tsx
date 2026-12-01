@@ -82,7 +82,6 @@ function formatReceiptAmount(amount: number, currency: 'USD' | 'KHR'): string {
     return Math.round(amount).toLocaleString('en-US');
   }
   const fixed = amount.toFixed(2);
-  // Keep 2 decimals unless trailing zero after non-zero tenth or clean amount? Keep standard 2 decimals e.g. 2.50 / 0.01
   return Number(fixed).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -166,11 +165,9 @@ async function renderKhqrCardPngBlob(params: {
     throw new Error('Canvas 2D context is unavailable.');
   }
 
-  // Pure white outer quiet margin for reliable gallery scanning in all banking apps
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  // Subtle card elevation shadow
   ctx.save();
   ctx.shadowColor = 'rgba(0, 0, 0, 0.10)';
   ctx.shadowBlur = 40;
@@ -181,21 +178,17 @@ async function renderKhqrCardPngBlob(params: {
   ctx.fill();
   ctx.restore();
 
-  // Clip everything inside the rounded KHQR card
   ctx.save();
   drawRoundedRectPath(ctx, pad, pad, cardW, cardH, cardRadius);
   ctx.clip();
 
-  // Card background
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(pad, pad, cardW, cardH);
 
-  // Official NBC KHQR Red Header (12% of card height)
   const headerH = Math.round(cardH * 0.12);
   ctx.fillStyle = '#E1232E';
   ctx.fillRect(pad, pad, cardW, headerH);
 
-  // Official 45-degree right-side red diagonal overhang
   const overhang = 72;
   ctx.beginPath();
   ctx.moveTo(pad + cardW - overhang, pad + headerH);
@@ -205,7 +198,6 @@ async function renderKhqrCardPngBlob(params: {
   ctx.fillStyle = '#E1232E';
   ctx.fill();
 
-  // Official KHQR white logo centered in the red header
   try {
     const logoImg = await loadImage('/assets/KHQR - asset/KHQR Logo.svg');
     const logoTargetH = headerH * 0.34;
@@ -229,15 +221,12 @@ async function renderKhqrCardPngBlob(params: {
     ctx.fillText('KHQR', pad + cardW / 2, pad + headerH / 2);
   }
 
-  // Exact official NBC KHQR margins:
-  // QR left-right margin = 14.5% of card width, top-bottom margin = 11.6% of card width
   const marginX = Math.round(cardW * 0.145);
   const qrPadY = Math.round(cardW * 0.116);
   const qrBoxSize = cardW - marginX * 2;
   const qrSectionHeight = qrBoxSize + qrPadY * 2;
   const dividerY = pad + cardH - qrSectionHeight;
 
-  // Merchant Name & Amount section
   const infoTop = pad + headerH;
   const infoCenterY = infoTop + (dividerY - infoTop) / 2;
   const infoMaxW = cardW - marginX * 2;
@@ -258,7 +247,6 @@ async function renderKhqrCardPngBlob(params: {
   ctx.font = '400 39px Inter, system-ui, -apple-system, sans-serif';
   ctx.fillText(currency, pad + marginX + amountWidth + 18, infoCenterY + 72);
 
-  // Perforated dashed divider
   ctx.save();
   ctx.beginPath();
   ctx.setLineDash([18, 18]);
@@ -269,7 +257,6 @@ async function renderKhqrCardPngBlob(params: {
   ctx.stroke();
   ctx.restore();
 
-  // Crisp integer-aligned QR modules
   const qrOriginX = pad + marginX;
   const qrOriginY = dividerY + qrPadY;
   const cell = qrBoxSize / qrSize;
@@ -290,7 +277,6 @@ async function renderKhqrCardPngBlob(params: {
     }
   }
 
-  // Official center currency emblem
   const centerX = qrOriginX + qrBoxSize / 2;
   const centerY = qrOriginY + qrBoxSize / 2;
   const outerRadius = 57;
@@ -314,7 +300,6 @@ async function renderKhqrCardPngBlob(params: {
 
   ctx.restore();
 
-  // Crisp light border around card edge so it reads cleanly on white gallery backgrounds
   drawRoundedRectPath(ctx, pad, pad, cardW, cardH, cardRadius);
   ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
   ctx.lineWidth = 2;
@@ -470,7 +455,6 @@ function KhqrModalContent({
     }
   }, [allCompleted, activeIndex, payableOrders.length, onAllPaid]);
 
-  // Auto-navigate 3 seconds after payment succeeds
   useEffect(() => {
     if (statusTone !== 'paid') return;
     const timer = window.setTimeout(() => {
@@ -603,7 +587,6 @@ function KhqrModalContent({
     ],
   );
 
-  // Trigger final live verification as soon as countdown reaches 00:00, then transition to Awaiting Payment if still unpaid
   useEffect(() => {
     if (
       expiresMs > 0 &&
@@ -616,8 +599,6 @@ function KhqrModalContent({
     }
   }, [expiresMs, secondsLeft, statusTone, checkStatus]);
 
-  // Quota-friendly automatic polling: wait 5s after QR opens, then poll every 6s
-  // while visible (and check immediately when user returns from their bank app).
   useEffect(() => {
     if (statusTone !== 'pending') return;
     let stopped = false;
@@ -648,8 +629,6 @@ function KhqrModalContent({
     };
   }, [checkStatus, statusTone]);
 
-  // Build a single unified SVG path with Error Correction Level 'M' so there are
-  // zero sub-pixel hairline gaps between modules and optimal scanability for all bank apps.
   const qrMatrix = useMemo(() => {
     const qr = QRCode.create(khqr.khqr_payload, { errorCorrectionLevel: 'M' });
     const size = qr.modules.size;
@@ -744,7 +723,6 @@ function KhqrModalContent({
       setCopiedOrderId(true);
       window.setTimeout(() => setCopiedOrderId(false), 1800);
     } catch {
-      // Clipboard unavailable
     }
   };
 
@@ -773,9 +751,7 @@ function KhqrModalContent({
         className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-[4px] overflow-y-auto flex flex-col px-3.5 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         <div className="relative w-full max-w-[364px] sm:max-w-[392px] mx-auto my-auto drop-shadow-[0_20px_50px_rgba(0,0,0,0.32)]">
-          {/* Main White Bakong Slip Card */}
           <div className="bg-white rounded-t-[22px] sm:rounded-t-[24px] overflow-hidden">
-            {/* Top Looping Success Tick Badge + Amount + Merchant */}
             <div className="px-4 sm:px-6 pt-6 sm:pt-8 pb-5 sm:pb-6 flex flex-col items-center text-center">
               <div className="relative w-20 h-20 sm:w-[92px] sm:h-[92px] flex items-center justify-center">
                 <span
@@ -818,7 +794,6 @@ function KhqrModalContent({
               </p>
             </div>
 
-            {/* Ticket Side Cutouts + Dashed Perforation Line */}
             <div className="relative flex items-center">
               <span
                 aria-hidden="true"
@@ -831,9 +806,7 @@ function KhqrModalContent({
               />
             </div>
 
-            {/* Structured Bakong Transaction Details */}
             <div className="px-4 sm:px-6 pt-2 pb-4 sm:pb-5 text-[12px] sm:text-[13px] leading-[1.45]">
-              {/* Order ID */}
               <div className="flex items-center gap-2 sm:gap-2.5 py-2.5 sm:py-3 border-b border-[#EFEFEF]">
                 <span className="w-[96px] sm:w-[114px] shrink-0 font-bold text-[#171717] whitespace-nowrap">
                   Order ID
@@ -865,7 +838,6 @@ function KhqrModalContent({
                 </div>
               </div>
 
-              {/* Date And Time */}
               <div className="flex items-center gap-2 sm:gap-2.5 py-2.5 sm:py-3 border-b border-[#EFEFEF]">
                 <span className="w-[96px] sm:w-[114px] shrink-0 font-bold text-[#171717] whitespace-nowrap">
                   Date And Time
@@ -876,7 +848,6 @@ function KhqrModalContent({
                 </span>
               </div>
 
-              {/* From */}
               <div className="flex items-start gap-2 sm:gap-2.5 py-2.5 sm:py-3 border-b border-[#EFEFEF]">
                 <span className="w-[96px] sm:w-[114px] shrink-0 font-bold text-[#171717] whitespace-nowrap">
                   From
@@ -895,7 +866,6 @@ function KhqrModalContent({
                 </div>
               </div>
 
-              {/* 3-Second Auto-Navigate Progress Bar (Primary Color) */}
               <div className="pt-3.5 sm:pt-4 flex flex-col items-center gap-2 text-center">
                 <p className="text-[12px] sm:text-[12.5px] text-[#767676]">
                   {allCompleted
@@ -908,7 +878,6 @@ function KhqrModalContent({
               </div>
             </div>
 
-            {/* Bottom Bakong / KHQR Branded Strip */}
             <div className="bg-[#F2F3F5] px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-center">
               <img
                 src="/assets/KHQR - asset/KHQR Logo red.svg"
@@ -919,7 +888,6 @@ function KhqrModalContent({
             </div>
           </div>
 
-          {/* Authentic Serrated Zigzag Bottom Edge */}
           <svg
             viewBox="0 0 360 12"
             preserveAspectRatio="none"
@@ -985,7 +953,6 @@ function KhqrModalContent({
           </div>
         ) : (
           <>
-            {/* Multi-store switcher ONLY when checkout includes multiple stores */}
             {payableOrders.length > 1 && (
               <div className="mb-6 flex flex-wrap items-center justify-center gap-2">
                 {payableOrders.map((ord, idx) => {
@@ -1012,7 +979,6 @@ function KhqrModalContent({
             )}
 
             <div className="flex flex-col-reverse lg:flex-row items-center justify-between gap-6 lg:gap-9">
-              {/* Mobile/Tablet Portrait Bottom & Desktop Left Column: KHQR Logo, Merchant Info, Amount, Status & Equal-Size Action Buttons */}
               <div className="flex-1 min-w-0 flex flex-col items-center justify-center text-center w-full">
                 <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-[#8E8E93] mb-3">
                   Pay with Bakong
@@ -1049,7 +1015,6 @@ function KhqrModalContent({
                   ) : null}
                 </div>
 
-                {/* Download KHQR Image + Equal-Sized Cancel Button */}
                 <div className="mt-5 w-full max-w-[260px] flex flex-col items-center gap-2.5">
                   <button
                     type="button"
@@ -1081,18 +1046,8 @@ function KhqrModalContent({
                 </div>
               </div>
 
-              {/* Right Column (Top on Mobile/Portrait Tablet): Official NBC KHQR Card (Strict 20:29 Ratio & Guidelines) + Helper Text */}
               <div className="flex flex-col items-center shrink-0 max-w-full">
-                {/*
-                  Official NBC KHQR Appearance Guidelines:
-                  - Ratio: 20:29 (260x377 mobile, 290x420.5 desktop)
-                  - Shadow: x:0, y:0, blur:16, #000000 at 10% opacity
-                  - Header: 12% of card height
-                  - QR Left-Right Margin: 10% of card height (= 14.5% of card width)
-                  - QR Top-Bottom Margin: 8% of card height (= 11.6% of card width)
-                */}
                 <div className="w-[260px] h-[377px] sm:w-[290px] sm:h-[420.5px] bg-white shadow-[0_0_16px_rgba(0,0,0,0.10)] overflow-hidden flex flex-col rounded-[24px]">
-                  {/* Header: exact 12% of card height */}
                   <div className="relative bg-[#E1232E] h-[12%] shrink-0 flex items-center justify-center select-none">
                     <img
                       src="/assets/KHQR - asset/KHQR Logo.svg"
@@ -1100,7 +1055,6 @@ function KhqrModalContent({
                       className="h-[34%] w-auto select-none pointer-events-none"
                       draggable={false}
                     />
-                    {/* Official 45° Right-Side Red Diagonal Overhang */}
                     <svg
                       width="24"
                       height="24"
@@ -1112,7 +1066,6 @@ function KhqrModalContent({
                     </svg>
                   </div>
 
-                  {/* Merchant Name & Amount aligned with QR left margin (14.5% of card width = 10% of height) */}
                   <div className="flex-1 min-h-0 px-[14.5%] flex flex-col justify-center text-left">
                     <p className="text-[12px] sm:text-[13px] font-medium text-[#111111] leading-snug truncate">
                       {merchantName}
@@ -1127,7 +1080,6 @@ function KhqrModalContent({
                     </div>
                   </div>
 
-                  {/* Perforated Dashed Divider */}
                   <svg
                     className="w-full h-[1.5px] shrink-0 block"
                     viewBox="0 0 290 2"
@@ -1146,7 +1098,6 @@ function KhqrModalContent({
                     />
                   </svg>
 
-                  {/* QR Section: Left-Right Margin = 10% of H (14.5% of W), Top-Bottom Margin = 8% of H (11.6% of W) */}
                   <div className="shrink-0 px-[14.5%] py-[11.6%] flex items-center justify-center">
                     <div className="relative w-full aspect-square bg-white flex items-center justify-center">
                       <svg
@@ -1164,7 +1115,6 @@ function KhqrModalContent({
                         <path d={qrMatrix.pathData} fill="#000000" />
                       </svg>
 
-                      {/* Official Center Currency Emblem */}
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                         <div className="w-[34px] h-[34px] sm:w-[38px] sm:h-[38px] rounded-full bg-white p-[3px] flex items-center justify-center">
                           <div className="w-full h-full rounded-full bg-black flex items-center justify-center text-white">

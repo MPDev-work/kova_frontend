@@ -158,10 +158,6 @@ export function HelpCenterPage() {
   );
 }
 
-/**
- * Contact entry point: immediately routes into the full-screen Message Portal
- * and automatically opens (or creates) the conversation with the store or Kova Support.
- */
 export function ContactSupportPage() {
   const [searchParams] = useSearchParams();
   const nextParams = new URLSearchParams();

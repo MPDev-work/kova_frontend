@@ -70,9 +70,6 @@ function getTimeGreeting(): string {
   return 'Good evening';
 }
 
-// ==========================================
-// 1. Seller Overview Dashboard (/seller) — Figma Seller · 01
-// ==========================================
 export function SellerOverviewPage() {
   const { user, showToast } = useStore();
   const defaultCustom = useMemo(() => getDefaultCustomRange(), []);
@@ -86,7 +83,6 @@ export function SellerOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Load catalog products once for low-stock list & product thumbnails
   useEffect(() => {
     let active = true;
     storeOwnerApi
@@ -95,7 +91,6 @@ export function SellerOverviewPage() {
         if (active) setProducts(res.data);
       })
       .catch(() => {
-        /* non-blocking */
       });
     return () => {
       active = false;
@@ -432,7 +427,6 @@ export function SellerOverviewPage() {
         </div>
       )}
 
-      {/* 8 KPI Cards (Exact Figma Seller · 01) */}
       <div
         className={`flex flex-col gap-5 transition-opacity duration-200 ${
           refreshing ? 'opacity-65' : 'opacity-100'
@@ -440,7 +434,6 @@ export function SellerOverviewPage() {
       >
         <KpiGrid items={kpis} />
 
-        {/* Middle 2:1 Chart + Order Stats Row (Exact Figma Seller · 01) */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4">
           <TrendAreaChart
             title="Revenue & sales performance"
@@ -466,7 +459,6 @@ export function SellerOverviewPage() {
           />
         </div>
 
-        {/* Bottom 2:1 Orders + Top Products & Low Stock Row (Exact Figma Seller · 01) */}
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4 items-start">
           <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
             <div className="flex items-center justify-between gap-2">
@@ -661,9 +653,6 @@ export function SellerOverviewPage() {
   );
 }
 
-// ==========================================
-// 2. Seller Products List (/seller/products) — Exact Figma Seller · 02
-// ==========================================
 type ProductFilterTab =
   | 'all'
   | 'published'
@@ -699,14 +688,12 @@ export function SellerProductsPage() {
   const bulkBusy = false;
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
-  // Full Product Detail Modal state
   const [detailProduct, setDetailProduct] = useState<SellerProductItem | null>(
     null,
   );
   const [detailLoading, setDetailLoading] = useState(false);
   const [activeImageUrl, setActiveImageUrl] = useState<string | null>(null);
 
-  // Add / Edit Product Modal state
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
 
@@ -737,7 +724,6 @@ export function SellerProductsPage() {
     try {
       window.localStorage.setItem('kova_seller_products_view', mode);
     } catch {
-      // ignore storage quota errors
     }
   };
 
@@ -798,7 +784,6 @@ export function SellerProductsPage() {
     }
   }, [searchParams, setSearchParams]);
 
-  // Open product detail or form modal automatically when navigated via ?view=<id>, ?add=1, or ?edit=<id>
   const viewParam = searchParams.get('view');
   const addParam = searchParams.get('add');
   const editParam = searchParams.get('edit');
@@ -1123,7 +1108,6 @@ export function SellerProductsPage() {
           </div>
         </div>
 
-        {/* Contextual Bulk Action Bar (Exact Figma Seller · 02 orange strip) */}
         {selectedIds.length > 0 && (
           <div className="bg-[#ffefe6] border border-[#ffd8c2] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 rounded-[14px]">
             <span className="text-[12.5px] font-bold text-[#ff6e20]">
@@ -1209,7 +1193,6 @@ export function SellerProductsPage() {
                       : 'border-[#ececec] hover:border-[#ff6e20]/60 hover:shadow-md'
                   }`}
                 >
-                  {/* Photo Box — concentric rounded-[14px] inside rounded-[24px] p-2.5 */}
                   <div className="relative aspect-square sm:aspect-[276/260] w-full overflow-hidden rounded-[14px] bg-[#f7f7f7]">
                     <button
                       type="button"
@@ -1229,14 +1212,12 @@ export function SellerProductsPage() {
                       )}
                     </button>
 
-                    {/* Discount Badge */}
                     {discountPct > 0 && (
                       <div className="absolute top-2 right-2 bg-[#e5322d] text-white text-[10px] sm:text-[11px] font-bold leading-[1.35] px-1.5 sm:px-2 py-[2px] sm:py-[3px] rounded-full">
                         -{discountPct}%
                       </div>
                     )}
 
-                    {/* Free Delivery Badge (bottom-left corner — matches client ProductCard) */}
                     {p.free_shipping && (
                       <div className="absolute bottom-0 left-0 z-10 bg-green-600 rounded-tr-[14px] px-2 py-0.5 sm:px-2.5 sm:py-1 flex items-center gap-1 leading-none shadow-sm">
                         <span className="text-[10px] sm:text-[11.5px] text-[#ffe169]">
@@ -1255,7 +1236,6 @@ export function SellerProductsPage() {
                     )}
                   </div>
 
-                  {/* Card Info — compact 2-col responsive layout */}
                   <div className="px-0.5 flex flex-col gap-1 sm:gap-[5px] flex-1 min-w-0">
                     <button
                       type="button"
@@ -1510,7 +1490,6 @@ export function SellerProductsPage() {
         />
       </section>
 
-      {/* Full Product Detail Modal */}
       <DashboardModal
         open={Boolean(detailProduct) || detailLoading}
         onClose={closeProductDetail}
@@ -1607,9 +1586,7 @@ export function SellerProductsPage() {
 
             return (
               <div className="flex flex-col gap-5">
-                {/* Top 2-Column Hero: Gallery + Core Details */}
                 <div className="grid grid-cols-1 md:grid-cols-[310px_minmax(0,1fr)] gap-5">
-                  {/* Image Gallery */}
                   <div className="flex flex-col gap-2.5">
                     <div className="relative aspect-square w-full overflow-hidden bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center rounded-[14px]">
                       {currentImg ? (
@@ -1670,7 +1647,6 @@ export function SellerProductsPage() {
                     )}
                   </div>
 
-                  {/* Summary Info */}
                   <div className="flex flex-col gap-3.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <StatusPill
@@ -1711,7 +1687,6 @@ export function SellerProductsPage() {
                       )}
                     </div>
 
-                    {/* Price Card */}
                     <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 flex flex-wrap items-baseline justify-between gap-2 rounded-[14px]">
                       <div className="flex items-baseline gap-2 flex-wrap">
                         <span className="text-[26px] font-bold text-[#ff6e20] leading-none">
@@ -1728,7 +1703,6 @@ export function SellerProductsPage() {
                       </div>
                     </div>
 
-                    {/* Key Metadata Grid */}
                     <div className="grid grid-cols-2 gap-2.5 text-[12.5px]">
                       <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[14px]">
                         <p className="text-[11px] text-[#8a8a8a]">SKU</p>
@@ -1778,7 +1752,6 @@ export function SellerProductsPage() {
                   </div>
                 </div>
 
-                {/* Full Description */}
                 {p.description && (
                   <div className="bg-[#fafafa] border border-[#ececec] p-2.5 flex flex-col gap-1.5 rounded-[14px]">
                     <h4 className="text-[13px] font-bold text-black">
@@ -1790,7 +1763,6 @@ export function SellerProductsPage() {
                   </div>
                 )}
 
-                {/* Variants */}
                 {Array.isArray(p.variants) && p.variants.length > 0 && (
                   <div className="flex flex-col gap-2">
                     <h4 className="text-[13px] font-bold text-black">
@@ -1826,7 +1798,6 @@ export function SellerProductsPage() {
                   </div>
                 )}
 
-                {/* Specifications & Attributes */}
                 {(specEntries.length > 0 ||
                   (Array.isArray(p.attributes) && p.attributes.length > 0)) && (
                   <div className="flex flex-col gap-2">
@@ -1864,7 +1835,6 @@ export function SellerProductsPage() {
                   </div>
                 )}
 
-                {/* SEO & Extra Metadata */}
                 <div className="bg-[#fafafa] border border-[#ececec] p-2.5 flex flex-col gap-1.5 text-[12px] rounded-[14px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-black">
@@ -1905,7 +1875,6 @@ export function SellerProductsPage() {
         ) : null}
       </DashboardModal>
 
-      {/* Add / Edit Product Modal */}
       {effectiveFormModalOpen && (
         <SellerProductFormModal
           key={effectiveEditingProductId ?? 'new'}
@@ -1936,9 +1905,6 @@ export function SellerProductsPage() {
   );
 }
 
-// ==========================================
-// 3. Create / Edit Product Modal (and route wrapper)
-// ==========================================
 function SellerProductFormModal({
   open,
   productId,
@@ -1985,7 +1951,6 @@ function SellerProductFormModal({
   const [uploadingImg, setUploadingImg] = useState(false);
   const saving = false;
 
-  // Track newly uploaded (unsaved) images in this modal session so canceling cleans them up in background
   const unsavedUploadsRef = useRef<{ media_id: number; image_url: string }[]>(
     [],
   );
@@ -2095,7 +2060,6 @@ function SellerProductFormModal({
         if (!isMountedRef.current) break;
         const media = await storeOwnerApi.uploadProductImage(file);
         if (!isMountedRef.current) {
-          // User canceled while upload was in flight — clean up immediately in background
           storeOwnerApi.cleanupMedia({
             media_ids: [media.id],
             urls: [media.secure_url],
@@ -2374,7 +2338,6 @@ function SellerProductFormModal({
         >
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] gap-4 items-start">
             <div className="flex flex-col gap-4">
-              {/* Card 1: Basic Information */}
               <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
                 <h2 className="text-[15.5px] font-bold text-black">
                   Basic information
@@ -2418,7 +2381,6 @@ function SellerProductFormModal({
                 </label>
               </section>
 
-              {/* Card 2: Product Media (Exact Figma orange dashed upload box) */}
               <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -2519,7 +2481,6 @@ function SellerProductFormModal({
                 </div>
               </section>
 
-              {/* Card 3: Pricing & Margin */}
               <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
                 <div>
                   <h2 className="text-[15.5px] font-bold text-black">
@@ -2568,7 +2529,6 @@ function SellerProductFormModal({
                 </div>
               </section>
 
-              {/* Card 4: Inventory & SKU */}
               <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
                 <h2 className="text-[15.5px] font-bold text-black">
                   Inventory &amp; SKU
@@ -2616,7 +2576,6 @@ function SellerProductFormModal({
               </section>
             </div>
 
-            {/* Right Sidebar Cards (Exact Figma Seller · 03) */}
             <div className="flex flex-col gap-4">
               <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
                 <h2 className="text-[15.5px] font-bold text-black">
@@ -2747,10 +2706,6 @@ export function SellerProductFormPage() {
   );
 }
 
-// ==========================================
-// 4. Inventory Control (/seller/inventory) — Exact Figma Seller · 06
-// 4 KPI Cards + 2:1 (Stock Ledger with Tabs | Orange-Bordered Quick Stock Adjustment)
-// ==========================================
 type InventoryTab = 'all' | 'low' | 'out' | 'history';
 
 export function SellerInventoryPage() {
@@ -2936,7 +2891,6 @@ export function SellerInventoryPage() {
         ]}
       />
 
-      {/* Exact Figma Seller · 06 2:1 Layout */}
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-5 items-start">
         <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
           <div>
@@ -3130,7 +3084,6 @@ export function SellerInventoryPage() {
           )}
         </section>
 
-        {/* Exact Figma Seller · 06 Orange-Bordered Stock Adjustment Panel */}
         <form
           onSubmit={handleAdjust}
           className="bg-white border border-[#ff6e20]/60 p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]"

@@ -1,10 +1,6 @@
 import type { SellerOrderItem } from '../services/dashboardApi';
 import type { ChildOrderRecord, OrderRecord } from '../types/marketplace';
 
-/**
- * Convert a customer OrderRecord + store ChildOrderRecord into a SellerOrderItem
- * so customers can generate, download, print, and chat-share the exact same 80mm POS receipt.
- */
 export function buildReceiptOrderFromCustomerOrder(
   order: OrderRecord,
   pkg: ChildOrderRecord,

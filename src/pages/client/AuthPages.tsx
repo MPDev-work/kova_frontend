@@ -24,7 +24,6 @@ function AuthStaticHeroPanel() {
   );
 }
 
-// Login Page (Step 1: Email or Phone + Password -> Step 2: 6-digit OTP verification)
 export function LoginPage() {
   const { login, verifyLoginOtp, resendLoginOtp, showToast } = useStore();
   const navigate = useNavigate();
@@ -40,7 +39,6 @@ export function LoginPage() {
   const [loginShakeKey, setLoginShakeKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
-  // Step 2: OTP verification state
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
   const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [otpError, setOtpError] = useState<string | null>(null);
@@ -238,10 +236,8 @@ export function LoginPage() {
     <div className="min-h-screen w-full bg-white flex items-center py-8 sm:py-12">
       <div className="max-w-[1180px] w-full mx-auto px-5 lg:px-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-          {/* Left: Static Artwork Panel */}
           <AuthStaticHeroPanel />
 
-          {/* Right: Credentials OR "One more step." OTP Verification */}
           {challenge ? (
             <form
               onSubmit={handleVerifyOtp}
@@ -266,7 +262,6 @@ export function LoginPage() {
                 </div>
               )}
 
-              {/* 6 Individual Rounded OTP Digit Boxes */}
               <div className="flex flex-col gap-2 pt-1">
                 {otpError && (
                   <span
@@ -344,18 +339,6 @@ export function LoginPage() {
                   </button>
                 )}
 
-                {/* <button
-                  type="button"
-                  onClick={() => {
-                    setChallenge(null);
-                    setDigits(['', '', '', '', '', '']);
-                    setError(null);
-                    setResendCooldown(0);
-                  }}
-                  className="text-[14.5px] font-medium text-[#767676] hover:text-black transition-colors cursor-pointer"
-                >
-                  Try another sign-in method
-                </button> */}
               </div>
 
               <p className="text-[12.5px] text-[#8a8a8a] pt-2">
@@ -364,9 +347,6 @@ export function LoginPage() {
             </form>
           ) : (
             <div className="flex flex-col gap-5 w-full max-w-[440px]">
-              {/* <div className="self-start">
-                <KovaLogo size="sm" />
-              </div> */}
 
               <div>
                 <h1 className="text-[34px] sm:text-[38px] font-bold text-black tracking-tight leading-[1.15]">
@@ -492,7 +472,6 @@ export function LoginPage() {
   );
 }
 
-// Register Page
 export function RegisterPage() {
   const { register } = useStore();
   const navigate = useNavigate();
@@ -576,9 +555,6 @@ export function RegisterPage() {
           <AuthStaticHeroPanel />
 
           <div className="flex flex-col gap-5 w-full max-w-[440px]">
-            {/* <div className="self-start">
-              <KovaLogo size="sm" />
-            </div> */}
 
             <div>
               <h1 className="text-[32px] font-bold text-black tracking-tight leading-[1.15]">
@@ -755,7 +731,6 @@ export function RegisterPage() {
   );
 }
 
-// Forgot & Reset Password Flow
 export function VerificationFlowPage({ mode }: { mode: 'forgot' | 'reset' }) {
   const { showToast, signOut } = useStore();
   const navigate = useNavigate();

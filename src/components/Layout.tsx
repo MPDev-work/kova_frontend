@@ -15,7 +15,6 @@ export function Layout() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, search]);
 
-  // Never allow Root Admin or approved Store Owners to browse client storefront pages
   if (dashboardPath) {
     return <Navigate to={dashboardPath} replace />;
   }

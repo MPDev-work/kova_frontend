@@ -23,7 +23,6 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
   const [myApp, setMyApp] = useState<StoreApplication | null>(null);
   const [loadingApp, setLoadingApp] = useState(mode === 'seller' && isSignedIn);
 
-  // Store fields
   const [storeName, setStoreName] = useState('');
   const [storeDescription, setStoreDescription] = useState('');
   const [province, setProvince] = useState('Phnom Penh');
@@ -35,7 +34,6 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
   const [businessRegNo, setBusinessRegNo] = useState('');
   const [taxId, setTaxId] = useState('');
 
-  // Guest seller registration fields
   const [ownerName, setOwnerName] = useState('');
   const [password, setPassword] = useState('');
   const [passwordConfirmation, setPasswordConfirmation] = useState('');
