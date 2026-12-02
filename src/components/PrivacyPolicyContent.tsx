@@ -132,6 +132,15 @@ export function PrivacyPolicyContent() {
           , and you can ask us to delete the data we received from Google as
           described in Section 7.
         </p>
+        <p>
+          You can also sign in with your Facebook account. When you do, we
+          request only <code className="text-black">public_profile</code> and{' '}
+          <code className="text-black">email</code> to store your Facebook user
+          ID, email address, name, and profile picture URL solely to create and
+          authenticate your Kova account. You can remove Kova from your Facebook
+          Apps &amp; Websites settings at any time or request deletion under
+          Section 7.
+        </p>
       </Section>
 
       <Section id="how-we-use" title="3. How we use your information">
@@ -195,8 +204,8 @@ export function PrivacyPolicyContent() {
             'Access and update your profile, addresses, and preferences from your Account settings.',
             'Manage privacy preferences from Account > Privacy Settings.',
             'Unsubscribe from marketing emails using the link in any email.',
-            `Request a copy of your data, or deletion of your account and associated data (including data received from Google), by emailing ${PRIVACY_CONTACT_EMAIL}. We will respond within 30 days.`,
-            'Disconnect Google Sign-In at any time from your Google Account permissions page.',
+            `Request a copy of your data, or deletion of your account and associated data (including data received from Google or Facebook), by emailing ${PRIVACY_CONTACT_EMAIL}. We will respond within 30 days.`,
+            'Disconnect Google or Facebook Sign-In at any time from your Google Account permissions or Facebook Apps & Websites settings.',
           ]}
         />
       </Section>

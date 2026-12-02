@@ -5,6 +5,7 @@ export interface PlatformSettings {
   exchange_rate_khr?: number;
   services?: {
     google_oauth_enabled: boolean;
+    facebook_oauth_enabled?: boolean;
     cloudinary_enabled: boolean;
     bakong_environment: string;
   };

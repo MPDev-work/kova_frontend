@@ -567,6 +567,17 @@ export const authApi = {
     });
   },
 
+  getFacebookRedirectUrl(): string {
+    return `${BACKEND_URL}/api/v1/auth/facebook/redirect`;
+  },
+
+  async facebookAuthWithToken(token: string) {
+    return apiRequest<{ user: UserProfile; token: string }>('/auth/facebook', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    });
+  },
+
   async forgotPassword(email: string) {
     return apiRequest<null>('/auth/forgot-password', {
       method: 'POST',

@@ -119,6 +119,7 @@ interface StoreContextValue {
   }) => Promise<void>;
   refreshUser: () => Promise<void>;
   completeGoogleAuth: (token: string) => Promise<void>;
+  completeFacebookAuth: (token: string) => Promise<void>;
   signOut: (options?: { silent?: boolean }) => Promise<void>;
   updateProfile: (patch: {
     name?: string;
@@ -260,33 +261,41 @@ const EMPTY_CART: CartSummary = {
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
-let consumedGoogleOAuthToken = false;
+type OAuthProvider = 'google' | 'facebook';
 
-function consumeUrlAuthToken(): boolean {
-  if (consumedGoogleOAuthToken) return true;
+let consumedOAuthProvider: OAuthProvider | null = null;
+
+function consumeUrlAuthToken(): OAuthProvider | null {
+  if (consumedOAuthProvider) return consumedOAuthProvider;
   try {
     const url = new URL(window.location.href);
+    const isGoogleCallback = url.pathname === '/auth/google/callback';
+    const isFacebookCallback = url.pathname === '/auth/facebook/callback';
     const token =
       url.searchParams.get('auth_token') ||
-      (url.pathname === '/auth/google/callback'
+      (isGoogleCallback || isFacebookCallback
         ? url.searchParams.get('token')
         : null);
-    if (!token) return false;
-    consumedGoogleOAuthToken = true;
+    if (!token) return null;
+    const rawProvider = url.searchParams.get('auth_provider');
+    const provider: OAuthProvider =
+      rawProvider === 'facebook' || isFacebookCallback ? 'facebook' : 'google';
+    consumedOAuthProvider = provider;
     setAuthToken(token);
     url.searchParams.delete('auth_token');
     url.searchParams.delete('token');
+    url.searchParams.delete('auth_provider');
     const cleanPath =
-      url.pathname === '/auth/google/callback' ? '/' : url.pathname || '/';
+      isGoogleCallback || isFacebookCallback ? '/' : url.pathname || '/';
     const cleanQuery = url.searchParams.toString();
     window.history.replaceState(
       {},
       '',
       cleanQuery ? `${cleanPath}?${cleanQuery}` : cleanPath,
     );
-    return true;
+    return provider;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -308,7 +317,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [promotions, setPromotions] = useState<Promotion[]>([]);
   const [provinces, setProvinces] = useState<Province[]>([]);
 
-  const [fromGoogleOAuth] = useState(() => consumeUrlAuthToken());
+  const [oauthProvider] = useState<OAuthProvider | null>(() =>
+    consumeUrlAuthToken(),
+  );
   const [user, setUser] = useState<UserProfile | null>(() => getCachedUser());
   const [cart, setCart] = useState<CartSummary>(EMPTY_CART);
   const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(
@@ -759,7 +770,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             }
             if (mounted && activeUser) {
               if (isCustomerAccount(activeUser)) {
-                if (fromGoogleOAuth) {
+                if (oauthProvider) {
                   try {
                     const syncedCart = await cartApi.syncGuestCart();
                     if (mounted) setCart(syncedCart);
@@ -770,7 +781,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   if (mounted) {
                     sessionBootedRef.current = true;
                     customerDataBootedRef.current = true;
-                    showToast(`Signed in with Google as ${activeUser.name}`);
+                    const providerLabel =
+                      oauthProvider === 'facebook' ? 'Facebook' : 'Google';
+                    showToast(
+                      `Signed in with ${providerLabel} as ${activeUser.name}`,
+                    );
                   }
                 } else {
                   await Promise.all([refreshCart(), loadAuthenticatedData()]);
@@ -820,7 +835,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     loadAuthenticatedData,
     isCustomerAccount,
     showToast,
-    fromGoogleOAuth,
+    oauthProvider,
   ]);
 
   const afterAuthSuccess = useCallback(
@@ -941,6 +956,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         meRes.data,
         token,
         `Signed in with Google as ${meRes.data.name}`,
+      );
+    },
+    [afterAuthSuccess],
+  );
+
+  const completeFacebookAuth = useCallback(
+    async (token: string) => {
+      setAuthToken(token);
+      const meRes = await authApi.me();
+      await afterAuthSuccess(
+        meRes.data,
+        token,
+        `Signed in with Facebook as ${meRes.data.name}`,
       );
     },
     [afterAuthSuccess],
@@ -1911,6 +1939,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         register,
         refreshUser,
         completeGoogleAuth,
+        completeFacebookAuth,
         signOut,
         updateProfile,
         uploadAvatar,
