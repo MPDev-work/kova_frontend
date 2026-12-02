@@ -270,10 +270,10 @@ export function ContactVerificationCard({
             </span>
             <div className="min-w-0">
               <p className="text-[13.5px] font-semibold text-black">
-                Phone number
+                Phone number <span className="font-normal text-[#767676]">(optional)</span>
               </p>
               <p className="text-[12px] text-[#767676] truncate">
-                {effectivePhone || 'Add a phone number above to verify'}
+                {effectivePhone || 'Optional — add a phone number above if you want to verify'}
               </p>
             </div>
           </div>

@@ -229,7 +229,7 @@ export function MyProfilePage() {
 
           <label className="flex flex-col gap-1.5">
             <span className="text-[12px] font-semibold text-black">
-              Phone number
+              Phone number (optional)
             </span>
             <input
               type="text"
