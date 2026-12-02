@@ -290,7 +290,11 @@ export function CustomerSettingsLayout() {
               </p>
               {user.email_verified_at && <VerifiedBadge size="xs" />}
             </div>
-            <p className="text-[11px] text-[#767676] truncate">{user.email}</p>
+            {(user.email || user.phone) && (
+              <p className="text-[11px] text-[#767676] truncate">
+                {user.email || user.phone}
+              </p>
+            )}
           </div>
         </Link>
 

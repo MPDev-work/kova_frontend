@@ -164,7 +164,9 @@ export function MyProfilePage() {
                   <VerifiedBadge size="sm" label="Verified email" />
                 )}
               </div>
-              <p className="text-[12.5px] text-[#767676]">{user.email}</p>
+              <p className="text-[12.5px] text-[#767676]">
+                {user.email || user.phone || 'Facebook account'}
+              </p>
             </div>
           </div>
 
@@ -260,7 +262,8 @@ export function MyProfilePage() {
             <input
               type="email"
               disabled
-              value={user.email}
+              value={user.email || ''}
+              placeholder="No email address added yet"
               className="h-[42px] bg-[#f7f7f7] border border-[#ececec] rounded-full px-4 text-[12.5px] text-[#767676] outline-none"
             />
           </label>
@@ -1787,7 +1790,7 @@ export function AccountSecurityPage() {
                 Email address
               </p>
               <p className="text-[12.5px] text-[#767676] truncate">
-                {user.email}
+                {user.email || 'No email address added yet'}
               </p>
             </div>
             <button
@@ -1800,16 +1803,25 @@ export function AccountSecurityPage() {
               }}
               className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors cursor-pointer"
             >
-              {editingEmail ? 'Close' : 'Change email'}
+              {editingEmail ? 'Close' : user.email ? 'Change email' : 'Add email'}
             </button>
           </div>
 
           {editingEmail && (
             <div className="bg-[#fafafa] border border-[#ececec] p-2.5 flex flex-col gap-3 rounded-[14px]">
               <p className="text-[12.5px] text-[#555555]">
-                Enter your new email address. We&rsquo;ll send a 6-digit
-                verification code to your current email ({user.email}) to
-                confirm before updating.
+                {user.email ? (
+                  <>
+                    Enter your new email address. We&rsquo;ll send a 6-digit
+                    verification code to your current email ({user.email}) to
+                    confirm before updating.
+                  </>
+                ) : (
+                  <>
+                    Enter the email address you want to link. We&rsquo;ll send a
+                    6-digit verification code to that email to confirm.
+                  </>
+                )}
               </p>
               {emailError && (
                 <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] border border-[#e5322d]/25 px-3 py-2 rounded-[14px]">

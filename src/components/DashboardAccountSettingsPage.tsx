@@ -516,7 +516,8 @@ export function DashboardAccountSettingsPage({
                 <input
                   type="email"
                   disabled
-                  value={user.email}
+                  value={user.email || ''}
+                  placeholder="No email address added yet"
                   className="h-[42px] border border-[#ececec] bg-[#f7f7f7] text-[#767676] rounded-full px-4 text-[13.5px] outline-none"
                 />
               </label>

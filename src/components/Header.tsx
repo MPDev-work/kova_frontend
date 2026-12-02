@@ -242,9 +242,11 @@ export function Header() {
                         <span className="truncate">{user.name}</span>
                         {user.email_verified_at && <VerifiedBadge size="sm" />}
                       </p>
-                      <p className="text-[12px] text-[#767676] truncate">
-                        {user.email}
-                      </p>
+                      {(user.email || user.phone) && (
+                        <p className="text-[12px] text-[#767676] truncate">
+                          {user.email || user.phone}
+                        </p>
+                      )}
                     </div>
                     {(user.roles?.includes('admin') ||
                       user.roles?.includes('root_admin')) && (

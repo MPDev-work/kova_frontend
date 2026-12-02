@@ -13,7 +13,7 @@ export function buildReceiptOrderFromCustomerOrder(
     child_order_number: pkg.order_number,
     customer_name:
       order.customer_name || order.shipping_address?.full_name || 'Customer',
-    customer_email: order.customer_email,
+    customer_email: order.customer_email ?? undefined,
     customer_phone: order.customer_phone || order.shipping_address?.phone,
     shipping_address: order.shipping_address,
     shipping_method_name: pkg.shipping_method_name ?? null,

@@ -185,7 +185,7 @@ export function ContactVerificationCard({
                 Email address
               </p>
               <p className="text-[12px] text-[#767676] truncate">
-                {user.email}
+                {user.email || 'Optional — add an email address in Account Security'}
               </p>
             </div>
           </div>
@@ -198,7 +198,7 @@ export function ContactVerificationCard({
           ) : (
             <button
               type="button"
-              disabled={emailBusy || emailCooldown > 0}
+              disabled={emailBusy || emailCooldown > 0 || !user.email}
               onClick={() => void handleSend('email')}
               className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-55 text-white text-[12px] font-semibold px-4 py-1.5 rounded-full transition-colors shrink-0"
             >

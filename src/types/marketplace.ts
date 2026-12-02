@@ -243,7 +243,7 @@ export interface OrderRecord {
   order_number: string;
   checkout_session_token?: string | null;
   customer_name: string;
-  customer_email: string;
+  customer_email: string | null;
   customer_phone: string;
   shipping_address: {
     full_name: string;
@@ -414,7 +414,7 @@ export interface StoreApplication {
 export interface UserProfile {
   id: number;
   name: string;
-  email: string;
+  email: string | null;
   phone: string | null;
   avatar: string | null;
   email_verified_at: string | null;
