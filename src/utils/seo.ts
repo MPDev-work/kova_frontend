@@ -11,7 +11,7 @@ export interface PageMetaInput {
   jsonLd?: Record<string, unknown> | null;
 }
 
-const DEFAULT_OG_IMAGE = '/assets/banners/hero-main.png';
+const DEFAULT_OG_IMAGE = '/images/kova-logo.png';
 const JSON_LD_ELEMENT_ID = 'kova-page-jsonld';
 
 function upsertMeta(

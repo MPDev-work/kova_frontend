@@ -114,7 +114,7 @@ export function DashboardPageHeader({
         )}
       </div>
       {actions && (
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
           {actions}
         </div>
       )}
@@ -617,6 +617,9 @@ export function SlideOverDrawer({
 
   return createPortal(
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title || 'Dialog'}
       className="fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-5 bg-black/50 backdrop-blur-[3px] overflow-y-auto"
       onClick={onClose}
     >

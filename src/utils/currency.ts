@@ -1,4 +1,4 @@
-export const DEFAULT_KHR_RATE = 4000;
+export const DEFAULT_KHR_RATE = 4100;
 
 export function formatKhr(
   usd: number,

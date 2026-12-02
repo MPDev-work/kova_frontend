@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
@@ -5,7 +6,26 @@ import { ProductCard } from '../../components/ProductCard';
 import { ProductGridSkeleton } from '../../components/Skeleton';
 
 export function WishlistPage() {
-  const { bootstrapping, isSignedIn, wishlist } = useStore();
+  const { bootstrapping, isSignedIn, wishlist, refreshWishlist } = useStore();
+  const [refreshing, setRefreshing] = useState(false);
+
+  useEffect(() => {
+    if (!isSignedIn || bootstrapping) return;
+    let active = true;
+    const t = window.setTimeout(() => {
+      if (!active) return;
+      setRefreshing(true);
+      void refreshWishlist().finally(() => {
+        if (active) setRefreshing(false);
+      });
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(t);
+    };
+  }, [isSignedIn, bootstrapping, refreshWishlist]);
+
+  const showLoading = isSignedIn && (bootstrapping || (refreshing && wishlist.length === 0));
 
   return (
     <div className="kova-container px-2.5 lg:px-6 pt-5 pb-12 flex flex-col gap-5">
@@ -14,7 +34,7 @@ export function WishlistPage() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[32px] font-semibold text-black leading-[1.2]">
-            Wishlist ({wishlist.length})
+            {showLoading ? 'Wishlist' : `Wishlist (${wishlist.length})`}
           </h1>
           <p className="text-[15px] text-[#767676] mt-1">
             Products you saved to your Kova account.
@@ -22,7 +42,7 @@ export function WishlistPage() {
         </div>
       </div>
 
-      {bootstrapping && isSignedIn ? (
+      {showLoading ? (
         <ProductGridSkeleton count={5} />
       ) : !isSignedIn ? (
         <div className="bg-white border border-[#ececec] py-16 px-6 flex flex-col items-center text-center gap-2.5 sm:gap-3 rounded-[24px]">

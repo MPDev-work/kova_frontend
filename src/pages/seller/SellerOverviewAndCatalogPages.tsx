@@ -78,6 +78,7 @@ export function SellerOverviewPage() {
   const [customEnd, setCustomEnd] = useState(defaultCustom.end);
   const [appliedCustom, setAppliedCustom] = useState(defaultCustom);
   const [showCustomPicker, setShowCustomPicker] = useState(false);
+  const [customDateError, setCustomDateError] = useState<string | null>(null);
   const [data, setData] = useState<SellerDashboardData | null>(null);
   const [products, setProducts] = useState<SellerProductItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -147,13 +148,18 @@ export function SellerOverviewPage() {
 
   const handleApplyCustom = () => {
     if (!customStart || !customEnd) {
-      showToast('Please select both a start date and an end date.');
+      const msg = 'Please select both a start date and an end date.';
+      setCustomDateError(msg);
+      showToast(msg);
       return;
     }
     if (customEnd < customStart) {
-      showToast('End date must be on or after the start date.');
+      const msg = 'End date must be on or after the start date.';
+      setCustomDateError(msg);
+      showToast(msg);
       return;
     }
+    setCustomDateError(null);
     setAppliedCustom({ start: customStart, end: customEnd });
     setRange('custom');
     setShowCustomPicker(false);
@@ -316,7 +322,9 @@ export function SellerOverviewPage() {
       value: String(inv.low_stock_count),
       sub: `${outOfStockCount} out of stock · ${inv.low_stock_count} low`,
       badge:
-        inv.low_stock_count > 0 ? `${inv.low_stock_count} alerts` : 'Healthy',
+        inv.low_stock_count > 0
+          ? `${inv.low_stock_count} ${inv.low_stock_count === 1 ? 'alert' : 'alerts'}`
+          : 'Healthy',
       tone: inv.low_stock_count > 0 ? 'red' : 'green',
     },
   ];
@@ -391,8 +399,11 @@ export function SellerOverviewPage() {
               <input
                 type="date"
                 value={customStart}
-                max={customEnd || todayIso}
-                onChange={(e) => setCustomStart(e.target.value)}
+                max={todayIso}
+                onChange={(e) => {
+                  setCustomStart(e.target.value);
+                  if (customDateError) setCustomDateError(null);
+                }}
                 className="h-[38px] rounded-full px-3.5 bg-[#f7f7f7] border border-[#e5e5e5] text-[12.5px] text-black focus:outline-none focus:border-[#ff6e20]"
               />
             </label>
@@ -401,13 +412,20 @@ export function SellerOverviewPage() {
               <input
                 type="date"
                 value={customEnd}
-                min={customStart || undefined}
                 max={todayIso}
-                onChange={(e) => setCustomEnd(e.target.value)}
+                onChange={(e) => {
+                  setCustomEnd(e.target.value);
+                  if (customDateError) setCustomDateError(null);
+                }}
                 className="h-[38px] rounded-full px-3.5 bg-[#f7f7f7] border border-[#e5e5e5] text-[12.5px] text-black focus:outline-none focus:border-[#ff6e20]"
               />
             </label>
           </div>
+          {customDateError && (
+            <p role="alert" className="w-full text-[12px] font-medium text-[#e5322d]">
+              {customDateError}
+            </p>
+          )}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -1173,7 +1191,7 @@ export function SellerProductsPage() {
               const price = discount ?? regular;
               const discountPct =
                 discount && regular > 0
-                  ? Math.round(((regular - discount) / regular) * 100)
+                  ? Math.min(99, Math.max(1, Math.round(((regular - discount) / regular) * 100)))
                   : 0;
               const low = p.stock_quantity <= (p.low_stock_threshold ?? 5);
               const isChecked = selectedIds.includes(p.id);
@@ -1333,14 +1351,14 @@ export function SellerProductsPage() {
                       className="accent-[#ff6e20]"
                     />
                   </th>
-                  <th className="py-2.5 px-2.5">Product</th>
-                  <th className="py-2.5 px-2.5">SKU</th>
-                  <th className="py-2.5 px-2.5">Category</th>
-                  <th className="py-2.5 px-2.5">Price</th>
-                  <th className="py-2.5 px-2.5">Stock</th>
-                  <th className="py-2.5 px-2.5">Status</th>
-                  <th className="py-2.5 px-2.5">Created</th>
-                  <th className="py-2.5 px-3 rounded-r-[10px] text-right">
+                  <th className="py-2.5 px-2">Product</th>
+                  <th className="py-2.5 px-2">SKU</th>
+                  <th className="py-2.5 px-2 hidden 2xl:table-cell">Category</th>
+                  <th className="py-2.5 px-2">Price</th>
+                  <th className="py-2.5 px-2">Stock</th>
+                  <th className="py-2.5 px-2">Status</th>
+                  <th className="py-2.5 px-2 hidden 2xl:table-cell">Created</th>
+                  <th className="py-2.5 px-2.5 rounded-r-[10px] text-right">
                     Actions
                   </th>
                 </tr>
@@ -1357,7 +1375,7 @@ export function SellerProductsPage() {
                         isChecked ? 'bg-[#fff9f5]' : 'hover:bg-[#fafafa]'
                       }`}
                     >
-                      <td className="py-3.5 pl-3 pr-2">
+                      <td className="py-3 pl-2.5 pr-1.5 w-8">
                         <input
                           type="checkbox"
                           checked={isChecked}
@@ -1366,20 +1384,20 @@ export function SellerProductsPage() {
                           className="accent-[#ff6e20]"
                         />
                       </td>
-                      <td className="py-3.5 px-2.5">
+                      <td className="py-3 px-2 min-w-0">
                         <button
                           type="button"
                           onClick={() => void openProductDetail(p)}
-                          className="flex items-center gap-3 text-left group cursor-pointer"
+                          className="flex items-center gap-2.5 text-left group cursor-pointer min-w-0"
                         >
                           {p.primary_image?.image_url ? (
                             <img
                               src={p.primary_image.image_url}
                               alt={p.name}
-                              className="w-11 h-11 rounded-[10px] object-cover border border-[#ececec] shrink-0"
+                              className="w-10 h-10 rounded-[10px] object-cover border border-[#ececec] shrink-0"
                             />
                           ) : (
-                            <span className="w-11 h-11 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[10px]">
+                            <span className="w-10 h-10 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[10px]">
                               <FigmaIcon
                                 name="package"
                                 className="w-4 h-4 text-[#979797]"
@@ -1387,29 +1405,29 @@ export function SellerProductsPage() {
                             </span>
                           )}
                           <div className="min-w-0">
-                            <p className="font-semibold text-black group-hover:text-[#ff6e20] transition-colors truncate max-w-[190px]">
+                            <p className="font-semibold text-black group-hover:text-[#ff6e20] transition-colors truncate max-w-[165px]">
                               {p.name}
                             </p>
-                            <p className="text-[11px] text-[#8a8a8a] truncate">
+                            <p className="text-[11px] text-[#8a8a8a] truncate max-w-[165px]">
                               {p.category?.name || 'Standard'}
                             </p>
                           </div>
                         </button>
                       </td>
-                      <td className="py-3.5 px-2.5 font-mono text-[12px] text-[#555555] whitespace-nowrap">
+                      <td className="py-3 px-2 font-mono text-[12px] text-[#555555] whitespace-nowrap">
                         {p.sku}
                       </td>
-                      <td className="py-3.5 px-2.5 text-[#555555]">
+                      <td className="py-3 px-2 text-[#555555] hidden 2xl:table-cell">
                         {p.category?.name || '—'}
                       </td>
-                      <td className="py-3.5 px-2.5 whitespace-nowrap">
+                      <td className="py-3 px-2 whitespace-nowrap">
                         <p className="font-bold text-[#ff6e20]">
                           ${price.toFixed(2)}
                         </p>
                       </td>
-                      <td className="py-3.5 px-2.5 whitespace-nowrap">
+                      <td className="py-3 px-2 whitespace-nowrap">
                         <span
-                          className={`text-[12.5px] font-semibold ${
+                          className={`text-[12px] font-semibold ${
                             p.stock_quantity === 0 || low
                               ? 'text-[#e5322d]'
                               : 'text-[#029500]'
@@ -1418,11 +1436,11 @@ export function SellerProductsPage() {
                           {p.stock_quantity === 0
                             ? '0 in stock'
                             : low
-                              ? `${p.stock_quantity} low stock`
+                              ? `${p.stock_quantity} low`
                               : `${p.stock_quantity} in stock`}
                         </span>
                       </td>
-                      <td className="py-3.5 px-2.5">
+                      <td className="py-3 px-2">
                         <StatusPill
                           label={
                             p.stock_quantity === 0
@@ -1433,17 +1451,17 @@ export function SellerProductsPage() {
                           }
                         />
                       </td>
-                      <td className="py-3.5 px-2.5 text-[#767676] whitespace-nowrap">
+                      <td className="py-3 px-2 text-[#767676] whitespace-nowrap hidden 2xl:table-cell">
                         {formatShortDate(p.created_at)}
                       </td>
-                      <td className="py-3.5 px-3 text-right whitespace-nowrap">
+                      <td className="py-3 px-2.5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => void openProductDetail(p)}
                             title="Detail"
                             aria-label={`View detail for ${p.name}`}
-                            className="inline-flex items-center justify-center gap-1.5 h-8 bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold px-3 rounded-full transition-colors shrink-0 cursor-pointer"
+                            className="inline-flex items-center justify-center gap-1 h-8 bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold px-2.5 rounded-full transition-colors shrink-0 cursor-pointer"
                           >
                             <FigmaIcon
                               name="eye"
@@ -2279,7 +2297,7 @@ function SellerProductFormModal({
       : parsedRegular;
   const discountPct =
     parsedDiscount > 0 && parsedDiscount < parsedRegular
-      ? Math.round(((parsedRegular - parsedDiscount) / parsedRegular) * 100)
+      ? Math.min(99, Math.max(1, Math.round(((parsedRegular - parsedDiscount) / parsedRegular) * 100)))
       : 0;
   const previewSlug = name
     .trim()
@@ -2349,6 +2367,7 @@ function SellerProductFormModal({
                   <input
                     type="text"
                     required
+                    maxLength={150}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Studio Wireless Headphones — ANC Edition"
@@ -2361,6 +2380,7 @@ function SellerProductFormModal({
                   </span>
                   <input
                     type="text"
+                    maxLength={255}
                     value={shortDescription}
                     onChange={(e) => setShortDescription(e.target.value)}
                     placeholder="One-line highlight displayed on product cards"
@@ -2676,7 +2696,7 @@ function SellerProductFormModal({
                   {user?.store?.name || 'Kova Store'}
                 </p>
                 <p className="text-[11.5px] text-[#029500] truncate">
-                  kova.com.kh/product/{previewSlug || 'product-slug'}
+                  www.kovashops.store/product/{previewSlug || 'product-slug'}
                 </p>
                 <p className="text-[12px] text-[#767676] line-clamp-2 leading-relaxed">
                   {shortDescription.trim() ||
@@ -2876,14 +2896,14 @@ export function SellerInventoryPage() {
           },
           {
             label: 'Low stock alerts',
-            value: `${lowProducts.length} SKUs`,
+            value: `${lowProducts.length} ${lowProducts.length === 1 ? 'SKU' : 'SKUs'}`,
             sub: 'At or below threshold',
             badge: lowProducts.length > 0 ? 'Restock' : 'Good',
             tone: lowProducts.length > 0 ? 'red' : 'green',
           },
           {
             label: 'Out of stock',
-            value: `${outProducts.length} SKUs`,
+            value: `${outProducts.length} ${outProducts.length === 1 ? 'SKU' : 'SKUs'}`,
             sub: 'Unavailable at checkout',
             badge: outProducts.length > 0 ? 'Urgent' : 'None',
             tone: outProducts.length > 0 ? 'red' : 'green',

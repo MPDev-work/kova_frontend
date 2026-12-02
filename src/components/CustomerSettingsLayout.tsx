@@ -371,7 +371,7 @@ export function CustomerSettingsLayout() {
             : '-translate-x-full pointer-events-none'
         }`}
       >
-        {renderSidebarBody(true)}
+        {mobileSidebarOpen ? renderSidebarBody(true) : null}
       </aside>
 
       <aside

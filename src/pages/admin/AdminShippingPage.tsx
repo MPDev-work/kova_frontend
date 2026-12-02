@@ -480,7 +480,7 @@ export function AdminShippingPage() {
               Active shipments
             </h2>
             <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-              Live fulfillment and courier tracking across all verified stores
+              Live fulfillment and courier tracking across all official stores
             </p>
           </div>
           <input

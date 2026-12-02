@@ -93,6 +93,7 @@ export function Header() {
             >
               <input
                 type="text"
+                maxLength={120}
                 value={query}
                 onFocus={() => setShowSuggestions(true)}
                 onChange={(e) => {
@@ -338,39 +339,39 @@ export function Header() {
           </div>
         </div>
 
-        <nav className="flex items-center md:justify-between gap-5 md:gap-4 text-[13px] md:text-[14px] tracking-[-0.28px] overflow-x-auto no-scrollbar">
-          <div className="flex items-center gap-5 md:gap-6 lg:gap-[30px] shrink-0">
+        <nav className="flex flex-nowrap items-center md:justify-between gap-4 lg:gap-4 text-[13px] lg:text-[14px] tracking-[-0.2px] w-full max-w-full overflow-x-auto no-scrollbar">
+          <div className="flex flex-nowrap items-center gap-4 lg:gap-[26px] shrink-0">
             <Link
               to="/products"
               className="inline-flex items-center gap-1.5 text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
             >
-              <FigmaIcon name="menu" className="w-4 h-4" />
+              <FigmaIcon name="menu" className="w-4 h-4 shrink-0" />
               <span>All category</span>
             </Link>
             <Link
               to="/stores"
               className="inline-flex items-center gap-1.5 text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
             >
-              <VerifiedBadge size="sm" label="Verified store" />
-              <span>Verified store</span>
+              <VerifiedBadge size="sm" label="Official store" />
+              <span>Official store</span>
             </Link>
             <Link
               to="/promotion"
               className="inline-flex items-center gap-1.5 text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
             >
-              <FigmaIcon name="zap" className="w-4 h-4" />
+              <FigmaIcon name="zap" className="w-4 h-4 shrink-0" />
               <span>Promotion</span>
             </Link>
             <Link
               to="/free-delivery"
               className="inline-flex items-center gap-1.5 text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
             >
-              <FigmaIcon name="truck" className="w-4 h-4" />
+              <FigmaIcon name="truck" className="w-4 h-4 shrink-0" />
               <span>Free delivery</span>
             </Link>
           </div>
 
-          <div className="flex items-center gap-5 md:gap-6 lg:gap-[30px] shrink-0">
+          <div className="flex flex-nowrap items-center gap-4 lg:gap-[26px] shrink-0">
             <Link
               to="/about"
               className="text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"

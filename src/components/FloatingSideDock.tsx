@@ -55,8 +55,7 @@ export function FloatingSideDock() {
     'group relative w-10 h-10 rounded-[12px] flex items-center justify-center transition-colors';
 
   const profileTarget = isSignedIn && user ? '/account/profile' : '/login';
-  const followingTarget =
-    isSignedIn && user ? '/account/following' : '/login';
+  const followingTarget = isSignedIn && user ? '/account/following' : '/login';
   const isHomeActive = pathname === '/';
   const isMessengerActive = pathname.startsWith('/help/tickets');
   const isCartActive = pathname === '/cart' || pathname === '/checkout';
@@ -73,7 +72,7 @@ export function FloatingSideDock() {
         aria-label="Quick navigation"
         className="hidden md:flex fixed right-0 top-[calc(50%+50px)] -translate-y-1/2 z-40 flex-col gap-2.5 select-none"
       >
-        <div className="w-[48px] sm:w-[50px] bg-white border border-r-0 border-[#ececec] rounded-l-[17px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] py-1.5 flex flex-col items-center gap-1.5">
+        <div className="w-[48px] sm:w-[50px] bg-white border border-r-0 border-[#ececec] rounded-l-[17px] py-1.5 flex flex-col items-center gap-1.5">
           <Link
             to="/"
             state={{ allowStorefront: true }}

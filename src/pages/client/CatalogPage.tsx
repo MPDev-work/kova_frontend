@@ -31,14 +31,48 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
 
   const initialQuery = searchParams.get('q') || '';
   const initialCategory = searchParams.get('category') || '';
+  const initialPrice = searchParams.get('price') || 'any';
+  const initialVerified = searchParams.get('verified') === '1';
+  const initialInStock = searchParams.get('in_stock') === '1';
   const initialSort = searchParams.get('sort') || 'newest';
+  const parsedPage = Number(searchParams.get('page'));
+  const initialPage =
+    Number.isFinite(parsedPage) && parsedPage >= 1 ? Math.floor(parsedPage) : 1;
 
   const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [priceRange, setPriceRange] = useState('any');
-  const [onlyVerified, setOnlyVerified] = useState(false);
-  const [onlyInStock, setOnlyInStock] = useState(false);
-  const [sortBy, setSortBy] = useState(initialSort);
-  const [page, setPage] = useState(1);
+  const [priceRange, setPriceRange] = useState(
+    PRICE_RANGES.some((r) => r.id === initialPrice) ? initialPrice : 'any',
+  );
+  const [onlyVerified, setOnlyVerified] = useState(initialVerified);
+  const [onlyInStock, setOnlyInStock] = useState(initialInStock);
+  const [sortBy, setSortBy] = useState(
+    SORT_OPTIONS.some((o) => o.id === initialSort) ? initialSort : 'newest',
+  );
+  const [page, setPage] = useState(initialPage);
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (initialQuery) next.set('q', initialQuery);
+    if (selectedCategory) next.set('category', selectedCategory);
+    if (priceRange !== 'any') next.set('price', priceRange);
+    if (onlyVerified) next.set('verified', '1');
+    if (onlyInStock) next.set('in_stock', '1');
+    if (sortBy !== 'newest') next.set('sort', sortBy);
+    if (page > 1) next.set('page', String(page));
+    if (next.toString() !== searchParams.toString()) {
+      setSearchParams(next, { replace: true });
+    }
+  }, [
+    initialQuery,
+    selectedCategory,
+    priceRange,
+    onlyVerified,
+    onlyInStock,
+    sortBy,
+    page,
+    searchParams,
+    setSearchParams,
+  ]);
 
   const [products, setProducts] = useState<Product[]>([]);
   const [lastPage, setLastPage] = useState(1);
@@ -105,10 +139,19 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
     setSearchParams({});
   };
 
+  const matchedCategory = categories.find((c) => c.slug === selectedCategory);
+  const categoryHeading = matchedCategory
+    ? matchedCategory.name
+    : selectedCategory
+        .split('-')
+        .filter(Boolean)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join(' ');
+
   const title = initialQuery
     ? `Search results for “${initialQuery}”`
     : selectedCategory
-      ? `Category: ${selectedCategory}`
+      ? `Category: ${categoryHeading}`
       : 'All Products · Kova Marketplace';
 
   return (
@@ -213,7 +256,7 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
                 : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
             }`}
           >
-            Verified Stores Only
+            Official Stores Only
           </button>
         </div>
       </section>

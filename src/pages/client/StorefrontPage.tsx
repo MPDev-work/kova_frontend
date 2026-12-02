@@ -35,7 +35,7 @@ export function StorefrontPage() {
   usePageMeta(
     store
       ? {
-          title: `${store.name}${store.is_verified ? ' (Verified Store)' : ''} | KOVA`,
+          title: `${store.name}${store.is_verified ? ' (Official Store)' : ''} | KOVA`,
           description:
             truncateDescription(store.description) ||
             `Shop products from ${store.name}${store.province ? ` in ${store.province}` : ''} on KOVA Cambodia with instant Bakong KHQR checkout.`,
@@ -162,11 +162,11 @@ export function StorefrontPage() {
               <h1 className="text-[22px] font-bold text-black inline-flex items-center gap-1.5">
                 <span className="truncate">{store.name}</span>
                 {store.is_verified && (
-                  <VerifiedBadge size="md" label="Verified store" />
+                  <VerifiedBadge size="md" label="Official store" />
                 )}
               </h1>
               <p className="text-[13px] text-[#767676]">
-                <span className="font-semibold text-[#189a45]">
+                <span className="font-medium text-[#ff6e20]">
                   {store.followers_count ?? 0}{' '}
                   {(store.followers_count ?? 0) === 1
                     ? 'Follower'
@@ -179,7 +179,7 @@ export function StorefrontPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0 md:mr-14 min-[1580px]:mr-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0 min-[1580px]:mr-0">
             <button
               type="button"
               disabled={followBusy}
@@ -226,16 +226,6 @@ export function StorefrontPage() {
               </span>
             </button>
 
-            <a
-              href={getStoreGoogleMapsHref(store)}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="View store location on Maps"
-              aria-label="Open store location on Maps"
-              className="w-9 h-9 rounded-full bg-white hover:bg-[#ffefe6] border border-[#ececec] hover:border-[#ff6e20]/50 text-[#333333] hover:text-[#ff6e20] flex items-center justify-center transition-colors shrink-0"
-            >
-              <FigmaIcon name="map" className="w-4 h-4" />
-            </a>
             <button
               type="button"
               onClick={() => openMessages({ storeId: store.id })}
@@ -246,6 +236,16 @@ export function StorefrontPage() {
               <FigmaIcon name="message-circle" className="w-4 h-4" />
               <span>Contact</span>
             </button>
+            <a
+              href={getStoreGoogleMapsHref(store)}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="View store location on Maps"
+              aria-label="Open store location on Maps"
+              className="w-9 h-9 rounded-full bg-white hover:bg-[#ffefe6] border border-[#ececec] hover:border-[#ff6e20]/50 text-[#333333] hover:text-[#ff6e20] flex items-center justify-center transition-colors shrink-0"
+            >
+              <FigmaIcon name="map" className="w-4 h-4" />
+            </a>
           </div>
         </div>
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FigmaIcon } from './FigmaIcon';
 import { ProductCard } from './ProductCard';
@@ -22,9 +22,15 @@ export function WishlistDrawer({
     isSignedIn,
     wishlist,
     cartCount,
+    refreshWishlist,
     moveAllWishlistToCart,
   } = useStore();
   const [movingAll, setMovingAll] = useState(false);
+
+  useEffect(() => {
+    if (!open || !isSignedIn || bootstrapping) return;
+    void refreshWishlist();
+  }, [open, isSignedIn, bootstrapping, refreshWishlist]);
 
   const handleMoveAllToCart = async () => {
     if (movingAll) return;

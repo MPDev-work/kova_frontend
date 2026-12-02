@@ -58,6 +58,7 @@ import {
   VerificationFlowPage,
 } from './pages/client/AuthPages';
 import { AboutPage } from './pages/client/AboutPage';
+import { NotFoundPage } from './pages/client/NotFoundPage';
 import { PrivacyPolicyPage } from './components/PrivacyPolicyContent';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import {
@@ -207,6 +208,7 @@ export default function App() {
               path="/become-a-seller"
               element={<AboutPage mode="seller" />}
             />
+            <Route path="*" element={<NotFoundPage />} />
           </Route>
 
           <Route path="/help/contact" element={<ContactSupportPage />} />
@@ -318,8 +320,6 @@ export default function App() {
             path="/orders/:orderId/cancel"
             element={<LegacyOrderRedirect suffix="/cancel" />}
           />
-
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         <GlobalToast />
           </ClientDrawerProvider>

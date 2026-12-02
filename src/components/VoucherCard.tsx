@@ -105,7 +105,7 @@ export function VoucherCard({
                 {promo.store.name}
               </span>
               {promo.store.is_verified && (
-                <VerifiedBadge size="xs" label="Verified store" />
+                <VerifiedBadge size="xs" label="Official store" />
               )}
             </Link>
           ) : (

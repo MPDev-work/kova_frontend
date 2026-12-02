@@ -8,6 +8,7 @@ import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { KhqrModal } from '../../components/KhqrModal';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
 import { CheckoutSkeleton } from '../../components/Skeleton';
+import { validateAddressFields } from '../../utils/validation';
 import {
   buildBuyNowStoreGroup,
   clearCheckoutSelection,
@@ -131,9 +132,14 @@ export function CheckoutPage() {
   const [shippingMethodsByStore, setShippingMethodsByStore] = useState<
     Record<number, ShippingMethod[]>
   >({});
+  const [shippingLoading, setShippingLoading] = useState(false);
   const [selectedMethodByStore, setSelectedMethodByStore] = useState<
     Record<number, number>
   >({});
+  const [addressErrors, setAddressErrors] = useState<Record<string, string>>(
+    {},
+  );
+  const [savingAddress, setSavingAddress] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [khqrOrders, setKhqrOrders] = useState<ChildOrderRecord[]>([]);
@@ -164,25 +170,30 @@ export function CheckoutPage() {
       ? checkoutStoreIdsKey.split(',').map((id) => Number(id))
       : [];
     const loadMethods = async () => {
-      const entries = await Promise.all(
-        storeIds.map(async (storeId) => {
-          try {
-            const methods = await checkoutApi.getStoreShippingMethods(storeId);
-            return [storeId, methods] as const;
-          } catch {
-            return [storeId, [] as ShippingMethod[]] as const;
-          }
-        }),
-      );
-      if (!active) return;
-      const map: Record<number, ShippingMethod[]> = {};
-      const defaults: Record<number, number> = {};
-      entries.forEach(([storeId, methods]) => {
-        map[storeId] = methods;
-        if (methods[0]) defaults[storeId] = methods[0].id;
-      });
-      setShippingMethodsByStore(map);
-      setSelectedMethodByStore((prev) => ({ ...defaults, ...prev }));
+      setShippingLoading(true);
+      try {
+        const entries = await Promise.all(
+          storeIds.map(async (storeId) => {
+            try {
+              const methods = await checkoutApi.getStoreShippingMethods(storeId);
+              return [storeId, methods] as const;
+            } catch {
+              return [storeId, [] as ShippingMethod[]] as const;
+            }
+          }),
+        );
+        if (!active) return;
+        const map: Record<number, ShippingMethod[]> = {};
+        const defaults: Record<number, number> = {};
+        entries.forEach(([storeId, methods]) => {
+          map[storeId] = methods;
+          if (methods[0]) defaults[storeId] = methods[0].id;
+        });
+        setShippingMethodsByStore(map);
+        setSelectedMethodByStore((prev) => ({ ...defaults, ...prev }));
+      } finally {
+        if (active) setShippingLoading(false);
+      }
     };
     if (storeIds.length > 0) void loadMethods();
     return () => {
@@ -318,10 +329,36 @@ export function CheckoutPage() {
     setApplyingCoupon(false);
   };
 
+  const clearAddressError = (field: string) => {
+    setAddressErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleSaveNewAddress = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errors = validateAddressFields({
+      full_name: newAddr.full_name,
+      phone: newAddr.phone,
+      province: newAddr.province,
+      address_line_1: newAddr.address_line_1,
+    });
+    if (Object.keys(errors).length > 0) {
+      setAddressErrors(errors);
+      return;
+    }
+    setAddressErrors({});
+    setSavingAddress(true);
     try {
-      const created = await addAddress(newAddr);
+      const created = await addAddress({
+        ...newAddr,
+        full_name: newAddr.full_name.trim(),
+        phone: newAddr.phone.trim(),
+        address_line_1: newAddr.address_line_1.trim(),
+      });
       setSelectedAddrId(created.id);
       setShowAddAddressForm(false);
       setNewAddr({
@@ -337,9 +374,21 @@ export function CheckoutPage() {
         is_default: false,
       });
     } catch (err) {
+      if (err instanceof ApiError && err.errors) {
+        const mapped: Record<string, string> = {};
+        Object.entries(err.errors).forEach(([k, msgs]) => {
+          if (msgs[0]) mapped[k] = msgs[0];
+        });
+        if (Object.keys(mapped).length > 0) {
+          setAddressErrors(mapped);
+          return;
+        }
+      }
       showToast(
         err instanceof ApiError ? err.message : 'Unable to save address.',
       );
+    } finally {
+      setSavingAddress(false);
     }
   };
 
@@ -603,6 +652,7 @@ export function CheckoutPage() {
             {showAddAddressForm && (
               <form
                 onSubmit={handleSaveNewAddress}
+                noValidate
                 className="mt-2 pt-5 border-t border-[#ececec] grid grid-cols-1 sm:grid-cols-2 gap-4"
               >
                 <label className="flex flex-col gap-1.5">
@@ -612,12 +662,24 @@ export function CheckoutPage() {
                   <input
                     type="text"
                     required
+                    maxLength={100}
                     value={newAddr.full_name}
-                    onChange={(e) =>
-                      setNewAddr({ ...newAddr, full_name: e.target.value })
-                    }
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                    aria-invalid={Boolean(addressErrors.full_name) || undefined}
+                    onChange={(e) => {
+                      setNewAddr({ ...newAddr, full_name: e.target.value });
+                      clearAddressError('full_name');
+                    }}
+                    className={`h-[42px] border rounded-full px-4 text-[13.5px] outline-none ${
+                      addressErrors.full_name
+                        ? 'border-[#e5322d] focus:border-[#e5322d]'
+                        : 'border-[#ececec] focus:border-[#ff6e20]'
+                    }`}
                   />
+                  {addressErrors.full_name && (
+                    <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+                      {addressErrors.full_name}
+                    </span>
+                  )}
                 </label>
                 <label className="flex flex-col gap-1.5">
                   <span className="text-[12px] font-medium text-black">
@@ -627,12 +689,23 @@ export function CheckoutPage() {
                     type="text"
                     required
                     value={newAddr.phone}
-                    onChange={(e) =>
-                      setNewAddr({ ...newAddr, phone: e.target.value })
-                    }
+                    aria-invalid={Boolean(addressErrors.phone) || undefined}
+                    onChange={(e) => {
+                      setNewAddr({ ...newAddr, phone: e.target.value });
+                      clearAddressError('phone');
+                    }}
                     placeholder="+855 ..."
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                    className={`h-[42px] border rounded-full px-4 text-[13.5px] outline-none ${
+                      addressErrors.phone
+                        ? 'border-[#e5322d] focus:border-[#e5322d]'
+                        : 'border-[#ececec] focus:border-[#ff6e20]'
+                    }`}
                   />
+                  {addressErrors.phone && (
+                    <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+                      {addressErrors.phone}
+                    </span>
+                  )}
                 </label>
                 <CambodiaLocationSelector
                   province={newAddr.province}
@@ -658,26 +731,41 @@ export function CheckoutPage() {
                     type="text"
                     required
                     value={newAddr.address_line_1}
-                    onChange={(e) =>
-                      setNewAddr({ ...newAddr, address_line_1: e.target.value })
-                    }
+                    aria-invalid={Boolean(addressErrors.address_line_1) || undefined}
+                    onChange={(e) => {
+                      setNewAddr({ ...newAddr, address_line_1: e.target.value });
+                      clearAddressError('address_line_1');
+                    }}
                     placeholder="House #, Street..."
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                    className={`h-[42px] border rounded-full px-4 text-[13.5px] outline-none ${
+                      addressErrors.address_line_1
+                        ? 'border-[#e5322d] focus:border-[#e5322d]'
+                        : 'border-[#ececec] focus:border-[#ff6e20]'
+                    }`}
                   />
+                  {addressErrors.address_line_1 && (
+                    <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+                      {addressErrors.address_line_1}
+                    </span>
+                  )}
                 </label>
                 <div className="sm:col-span-2 flex items-center gap-3 pt-1">
                   <button
                     type="button"
-                    onClick={() => setShowAddAddressForm(false)}
+                    onClick={() => {
+                      setShowAddAddressForm(false);
+                      setAddressErrors({});
+                    }}
                     className="bg-white border border-[#ececec] hover:border-black text-[13.5px] font-semibold text-black px-5 py-2.5 rounded-full transition-colors"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-full transition-colors"
+                    disabled={savingAddress}
+                    className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-full transition-colors"
                   >
-                    Save address
+                    {savingAddress ? 'Saving...' : 'Save address'}
                   </button>
                 </div>
               </form>
@@ -733,7 +821,7 @@ export function CheckoutPage() {
                             Package {idx + 1} · {group.store.name}
                           </span>
                           {isVerified && (
-                            <VerifiedBadge size="sm" label="Verified store" />
+                            <VerifiedBadge size="sm" label="Official store" />
                           )}
                         </div>
                         <p className="text-[12px] text-[#767676]">
@@ -873,6 +961,10 @@ export function CheckoutPage() {
                         );
                       })}
                     </div>
+                  ) : shippingLoading ? (
+                    <p className="text-[12.5px] text-[#767676] bg-[#f7f7f7] px-4 py-3 rounded-[14px]">
+                      Calculating delivery options...
+                    </p>
                   ) : (
                     <p className="text-[12.5px] text-[#767676] bg-[#f7f7f7] px-4 py-3 rounded-[14px]">
                       Standard store delivery will be applied automatically.
@@ -881,6 +973,46 @@ export function CheckoutPage() {
                 </div>
               );
             })}
+          </section>
+
+          <section className="bg-white border border-[#ececec] p-3.5 sm:p-4 flex flex-col gap-2.5 rounded-[24px]">
+            <div>
+              <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">
+                Payment method
+              </h2>
+              <p className="text-[13px] text-[#767676]">
+                Instant verified settlement via Bakong KHQR.
+              </p>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="Payment method"
+              className="flex flex-col gap-2"
+            >
+              <label className="flex items-center justify-between gap-3 bg-[#ffefe6] border border-[#ff6e20] rounded-[16px] px-4 py-3 cursor-pointer">
+                <span className="flex items-center gap-3 min-w-0">
+                  <input
+                    type="radio"
+                    name="payment_method"
+                    value="bakong_khqr"
+                    checked
+                    readOnly
+                    className="accent-[#ff6e20] w-4 h-4 shrink-0"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-semibold text-[#ff6e20]">
+                      Bakong KHQR
+                    </span>
+                    <span className="block text-[12px] text-[#767676]">
+                      Scan with Bakong, ABA Mobile, ACLEDA, Wing, or any KHQR banking app.
+                    </span>
+                  </span>
+                </span>
+                <span className="text-[11px] font-semibold bg-[#ff6e20] text-white px-2.5 py-0.5 rounded-full shrink-0">
+                  Instant
+                </span>
+              </label>
+            </div>
           </section>
         </div>
 
@@ -1150,7 +1282,7 @@ export function CheckoutPage() {
                           {buyNowItem.store.name}
                         </span>
                         {isBuyNowStoreVerified && (
-                          <VerifiedBadge size="xs" label="Verified store" />
+                          <VerifiedBadge size="xs" label="Official store" />
                         )}
                       </div>
                     </div>

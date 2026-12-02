@@ -99,14 +99,14 @@ export function FollowingStoresPage() {
             You&apos;re not following any stores yet
           </h2>
           <p className="text-[13.5px] text-[#767676] max-w-[400px]">
-            Follow your favorite verified Kova stores to keep track of their
+            Follow your favorite official Kova stores to keep track of their
             latest products and easily jump back to their storefronts.
           </p>
           <Link
             to="/stores"
             className="mt-1 bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-full transition-colors"
           >
-            Browse verified stores
+            Browse official stores
           </Link>
         </div>
       ) : filtered.length === 0 ? (

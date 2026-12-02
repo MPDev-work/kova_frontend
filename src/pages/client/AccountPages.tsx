@@ -22,12 +22,14 @@ import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { PasswordInput } from '../../components/PasswordInput';
 import { AvatarCropModal } from '../../components/AvatarCropModal';
 import { validateUploadFile } from '../../utils/mediaUpload';
+import { isValidPhoneNumber, validateAddressFields } from '../../utils/validation';
 
 export function MyProfilePage() {
   const { user, updateProfile, uploadAvatar, showToast } = useStore();
 
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
@@ -42,15 +44,52 @@ export function MyProfilePage() {
     .slice(0, 2)
     .toUpperCase();
 
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    const nextErrors: Record<string, string> = {};
+    const trimmedName = name.trim();
+    const trimmedPhone = phone.trim();
+    if (!trimmedName) {
+      nextErrors.name = 'Please enter your full name.';
+    } else if (trimmedName.length > 100) {
+      nextErrors.name = 'Full name must be 100 characters or fewer.';
+    }
+    if (trimmedPhone && !isValidPhoneNumber(trimmedPhone)) {
+      nextErrors.phone =
+        'Please enter a valid phone number (e.g. 012 345 678 or +855 12 345 678).';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     try {
-      await updateProfile({ name, phone: phone || null });
+      await updateProfile({ name: trimmedName, phone: trimmedPhone || null });
     } catch (err) {
-      showToast(
-        err instanceof ApiError ? err.message : 'Unable to save profile.',
-      );
+      if (err instanceof ApiError && err.errors) {
+        const mapped: Record<string, string> = {};
+        Object.entries(err.errors).forEach(([k, msgs]) => {
+          if (msgs[0]) mapped[k] = msgs[0];
+        });
+        if (Object.keys(mapped).length > 0) {
+          setFieldErrors(mapped);
+          return;
+        }
+      }
+      const msg =
+        err instanceof ApiError ? err.message : 'Unable to save profile.';
+      setFieldErrors({ phone: msg });
+      showToast(msg);
     } finally {
       setSaving(false);
     }
@@ -102,6 +141,7 @@ export function MyProfilePage() {
 
       <form
         onSubmit={handleSave}
+        noValidate
         className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 max-w-[820px] rounded-[24px]"
       >
         <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#ececec]">
@@ -167,10 +207,24 @@ export function MyProfilePage() {
             <input
               type="text"
               required
+              maxLength={100}
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="h-[42px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[12.5px] text-black outline-none"
+              aria-invalid={Boolean(fieldErrors.name) || undefined}
+              onChange={(e) => {
+                setName(e.target.value);
+                clearFieldError('name');
+              }}
+              className={`h-[42px] bg-white border rounded-full px-4 text-[12.5px] text-black outline-none ${
+                fieldErrors.name
+                  ? 'border-[#e5322d] focus:border-[#e5322d]'
+                  : 'border-[#ececec] focus:border-[#ff6e20]'
+              }`}
             />
+            {fieldErrors.name && (
+              <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+                {fieldErrors.name}
+              </span>
+            )}
           </label>
 
           <label className="flex flex-col gap-1.5">
@@ -180,10 +234,23 @@ export function MyProfilePage() {
             <input
               type="text"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
+              aria-invalid={Boolean(fieldErrors.phone) || undefined}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                clearFieldError('phone');
+              }}
               placeholder="+855 ..."
-              className="h-[42px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[12.5px] text-black outline-none"
+              className={`h-[42px] bg-white border rounded-full px-4 text-[12.5px] text-black outline-none ${
+                fieldErrors.phone
+                  ? 'border-[#e5322d] focus:border-[#e5322d]'
+                  : 'border-[#ececec] focus:border-[#ff6e20]'
+              }`}
             />
+            {fieldErrors.phone && (
+              <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+                {fieldErrors.phone}
+              </span>
+            )}
           </label>
 
           <label className="flex flex-col gap-1.5 sm:col-span-2">
@@ -261,21 +328,42 @@ function AddressFormModal({
   const [isDefault, setIsDefault] = useState(
     editingAddress ? Boolean(editingAddress.is_default) : true,
   );
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+
+  const clearFieldError = (field: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const errors = validateAddressFields({
+      full_name: fullName,
+      phone,
+      province,
+      address_line_1: street,
+    });
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     try {
       if (editingAddress) {
         await updateAddress(editingAddress.id, {
           type: editingAddress.type || 'shipping',
-          full_name: fullName,
-          phone,
+          full_name: fullName.trim(),
+          phone: phone.trim(),
           province,
           district: district || null,
           commune: commune || null,
-          address_line_1: street,
+          address_line_1: street.trim(),
           address_line_2: editingAddress.address_line_2 ?? null,
           postal_code: editingAddress.postal_code ?? null,
           is_default: isDefault,
@@ -283,17 +371,27 @@ function AddressFormModal({
       } else {
         await addAddress({
           type: 'shipping',
-          full_name: fullName,
-          phone,
+          full_name: fullName.trim(),
+          phone: phone.trim(),
           province,
           district: district || null,
           commune: commune || null,
-          address_line_1: street,
+          address_line_1: street.trim(),
           is_default: isDefault,
         });
       }
       onClose();
     } catch (err) {
+      if (err instanceof ApiError && err.errors) {
+        const mapped: Record<string, string> = {};
+        Object.entries(err.errors).forEach(([k, msgs]) => {
+          if (msgs[0]) mapped[k] = msgs[0];
+        });
+        if (Object.keys(mapped).length > 0) {
+          setFieldErrors(mapped);
+          return;
+        }
+      }
       showToast(
         err instanceof ApiError
           ? err.message
@@ -341,6 +439,7 @@ function AddressFormModal({
       <form
         id={formId}
         onSubmit={handleSubmit}
+        noValidate
         className="grid grid-cols-1 sm:grid-cols-2 gap-4"
       >
         <label className="flex flex-col gap-1.5">
@@ -350,10 +449,24 @@ function AddressFormModal({
           <input
             type="text"
             required
+            maxLength={100}
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            className="h-[42px] border border-[#ececec] rounded-full px-4 text-[13px] outline-none focus:border-[#ff6e20]"
+            aria-invalid={Boolean(fieldErrors.full_name) || undefined}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              clearFieldError('full_name');
+            }}
+            className={`h-[42px] border rounded-full px-4 text-[13px] outline-none ${
+              fieldErrors.full_name
+                ? 'border-[#e5322d] focus:border-[#e5322d]'
+                : 'border-[#ececec] focus:border-[#ff6e20]'
+            }`}
           />
+          {fieldErrors.full_name && (
+            <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+              {fieldErrors.full_name}
+            </span>
+          )}
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[12px] font-semibold text-black">
@@ -363,9 +476,22 @@ function AddressFormModal({
             type="text"
             required
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="h-[42px] border border-[#ececec] rounded-full px-4 text-[13px] outline-none focus:border-[#ff6e20]"
+            aria-invalid={Boolean(fieldErrors.phone) || undefined}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              clearFieldError('phone');
+            }}
+            className={`h-[42px] border rounded-full px-4 text-[13px] outline-none ${
+              fieldErrors.phone
+                ? 'border-[#e5322d] focus:border-[#e5322d]'
+                : 'border-[#ececec] focus:border-[#ff6e20]'
+            }`}
           />
+          {fieldErrors.phone && (
+            <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+              {fieldErrors.phone}
+            </span>
+          )}
         </label>
 
         <CambodiaLocationSelector
@@ -387,10 +513,23 @@ function AddressFormModal({
             type="text"
             required
             value={street}
-            onChange={(e) => setStreet(e.target.value)}
+            aria-invalid={Boolean(fieldErrors.address_line_1) || undefined}
+            onChange={(e) => {
+              setStreet(e.target.value);
+              clearFieldError('address_line_1');
+            }}
             placeholder="House #, Street..."
-            className="h-[42px] border border-[#ececec] rounded-full px-4 text-[13px] outline-none focus:border-[#ff6e20]"
+            className={`h-[42px] border rounded-full px-4 text-[13px] outline-none ${
+              fieldErrors.address_line_1
+                ? 'border-[#e5322d] focus:border-[#e5322d]'
+                : 'border-[#ececec] focus:border-[#ff6e20]'
+            }`}
           />
+          {fieldErrors.address_line_1 && (
+            <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+              {fieldErrors.address_line_1}
+            </span>
+          )}
         </label>
         <div className="sm:col-span-2 flex items-center justify-between gap-3 pt-2 border-t border-[#f1f1f1]">
           <div>

@@ -1,13 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
 import { ProductCard } from '../../components/ProductCard';
-import {
-  ProductGridSkeleton,
-  Skeleton,
-  SkeletonImage,
-} from '../../components/Skeleton';
+import { KovaPageHeroBanner } from '../../components/KovaBanners';
+import { ProductGridSkeleton, Skeleton } from '../../components/Skeleton';
 
 export function FreeDeliveryPage() {
   const { bootstrapping, products, categories, promotions, applyCoupon } =
@@ -36,22 +32,19 @@ export function FreeDeliveryPage() {
   }, [freeDeliveryProducts, activeCategory]);
 
   return (
-    <div className="bg-[#f7f7f7] min-h-screen w-full">
+    <div className="min-h-screen w-full">
       <div className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]">
         {bootstrapping ? (
-          <Skeleton className="w-full aspect-[16/6] sm:aspect-[3616/1184] max-h-[458px] rounded-[24px]" />
+          <Skeleton className="w-full h-[180px] sm:h-[220px] rounded-[24px]" />
         ) : (
-          <Link
-            to="/products"
-            className="relative block w-full aspect-[16/6] sm:aspect-[3616/1184] max-h-[458px] rounded-[24px] overflow-hidden group bg-[#ff6e20]"
-          >
-            <SkeletonImage
-              src="/assets/banners/hero-main.png"
-              alt="Kova Delivery Zone"
-              wrapperClassName="absolute inset-0"
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
-            />
-          </Link>
+          <KovaPageHeroBanner
+            eyebrow="Kova Delivery Zone"
+            title="Free Delivery Across All 25 Provinces"
+            subtitle="Shop products with free store shipping or unlock zero delivery fees at checkout across Cambodia."
+            ctaLabel="Browse All Products"
+            ctaTo="/products"
+            tone="green"
+          />
         )}
 
         <section className="bg-[#ff6d11] rounded-[24px] px-4 sm:px-6 py-4 sm:py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -79,7 +72,7 @@ export function FreeDeliveryPage() {
           {[
             { id: 'all', label: 'All Products' },
             { id: 'under15', label: 'Under $15' },
-            { id: 'verified', label: 'Verified Stores' },
+            { id: 'verified', label: 'Official Stores' },
             ...categories.map((c) => ({ id: c.slug, label: c.name })),
           ].map((pill) => (
             <button
@@ -106,7 +99,8 @@ export function FreeDeliveryPage() {
               No free delivery products available yet
             </p>
             <p className="text-[13.5px] text-[#767676]">
-              Only products with Free Delivery enabled or eligible for free store delivery appear here.
+              Only products with Free Delivery enabled or eligible for free
+              store delivery appear here.
             </p>
           </div>
         ) : (

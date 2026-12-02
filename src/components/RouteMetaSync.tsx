@@ -5,9 +5,9 @@ import { applyPageMeta, type PageMetaInput } from '../utils/seo';
 const DEFAULT_META: PageMetaInput = {
   title: 'KOVA — Cambodia Marketplace & Global Store',
   description:
-    'Shop electronics, fashion, beauty, lifestyle, and daily essentials from verified local stores across Cambodia with instant Bakong KHQR checkout and nationwide delivery.',
+    'Shop electronics, fashion, beauty, lifestyle, and daily essentials from official local stores across Cambodia with instant Bakong KHQR checkout and nationwide delivery.',
   keywords:
-    'Kova, Cambodia marketplace, online shopping Cambodia, Bakong KHQR, verified stores Cambodia',
+    'Kova, Cambodia marketplace, online shopping Cambodia, Bakong KHQR, official stores Cambodia',
   robots: 'index, follow',
 };
 
@@ -82,8 +82,8 @@ export function RouteMetaSync() {
           ? `${cat.replace(/-/g, ' ')} — Products | KOVA`
           : 'Browse All Products | KOVA';
       const description = q
-        ? `Browse "${q}" products from verified stores on KOVA Cambodia with transparent pricing and Bakong KHQR checkout.`
-        : 'Explore all published products across electronics, fashion, beauty, home, and lifestyle from verified stores on KOVA.';
+        ? `Browse "${q}" products from official stores on KOVA Cambodia with transparent pricing and Bakong KHQR checkout.`
+        : 'Explore all published products across electronics, fashion, beauty, home, and lifestyle from official stores on KOVA.';
       applyPageMeta({
         title,
         description,
@@ -99,7 +99,7 @@ export function RouteMetaSync() {
       applyPageMeta({
         title: 'Promotions, Flash Deals & Store Vouchers | KOVA',
         description:
-          'Save on discounted items and claim exclusive store vouchers across verified sellers on KOVA Cambodia.',
+          'Save on discounted items and claim exclusive store vouchers across official stores on KOVA Cambodia.',
         keywords: 'Kova deals, Cambodia promo codes, discounts, store vouchers',
         canonicalPath: '/promotion',
       });
@@ -119,10 +119,10 @@ export function RouteMetaSync() {
 
     if (pathname === '/stores') {
       applyPageMeta({
-        title: 'Verified Stores Directory | KOVA',
+        title: 'Official Stores Directory | KOVA',
         description:
-          'Discover verified local merchants and official brand stores selling on KOVA Cambodia.',
-        keywords: 'Kova stores, verified sellers Cambodia, official stores',
+          'Discover official local merchants and brand stores selling on KOVA Cambodia.',
+        keywords: 'Kova stores, official stores Cambodia, official brand stores',
         canonicalPath: '/stores',
       });
       return;
@@ -132,7 +132,7 @@ export function RouteMetaSync() {
       applyPageMeta({
         title: 'About KOVA — Cambodia Online Marketplace',
         description:
-          'Learn how KOVA connects Cambodian shoppers and verified local businesses with instant Bakong KHQR payments and nationwide logistics.',
+          'Learn how KOVA connects Cambodian shoppers and official local stores with instant Bakong KHQR payments and nationwide logistics.',
         canonicalPath: '/about',
       });
       return;
@@ -142,7 +142,7 @@ export function RouteMetaSync() {
       applyPageMeta({
         title: 'Sell on KOVA — Open Your Online Store in Cambodia',
         description:
-          'Apply to open a verified store on KOVA, manage inventory, accept instant Bakong KHQR payouts, and reach shoppers across all 25 provinces.',
+          'Apply to open an official store on KOVA, manage inventory, accept instant Bakong KHQR payouts, and reach shoppers across all 25 provinces.',
         keywords: 'sell on Kova, Cambodia seller center, Bakong KHQR merchant',
         canonicalPath: '/become-a-seller',
       });

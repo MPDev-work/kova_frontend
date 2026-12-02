@@ -310,7 +310,7 @@ export function normalizeProduct(raw: any): Product {
   const effectivePrice = discount ?? regular;
   const discountPercent =
     discount && regular > 0
-      ? Math.round(((regular - discount) / regular) * 100)
+      ? Math.min(99, Math.max(1, Math.round(((regular - discount) / regular) * 100)))
       : 0;
 
   const primaryImg: string | null =
@@ -546,7 +546,10 @@ export const authApi = {
   },
 
   async logout() {
-    return apiRequest<null>('/auth/logout', { method: 'POST' });
+    return apiRequest<null>('/auth/logout', {
+      method: 'POST',
+      keepalive: true,
+    });
   },
 
   async me() {
@@ -768,11 +771,20 @@ export const cartApi = {
 export const wishlistApi = {
   async getWishlist() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const res = await apiRequest<any[]>('/wishlist');
-    const items = Array.isArray(res.data) ? res.data : [];
+    const res = await apiRequest<any>('/wishlist');
+    const items = Array.isArray(res.data)
+      ? res.data
+      : Array.isArray(res.data?.data)
+        ? res.data.data
+        : [];
     return items
-      .map((item) => (item.product ? normalizeProduct(item.product) : null))
-      .filter((p): p is Product => Boolean(p));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .map((item: any) => {
+        const rawProduct =
+          item?.product ?? (item && typeof item.name === 'string' ? item : null);
+        return rawProduct ? normalizeProduct(rawProduct) : null;
+      })
+      .filter((p: Product | null): p is Product => Boolean(p));
   },
 
   async toggle(productId: number) {

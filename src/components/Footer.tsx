@@ -13,8 +13,8 @@ const PROMISES: { icon: FigmaIconName; title: string; desc: string }[] = [
   },
   {
     icon: 'shield',
-    title: 'Secure payments',
-    desc: 'KHQR, Bakong, cards & cash on delivery',
+    title: 'Secure KHQR payments',
+    desc: 'Pay with Bakong, ABA, ACLEDA, Wing & KHQR apps',
   },
   {
     icon: 'rotate-ccw',
@@ -23,7 +23,7 @@ const PROMISES: { icon: FigmaIconName; title: string; desc: string }[] = [
   },
   {
     icon: 'check-stamp',
-    title: 'Verified stores only',
+    title: 'Official stores only',
     desc: 'Every seller is reviewed by Kova',
   },
 ];
@@ -124,7 +124,7 @@ export function Footer() {
               to="/stores"
               className="text-[14px] text-[#767676] hover:text-[#ff6e20]"
             >
-              Verified store
+              Official store
             </Link>
             <Link
               to="/promotion"
@@ -294,7 +294,7 @@ export function Footer() {
           <div className="flex flex-col items-start lg:items-end gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[13px] text-[#767676]">We accept</span>
-              {['KHQR', 'Bakong', 'VISA', 'Mastercard', 'Cash on delivery'].map(
+              {['Bakong KHQR', 'ABA Mobile', 'ACLEDA', 'Wing', 'KHQR Banks'].map(
                 (m) => (
                   <span
                     key={m}

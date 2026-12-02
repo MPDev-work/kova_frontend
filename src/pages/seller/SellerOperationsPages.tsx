@@ -459,7 +459,8 @@ export function SellerOrdersPage() {
                 {paged.map((ord) => (
                   <tr
                     key={ord.id}
-                    className="hover:bg-[#fafafa] transition-colors"
+                    onClick={() => openOrderDrawer(ord)}
+                    className="hover:bg-[#fafafa] transition-colors cursor-pointer"
                   >
                     <td className="py-3.5 px-3.5 font-semibold text-black whitespace-nowrap">
                       #{ord.order_number}
@@ -498,7 +499,10 @@ export function SellerOrdersPage() {
                     <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
                       <button
                         type="button"
-                        onClick={() => openOrderDrawer(ord)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openOrderDrawer(ord);
+                        }}
                         className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
                       >
                         {ord.status === 'pending'
@@ -1819,6 +1823,7 @@ export function SellerPromotionsPage() {
             <input
               type="text"
               required
+              maxLength={50}
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="e.g. KOVA10"
@@ -1831,6 +1836,7 @@ export function SellerPromotionsPage() {
             </span>
             <input
               type="text"
+              maxLength={120}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Leave empty or e.g. 10% Weekend Audio Drop"
@@ -2937,7 +2943,7 @@ export function SellerStorefrontPage() {
                   Store URL
                 </span>
                 <div className="border border-[#ececec] bg-[#f7f7f7] px-3.5 py-2.5 text-[13px] text-[#767676] truncate rounded-[14px]">
-                  kova.com.kh/store/{profile.slug}
+                  www.kovashops.store/store/{profile.slug}
                 </div>
               </div>
 

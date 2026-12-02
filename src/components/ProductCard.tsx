@@ -26,7 +26,7 @@ export function ProductCard({
   return (
     <div
       onClick={previewOnly ? () => onPreviewClick?.(product) : undefined}
-      className={`group bg-white border border-[#ececec] hover:border-[#ff6e20]/60 hover:shadow-md transition-all rounded-[24px] flex flex-col gap-2.5 overflow-hidden ${
+      className={`group bg-white border border-transparent hover:border-[#ff6e20]/60 hover:shadow-md transition-all rounded-[24px] flex flex-col gap-2.5 overflow-hidden ${
         previewOnly ? 'cursor-pointer' : ''
       }`}
     >
@@ -87,7 +87,7 @@ export function ProductCard({
         )}
 
         {product.discount_percent > 0 && (
-          <div className="absolute top-2.5 right-2.5 bg-[#e5322d] text-white text-[11px] font-bold leading-[1.35] px-2 py-[3px] rounded-full">
+          <div className="absolute top-0 right-0 bg-[#e5322d] text-white text-[11px] font-bold leading-[1.35] px-2.5 py-[3px] rounded-bl-2xl">
             -{product.discount_percent}%
           </div>
         )}
@@ -157,7 +157,7 @@ export function ProductCard({
           </p>
 
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="bg-[#ffefe6] text-[#ff6e20] text-[10px] font-semibold leading-[1.35] px-1.5 py-[2px] rounded-[6px] inline-flex items-center gap-1 max-w-[140px]">
+            <span className="bg-[#ffefe6] text-[#ff6e20] text-[10px] font-semibold leading-[1.35] px-1.5 py-[2px] rounded-full inline-flex items-center gap-1 max-w-[140px]">
               <span className="truncate">{product.store_name}</span>
               {product.store_verified && <VerifiedBadge size="xs" />}
             </span>

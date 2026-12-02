@@ -23,6 +23,7 @@ import {
   wishlistApi,
 } from '../services/api';
 import { DEFAULT_KHR_RATE } from '../utils/currency';
+import { getUserDashboardPath } from '../utils/authRedirect';
 import {
   clearOfflineQueue,
   registerSyncToastHandler,
@@ -32,7 +33,6 @@ import {
 import type {
   Address,
   AppliedCoupon,
-  CartItem,
   CartStoreGroup,
   CartSummary,
   Category,
@@ -158,6 +158,7 @@ interface StoreContextValue {
 
   wishlist: Product[];
   wishlistIds: number[];
+  refreshWishlist: () => Promise<void>;
   toggleWishlist: (productId: number) => Promise<void>;
   moveAllWishlistToCart: () => Promise<number>;
   followedStores: Store[];
@@ -353,6 +354,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
   const lastSeenNotifIdRef = useRef<number | null>(null);
+  const notifInFlightRef = useRef<Promise<void> | null>(null);
+  const addToCartInFlightRef = useRef<Set<string>>(new Set());
+  const userRef = useRef<UserProfile | null>(user);
+
+  const isCustomerAccount = useCallback((u: UserProfile | null): boolean => {
+    return Boolean(u && getUserDashboardPath(u) === null);
+  }, []);
 
   const showToast = useCallback((msg: string) => {
     if (!msg || !msg.trim()) return;
@@ -373,34 +381,43 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         lastSeenNotifIdRef.current = null;
         return;
       }
-      try {
-        const res = await customerApi.getNotifications(30);
-        setNotifications(res.notifications);
-        setUnreadNotificationsCount(res.unread_count);
-
-        const newest = res.notifications[0];
-        if (newest) {
-          if (
-            lastSeenNotifIdRef.current !== null &&
-            newest.id > lastSeenNotifIdRef.current &&
-            !newest.read_at &&
-            silent
-          ) {
-            showToast(
-              newest.body
-                ? `${newest.title}: ${newest.body}`
-                : newest.title,
-            );
-          }
-          lastSeenNotifIdRef.current = Math.max(
-            lastSeenNotifIdRef.current ?? 0,
-            newest.id,
-          );
-        } else if (lastSeenNotifIdRef.current === null) {
-          lastSeenNotifIdRef.current = 0;
-        }
-      } catch {
+      if (notifInFlightRef.current) {
+        return notifInFlightRef.current;
       }
+      const req = (async () => {
+        try {
+          const res = await customerApi.getNotifications(30);
+          setNotifications(res.notifications);
+          setUnreadNotificationsCount(res.unread_count);
+
+          const newest = res.notifications[0];
+          if (newest) {
+            if (
+              lastSeenNotifIdRef.current !== null &&
+              newest.id > lastSeenNotifIdRef.current &&
+              !newest.read_at &&
+              silent
+            ) {
+              showToast(
+                newest.body
+                  ? `${newest.title}: ${newest.body}`
+                  : newest.title,
+              );
+            }
+            lastSeenNotifIdRef.current = Math.max(
+              lastSeenNotifIdRef.current ?? 0,
+              newest.id,
+            );
+          } else if (lastSeenNotifIdRef.current === null) {
+            lastSeenNotifIdRef.current = 0;
+          }
+        } catch {
+        } finally {
+          notifInFlightRef.current = null;
+        }
+      })();
+      notifInFlightRef.current = req;
+      return req;
     },
     [showToast],
   );
@@ -596,6 +613,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const refreshWishlist = useCallback(async () => {
+    if (!getAuthToken() || !isCustomerAccount(userRef.current)) return;
+    try {
+      const list = await wishlistApi.getWishlist();
+      setWishlist(list);
+    } catch {
+    }
+  }, [isCustomerAccount]);
+
   const loadAuthenticatedData = useCallback(async () => {
     const [wishRes, ordRes, addrRes, revRes, tckRes, followRes] =
       await Promise.allSettled([
@@ -615,11 +641,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    userRef.current = user;
     setCachedUser(user);
   }, [user]);
 
+  const activeUserId = user?.id ?? null;
+
   useEffect(() => {
-    if (!user) {
+    if (!activeUserId) {
       lastSeenNotifIdRef.current = null;
       return;
     }
@@ -635,7 +664,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       window.clearTimeout(initTimer);
       window.clearInterval(interval);
     };
-  }, [user, refreshNotifications]);
+  }, [activeUserId, refreshNotifications]);
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
@@ -663,6 +692,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const catalogBootedRef = useRef(false);
   const sessionBootedRef = useRef(false);
+  const customerDataBootedRef = useRef(false);
 
   useEffect(() => {
     let mounted = true;
@@ -670,24 +700,31 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const token = getAuthToken();
 
       if (isAuthRoute) {
-        if (token && !sessionBootedRef.current) {
-          try {
-            const meRes = await authApi.me();
-            if (mounted) {
-              setUser(meRes.data);
-              sessionBootedRef.current = true;
-            }
-          } catch (err) {
-            if (
-              err instanceof ApiError &&
-              (err.status === 401 || err.status === 403)
-            ) {
-              setAuthToken(null);
-              if (mounted) setUser(null);
+        try {
+          if (token && !sessionBootedRef.current) {
+            try {
+              const meRes = await authApi.me();
+              if (mounted) {
+                setUser(meRes.data);
+                userRef.current = meRes.data;
+                sessionBootedRef.current = true;
+              }
+            } catch (err) {
+              if (
+                err instanceof ApiError &&
+                (err.status === 401 || err.status === 403)
+              ) {
+                setAuthToken(null);
+                if (mounted) {
+                  setUser(null);
+                  userRef.current = null;
+                }
+              }
             }
           }
+        } finally {
+          if (mounted) setBootstrapping(false);
         }
-        if (mounted) setBootstrapping(false);
         return;
       }
 
@@ -695,13 +732,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
       if (!catalogBootedRef.current) {
         tasks.push(
-          refreshCatalog().then(() => {
-            if (mounted) catalogBootedRef.current = true;
-          }),
+          refreshCatalog()
+            .then(() => {
+              if (mounted) catalogBootedRef.current = true;
+            })
+            .catch(() => {}),
         );
       }
 
-      if (!sessionBootedRef.current) {
+      if (!sessionBootedRef.current || (token && isCustomerAccount(userRef.current) && !customerDataBootedRef.current)) {
         const restoreSession = async () => {
           if (!token) {
             await refreshCart();
@@ -709,24 +748,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             return;
           }
           try {
-            const meRes = await authApi.me();
-            if (mounted) {
-              setUser(meRes.data);
-              if (fromGoogleOAuth) {
-                try {
-                  const syncedCart = await cartApi.syncGuestCart();
-                  if (mounted) setCart(syncedCart);
-                } catch {
-                  await refreshCart();
-                }
-                await loadAuthenticatedData();
-                if (mounted) {
-                  sessionBootedRef.current = true;
-                  showToast(`Signed in with Google as ${meRes.data.name}`);
+            let activeUser = userRef.current;
+            if (!sessionBootedRef.current || !activeUser) {
+              const meRes = await authApi.me();
+              activeUser = meRes.data;
+              if (mounted) {
+                setUser(meRes.data);
+                userRef.current = meRes.data;
+              }
+            }
+            if (mounted && activeUser) {
+              if (isCustomerAccount(activeUser)) {
+                if (fromGoogleOAuth) {
+                  try {
+                    const syncedCart = await cartApi.syncGuestCart();
+                    if (mounted) setCart(syncedCart);
+                  } catch {
+                    await refreshCart();
+                  }
+                  await loadAuthenticatedData();
+                  if (mounted) {
+                    sessionBootedRef.current = true;
+                    customerDataBootedRef.current = true;
+                    showToast(`Signed in with Google as ${activeUser.name}`);
+                  }
+                } else {
+                  await Promise.all([refreshCart(), loadAuthenticatedData()]);
+                  if (mounted) {
+                    sessionBootedRef.current = true;
+                    customerDataBootedRef.current = true;
+                  }
                 }
               } else {
-                await Promise.all([refreshCart(), loadAuthenticatedData()]);
-                if (mounted) sessionBootedRef.current = true;
+                sessionBootedRef.current = true;
               }
             }
           } catch (err) {
@@ -737,6 +791,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               setAuthToken(null);
               if (mounted) {
                 setUser(null);
+                userRef.current = null;
                 await refreshCart();
                 sessionBootedRef.current = true;
               }
@@ -746,11 +801,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         tasks.push(restoreSession());
       }
 
-      if (tasks.length > 0) {
-        await Promise.all(tasks);
+      try {
+        if (tasks.length > 0) {
+          await Promise.allSettled(tasks);
+        }
+      } finally {
+        if (mounted) setBootstrapping(false);
       }
-
-      if (mounted) setBootstrapping(false);
     };
     void init();
     return () => {
@@ -761,6 +818,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     refreshCatalog,
     refreshCart,
     loadAuthenticatedData,
+    isCustomerAccount,
     showToast,
     fromGoogleOAuth,
   ]);
@@ -769,17 +827,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     async (authedUser: UserProfile, token: string, message: string) => {
       setAuthToken(token);
       setUser(authedUser);
+      userRef.current = authedUser;
       sessionBootedRef.current = true;
-      try {
-        const syncedCart = await cartApi.syncGuestCart();
-        setCart(syncedCart);
-      } catch {
-        await refreshCart();
+      if (isCustomerAccount(authedUser)) {
+        try {
+          const syncedCart = await cartApi.syncGuestCart();
+          setCart(syncedCart);
+        } catch {
+          await refreshCart();
+        }
+        await loadAuthenticatedData();
+        customerDataBootedRef.current = true;
+      } else {
+        customerDataBootedRef.current = false;
       }
-      await loadAuthenticatedData();
       showToast(message);
     },
-    [refreshCart, loadAuthenticatedData, showToast],
+    [refreshCart, loadAuthenticatedData, isCustomerAccount, showToast],
   );
 
   const login: StoreContextValue['login'] = async (identifier, password) => {
@@ -883,14 +947,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signOut = async (options?: { silent?: boolean }) => {
+    const tokenBeforeLogout = getAuthToken();
     try {
-      if (getAuthToken()) {
+      if (tokenBeforeLogout) {
         await authApi.logout();
       }
     } catch {
     }
     setAuthToken(null);
     clearOfflineQueue();
+    sessionBootedRef.current = false;
+    customerDataBootedRef.current = false;
+    userRef.current = null;
     setUser(null);
     setWishlist([]);
     setFollowedStores([]);
@@ -942,48 +1010,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     return subscribeSyncReconcile(() => {
-      void refreshCart();
+      const currentUser = userRef.current;
+      if (!currentUser || isCustomerAccount(currentUser)) {
+        void refreshCart();
+      }
       if (getAuthToken()) {
         void refreshUser();
-        void refreshFollowing();
         void refreshNotifications(false);
-        void customerApi
-          .getAddresses()
-          .then(setAddresses)
-          .catch(() => {});
-        void wishlistApi
-          .getWishlist()
-          .then(setWishlist)
-          .catch(() => {});
+        if (isCustomerAccount(currentUser)) {
+          void refreshFollowing();
+          void customerApi
+            .getAddresses()
+            .then(setAddresses)
+            .catch(() => {});
+          void wishlistApi
+            .getWishlist()
+            .then(setWishlist)
+            .catch(() => {});
+        }
       }
     });
-  }, [refreshCart, refreshUser, refreshFollowing, refreshNotifications]);
+  }, [
+    refreshCart,
+    refreshUser,
+    refreshFollowing,
+    refreshNotifications,
+    isCustomerAccount,
+  ]);
 
   const updateProfile: StoreContextValue['updateProfile'] = async (patch) => {
-    const prevUser = user;
+    const res = await customerApi.updateProfile(patch);
+    setUser((prev) => (prev ? { ...prev, ...res.data } : res.data));
     showToast('Profile updated.');
-    void runOptimisticMutation({
-      label: 'Update profile',
-      applyOptimistic: () => {
-        setUser((prev) => (prev ? { ...prev, ...patch } : prev));
-      },
-      commit: () => customerApi.updateProfile(patch),
-      onSuccess: (res) => {
-        setUser((prev) => (prev ? { ...prev, ...res.data } : res.data));
-      },
-      rollback: () => {
-        setUser(prevUser);
-      },
-      offlineRequest: {
-        path: '/customer/profile',
-        method: 'PUT',
-        body: patch,
-        dedupeKey: 'customer-profile-update',
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to update profile.',
-    });
   };
 
   const uploadAvatar = async (file: File) => {
@@ -1065,120 +1123,56 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     variantId?: number | null,
     quantity = 1,
   ): Promise<boolean> => {
-    const prevCart = cart;
     const normalizedVariantId = variantId ?? null;
+    const skuKey = `${productId}:${normalizedVariantId ?? 'base'}`;
+    if (addToCartInFlightRef.current.has(skuKey)) {
+      return false;
+    }
+
     const catalogProduct = products.find((p) => p.id === productId) ?? null;
+    const variant = normalizedVariantId && catalogProduct
+      ? catalogProduct.variants.find((v) => v.id === normalizedVariantId)
+      : null;
 
-    showToast('Added to cart.');
-    void runOptimisticMutation({
-      label: 'Add to cart',
-      applyOptimistic: () => {
-        setCart((curr) => {
-          let matched = false;
-          const updatedStores = curr.stores.map((group) => ({
-            ...group,
-            items: group.items.map((item) => {
-              if (
-                item.product_id === productId &&
-                (item.variant_id ?? null) === normalizedVariantId
-              ) {
-                matched = true;
-                const nextQty = item.quantity + quantity;
-                return {
-                  ...item,
-                  quantity: nextQty,
-                  subtotal: Number((item.unit_price * nextQty).toFixed(2)),
-                };
-              }
-              return item;
-            }),
-          }));
+    const existingItems = cart.stores.flatMap((g) => g.items).filter(
+      (item) =>
+        item.product_id === productId &&
+        (item.variant_id ?? null) === normalizedVariantId,
+    );
+    const existingQty = existingItems.reduce((sum, i) => sum + i.quantity, 0);
+    const knownStock =
+      existingItems[0]?.stock_available ??
+      variant?.stock_quantity ??
+      catalogProduct?.stock_quantity ??
+      null;
 
-          if (matched) {
-            return recalculateCart(updatedStores, curr.cart_id);
-          }
+    if (knownStock !== null && existingQty + quantity > knownStock) {
+      showToast(
+        knownStock <= 0
+          ? 'This product is currently out of stock.'
+          : `Only ${knownStock} available in stock.`,
+      );
+      return false;
+    }
 
-          if (!catalogProduct) {
-            return {
-              ...curr,
-              total_items: curr.total_items + quantity,
-            };
-          }
-
-          const variant = normalizedVariantId
-            ? catalogProduct.variants.find((v) => v.id === normalizedVariantId)
-            : null;
-          const unitPrice = Number(variant?.price ?? catalogProduct.price);
-          const optimisticItem: CartItem = {
-            id: -Date.now(),
-            product_id: catalogProduct.id,
-            product_name: catalogProduct.name,
-            product_slug: catalogProduct.slug,
-            product_image: catalogProduct.image,
-            variant_id: normalizedVariantId,
-            variant_name: variant?.name ?? null,
-            unit_price: unitPrice,
-            quantity,
-            subtotal: Number((unitPrice * quantity).toFixed(2)),
-            stock_available:
-              variant?.stock_quantity ?? catalogProduct.stock_quantity,
-            free_shipping: catalogProduct.free_shipping,
-          };
-
-          const existingGroupIdx = updatedStores.findIndex(
-            (g) => g.store.id === catalogProduct.store_id,
-          );
-          if (existingGroupIdx >= 0) {
-            updatedStores[existingGroupIdx] = {
-              ...updatedStores[existingGroupIdx],
-              items: [...updatedStores[existingGroupIdx].items, optimisticItem],
-            };
-          } else {
-            updatedStores.push({
-              store: {
-                id: catalogProduct.store_id,
-                name: catalogProduct.store_name,
-                slug: catalogProduct.store_slug,
-                logo: catalogProduct.store_logo,
-              },
-              items: [optimisticItem],
-              store_subtotal: optimisticItem.subtotal,
-              all_free_shipping: Boolean(catalogProduct.free_shipping),
-            });
-          }
-
-          return recalculateCart(updatedStores, curr.cart_id);
-        });
-      },
-      commit: () =>
-        cartApi.addItem({
-          product_id: productId,
-          variant_id: normalizedVariantId,
-          quantity,
-        }),
-      onSuccess: (updated) => {
-        setCart(updated);
-      },
-      rollback: () => {
-        setCart(prevCart);
-      },
-      offlineRequest: {
-        path: '/cart',
-        method: 'POST',
-        body: {
-          product_id: productId,
-          variant_id: normalizedVariantId,
-          quantity,
-        },
-      },
-      onReconcileAfterOffline: () => {
-        void refreshCart();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
+    addToCartInFlightRef.current.add(skuKey);
+    try {
+      const updated = await cartApi.addItem({
+        product_id: productId,
+        variant_id: normalizedVariantId,
+        quantity,
+      });
+      setCart(updated);
+      showToast('Added to cart.');
+      return true;
+    } catch (err) {
+      showToast(
         err instanceof ApiError ? err.message : 'Unable to add item to cart.',
-    });
-    return true;
+      );
+      return false;
+    } finally {
+      addToCartInFlightRef.current.delete(skuKey);
+    }
   };
 
   const updateCartQty = async (cartItemId: number, quantity: number) => {
@@ -1212,7 +1206,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       offlineRequest:
         cartItemId > 0
           ? {
-              path: `/cart/${cartItemId}`,
+              path: `/cart/items/${cartItemId}`,
               method: 'PUT',
               body: { quantity },
               dedupeKey: `cart-qty-${cartItemId}`,
@@ -1241,7 +1235,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           return recalculateCart(nextStores, curr.cart_id);
         });
       },
-      commit: () => cartApi.removeItem(cartItemId),
+      commit: async () => {
+        try {
+          return await cartApi.removeItem(cartItemId);
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 404) {
+            return cartApi.getCart();
+          }
+          throw err;
+        }
+      },
       onSuccess: (updated) => {
         setCart(updated);
       },
@@ -1251,7 +1254,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       offlineRequest:
         cartItemId > 0
           ? {
-              path: `/cart/${cartItemId}`,
+              path: `/cart/items/${cartItemId}`,
               method: 'DELETE',
             }
           : undefined,
@@ -1284,7 +1287,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           return recalculateCart(nextStores, curr.cart_id);
         });
       },
-      commit: () => cartApi.removeItems(cartItemIds),
+      commit: async () => {
+        try {
+          return await cartApi.removeItems(cartItemIds);
+        } catch (err) {
+          if (err instanceof ApiError && err.status === 404) {
+            return cartApi.getCart();
+          }
+          throw err;
+        }
+      },
       onSuccess: (updated) => {
         setCart(updated);
       },
@@ -1292,7 +1304,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setCart(prevCart);
       },
       offlineRequest: {
-        path: '/cart/bulk-delete',
+        path: '/cart/items/bulk-delete',
         method: 'POST',
         body: { item_ids: cartItemIds },
       },
@@ -1319,7 +1331,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setCart(prevCart);
       },
       offlineRequest: {
-        path: '/cart',
+        path: '/cart/clear',
         method: 'DELETE',
         dedupeKey: 'cart-clear',
       },
@@ -1652,101 +1664,40 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addAddress = async (addr: Omit<Address, 'id'>): Promise<Address> => {
-    const prevAddresses = addresses;
-    const tempAddress: Address = {
-      ...addr,
-      id: -Date.now(),
-    };
+    const created = await customerApi.createAddress(addr);
+    try {
+      const fresh = await customerApi.getAddresses();
+      setAddresses(fresh);
+    } catch {
+      setAddresses((prev) => {
+        const base = addr.is_default
+          ? prev.map((a) => ({ ...a, is_default: false }))
+          : prev;
+        return [created, ...base];
+      });
+    }
     showToast('Address saved.');
-    void runOptimisticMutation({
-      label: 'Save address',
-      applyOptimistic: () => {
-        setAddresses((prev) => {
-          const base = addr.is_default
-            ? prev.map((a) => ({ ...a, is_default: false }))
-            : prev;
-          return [tempAddress, ...base];
-        });
-      },
-      commit: () => customerApi.createAddress(addr),
-      onSuccess: () => {
-        void customerApi
-          .getAddresses()
-          .then(setAddresses)
-          .catch(() => {});
-      },
-      rollback: () => {
-        setAddresses(prevAddresses);
-      },
-      offlineRequest: {
-        path: '/customer/addresses',
-        method: 'POST',
-        body: addr,
-      },
-      onReconcileAfterOffline: () => {
-        void customerApi
-          .getAddresses()
-          .then(setAddresses)
-          .catch(() => {});
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError
-          ? err.message
-          : 'We could not save this address right now.',
-    });
-    return tempAddress;
+    return created;
   };
 
   const updateAddress = async (
     id: number,
     addr: Omit<Address, 'id'>,
   ): Promise<Address> => {
-    const prevAddresses = addresses;
-    const optimistic: Address = { ...addr, id };
+    const updated = await customerApi.updateAddress(id, addr);
+    try {
+      const fresh = await customerApi.getAddresses();
+      setAddresses(fresh);
+    } catch {
+      setAddresses((prev) =>
+        prev.map((a) => {
+          if (a.id === id) return updated;
+          return addr.is_default ? { ...a, is_default: false } : a;
+        }),
+      );
+    }
     showToast('Address updated.');
-    void runOptimisticMutation({
-      label: 'Update address',
-      applyOptimistic: () => {
-        setAddresses((prev) =>
-          prev.map((a) => {
-            if (a.id === id) return optimistic;
-            return addr.is_default ? { ...a, is_default: false } : a;
-          }),
-        );
-      },
-      commit: () => customerApi.updateAddress(id, addr),
-      onSuccess: () => {
-        void customerApi
-          .getAddresses()
-          .then(setAddresses)
-          .catch(() => {});
-      },
-      rollback: () => {
-        setAddresses(prevAddresses);
-      },
-      offlineRequest:
-        id > 0
-          ? {
-              path: `/customer/addresses/${id}`,
-              method: 'PUT',
-              body: addr,
-              dedupeKey: `address-update-${id}`,
-            }
-          : undefined,
-      onReconcileAfterOffline: () => {
-        void customerApi
-          .getAddresses()
-          .then(setAddresses)
-          .catch(() => {});
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError
-          ? err.message
-          : 'We could not update this address right now.',
-    });
-    return optimistic;
+    return updated;
   };
 
   const setDefaultAddress = async (id: number) => {
@@ -1980,6 +1931,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         removeCoupon,
         wishlist,
         wishlistIds: wishlist.map((p) => p.id),
+        refreshWishlist,
         toggleWishlist,
         moveAllWishlistToCart,
         followedStores,

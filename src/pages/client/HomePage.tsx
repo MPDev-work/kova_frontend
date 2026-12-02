@@ -8,9 +8,12 @@ import {
   HomeCategoryListSkeleton,
   HomeUserHubSkeleton,
   ProductGridSkeleton,
-  SkeletonImage,
   StoreCardGridSkeleton,
 } from '../../components/Skeleton';
+import {
+  KovaHomeHeroBanner,
+  KovaHomePromoDeck,
+} from '../../components/KovaBanners';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 
 const GUESS_TABS = [
@@ -77,8 +80,8 @@ export function HomePage() {
 
   return (
     <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4">
-      <section className="grid grid-cols-1 xl:grid-cols-[244px_minmax(0,1fr)_292px] gap-3 items-stretch">
-        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2 h-auto xl:h-[460px] rounded-[24px]">
+      <section className="grid grid-cols-1 lg:grid-cols-[216px_minmax(0,1fr)_258px] xl:grid-cols-[240px_minmax(0,1fr)_286px] gap-3 items-stretch">
+        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2 h-auto lg:h-[460px] min-w-0 rounded-[24px]">
           <p className="text-[15px] font-bold text-[#ff6e20] leading-[1.35] px-1.5 pt-0.5">
             Categories
           </p>
@@ -94,7 +97,7 @@ export function HomePage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-1 content-start gap-x-3 gap-y-1 flex-1 overflow-y-auto no-scrollbar">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 content-start gap-x-3 gap-y-1 flex-1 overflow-y-auto no-scrollbar">
               {categories.map((cat) => (
                 <Link
                   key={cat.id}
@@ -114,54 +117,13 @@ export function HomePage() {
         {bootstrapping ? (
           <HomeBannerDeckSkeleton />
         ) : (
-          <div className="flex flex-col gap-2.5 xl:h-[460px]">
-            <Link
-              to="/promotion"
-              className="block relative w-full h-[220px] sm:h-[280px] xl:h-[314px] rounded-[24px] overflow-hidden group"
-            >
-              <SkeletonImage
-                src="/assets/banners/hero-main.png"
-                alt="Kova Marketplace"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-              />
-            </Link>
-
-            <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[136px]">
-              <Link
-                to="/promotion"
-                className="block rounded-[24px] overflow-hidden relative group col-span-1"
-              >
-                <SkeletonImage
-                  src="/assets/banners/promo-flash.png"
-                  alt="Promotions"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </Link>
-              <Link
-                to="/products"
-                className="block rounded-[24px] overflow-hidden relative group col-span-1"
-              >
-                <SkeletonImage
-                  src="/assets/banners/promo-1111.png"
-                  alt="Marketplace Deals"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </Link>
-              <Link
-                to="/free-delivery"
-                className="block rounded-[24px] overflow-hidden relative group col-span-1"
-              >
-                <SkeletonImage
-                  src="/assets/banners/promo-12pct.png"
-                  alt="Delivery Offers"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </Link>
-            </div>
+          <div className="flex flex-col gap-2.5 lg:h-[460px] min-w-0">
+            <KovaHomeHeroBanner />
+            <KovaHomePromoDeck />
           </div>
         )}
 
-        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 xl:h-[460px] rounded-[24px]">
+        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 lg:h-[460px] min-w-0 rounded-[24px]">
           {bootstrapping ? (
             <HomeUserHubSkeleton />
           ) : (
@@ -249,7 +211,7 @@ export function HomePage() {
                 <p className="text-[11.5px] text-[#fff0e6] leading-[1.35]">
                   {promotions[0]
                     ? `Use code ${promotions[0].code} at checkout.`
-                    : 'Pay verified Cambodia stores directly via Bakong KHQR.'}
+                    : 'Pay official Cambodia stores directly via Bakong KHQR.'}
                 </p>
                 <Link
                   to="/promotion"
@@ -327,13 +289,13 @@ export function HomePage() {
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-[20px] font-bold text-black">
-            Verified Official Stores
+            Official Stores
           </h2>
           <Link
             to="/stores"
             className="text-[13px] font-semibold text-[#ff6e20] hover:underline whitespace-nowrap"
           >
-            Explore all verified stores
+            Explore all official stores
           </Link>
         </div>
 
@@ -343,24 +305,27 @@ export function HomePage() {
           <div className="bg-white border border-[#ececec] p-8 text-center flex flex-col items-center gap-2 rounded-[24px]">
             <FigmaIcon name="home" className="w-8 h-8 text-[#979797]" />
             <p className="text-[15px] font-semibold text-black">
-              No verified stores published yet
+              No official stores published yet
             </p>
             <p className="text-[13px] text-[#767676]">
-              Approved and verified stores from the backend will appear here.
+              Approved official stores from the backend will appear here.
             </p>
           </div>
         ) : (
           <div className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1 lg:mx-0 lg:px-0">
-            {verifiedStores.map((store) => (
+            {verifiedStores.map((store) => {
+              const storeImage = (store.banner || store.logo || '').trim();
+              const count = store.products_count ?? 0;
+              return (
               <Link
                 key={store.id}
                 to={`/store/${store.slug}`}
                 className="group w-[275px] sm:w-[320px] lg:w-[calc((100%-24px)/3)] shrink-0 snap-start bg-white border border-[#ececec] hover:border-[#ff6e20]/60 p-2.5 pb-3 flex flex-col gap-2 transition-all hover:shadow-md rounded-[24px]"
               >
                 <div className="h-[150px] w-full overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px]">
-                  {store.banner || store.logo ? (
+                  {storeImage ? (
                     <img
-                      src={store.banner || store.logo || ''}
+                      src={storeImage}
                       alt={store.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
@@ -374,14 +339,15 @@ export function HomePage() {
                 <div className="flex items-center justify-between gap-2 px-0.5">
                   <p className="text-[15px] font-bold text-black group-hover:text-[#ff6e20] transition-colors inline-flex items-center gap-1.5 min-w-0">
                     <span className="truncate">{store.name}</span>
-                    <VerifiedBadge size="xs" label="Verified store" />
+                    <VerifiedBadge size="xs" label="Official store" />
                   </p>
                   <span className="bg-[#ffefe6] text-[#ff6e20] text-[12px] font-semibold px-3 py-1 rounded-full whitespace-nowrap shrink-0">
-                    {store.products_count ?? 0} products
+                    {count} {count === 1 ? 'product' : 'products'}
                   </span>
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

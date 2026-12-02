@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 
 export type DashboardTheme = 'light' | 'dark';
 
@@ -21,7 +21,7 @@ export function useDashboardTheme(scope: 'seller' | 'admin') {
     readStoredTheme(scope),
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
       root.classList.add(ROOT_DARK_CLASS);
@@ -38,7 +38,7 @@ export function useDashboardTheme(scope: 'seller' | 'admin') {
     }
   }, [scope, theme]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     return () => {
       const root = document.documentElement;
       root.classList.remove(ROOT_DARK_CLASS);

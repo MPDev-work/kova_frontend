@@ -217,7 +217,7 @@ export function StorefrontPreviewModal({
                   <h2 className="text-[21px] font-bold text-black inline-flex items-center gap-1.5">
                     <span className="truncate">{store.name}</span>
                     {store.is_verified && (
-                      <VerifiedBadge size="md" label="Verified store" />
+                      <VerifiedBadge size="md" label="Official store" />
                     )}
                   </h2>
                   <p className="text-[13px] text-[#767676]">

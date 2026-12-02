@@ -70,6 +70,7 @@ export function AdminOverviewPage() {
   const [customEnd, setCustomEnd] = useState(defaultCustom.end);
   const [appliedCustom, setAppliedCustom] = useState(defaultCustom);
   const [showCustomPicker, setShowCustomPicker] = useState(false);
+  const [customDateError, setCustomDateError] = useState<string | null>(null);
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [bakong, setBakong] = useState<AdminBakongOverview | null>(null);
   const [pendingApps, setPendingApps] = useState<AdminStoreApplication[]>([]);
@@ -183,13 +184,18 @@ export function AdminOverviewPage() {
 
   const handleApplyCustom = () => {
     if (!customStart || !customEnd) {
-      showToast('Please select both a start date and an end date.');
+      const msg = 'Please select both a start date and an end date.';
+      setCustomDateError(msg);
+      showToast(msg);
       return;
     }
     if (customEnd < customStart) {
-      showToast('End date must be on or after the start date.');
+      const msg = 'End date must be on or after the start date.';
+      setCustomDateError(msg);
+      showToast(msg);
       return;
     }
+    setCustomDateError(null);
     setAppliedCustom({ start: customStart, end: customEnd });
     setRange('custom');
     setShowCustomPicker(false);
@@ -258,7 +264,7 @@ export function AdminOverviewPage() {
     {
       label: 'Bakong KHQR volume',
       value: `$${m.successful_payments_volume.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      sub: `${m.pending_payments_count} pending KHQR invoices`,
+      sub: `${m.pending_payments_count} pending KHQR ${m.pending_payments_count === 1 ? 'invoice' : 'invoices'}`,
       badge: 'KHQR',
       tone: 'orange',
     },
@@ -364,8 +370,14 @@ export function AdminOverviewPage() {
   ];
 
   const handleExportReport = () => {
+    const rangeSlug =
+      range === 'all'
+        ? 'all-time'
+        : range === 'custom'
+          ? `${appliedCustom.start}-to-${appliedCustom.end}`
+          : range;
     exportRowsToCsv(
-      `kova-platform-overview-${range}-${new Date().toISOString().slice(0, 10)}.csv`,
+      `kova-platform-overview-${rangeSlug}-${new Date().toISOString().slice(0, 10)}.csv`,
       ['Period', 'Metric', 'Value'],
       kpis.map((k) => [activePeriodLabel, k.label, k.value]),
     );
@@ -442,8 +454,11 @@ export function AdminOverviewPage() {
               <input
                 type="date"
                 value={customStart}
-                max={customEnd || todayIso}
-                onChange={(e) => setCustomStart(e.target.value)}
+                max={todayIso}
+                onChange={(e) => {
+                  setCustomStart(e.target.value);
+                  if (customDateError) setCustomDateError(null);
+                }}
                 className="h-[38px] rounded-full px-3.5 bg-[#f7f7f7] border border-[#e5e5e5] text-[12.5px] text-black focus:outline-none focus:border-[#ff6e20]"
               />
             </label>
@@ -452,13 +467,20 @@ export function AdminOverviewPage() {
               <input
                 type="date"
                 value={customEnd}
-                min={customStart || undefined}
                 max={todayIso}
-                onChange={(e) => setCustomEnd(e.target.value)}
+                onChange={(e) => {
+                  setCustomEnd(e.target.value);
+                  if (customDateError) setCustomDateError(null);
+                }}
                 className="h-[38px] rounded-full px-3.5 bg-[#f7f7f7] border border-[#e5e5e5] text-[12.5px] text-black focus:outline-none focus:border-[#ff6e20]"
               />
             </label>
           </div>
+          {customDateError && (
+            <p role="alert" className="w-full text-[12px] font-medium text-[#e5322d]">
+              {customDateError}
+            </p>
+          )}
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -1171,7 +1193,7 @@ export function AdminStoresPage() {
       tone: suspendedCount > 0 ? 'red' : 'neutral',
     },
     {
-      label: 'Verified stores',
+      label: 'Official stores',
       value: String(verifiedCount),
       sub: 'Official KYC badge granted',
       badge: `${visibleStores.length} total`,
@@ -1483,7 +1505,7 @@ export function AdminStoresPage() {
                 onClick={() => void handleToggleVerify(selectedStore)}
                 className="bg-[#029500] hover:bg-[#027d00] disabled:opacity-60 text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full"
               >
-                {selectedStore.is_verified ? 'Remove badge' : 'Verify store'}
+                {selectedStore.is_verified ? 'Remove official badge' : 'Set as Official store'}
               </button>
             </>
           )

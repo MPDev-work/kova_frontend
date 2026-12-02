@@ -5,7 +5,6 @@ import { useStore } from '../../context/StoreContext';
 import { ApiError, customerApi, toFriendlyErrorMessage } from '../../services/api';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
 import { PasswordInput } from '../../components/PasswordInput';
-import { PrivacyPolicyContent } from '../../components/PrivacyPolicyContent';
 import type { StoreApplication } from '../../types/marketplace';
 
 export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
@@ -164,7 +163,7 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
             KOVA SELLER APPLICATION
           </span>
           <h1 className="text-[32px] sm:text-[36px] font-bold leading-tight max-w-[700px]">
-            Open your verified storefront on Kova Cambodia.
+            Open your official storefront on Kova Cambodia.
           </h1>
           <p className="text-[15px] text-[#fff0e6] max-w-[620px]">
             Connect your Bakong merchant account, manage product inventory via
@@ -579,10 +578,39 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
       </div>
 
       <div
-        id="privacy"
-        className="bg-white border border-[#ececec] p-6 sm:p-10 rounded-[24px] scroll-mt-24"
+        id="logistics"
+        className="bg-white border border-[#ececec] p-6 sm:p-8 rounded-[24px] flex flex-col gap-3 scroll-mt-24"
       >
-        <PrivacyPolicyContent />
+        <h2 className="text-[20px] font-bold text-black">
+          Kova Logistics &amp; Verified Commerce
+        </h2>
+        <p className="text-[14.5px] text-[#767676] leading-[1.65] max-w-[780px]">
+          Every order on Kova is routed directly to its official store with
+          nationwide delivery options covering Phnom Penh and all 25 provinces
+          of Cambodia. Instant Bakong KHQR settlement keeps every transaction
+          verifiable and transparent.
+        </p>
+      </div>
+
+      <div
+        id="careers"
+        className="bg-white border border-[#ececec] p-6 sm:p-8 rounded-[24px] flex flex-col sm:flex-row sm:items-center justify-between gap-4 scroll-mt-24"
+      >
+        <div className="flex flex-col gap-1">
+          <h2 className="text-[20px] font-bold text-black">
+            Privacy &amp; Data Protection
+          </h2>
+          <p className="text-[14px] text-[#767676] max-w-[620px]">
+            Learn how Kova collects, safeguards, and processes your account,
+            order, and Bakong KHQR payment information.
+          </p>
+        </div>
+        <Link
+          to="/privacy"
+          className="self-start sm:self-center bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-5 py-2.5 rounded-full transition-colors whitespace-nowrap shrink-0"
+        >
+          Read Privacy Policy
+        </Link>
       </div>
     </div>
   );

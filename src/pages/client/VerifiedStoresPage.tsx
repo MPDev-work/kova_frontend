@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
 import { ProductCard } from '../../components/ProductCard';
+// import { KovaPageHeroBanner } from '../../components/KovaBanners';
 import {
   Skeleton,
-  SkeletonImage,
   VerifiedStoreShowcaseSkeleton,
 } from '../../components/Skeleton';
 import { StoreTagCard } from '../../components/StoreTagCard';
@@ -18,108 +18,80 @@ export function VerifiedStoresPage() {
     return v.length > 0 ? v : stores;
   }, [stores]);
 
-  const marqueeItems = useMemo(() => {
-    return verifiedStores.map((s) => ({
-      name: s.name,
-      logo: s.logo || null,
-      target: `/store/${s.slug}`,
-    }));
+  const storeChips = useMemo(() => {
+    const seen = new Set<number>();
+    return verifiedStores
+      .filter((s) => {
+        if (seen.has(s.id)) return false;
+        seen.add(s.id);
+        return true;
+      })
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        logo:
+          typeof s.logo === 'string' && s.logo.trim() ? s.logo.trim() : null,
+        target: `/store/${s.slug}`,
+      }));
   }, [verifiedStores]);
 
   return (
-    <div className="bg-[#f2f2f7] min-h-screen w-full">
+    <div className="min-h-screen w-full">
       <div className="kova-container px-2.5 lg:px-[10px] pt-[10px] pb-12 flex flex-col gap-[12px]">
-        {bootstrapping ? (
-          <Skeleton className="w-full aspect-[16/7] sm:aspect-[3616/1184] max-h-[465px] rounded-[24px]" />
+        {/* {bootstrapping ? (
+          <Skeleton className="w-full h-[180px] sm:h-[220px] rounded-[24px]" />
         ) : (
-          <Link
-            to="/promotion"
-            className="block w-full aspect-[16/7] sm:aspect-[3616/1184] max-h-[465px] rounded-[24px] overflow-hidden relative group"
-          >
-            <SkeletonImage
-              src="/assets/banners/hero-main.png"
-              alt="Kova Verified Stores"
-              wrapperClassName="absolute inset-0"
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
-            />
-          </Link>
-        )}
+          <KovaPageHeroBanner
+            eyebrow="Official Directory"
+            title="Official Stores on Kova"
+            subtitle="Every seller in this directory has passed Kova KYC review and supports instant Bakong KHQR checkout."
+            ctaLabel="Become a Seller"
+            ctaTo="/become-a-seller"
+            tone="dark"
+          />
+        )} */}
 
-        {bootstrapping && marqueeItems.length === 0 && (
+        {bootstrapping && storeChips.length === 0 && (
           <section
             aria-hidden="true"
-            className="flex flex-col gap-2 sm:gap-[10px] py-1 overflow-hidden"
+            className="flex items-center gap-2 sm:gap-[10px] py-1 overflow-hidden"
           >
-            {[0, 1].map((rowIdx) => (
-              <div
-                key={rowIdx}
-                className="flex items-center gap-2 sm:gap-[10px] overflow-hidden"
-              >
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <Skeleton
-                    key={idx}
-                    className="h-[44px] sm:h-[60px] w-[140px] sm:w-[180px] rounded-full shrink-0"
-                  />
-                ))}
-              </div>
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <Skeleton
+                key={idx}
+                className="h-[44px] sm:h-[52px] w-[140px] sm:w-[168px] rounded-full shrink-0"
+              />
             ))}
           </section>
         )}
-        {marqueeItems.length > 0 && (
-          <section className="flex flex-col gap-2 sm:gap-[10px] py-1">
-            {[
-              { items: marqueeItems, direction: 'left' as const },
-              {
-                items: [...marqueeItems].reverse(),
-                direction: 'right' as const,
-              },
-            ].map((row, rowIdx) => (
-              <div
-                key={rowIdx}
-                className="marquee-row overflow-hidden w-full [mask-image:linear-gradient(to_right,transparent,black_20px,black_calc(100%-20px),transparent)] sm:[mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-24px),transparent)]"
+        {storeChips.length > 0 && (
+          <section
+            aria-label="Official stores quick directory"
+            className="hidden items-center flex-wrap gap-2 sm:gap-2.5 py-1"
+          >
+            {storeChips.map((pill) => (
+              <Link
+                key={pill.id}
+                to={pill.target}
+                className="h-[42px] sm:h-[48px] rounded-full pl-[5px] pr-4 sm:pr-5 inline-flex items-center gap-2.5 shrink-0 bg-[#ffefe6] hover:bg-[#ffdfcd] border border-[#ffdfcd] text-[#ff6e20] transition-colors"
               >
-                <div
-                  className={
-                    row.direction === 'left'
-                      ? 'marquee-track-left'
-                      : 'marquee-track-right'
-                  }
-                >
-                  {[0, 1].map((dupIdx) => (
-                    <div
-                      key={dupIdx}
-                      aria-hidden={dupIdx === 1}
-                      className="flex items-center gap-2 sm:gap-[10px] pr-2 sm:pr-[10px] shrink-0"
-                    >
-                      {row.items.map((pill, idx) => (
-                        <Link
-                          key={`${rowIdx}-${dupIdx}-${pill.name}-${idx}`}
-                          to={pill.target}
-                          tabIndex={dupIdx === 1 ? -1 : 0}
-                          className="h-[44px] sm:h-[60px] rounded-full pl-[5px] sm:pl-[6px] pr-4 sm:pr-6 inline-flex items-center gap-2.5 sm:gap-[14px] shrink-0 bg-[#ffdfcd] hover:bg-[#ffcfa8] text-[#ff6800] transition-colors"
-                        >
-                          <span className="w-[34px] h-[34px] sm:w-[48px] sm:h-[48px] rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-white">
-                            {pill.logo ? (
-                              <img
-                                src={pill.logo}
-                                alt={pill.name}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <span className="text-[13px] sm:text-[16px] font-bold text-[#ff6e20]">
-                                {pill.name.charAt(0).toUpperCase()}
-                              </span>
-                            )}
-                          </span>
-                          <span className="text-[15px] sm:text-[22px] font-medium leading-none whitespace-nowrap">
-                            {pill.name}
-                          </span>
-                        </Link>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-              </div>
+                <span className="w-[32px] h-[32px] sm:w-[36px] sm:h-[36px] rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-white border border-[#ececec]">
+                  {pill.logo ? (
+                    <img
+                      src={pill.logo}
+                      alt={pill.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="text-[13px] font-bold text-[#ff6e20]">
+                      {pill.name.charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </span>
+                <span className="text-[14px] sm:text-[15px] font-semibold leading-none whitespace-nowrap">
+                  {pill.name}
+                </span>
+              </Link>
             ))}
           </section>
         )}
@@ -130,11 +102,11 @@ export function VerifiedStoresPage() {
           <div className="bg-white border border-[#ececec] py-16 px-6 flex flex-col items-center text-center gap-3 rounded-[24px]">
             <FigmaIcon name="home" className="w-10 h-10 text-[#979797]" />
             <h1 className="text-[22px] font-semibold text-black">
-              No verified stores available yet
+              No official stores available yet
             </h1>
             <p className="text-[14px] text-[#767676] max-w-[440px]">
               Once store owners apply and are approved by Root Admin, their
-              verified storefronts and product rows will appear here.
+              official storefronts and product rows will appear here.
             </p>
             <Link
               to="/become-a-seller"
@@ -151,14 +123,14 @@ export function VerifiedStoresPage() {
                 .slice(0, 5);
               return (
                 <section key={store.id} className="flex flex-col gap-[11px]">
-                  <div className="relative w-full overflow-hidden bg-white border border-[#ececec] sm:border-0 sm:bg-[#1e1e1e] sm:h-[340px] lg:h-[400px] rounded-[24px] sm:rounded-[34px]">
+                  <div className="relative w-full overflow-hidden bg-white border border-[#ececec] sm:bg-[#1e1e1e] sm:h-[340px] lg:h-[400px] rounded-[24px] sm:rounded-[34px]">
                     <Link
                       to={`/store/${store.slug}`}
                       className="block w-full h-[155px] sm:h-full bg-[#1e1e1e]"
                     >
-                      {store.banner ? (
+                      {store.banner && store.banner.trim() ? (
                         <img
-                          src={store.banner}
+                          src={store.banner.trim()}
                           alt={store.name}
                           className="w-full h-full object-cover"
                         />

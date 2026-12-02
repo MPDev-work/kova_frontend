@@ -95,27 +95,51 @@ export function AdminLayout() {
   useEffect(() => {
     if (!isAdmin) return;
     let active = true;
-    Promise.allSettled([
-      adminApi.getDashboard(),
-      adminApi.getDisputes({ status: 'open' }),
-      adminApi.getTickets({ status: 'open', per_page: 1 }),
-    ]).then(([dashRes, dispRes, ticketRes]) => {
+    const isOverview =
+      location.pathname === '/admin' || location.pathname === '/admin/';
+    const calls = isOverview
+      ? [adminApi.getTickets({ status: 'open', per_page: 1 })]
+      : [
+          adminApi.getDashboard({ range: '30d' }),
+          adminApi.getDisputes({ status: 'open', page: 1 }),
+          adminApi.getTickets({ status: 'open', per_page: 1 }),
+        ];
+
+    Promise.allSettled(calls).then((results) => {
       if (!active) return;
-      if (dashRes.status === 'fulfilled') {
-        setPendingAppsCount(dashRes.value.metrics.pending_store_applications);
-        setPendingPaymentsCount(dashRes.value.metrics.pending_payments_count);
+      if (isOverview) {
+        const ticketRes = results[0];
+        if (ticketRes && ticketRes.status === 'fulfilled') {
+          const val = ticketRes.value as { stats?: { open?: number } };
+          setOpenTicketsCount(val.stats?.open ?? 0);
+        }
+        return;
       }
-      if (dispRes.status === 'fulfilled') {
-        setOpenDisputesCount(dispRes.value.total);
+      const [dashRes, dispRes, ticketRes] = results;
+      if (dashRes && dashRes.status === 'fulfilled') {
+        const dashVal = dashRes.value as {
+          metrics: {
+            pending_store_applications: number;
+            pending_payments_count: number;
+          };
+        };
+        setPendingAppsCount(dashVal.metrics.pending_store_applications);
+        setPendingPaymentsCount(dashVal.metrics.pending_payments_count);
       }
-      if (ticketRes.status === 'fulfilled') {
-        setOpenTicketsCount(ticketRes.value.stats?.open ?? 0);
+      if (dispRes && dispRes.status === 'fulfilled') {
+        const dispVal = dispRes.value as { total: number };
+        setOpenDisputesCount(dispVal.total);
+      }
+      if (ticketRes && ticketRes.status === 'fulfilled') {
+        const ticketVal = ticketRes.value as { stats?: { open?: number } };
+        setOpenTicketsCount(ticketVal.stats?.open ?? 0);
       }
     });
     return () => {
       active = false;
     };
-  }, [isAdmin, location.pathname]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAdmin]);
 
   if (bootstrapping) {
     return <CustomerSettingsSkeleton />;
@@ -389,7 +413,7 @@ export function AdminLayout() {
             : '-translate-x-full pointer-events-none'
         }`}
       >
-        {renderSidebarBody(true)}
+        {mobileSidebarOpen ? renderSidebarBody(true) : null}
       </aside>
 
       <aside
@@ -549,8 +573,8 @@ export function AdminLayout() {
         <main
           className={
             isFullBleedPage
-              ? 'flex-1 min-h-0 w-full h-full p-0 overflow-hidden flex flex-col'
-              : 'flex-1 w-full max-w-[1320px] mx-auto px-2.5 lg:px-7 py-4 lg:py-6'
+              ? 'flex-1 min-h-0 min-w-0 w-full h-full p-0 overflow-hidden flex flex-col'
+              : 'flex-1 min-w-0 w-full max-w-[1320px] mx-auto px-2.5 lg:px-7 py-4 lg:py-6 overflow-x-clip'
           }
         >
           <Outlet />

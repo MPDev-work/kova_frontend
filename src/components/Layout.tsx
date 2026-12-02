@@ -20,9 +20,12 @@ export function Layout() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#f5f5f5] text-black pb-[60px] md:pb-0">
+    <div
+      // className="min-h-screen flex flex-col bg-[#f5f5f5] text-black pb-[60px] md:pb-0"
+      className="min-h-screen flex flex-col bg-white text-black pb-[60px] md:pb-0"
+    >
       <Header />
-      <main className="flex-1 w-full">
+      <main className="flex-1 w-full md:px-[46px] min-[1560px]:pr-0">
         <Outlet />
       </main>
       <Footer />

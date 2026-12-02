@@ -139,20 +139,18 @@ export function HelpCenterPage() {
       </div>
 
       <div className="flex flex-wrap gap-3 pt-2">
-        <button
-          type="button"
-          onClick={() => openMessages({ target: 'support' })}
-          className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[14px] font-semibold px-6 py-3 rounded-full"
+        <Link
+          to="/help/contact"
+          className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[14px] font-semibold px-6 py-3 rounded-full transition-colors"
         >
           Contact support
-        </button>
-        <button
-          type="button"
-          onClick={() => openMessages()}
-          className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-black text-[14px] font-semibold px-6 py-3 rounded-full"
+        </Link>
+        <Link
+          to="/help/tickets"
+          className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-black text-[14px] font-semibold px-6 py-3 rounded-full transition-colors"
         >
           View my messages
-        </button>
+        </Link>
       </div>
     </div>
   );

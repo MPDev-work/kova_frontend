@@ -140,12 +140,16 @@ function ProductDetailContent({
 
   const metaDescription =
     truncateDescription(
-      product.seo_description || product.short_description || product.description,
+      product.seo_description ||
+        product.short_description ||
+        product.description,
     ) ||
     `Buy ${product.name} from ${product.store_name} for $${product.price.toFixed(2)} on KOVA Cambodia.`;
 
   usePageMeta({
-    title: product.seo_title?.trim() || `${product.name} — ${product.store_name} | KOVA`,
+    title:
+      product.seo_title?.trim() ||
+      `${product.name} — ${product.store_name} | KOVA`,
     description: metaDescription,
     keywords:
       product.seo_keywords ||
@@ -157,7 +161,12 @@ function ProductDetailContent({
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: product.name,
-      image: product.gallery.length > 0 ? product.gallery : product.image ? [product.image] : [],
+      image:
+        product.gallery.length > 0
+          ? product.gallery
+          : product.image
+            ? [product.image]
+            : [],
       description: metaDescription,
       ...(product.sku ? { sku: product.sku } : {}),
       brand: {
@@ -198,9 +207,13 @@ function ProductDetailContent({
   const displayImage = product.gallery[activeImg] || product.image;
 
   const handleAddToCart = async () => {
+    if (submitting || maxStock <= 0) return;
     setSubmitting(true);
-    await addToCart(product.id, activeVariant?.id ?? null, quantity);
-    setSubmitting(false);
+    try {
+      await addToCart(product.id, activeVariant?.id ?? null, quantity);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleBuyNow = () => {
@@ -234,7 +247,7 @@ function ProductDetailContent({
 
   return (
     <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4">
-      <div className="bg-white border border-[#ececec] p-2 sm:px-3 sm:py-2 flex flex-wrap items-center justify-between gap-2.5 rounded-[24px] sm:rounded-full">
+      <div className="bg-white border border-[#ececec] p-2 sm:p-2.5 flex flex-wrap items-center justify-between gap-2.5 rounded-[24px] sm:rounded-full">
         <div className="flex flex-wrap items-center gap-3">
           <Link
             to={`/store/${product.store_slug}`}
@@ -256,7 +269,7 @@ function ProductDetailContent({
           >
             <span>{product.store_name}</span>
             {product.store_verified && (
-              <VerifiedBadge size="sm" label="Verified store" />
+              <VerifiedBadge size="sm" label="Official store" />
             )}
           </Link>
         </div>
@@ -445,18 +458,22 @@ function ProductDetailContent({
             <div className="bg-[#f7f7f7] border border-[#ececec] rounded-full px-3.5 py-1.5 flex items-center gap-4 text-[14px] font-bold text-black">
               <button
                 type="button"
+                aria-label="Decrease quantity"
+                disabled={quantity <= 1 || maxStock <= 0}
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="w-5 text-center hover:text-[#ff6e20]"
+                className="w-5 text-center hover:text-[#ff6e20] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-black cursor-pointer"
               >
                 −
               </button>
               <span className="w-5 text-center tabular-nums">{quantity}</span>
               <button
                 type="button"
+                aria-label="Increase quantity"
+                disabled={quantity >= Math.max(1, maxStock) || maxStock <= 0}
                 onClick={() =>
                   setQuantity((q) => Math.min(Math.max(1, maxStock), q + 1))
                 }
-                className="w-5 text-center hover:text-[#ff6e20]"
+                className="w-5 text-center hover:text-[#ff6e20] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-black cursor-pointer"
               >
                 +
               </button>

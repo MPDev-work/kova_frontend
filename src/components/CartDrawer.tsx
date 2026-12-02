@@ -358,7 +358,7 @@ export function CartDrawer({
                             {group.store.name}
                           </span>
                           {isVerified && (
-                            <VerifiedBadge size="sm" label="Verified store" />
+                            <VerifiedBadge size="sm" label="Official store" />
                           )}
                         </div>
                       </div>

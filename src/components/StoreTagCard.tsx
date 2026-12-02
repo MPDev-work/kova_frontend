@@ -97,9 +97,9 @@ export function StoreTagCard({
             to={`/store/${store.slug}`}
             className="w-[74px] h-[74px] sm:w-[132px] sm:h-[132px] bg-[#fafafa] border border-[#ececec] overflow-hidden shrink-0 flex items-center justify-center hover:border-[#ff6e20]/60 transition-colors rounded-[14px]"
           >
-            {store.logo ? (
+            {store.logo && store.logo.trim() ? (
               <img
-                src={store.logo}
+                src={store.logo.trim()}
                 alt={store.name}
                 className="w-full h-full object-cover"
               />
@@ -120,7 +120,7 @@ export function StoreTagCard({
                 {store.name}
               </Link>
               {store.is_verified && (
-                <VerifiedBadge size="md" label="Verified store" />
+                <VerifiedBadge size="md" label="Official store" />
               )}
             </div>
 
@@ -134,13 +134,11 @@ export function StoreTagCard({
               {resolvedProductsCount}{' '}
               {resolvedProductsCount === 1 ? 'Product' : 'Products'}
             </p>
-            <div className="flex flex-wrap items-center">
-              {locationTags.map((tag) => (
-                <span key={tag} className="text-sm text-gray-500">
-                  {tag},
-                </span>
-              ))}
-            </div>
+            {locationTags.length > 0 && (
+              <p className="text-sm text-gray-500">
+                {locationTags.join(', ')}
+              </p>
+            )}
           </div>
         </div>
 

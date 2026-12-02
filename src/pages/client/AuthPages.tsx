@@ -4,6 +4,7 @@ import { useStore, type LoginChallenge } from '../../context/StoreContext';
 import { ApiError, authApi, toFriendlyErrorMessage } from '../../services/api';
 import { getUserDashboardPath } from '../../utils/authRedirect';
 import { KovaLogo } from '../../components/KovaLogo';
+import { isValidEmail, isValidPhoneNumber } from '../../utils/validation';
 import {
   PasswordInput,
   useShakeAnimation,
@@ -11,14 +12,42 @@ import {
 
 function AuthStaticHeroPanel() {
   return (
-    <div className="w-full h-full flex items-center justify-center">
-      <div className="w-full h-full rounded-[28px] overflow-hidden bg-[#ff5200]">
-        <img
-          src="/images/auth-hero.jpg"
-          alt="Kova Marketplace"
-          className="w-full h-full object-cover select-none"
-          draggable={false}
-        />
+    <div className="hidden lg:flex w-full h-full max-h-[580px] rounded-[28px] overflow-hidden bg-gradient-to-br from-[#ff6e20] via-[#ff5714] to-[#e04000] text-white p-9 flex-col justify-between relative select-none">
+      <div className="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-white/10 pointer-events-none" />
+      <div className="absolute -left-16 -bottom-24 w-80 h-80 rounded-full bg-black/10 pointer-events-none" />
+
+      <div className="relative z-10 flex items-center justify-between">
+        <span className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full px-3.5 py-1.5 text-[12px] font-semibold tracking-wide">
+          KOVA Marketplace
+        </span>
+        <span className="text-[12px] font-medium text-white/85">
+          Cambodia &amp; Global Store
+        </span>
+      </div>
+
+      <div className="relative z-10 flex flex-col gap-4 my-6">
+        <h2 className="text-[36px] font-bold leading-[1.12] tracking-tight">
+          Shop official stores across Cambodia with instant Bakong KHQR.
+        </h2>
+        <p className="text-[14.5px] text-white/90 leading-relaxed max-w-[400px]">
+          Discover electronics, fashion, lifestyle essentials, and fast local
+          delivery from Kova official stores.
+        </p>
+      </div>
+
+      <div className="relative z-10 grid grid-cols-3 gap-3 pt-4 border-t border-white/20">
+        <div className="bg-white/10 rounded-[16px] p-3">
+          <p className="text-[18px] font-bold">100%</p>
+          <p className="text-[11.5px] text-white/85 mt-0.5">Official stores</p>
+        </div>
+        <div className="bg-white/10 rounded-[16px] p-3">
+          <p className="text-[18px] font-bold">KHQR</p>
+          <p className="text-[11.5px] text-white/85 mt-0.5">Instant checkout</p>
+        </div>
+        <div className="bg-white/10 rounded-[16px] p-3">
+          <p className="text-[18px] font-bold">25</p>
+          <p className="text-[11.5px] text-white/85 mt-0.5">Provinces covered</p>
+        </div>
       </div>
     </div>
   );
@@ -36,6 +65,8 @@ export function LoginPage() {
     rawGoogleError ? toFriendlyErrorMessage(rawGoogleError, 0) : null,
   );
   const [credentialError, setCredentialError] = useState<string | null>(null);
+  const [identifierError, setIdentifierError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [loginShakeKey, setLoginShakeKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
@@ -47,7 +78,7 @@ export function LoginPage() {
   const [resending, setResending] = useState(false);
   const digitRefs = useRef<Array<HTMLInputElement | null>>([]);
   const identifierShaking = useShakeAnimation(
-    Boolean(credentialError),
+    Boolean(identifierError || credentialError),
     loginShakeKey,
   );
   const otpShaking = useShakeAnimation(Boolean(otpError), otpShakeKey);
@@ -72,9 +103,27 @@ export function LoginPage() {
     e.preventDefault();
     setError(null);
     setCredentialError(null);
+    setIdentifierError(null);
+    setPasswordError(null);
+
+    const trimmedIdentifier = identifier.trim();
+    let hasError = false;
+    if (!trimmedIdentifier) {
+      setIdentifierError('Please enter your email address or phone number.');
+      hasError = true;
+    }
+    if (!password) {
+      setPasswordError('Please enter your password.');
+      hasError = true;
+    }
+    if (hasError) {
+      setLoginShakeKey((k) => k + 1);
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const result = await login(identifier.trim(), password);
+      const result = await login(trimmedIdentifier, password);
       if (result.requires_verification) {
         setChallenge(result);
         setDigits(['', '', '', '', '', '']);
@@ -397,28 +446,37 @@ export function LoginPage() {
                 or continue with email or phone number
               </p>
 
-              <form onSubmit={handleLogin} className="flex flex-col gap-4">
+              <form
+                onSubmit={handleLogin}
+                noValidate
+                className="flex flex-col gap-4"
+              >
                 <label className="flex flex-col gap-1.5">
                   <span
                     className={`text-[12px] font-semibold ${
-                      credentialError ? 'text-[#e5322d]' : 'text-black'
+                      identifierError || credentialError
+                        ? 'text-[#e5322d]'
+                        : 'text-black'
                     }`}
                   >
-                    Email or phone number
+                    {identifierError || 'Email or phone number'}
                   </span>
                   <input
                     type="text"
                     required
                     autoComplete="username"
                     value={identifier}
-                    aria-invalid={Boolean(credentialError) || undefined}
+                    aria-invalid={
+                      Boolean(identifierError || credentialError) || undefined
+                    }
                     onChange={(e) => {
                       setIdentifier(e.target.value);
+                      if (identifierError) setIdentifierError(null);
                       if (credentialError) setCredentialError(null);
                     }}
                     placeholder="you@example.com or 012 345 678"
                     className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
-                      credentialError
+                      identifierError || credentialError
                         ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
                         : 'border-[#ececec] focus:border-[#ff6e20]'
                     } ${identifierShaking ? 'kova-input-shake' : ''}`}
@@ -432,10 +490,11 @@ export function LoginPage() {
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
+                    if (passwordError) setPasswordError(null);
                     if (credentialError) setCredentialError(null);
                   }}
                   placeholder="Enter your password"
-                  error={credentialError}
+                  error={passwordError || credentialError}
                   shakeKey={loginShakeKey}
                   inputClassName="text-[14px]"
                 />
@@ -503,6 +562,24 @@ export function RegisterPage() {
     e.preventDefault();
     setError(null);
     const nextErrors: Record<string, string> = {};
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    const trimmedPhone = phone.trim();
+
+    if (!trimmedName) {
+      nextErrors.name = 'Please enter your full name.';
+    } else if (trimmedName.length > 100) {
+      nextErrors.name = 'Full name must be 100 characters or fewer.';
+    }
+    if (!trimmedEmail) {
+      nextErrors.email = 'Please enter your email address.';
+    } else if (!isValidEmail(trimmedEmail)) {
+      nextErrors.email = 'Please enter a valid email address.';
+    }
+    if (trimmedPhone && !isValidPhoneNumber(trimmedPhone)) {
+      nextErrors.phone =
+        'Please enter a valid phone number (e.g. 012 345 678 or +855 12 345 678).';
+    }
     if (password.length < 8) {
       nextErrors.password = 'Your password must be at least 8 characters.';
     }
@@ -561,7 +638,7 @@ export function RegisterPage() {
                 Create your Kova account
               </h1>
               <p className="text-[14.5px] text-[#767676] mt-1">
-                Register as a customer to shop verified Cambodia stores.
+                Register as a customer to shop official Cambodia stores.
               </p>
             </div>
 
@@ -619,6 +696,7 @@ export function RegisterPage() {
                 <input
                   type="text"
                   required
+                  maxLength={100}
                   value={name}
                   onChange={(e) => {
                     setName(e.target.value);

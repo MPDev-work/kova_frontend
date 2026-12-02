@@ -980,6 +980,7 @@ export function AdminCatalogPage() {
             <input
               type="text"
               required
+              maxLength={100}
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
               placeholder="e.g. Electronics & Audio"
@@ -1145,7 +1146,7 @@ export function AdminBakongPage() {
         {
           label: 'Connected merchants',
           value: String(overview.stores.connected),
-          sub: `${overview.stores.not_configured} stores not configured`,
+          sub: `${overview.stores.not_configured} ${overview.stores.not_configured === 1 ? 'store' : 'stores'} not configured`,
           badge: overview.environment.toUpperCase(),
           tone: 'orange',
         },
@@ -2727,18 +2728,35 @@ export function AdminAuditLogsPage() {
                       <td className="py-3.5 px-3.5 font-semibold text-black whitespace-nowrap">
                         {formatShortDate(log.created_at)}
                       </td>
-                      <td className="py-3.5 px-3.5">
-                        <p className="font-semibold text-black">
+                      <td className="py-3.5 px-3.5 max-w-[220px]">
+                        <p
+                          className="font-semibold text-black truncate"
+                          title={log.user?.name || 'System'}
+                        >
                           {log.user?.name || 'System'}
                         </p>
-                        <p className="text-[11px] text-[#8a8a8a]">
+                        <p
+                          className="text-[11px] text-[#8a8a8a] truncate"
+                          title={log.user?.email || 'Automated'}
+                        >
                           {log.user?.email || 'Automated'}
                         </p>
                       </td>
-                      <td className="py-3.5 px-3.5 font-mono text-[12px] text-[#333333]">
+                      <td
+                        className="py-3.5 px-3.5 font-mono text-[12px] text-[#333333] max-w-[190px] truncate"
+                        title={log.action}
+                      >
                         {log.action}
                       </td>
-                      <td className="py-3.5 px-3.5 text-[#555555]">
+                      <td
+                        className="py-3.5 px-3.5 text-[#555555] max-w-[190px] truncate"
+                        title={
+                          log.store?.name ||
+                          (log.entity_type
+                            ? `${log.entity_type} #${log.entity_id ?? ''}`
+                            : 'Platform')
+                        }
+                      >
                         {log.store?.name ||
                           (log.entity_type
                             ? `${log.entity_type} #${log.entity_id ?? ''}`

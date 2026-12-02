@@ -148,7 +148,7 @@ export function SellerLayout() {
     return () => {
       active = false;
     };
-  }, [isStoreOwner, isApproved, location.pathname]);
+  }, [isStoreOwner, isApproved]);
 
   if (bootstrapping) {
     return <CustomerSettingsSkeleton />;
@@ -272,7 +272,11 @@ export function SellerLayout() {
   }
 
   const storeName = storeProfile?.name || user.store?.name || 'My Store';
-  const storeLogo = storeProfile?.logo || user.store?.logo || null;
+  const rawStoreLogo = storeProfile?.logo || user.store?.logo || null;
+  const storeLogo =
+    typeof rawStoreLogo === 'string' && rawStoreLogo.trim()
+      ? rawStoreLogo.trim()
+      : null;
   const storeVerified = Boolean(
     storeProfile?.is_verified ?? user.store?.is_verified,
   );
@@ -434,7 +438,7 @@ export function SellerLayout() {
               {storeVerified && <VerifiedBadge size="xs" />}
             </div>
             <p className="text-[11px] text-[#767676] truncate">
-              {storeVerified ? `Verified · ${storeCity}` : storeCity}
+              {storeVerified ? `Official · ${storeCity}` : storeCity}
             </p>
           </div>
         </Link>
@@ -515,7 +519,7 @@ export function SellerLayout() {
             : '-translate-x-full pointer-events-none'
         }`}
       >
-        {renderSidebarBody(true)}
+        {mobileSidebarOpen ? renderSidebarBody(true) : null}
       </aside>
 
       <aside
@@ -674,8 +678,8 @@ export function SellerLayout() {
         <main
           className={
             isFullBleedPage
-              ? 'flex-1 min-h-0 w-full h-full p-0 overflow-hidden flex flex-col'
-              : 'flex-1 w-full max-w-[1320px] mx-auto px-2.5 lg:px-7 py-4 lg:py-6'
+              ? 'flex-1 min-h-0 min-w-0 w-full h-full p-0 overflow-hidden flex flex-col'
+              : 'flex-1 min-w-0 w-full max-w-[1320px] mx-auto px-2.5 lg:px-7 py-4 lg:py-6 overflow-x-clip'
           }
         >
           <Outlet />
