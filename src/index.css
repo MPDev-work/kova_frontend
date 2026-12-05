@@ -811,6 +811,358 @@ html.kova-dashboard-dark .kova-stepper-line-muted {
   background-color: #2e2e34 !important;
 }
 
+/* SaaS Data Table System (Seller & Admin Dashboards) */
+.kova-table-frame {
+  background-color: #ffffff;
+  border: 1px solid #eaeaf0;
+}
+
+.kova-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.kova-data-table thead tr {
+  background-color: #fafafc;
+  border-bottom: 1px solid #eaeaf0;
+}
+
+.kova-data-table thead th {
+  padding: 11px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: #8a8a93;
+  white-space: nowrap;
+}
+
+.kova-data-table thead th:first-child {
+  padding-left: 18px;
+}
+
+.kova-data-table thead th:last-child {
+  padding-right: 18px;
+}
+
+.kova-data-table tbody tr {
+  border-bottom: 1px solid #f1f1f5;
+  transition: background-color 140ms ease;
+}
+
+.kova-data-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.kova-data-table tbody tr:hover {
+  background-color: #f8f8fb;
+}
+
+.kova-data-table tbody tr.kova-table-row-selected {
+  background-color: #fff7f2;
+}
+
+.kova-data-table tbody tr.kova-table-row-selected:hover {
+  background-color: #fff2ea;
+}
+
+.kova-data-table tbody td {
+  padding: 13px 14px;
+  font-size: 13px;
+  color: #171717;
+  vertical-align: middle;
+}
+
+.kova-data-table tbody td:first-child {
+  padding-left: 18px;
+}
+
+.kova-data-table tbody td:last-child {
+  padding-right: 18px;
+}
+
+.kova-table-checkbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid #d4d4d8;
+  background-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  transition: all 140ms ease;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.kova-table-checkbox:hover {
+  border-color: #a1a1aa;
+}
+
+.kova-table-checkbox:focus-visible {
+  outline: 2px solid #ff6e20;
+  outline-offset: 2px;
+}
+
+.kova-table-checkbox.is-checked {
+  background-color: #ff6e20;
+  border-color: #ff6e20;
+  color: #ffffff;
+}
+
+.kova-table-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+
+.kova-table-pill-neutral {
+  background-color: #f1f1f4;
+  color: #52525b;
+  border: 1px solid rgba(0, 0, 0, 0.04);
+}
+
+.kova-table-pill-blue {
+  background-color: #e0ebff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.kova-table-pill-orange {
+  background-color: #ffefe6;
+  color: #df540c;
+  font-weight: 600;
+}
+
+.kova-table-pill-green {
+  background-color: #eaf7ee;
+  color: #15803d;
+  font-weight: 600;
+}
+
+.kova-table-pill-red {
+  background-color: #fdecec;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+.kova-table-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: #171717;
+}
+
+.kova-table-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background-color: #a1a1aa;
+}
+
+.kova-table-status-green .kova-table-status-dot {
+  background-color: #22c55e;
+}
+
+.kova-table-status-orange .kova-table-status-dot {
+  background-color: #ff6e20;
+}
+
+.kova-table-status-red .kova-table-status-dot {
+  background-color: #ef4444;
+}
+
+.kova-table-status-blue .kova-table-status-dot {
+  background-color: #3b82f6;
+}
+
+.kova-table-status-neutral {
+  color: #8a8a93;
+}
+
+.kova-table-status-neutral .kova-table-status-dot {
+  background-color: #b4b4be;
+}
+
+.kova-table-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.kova-table-meter-track {
+  width: 44px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: #e6e6ec;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.kova-table-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background-color: #171717;
+  transition: width 220ms ease;
+}
+
+.kova-table-meter-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #171717;
+}
+
+.kova-table-meter-orange .kova-table-meter-fill {
+  background-color: #ff6e20;
+}
+
+.kova-table-meter-red .kova-table-meter-fill {
+  background-color: #ef4444;
+}
+
+.kova-table-meter-red .kova-table-meter-label {
+  color: #dc2626;
+}
+
+.kova-table-meter-muted .kova-table-meter-fill {
+  background-color: #a1a1aa;
+}
+
+.kova-table-meter-muted .kova-table-meter-label {
+  color: #8a8a93;
+}
+
+html.kova-dashboard-dark .kova-table-frame {
+  background-color: #141417 !important;
+  border-color: #242429 !important;
+}
+
+html.kova-dashboard-dark .kova-data-table thead tr {
+  background-color: #18181c !important;
+  border-bottom-color: #242429 !important;
+}
+
+html.kova-dashboard-dark .kova-data-table thead th {
+  color: #787882 !important;
+}
+
+html.kova-dashboard-dark .kova-data-table tbody tr {
+  border-bottom-color: #1f1f24 !important;
+}
+
+html.kova-dashboard-dark .kova-data-table tbody tr:hover {
+  background-color: #1b1b20 !important;
+}
+
+html.kova-dashboard-dark .kova-data-table tbody tr.kova-table-row-selected {
+  background-color: #202027 !important;
+}
+
+html.kova-dashboard-dark .kova-data-table tbody tr.kova-table-row-selected:hover {
+  background-color: #25252d !important;
+}
+
+html.kova-dashboard-dark .kova-data-table tbody td {
+  color: #ededed;
+}
+
+html.kova-dashboard-dark .kova-table-checkbox {
+  border-color: #3a3a42;
+}
+
+html.kova-dashboard-dark .kova-table-checkbox:hover {
+  border-color: #5a5a66;
+}
+
+html.kova-dashboard-dark .kova-table-checkbox.is-checked {
+  background-color: #ff6e20;
+  border-color: #ff6e20;
+  color: #ffffff;
+}
+
+html.kova-dashboard-dark .kova-table-pill-neutral {
+  background-color: #232329 !important;
+  color: #a1a1aa !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+
+html.kova-dashboard-dark .kova-table-pill-blue {
+  background-color: #c7d7fe !important;
+  color: #141417 !important;
+}
+
+html.kova-dashboard-dark .kova-table-pill-orange {
+  background-color: rgba(255, 110, 32, 0.16) !important;
+  color: #ff8b4d !important;
+}
+
+html.kova-dashboard-dark .kova-table-pill-green {
+  background-color: rgba(34, 197, 94, 0.15) !important;
+  color: #4ade80 !important;
+}
+
+html.kova-dashboard-dark .kova-table-pill-red {
+  background-color: rgba(239, 68, 68, 0.16) !important;
+  color: #f87171 !important;
+}
+
+html.kova-dashboard-dark .kova-table-status {
+  color: #ededed;
+}
+
+html.kova-dashboard-dark .kova-table-status-neutral {
+  color: #71717a !important;
+}
+
+html.kova-dashboard-dark .kova-table-status-neutral .kova-table-status-dot {
+  background-color: #52525b !important;
+}
+
+html.kova-dashboard-dark .kova-table-meter-track {
+  background-color: #27272e !important;
+}
+
+html.kova-dashboard-dark .kova-table-meter-fill {
+  background-color: #ededed;
+}
+
+html.kova-dashboard-dark .kova-table-meter-orange .kova-table-meter-fill {
+  background-color: #ff6e20;
+}
+
+html.kova-dashboard-dark .kova-table-meter-red .kova-table-meter-fill {
+  background-color: #ef4444;
+}
+
+html.kova-dashboard-dark .kova-table-meter-red .kova-table-meter-label {
+  color: #f87171;
+}
+
+html.kova-dashboard-dark .kova-table-meter-muted .kova-table-meter-fill {
+  background-color: #52525b;
+}
+
+html.kova-dashboard-dark .kova-table-meter-muted .kova-table-meter-label {
+  color: #71717a;
+}
+
+html.kova-dashboard-dark .kova-table-meter-label {
+  color: #ededed;
+}
+
 .kova-pos-slip .kova-pos-paper {
   background-color: #ffffff !important;
   color: #141414 !important;

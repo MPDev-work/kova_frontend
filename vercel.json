@@ -15,6 +15,10 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "https://api.kovashops.store/api/v1/sitemap.xml"
+    },
+    {
       "source": "/api/(.*)",
       "destination": "https://api.kovashops.store/api/$1"
     },

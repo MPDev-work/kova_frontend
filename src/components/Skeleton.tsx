@@ -33,6 +33,11 @@ export function SkeletonImage({
         />
       )}
       <img
+        ref={(el) => {
+          if (el?.complete && !loaded) {
+            setLoaded(true);
+          }
+        }}
         src={src}
         alt={alt}
         onLoad={() => setLoaded(true)}
@@ -47,8 +52,8 @@ export function SkeletonImage({
 
 export function HomeBannerDeckSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-2.5 xl:h-[460px]">
-      <Skeleton className="w-full h-[220px] sm:h-[280px] xl:h-[314px] rounded-[24px]" />
+    <div aria-hidden="true" className="flex flex-col gap-2.5 lg:h-[460px] min-w-0">
+      <Skeleton className="w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px]" />
       <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[136px]">
         <Skeleton className="w-full h-full rounded-[24px]" />
         <Skeleton className="w-full h-full rounded-[24px]" />
@@ -684,34 +689,60 @@ export function DashboardKpiSkeleton({ count = 4 }: { count?: number }) {
   );
 }
 
-export function DashboardTableSkeleton({ rows = 5 }: { rows?: number }) {
-  return (
-    <div
-      aria-hidden="true"
-      className="bg-white border border-[#ececec] p-3.5 sm:p-4 flex flex-col gap-3 rounded-[24px] min-w-0 overflow-hidden"
-    >
-      <div className="flex items-center justify-between gap-2.5 sm:gap-3 min-w-0">
-        <Skeleton className="h-5 w-32 sm:w-44 max-w-full rounded-full" />
-        <Skeleton className="h-8 w-20 sm:w-28 rounded-full shrink-0" />
+export function DashboardTableSkeleton({
+  rows = 5,
+  embedded = false,
+}: {
+  rows?: number;
+  embedded?: boolean;
+}) {
+  const inner = (
+    <div className="kova-table-frame overflow-hidden rounded-[14px] sm:rounded-[12px] min-w-0">
+      <div className="px-4 py-2.5 border-b border-[#ececec] flex items-center justify-between gap-4">
+        <Skeleton className="h-3 w-20 rounded-full" />
+        <Skeleton className="h-3 w-16 rounded-full hidden sm:block" />
+        <Skeleton className="h-3 w-16 rounded-full hidden md:block" />
+        <Skeleton className="h-3 w-14 rounded-full" />
+        <Skeleton className="h-3 w-14 rounded-full hidden sm:block" />
       </div>
-      <Skeleton className="h-9 w-full rounded-full" />
       {Array.from({ length: rows }).map((_, idx) => (
         <div
           key={idx}
-          className="flex items-center justify-between gap-2.5 sm:gap-3 py-2 border-b border-[#ececec] last:border-b-0 min-w-0"
+          className="flex items-center justify-between gap-3 px-4 py-3 border-b border-[#f1f1f1] last:border-b-0 min-w-0"
         >
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
-            <Skeleton className="w-9 h-9 rounded-[10px] shrink-0" />
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <Skeleton className="w-9 h-9 rounded-full shrink-0" />
             <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-              <Skeleton className="h-3.5 w-28 sm:w-44 max-w-full rounded-full" />
+              <Skeleton className="h-3.5 w-28 sm:w-40 max-w-full rounded-full" />
               <Skeleton className="h-2.5 w-20 sm:w-28 max-w-full rounded-full" />
             </div>
           </div>
-          <Skeleton className="h-4 w-20 rounded-full hidden md:block shrink-0" />
-          <Skeleton className="h-6 w-16 rounded-full shrink-0" />
-          <Skeleton className="h-4 w-14 rounded-full hidden sm:block shrink-0" />
+          <Skeleton className="h-5 w-16 rounded-full hidden sm:block shrink-0" />
+          <Skeleton className="h-3.5 w-20 rounded-full hidden md:block shrink-0" />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Skeleton className="w-2 h-2 rounded-full" />
+            <Skeleton className="h-3.5 w-14 rounded-full" />
+          </div>
+          <Skeleton className="h-3.5 w-14 rounded-full hidden sm:block shrink-0" />
         </div>
       ))}
+    </div>
+  );
+
+  if (embedded) {
+    return <div aria-hidden="true">{inner}</div>;
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3 rounded-[24px] min-w-0 overflow-hidden"
+    >
+      <div className="flex items-center justify-between gap-2.5 sm:gap-3 min-w-0">
+        <Skeleton className="h-7 w-36 sm:w-48 max-w-full rounded-full" />
+        <Skeleton className="h-8 w-24 sm:w-36 rounded-full shrink-0" />
+      </div>
+      {inner}
     </div>
   );
 }

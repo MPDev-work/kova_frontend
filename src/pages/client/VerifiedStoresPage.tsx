@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
 import { ProductCard } from '../../components/ProductCard';
-// import { KovaPageHeroBanner } from '../../components/KovaBanners';
 import {
   Skeleton,
+  SkeletonImage,
   VerifiedStoreShowcaseSkeleton,
 } from '../../components/Skeleton';
 import { StoreTagCard } from '../../components/StoreTagCard';
@@ -38,18 +38,21 @@ export function VerifiedStoresPage() {
   return (
     <div className="min-h-screen w-full">
       <div className="kova-container px-2.5 lg:px-[10px] pt-[10px] pb-12 flex flex-col gap-[12px]">
-        {/* {bootstrapping ? (
-          <Skeleton className="w-full h-[180px] sm:h-[220px] rounded-[24px]" />
+        {bootstrapping ? (
+          <Skeleton className="w-full aspect-[16/8] sm:aspect-[16/6] max-h-[420px] rounded-[24px]" />
         ) : (
-          <KovaPageHeroBanner
-            eyebrow="Official Directory"
-            title="Official Stores on Kova"
-            subtitle="Every seller in this directory has passed Kova KYC review and supports instant Bakong KHQR checkout."
-            ctaLabel="Become a Seller"
-            ctaTo="/become-a-seller"
-            tone="dark"
-          />
-        )} */}
+          <Link
+            to="/become-a-seller"
+            className="relative block w-full aspect-[16/8] sm:aspect-[16/6] max-h-[420px] rounded-[24px] overflow-hidden group"
+          >
+            <SkeletonImage
+              src="/assets/banners/kova-banner-stores.jpg"
+              alt="Official Stores — 100% Authentic Brands on Kova"
+              wrapperClassName="absolute inset-0"
+              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
+            />
+          </Link>
+        )}
 
         {bootstrapping && storeChips.length === 0 && (
           <section

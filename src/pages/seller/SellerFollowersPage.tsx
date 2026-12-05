@@ -7,7 +7,11 @@ import {
   type SellerFollowerStats,
 } from '../../services/dashboardApi';
 import { formatShortDate } from '../../utils/currency';
-import { Skeleton } from '../../components/Skeleton';
+import {
+  DashboardTableFrame,
+  TableBadgePill,
+} from '../../components/DashboardPrimitives';
+import { DashboardTableSkeleton } from '../../components/Skeleton';
 
 const EMPTY_STATS: SellerFollowerStats = {
   total_followers: 0,
@@ -133,8 +137,8 @@ export function SellerFollowersPage() {
         </div>
       </div>
 
-      <div className="bg-white border border-[#ececec] overflow-hidden rounded-[24px]">
-        <div className="p-3.5 border-b border-[#ececec] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+      <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="relative w-full sm:flex-1 sm:max-w-[360px]">
             <FigmaIcon
               name="search"
@@ -148,33 +152,16 @@ export function SellerFollowersPage() {
               className="w-full h-[38px] bg-[#f7f7f7] focus:bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full pl-9 pr-4 text-[13px] text-black placeholder:text-[#979797] outline-none transition-colors"
             />
           </div>
-          <p className="text-[12.5px] font-medium text-[#767676]">
+          <p className="text-[12.5px] font-medium text-[#8a8a8a] px-1">
             Showing {followers.data.length} of {followers.total} follower
             {followers.total === 1 ? '' : 's'}
           </p>
         </div>
 
         {loading ? (
-          <div aria-hidden="true" className="p-2.5 sm:p-3 flex flex-col gap-2.5">
-            {Array.from({ length: 5 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="flex items-center justify-between gap-3 p-2.5 bg-[#f7f7f7] rounded-[14px]"
-              >
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <Skeleton className="w-10 h-10 rounded-full shrink-0" />
-                  <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-                    <Skeleton className="h-3.5 w-36 max-w-full rounded-full" />
-                    <Skeleton className="h-2.5 w-48 max-w-full rounded-full" />
-                  </div>
-                </div>
-                <Skeleton className="h-6 w-20 rounded-full hidden sm:block shrink-0" />
-                <Skeleton className="h-4 w-20 rounded-full shrink-0" />
-              </div>
-            ))}
-          </div>
+          <DashboardTableSkeleton rows={5} embedded />
         ) : followers.data.length === 0 ? (
-          <div className="py-14 px-6 text-center flex flex-col items-center gap-2.5">
+          <div className="py-14 px-6 bg-[#f7f7f7] rounded-[14px] text-center flex flex-col items-center gap-2.5">
             <span className="w-12 h-12 rounded-full bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
               <FigmaIcon name="users" className="w-5 h-5" />
             </span>
@@ -189,80 +176,83 @@ export function SellerFollowersPage() {
           </div>
         ) : (
           <>
-            <div className="hidden md:block overflow-x-auto">
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b border-[#ececec] text-[11.5px] font-semibold uppercase tracking-wide text-[#767676]">
-                    <th className="py-3 px-4">Follower</th>
-                    <th className="py-3 px-4">Contact</th>
-                    <th className="py-3 px-4">Orders</th>
-                    <th className="py-3 px-4">Total Spent</th>
-                    <th className="py-3 px-4 text-right">Followed On</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#f2f2f2] text-[13.5px]">
-                  {followers.data.map((f) => {
-                    const initials = f.name
-                      .split(' ')
-                      .map((p) => p[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase();
-                    return (
-                      <tr
-                        key={f.id}
-                        className="hover:bg-[#fafafa] transition-colors"
-                      >
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-3 min-w-0">
-                            {f.avatar ? (
-                              <img
-                                src={f.avatar}
-                                alt={f.name}
-                                className="w-9 h-9 rounded-full object-cover border border-[#ececec] shrink-0"
-                              />
-                            ) : (
-                              <span className="w-9 h-9 rounded-full bg-[#ffefe6] text-[#ff6e20] text-[12px] font-bold flex items-center justify-center shrink-0">
-                                {initials}
+            <div className="hidden md:block">
+              <DashboardTableFrame>
+                <table className="kova-data-table">
+                  <thead>
+                    <tr>
+                      <th>Follower</th>
+                      <th>Contact</th>
+                      <th>Orders</th>
+                      <th>Total Spent</th>
+                      <th className="text-right">Followed On</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {followers.data.map((f) => {
+                      const initials = f.name
+                        .split(' ')
+                        .map((p) => p[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase();
+                      return (
+                        <tr key={f.id}>
+                          <td>
+                            <div className="flex items-center gap-3 min-w-0">
+                              {f.avatar ? (
+                                <img
+                                  src={f.avatar}
+                                  alt={f.name}
+                                  className="w-9 h-9 rounded-full object-cover border border-[#ececec] shrink-0"
+                                />
+                              ) : (
+                                <span className="w-9 h-9 rounded-full bg-[#ffefe6] text-[#ff6e20] text-[12px] font-bold flex items-center justify-center shrink-0">
+                                  {initials}
+                                </span>
+                              )}
+                              <span className="font-medium text-black truncate">
+                                {f.name}
                               </span>
-                            )}
-                            <span className="font-semibold text-black truncate">
-                              {f.name}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="flex flex-col">
-                            <span className="text-[13px] text-black truncate max-w-[240px]">
-                              {f.email}
-                            </span>
-                            {f.phone && (
-                              <span className="text-[12px] text-[#767676]">
-                                {f.phone}
+                            </div>
+                          </td>
+                          <td>
+                            <div className="flex flex-col">
+                              <span className="text-[13px] text-black leading-snug truncate max-w-[240px]">
+                                {f.email}
                               </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="inline-flex items-center bg-[#f4f4f4] text-black text-[12px] font-semibold px-2.5 py-0.5 rounded-full">
-                            {f.orders_count}{' '}
-                            {f.orders_count === 1 ? 'order' : 'orders'}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4 font-semibold text-[#189a45]">
-                          ${Number(f.total_spent || 0).toFixed(2)}
-                        </td>
-                        <td className="py-3 px-4 text-right text-[12.5px] text-[#767676] whitespace-nowrap">
-                          {f.followed_at ? formatShortDate(f.followed_at) : '—'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                              {f.phone && (
+                                <span className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
+                                  {f.phone}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td>
+                            <TableBadgePill
+                              label={`${f.orders_count} ${
+                                f.orders_count === 1 ? 'order' : 'orders'
+                              }`}
+                              tone={f.orders_count > 0 ? 'orange' : 'neutral'}
+                            />
+                          </td>
+                          <td className="font-semibold text-[#029500]">
+                            ${Number(f.total_spent || 0).toFixed(2)}
+                          </td>
+                          <td className="text-right text-[#8a8a8a] whitespace-nowrap">
+                            {f.followed_at
+                              ? formatShortDate(f.followed_at)
+                              : '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </DashboardTableFrame>
             </div>
 
-            <div className="md:hidden divide-y divide-[#f0f0f0]">
+            <div className="md:hidden kova-table-frame rounded-[14px] divide-y divide-[#f0f0f0]">
               {followers.data.map((f) => {
                 const initials = f.name
                   .split(' ')

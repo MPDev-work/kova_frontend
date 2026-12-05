@@ -4,6 +4,7 @@ import { FigmaIcon } from '../../components/FigmaIcon';
 import {
   DashboardModal,
   DashboardPageHeader,
+  DashboardTableFrame,
   FilterPillTabs,
   KpiGrid,
   TablePagination,
@@ -229,7 +230,7 @@ export function SellerReviewsPage() {
         </div>
 
         {loading ? (
-          <DashboardTableSkeleton rows={5} />
+          <DashboardTableSkeleton rows={5} embedded />
         ) : reviews.length === 0 ? (
           <div className="py-14 px-6 bg-[#f7f7f7] flex flex-col items-center text-center gap-2 rounded-[14px]">
             <FigmaIcon name="star" className="w-8 h-8 text-[#979797]" />
@@ -243,31 +244,26 @@ export function SellerReviewsPage() {
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <DashboardTableFrame>
+            <table className="kova-data-table">
               <thead>
-                <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                  <th className="py-2.5 px-3.5 rounded-l-[10px]">Customer</th>
-                  <th className="py-2.5 px-3.5">Product</th>
-                  <th className="py-2.5 px-3.5">Rating</th>
-                  <th className="py-2.5 px-3.5">Review</th>
-                  <th className="py-2.5 px-3.5">Date</th>
-                  <th className="py-2.5 px-3.5 rounded-r-[10px] text-right">
-                    Action
-                  </th>
+                <tr>
+                  <th>Customer</th>
+                  <th>Product</th>
+                  <th>Rating</th>
+                  <th>Review</th>
+                  <th>Date</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+              <tbody>
                 {reviews.map((rev) => {
                   const customerName = rev.user?.name || 'Customer';
                   return (
-                    <tr
-                      key={rev.id}
-                      className="hover:bg-[#fafafa] transition-colors"
-                    >
-                      <td className="py-3.5 px-3.5">
-                        <div className="flex items-center gap-2.5 min-w-[160px]">
-                          <span className="w-8 h-8 rounded-full border border-[#ececec] bg-[#ffefe6] text-[#ff6e20] overflow-hidden shrink-0 flex items-center justify-center text-[11.5px] font-bold">
+                    <tr key={rev.id}>
+                      <td>
+                        <div className="flex items-center gap-3 min-w-[160px]">
+                          <span className="w-9 h-9 rounded-full border border-[#ececec] bg-[#ffefe6] text-[#ff6e20] overflow-hidden shrink-0 flex items-center justify-center text-[12px] font-bold">
                             {rev.user?.avatar ? (
                               <img
                                 src={rev.user.avatar}
@@ -279,7 +275,7 @@ export function SellerReviewsPage() {
                             )}
                           </span>
                           <div className="min-w-0">
-                            <p className="text-[13px] font-semibold text-black inline-flex items-center gap-1 max-w-full">
+                            <p className="text-[13px] font-medium text-black leading-snug inline-flex items-center gap-1 max-w-full">
                               <span className="truncate">{customerName}</span>
                               {rev.is_verified_purchase && (
                                 <VerifiedBadge
@@ -289,16 +285,16 @@ export function SellerReviewsPage() {
                               )}
                             </p>
                             {rev.user?.email && (
-                              <p className="text-[11px] text-[#767676] truncate">
+                              <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate">
                                 {rev.user.email}
                               </p>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-3.5">
+                      <td>
                         <div className="flex items-center gap-2.5 max-w-[240px]">
-                          <div className="w-10 h-10 border border-[#ececec] bg-[#f7f7f7] overflow-hidden shrink-0 flex items-center justify-center rounded-[14px]">
+                          <div className="w-9 h-9 border border-[#ececec] bg-[#f7f7f7] overflow-hidden shrink-0 flex items-center justify-center rounded-[10px]">
                             {rev.product?.primary_image?.image_url ? (
                               <img
                                 src={rev.product.primary_image.image_url}
@@ -315,33 +311,33 @@ export function SellerReviewsPage() {
                           <div className="min-w-0">
                             <Link
                               to={`/seller/products?view=${rev.product?.id ?? rev.product_id}`}
-                              className="text-[13px] font-medium text-black hover:text-[#ff6e20] line-clamp-1"
+                              className="text-[13px] font-medium text-black hover:text-[#ff6e20] line-clamp-1 leading-snug"
                             >
                               {rev.product?.name ||
                                 `Product #${rev.product_id}`}
                             </Link>
                             {rev.product?.sku && (
-                              <p className="text-[11px] text-[#8a8a8a] truncate">
+                              <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate">
                                 SKU: {rev.product.sku}
                               </p>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-3.5 whitespace-nowrap">
+                      <td className="whitespace-nowrap">
                         <span className="text-[13px] text-[#ff6e20] tracking-tight">
                           {'★'.repeat(rev.rating)}
                           <span className="text-[#dfdfdf]">
                             {'★'.repeat(5 - rev.rating)}
                           </span>
                         </span>
-                        <p className="text-[11px] font-semibold text-[#767676]">
+                        <p className="text-[11px] font-medium text-[#8a8a8a] mt-0.5">
                           {rev.rating}.0 / 5
                         </p>
                       </td>
-                      <td className="py-3.5 px-3.5 max-w-[320px]">
+                      <td className="max-w-[320px]">
                         {rev.title && (
-                          <p className="text-[12.5px] font-semibold text-black truncate">
+                          <p className="text-[12.5px] font-medium text-black truncate">
                             {rev.title}
                           </p>
                         )}
@@ -349,10 +345,10 @@ export function SellerReviewsPage() {
                           {rev.comment}
                         </p>
                       </td>
-                      <td className="py-3.5 px-3.5 text-[12px] text-[#767676] whitespace-nowrap">
+                      <td className="text-[#8a8a8a] whitespace-nowrap">
                         {formatShortDate(rev.created_at)}
                       </td>
-                      <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
+                      <td className="text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setSelectedReview(rev)}
@@ -366,7 +362,7 @@ export function SellerReviewsPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </DashboardTableFrame>
         )}
 
         <TablePagination

@@ -16,11 +16,16 @@ import { runOptimisticMutation } from '../../utils/optimisticSync';
 import {
   DashboardModal,
   DashboardPageHeader,
+  DashboardTableFrame,
   FilterPillTabs,
   KpiGrid,
   ProgressBreakdownCard,
   StatusPill,
+  TableBadgePill,
+  TableCheckbox,
+  TableMeter,
   TablePagination,
+  TableStatus,
   TrendAreaChart,
   type BreakdownBarItem,
   type KpiCardItem,
@@ -507,50 +512,47 @@ export function SellerOverviewPage() {
                 </p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <DashboardTableFrame radiusClass="rounded-[10px]">
+                <table className="kova-data-table">
                   <thead>
-                    <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                      <th className="py-2.5 px-3.5 rounded-l-[10px]">Order</th>
-                      <th className="py-2.5 px-3.5">Customer</th>
-                      <th className="py-2.5 px-3.5">Total</th>
-                      <th className="py-2.5 px-3.5">Payment</th>
-                      <th className="py-2.5 px-3.5 rounded-r-[10px]">Status</th>
+                    <tr>
+                      <th>Order</th>
+                      <th>Customer</th>
+                      <th>Total</th>
+                      <th>Payment</th>
+                      <th>Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+                  <tbody>
                     {recentOrders.map((ord) => (
-                      <tr
-                        key={ord.id}
-                        className="hover:bg-[#fafafa] transition-colors"
-                      >
-                        <td className="py-3.5 px-3.5">
-                          <p className="font-semibold text-black">
+                      <tr key={ord.id}>
+                        <td>
+                          <p className="font-medium text-black leading-snug">
                             #{ord.order_number}
                           </p>
-                          <p className="text-[11px] text-[#8a8a8a]">
+                          <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
                             {formatShortDate(ord.created_at)}
                           </p>
                         </td>
-                        <td className="py-3.5 px-3.5 font-medium text-black">
+                        <td className="font-medium text-black">
                           {ord.customer_name}
                         </td>
-                        <td className="py-3.5 px-3.5">
-                          <p className="font-bold text-[#ff6e20]">
+                        <td>
+                          <p className="font-semibold text-[#ff6e20]">
                             ${Number(ord.total_amount).toFixed(2)}
                           </p>
                         </td>
-                        <td className="py-3.5 px-3.5">
-                          <StatusPill label={ord.payment_status} />
+                        <td>
+                          <TableStatus label={ord.payment_status} />
                         </td>
-                        <td className="py-3.5 px-3.5">
-                          <StatusPill label={ord.status} />
+                        <td>
+                          <TableStatus label={ord.status} />
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </DashboardTableFrame>
             )}
           </section>
 
@@ -1162,7 +1164,7 @@ export function SellerProductsPage() {
         )}
 
         {loading ? (
-          <DashboardTableSkeleton rows={6} />
+          <DashboardTableSkeleton rows={6} embedded />
         ) : paged.length === 0 ? (
           <div className="py-14 text-center bg-[#f7f7f7] flex flex-col items-center gap-3 rounded-[14px]">
             <FigmaIcon name="package" className="w-8 h-8 text-[#979797]" />
@@ -1338,66 +1340,64 @@ export function SellerProductsPage() {
             })}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <DashboardTableFrame>
+            <table className="kova-data-table">
               <thead>
-                <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                  <th className="py-2.5 pl-3 pr-2 rounded-l-[10px] w-9">
-                    <input
-                      type="checkbox"
+                <tr>
+                  <th className="w-11 !pr-2">
+                    <TableCheckbox
                       checked={allOnPageSelected}
                       onChange={toggleSelectAllPage}
-                      aria-label="Select all products on page"
-                      className="accent-[#ff6e20]"
+                      ariaLabel="Select all products on page"
                     />
                   </th>
-                  <th className="py-2.5 px-2">Product</th>
-                  <th className="py-2.5 px-2">SKU</th>
-                  <th className="py-2.5 px-2 hidden 2xl:table-cell">Category</th>
-                  <th className="py-2.5 px-2">Price</th>
-                  <th className="py-2.5 px-2">Stock</th>
-                  <th className="py-2.5 px-2">Status</th>
-                  <th className="py-2.5 px-2 hidden 2xl:table-cell">Created</th>
-                  <th className="py-2.5 px-2.5 rounded-r-[10px] text-right">
-                    Actions
-                  </th>
+                  <th>Product</th>
+                  <th>SKU</th>
+                  <th className="hidden 2xl:table-cell">Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                  <th>Status</th>
+                  <th className="hidden 2xl:table-cell">Created</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+              <tbody>
                 {paged.map((p) => {
                   const price = Number(p.discount_price || p.regular_price);
-                  const low = p.stock_quantity <= (p.low_stock_threshold ?? 5);
+                  const low =
+                    p.stock_quantity > 0 &&
+                    p.stock_quantity <= (p.low_stock_threshold ?? 5);
                   const isChecked = selectedIds.includes(p.id);
+                  const stockPercent =
+                    p.stock_quantity <= 0
+                      ? 0
+                      : Math.min(100, Math.round((p.stock_quantity / 50) * 100));
                   return (
                     <tr
                       key={p.id}
-                      className={`transition-colors ${
-                        isChecked ? 'bg-[#fff9f5]' : 'hover:bg-[#fafafa]'
-                      }`}
+                      className={isChecked ? 'kova-table-row-selected' : ''}
                     >
-                      <td className="py-3 pl-2.5 pr-1.5 w-8">
-                        <input
-                          type="checkbox"
+                      <td className="w-11 !pr-2">
+                        <TableCheckbox
                           checked={isChecked}
                           onChange={() => toggleOne(p.id)}
-                          aria-label={`Select ${p.name}`}
-                          className="accent-[#ff6e20]"
+                          ariaLabel={`Select ${p.name}`}
                         />
                       </td>
-                      <td className="py-3 px-2 min-w-0">
+                      <td className="min-w-0">
                         <button
                           type="button"
                           onClick={() => void openProductDetail(p)}
-                          className="flex items-center gap-2.5 text-left group cursor-pointer min-w-0"
+                          className="flex items-center gap-3 text-left group cursor-pointer min-w-0"
                         >
                           {p.primary_image?.image_url ? (
                             <img
                               src={p.primary_image.image_url}
                               alt={p.name}
-                              className="w-10 h-10 rounded-[10px] object-cover border border-[#ececec] shrink-0"
+                              className="w-9 h-9 rounded-[10px] object-cover border border-[#ececec] shrink-0"
                             />
                           ) : (
-                            <span className="w-10 h-10 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[10px]">
+                            <span className="w-9 h-9 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[10px]">
                               <FigmaIcon
                                 name="package"
                                 className="w-4 h-4 text-[#979797]"
@@ -1405,43 +1405,50 @@ export function SellerProductsPage() {
                             </span>
                           )}
                           <div className="min-w-0">
-                            <p className="font-semibold text-black group-hover:text-[#ff6e20] transition-colors truncate max-w-[165px]">
+                            <p className="font-medium text-black leading-snug group-hover:text-[#ff6e20] transition-colors truncate max-w-[175px]">
                               {p.name}
                             </p>
-                            <p className="text-[11px] text-[#8a8a8a] truncate max-w-[165px]">
+                            <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[175px]">
                               {p.category?.name || 'Standard'}
                             </p>
                           </div>
                         </button>
                       </td>
-                      <td className="py-3 px-2 font-mono text-[12px] text-[#555555] whitespace-nowrap">
+                      <td className="font-mono text-[12px] text-[#555555] whitespace-nowrap">
                         {p.sku}
                       </td>
-                      <td className="py-3 px-2 text-[#555555] hidden 2xl:table-cell">
-                        {p.category?.name || '—'}
+                      <td className="hidden 2xl:table-cell">
+                        <TableBadgePill
+                          label={p.category?.name || 'Standard'}
+                          tone="neutral"
+                        />
                       </td>
-                      <td className="py-3 px-2 whitespace-nowrap">
-                        <p className="font-bold text-[#ff6e20]">
+                      <td className="whitespace-nowrap">
+                        <p className="font-semibold text-[#ff6e20]">
                           ${price.toFixed(2)}
                         </p>
                       </td>
-                      <td className="py-3 px-2 whitespace-nowrap">
-                        <span
-                          className={`text-[12px] font-semibold ${
-                            p.stock_quantity === 0 || low
-                              ? 'text-[#e5322d]'
-                              : 'text-[#029500]'
-                          }`}
-                        >
-                          {p.stock_quantity === 0
-                            ? '0 in stock'
-                            : low
-                              ? `${p.stock_quantity} low`
-                              : `${p.stock_quantity} in stock`}
-                        </span>
+                      <td className="whitespace-nowrap">
+                        <TableMeter
+                          percent={stockPercent}
+                          label={
+                            p.stock_quantity === 0
+                              ? '0 in stock'
+                              : low
+                                ? `${p.stock_quantity} low`
+                                : `${p.stock_quantity} in stock`
+                          }
+                          tone={
+                            p.stock_quantity === 0
+                              ? 'red'
+                              : low
+                                ? 'orange'
+                                : 'default'
+                          }
+                        />
                       </td>
-                      <td className="py-3 px-2">
-                        <StatusPill
+                      <td>
+                        <TableStatus
                           label={
                             p.stock_quantity === 0
                               ? 'Out of stock'
@@ -1451,10 +1458,10 @@ export function SellerProductsPage() {
                           }
                         />
                       </td>
-                      <td className="py-3 px-2 text-[#767676] whitespace-nowrap hidden 2xl:table-cell">
+                      <td className="text-[#8a8a8a] whitespace-nowrap hidden 2xl:table-cell">
                         {formatShortDate(p.created_at)}
                       </td>
-                      <td className="py-3 px-2.5 text-right whitespace-nowrap">
+                      <td className="text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
@@ -1495,7 +1502,7 @@ export function SellerProductsPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </DashboardTableFrame>
         )}
 
         <TablePagination
@@ -2939,44 +2946,39 @@ export function SellerInventoryPage() {
           />
 
           {loading ? (
-            <DashboardTableSkeleton rows={5} />
+            <DashboardTableSkeleton rows={5} embedded />
           ) : tab === 'history' ? (
             movements.length === 0 ? (
               <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[14px]">
                 No stock movements recorded yet.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <DashboardTableFrame>
+                <table className="kova-data-table">
                   <thead>
-                    <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                      <th className="py-2.5 px-3.5 rounded-l-[10px]">
-                        Product
-                      </th>
-                      <th className="py-2.5 px-3.5">Type</th>
-                      <th className="py-2.5 px-3.5">Change</th>
-                      <th className="py-2.5 px-3.5">Notes</th>
-                      <th className="py-2.5 px-3.5 rounded-r-[10px]">Date</th>
+                    <tr>
+                      <th>Product</th>
+                      <th>Type</th>
+                      <th>Change</th>
+                      <th>Notes</th>
+                      <th>Date</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+                  <tbody>
                     {movements.map((m) => (
-                      <tr
-                        key={m.id}
-                        className="hover:bg-[#fafafa] transition-colors"
-                      >
-                        <td className="py-3.5 px-3.5">
-                          <p className="font-semibold text-black">
+                      <tr key={m.id}>
+                        <td>
+                          <p className="font-medium text-black leading-snug">
                             {m.product?.name || `Product #${m.product_id}`}
                           </p>
-                          <p className="text-[11px] font-mono text-[#8a8a8a]">
+                          <p className="text-[11.5px] font-mono text-[#8a8a8a] leading-tight mt-0.5">
                             {m.product?.sku}
                           </p>
                         </td>
-                        <td className="py-3.5 px-3.5 capitalize text-[#555555]">
-                          {m.type}
+                        <td>
+                          <TableBadgePill label={m.type} tone="neutral" />
                         </td>
-                        <td className="py-3.5 px-3.5 font-bold">
+                        <td className="font-semibold">
                           <span
                             className={
                               m.quantity_change >= 0
@@ -2989,60 +2991,61 @@ export function SellerInventoryPage() {
                               : m.quantity_change}
                           </span>
                         </td>
-                        <td className="py-3.5 px-3.5 text-[#767676]">
-                          {m.notes || '—'}
-                        </td>
-                        <td className="py-3.5 px-3.5 text-[#767676] whitespace-nowrap">
+                        <td className="text-[#8a8a8a]">{m.notes || '—'}</td>
+                        <td className="text-[#8a8a8a] whitespace-nowrap">
                           {formatShortDate(m.created_at)}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </DashboardTableFrame>
             )
           ) : filteredProducts.length === 0 ? (
             <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[14px]">
               No products in this stock tier.
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <DashboardTableFrame>
+              <table className="kova-data-table">
                 <thead>
-                  <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                    <th className="py-2.5 px-3.5 rounded-l-[10px]">Product</th>
-                    <th className="py-2.5 px-3.5">SKU</th>
-                    <th className="py-2.5 px-3.5">Available</th>
-                    <th className="py-2.5 px-3.5">Status</th>
-                    <th className="py-2.5 px-3.5 rounded-r-[10px] text-right">
-                      Adjust
-                    </th>
+                  <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th>Available</th>
+                    <th>Status</th>
+                    <th className="text-right">Adjust</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+                <tbody>
                   {filteredProducts.map((p) => {
                     const isOut = p.stock_quantity === 0;
                     const isLow =
                       !isOut &&
                       p.stock_quantity <= (p.low_stock_threshold ?? 5);
                     const activeRow = p.id === selectedProductId;
+                    const stockPercent =
+                      p.stock_quantity <= 0
+                        ? 0
+                        : Math.min(
+                            100,
+                            Math.round((p.stock_quantity / 50) * 100),
+                          );
                     return (
                       <tr
                         key={p.id}
-                        className={`transition-colors ${
-                          activeRow ? 'bg-[#fff9f5]' : 'hover:bg-[#fafafa]'
-                        }`}
+                        className={activeRow ? 'kova-table-row-selected' : ''}
                       >
-                        <td className="py-3.5 px-3.5">
+                        <td>
                           <div className="flex items-center gap-3">
                             {p.primary_image?.image_url ? (
                               <img
                                 src={p.primary_image.image_url}
                                 alt={p.name}
-                                className="w-10 h-10 rounded-[10px] object-cover border border-[#ececec] shrink-0"
+                                className="w-9 h-9 rounded-[10px] object-cover border border-[#ececec] shrink-0"
                               />
                             ) : (
-                              <span className="w-10 h-10 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[14px]">
+                              <span className="w-9 h-9 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[10px]">
                                 <FigmaIcon
                                   name="package"
                                   className="w-4 h-4 text-[#979797]"
@@ -3050,27 +3053,29 @@ export function SellerInventoryPage() {
                               </span>
                             )}
                             <div className="min-w-0">
-                              <p className="font-semibold text-black truncate max-w-[180px]">
+                              <p className="font-medium text-black leading-snug truncate max-w-[185px]">
                                 {p.name}
                               </p>
-                              <p className="text-[11px] text-[#8a8a8a]">
+                              <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
                                 {p.category?.name || 'General'}
                               </p>
                             </div>
                           </div>
                         </td>
-                        <td className="py-3.5 px-3.5 font-mono text-[12px] text-[#555555]">
+                        <td className="font-mono text-[12px] text-[#555555]">
                           {p.sku}
                         </td>
-                        <td
-                          className={`py-3.5 px-3.5 font-bold ${
-                            isOut || isLow ? 'text-[#e5322d]' : 'text-black'
-                          }`}
-                        >
-                          {p.stock_quantity}
+                        <td>
+                          <TableMeter
+                            percent={stockPercent}
+                            label={`${p.stock_quantity} units`}
+                            tone={
+                              isOut ? 'red' : isLow ? 'orange' : 'default'
+                            }
+                          />
                         </td>
-                        <td className="py-3.5 px-3.5">
-                          <StatusPill
+                        <td>
+                          <TableStatus
                             label={
                               isOut
                                 ? 'Out of stock'
@@ -3080,7 +3085,7 @@ export function SellerInventoryPage() {
                             }
                           />
                         </td>
-                        <td className="py-3.5 px-3.5 text-right">
+                        <td className="text-right">
                           <button
                             type="button"
                             onClick={() => {
@@ -3100,7 +3105,7 @@ export function SellerInventoryPage() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </DashboardTableFrame>
           )}
         </section>
 

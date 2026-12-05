@@ -1,4 +1,11 @@
 import { useEffect } from 'react';
+import {
+  OG_IMAGE,
+  OG_IMAGE_ALT,
+  ORG_NAME,
+  SITE_NAME,
+  SITE_URL,
+} from './seoConfig';
 
 export interface PageMetaInput {
   title: string;
@@ -6,12 +13,12 @@ export interface PageMetaInput {
   keywords?: string | null;
   canonicalPath?: string;
   image?: string | null;
+  imageAlt?: string | null;
   type?: 'website' | 'product' | 'profile';
   robots?: string;
   jsonLd?: Record<string, unknown> | null;
 }
 
-const DEFAULT_OG_IMAGE = '/images/kova-logo.png';
 const JSON_LD_ELEMENT_ID = 'kova-page-jsonld';
 
 function upsertMeta(
@@ -37,7 +44,9 @@ function removeMeta(attrName: 'name' | 'property', attrValue: string): void {
 
 function upsertCanonical(url: string): void {
   if (typeof document === 'undefined') return;
-  let link = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  let link = document.head.querySelector<HTMLLinkElement>(
+    'link[rel="canonical"]',
+  );
   if (!link) {
     link = document.createElement('link');
     link.setAttribute('rel', 'canonical');
@@ -47,14 +56,23 @@ function upsertCanonical(url: string): void {
 }
 
 function toAbsoluteUrl(rawPathOrUrl: string): string {
-  if (typeof window === 'undefined') return rawPathOrUrl;
   if (/^https?:\/\//i.test(rawPathOrUrl)) return rawPathOrUrl;
-  const normalized = rawPathOrUrl.startsWith('/') ? rawPathOrUrl : `/${rawPathOrUrl}`;
-  return `${window.location.origin}${normalized}`;
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : SITE_URL;
+  const normalized = rawPathOrUrl.startsWith('/')
+    ? rawPathOrUrl
+    : `/${rawPathOrUrl}`;
+  return `${origin}${normalized}`;
 }
 
-export function truncateDescription(raw: string | null | undefined, maxLen = 160): string {
-  const cleaned = (raw || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+export function truncateDescription(
+  raw: string | null | undefined,
+  maxLen = 160,
+): string {
+  const cleaned = (raw || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!cleaned) return '';
   if (cleaned.length <= maxLen) return cleaned;
   return `${cleaned.slice(0, maxLen - 1).trimEnd()}…`;
@@ -69,12 +87,16 @@ export function applyPageMeta(meta: PageMetaInput): void {
     meta.canonicalPath ??
       (typeof window !== 'undefined' ? window.location.pathname : '/'),
   );
-  const resolvedImage = toAbsoluteUrl(meta.image || DEFAULT_OG_IMAGE);
+  const resolvedImage = toAbsoluteUrl(meta.image || OG_IMAGE);
+  const resolvedImageAlt = (meta.imageAlt || OG_IMAGE_ALT).trim();
   const ogType = meta.type || 'website';
-  const robots = meta.robots || 'index, follow';
+  const robots =
+    meta.robots ||
+    'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
 
   document.title = cleanTitle;
   upsertMeta('name', 'description', cleanDescription);
+  upsertMeta('name', 'author', ORG_NAME);
   upsertMeta('name', 'robots', robots);
 
   if (meta.keywords && meta.keywords.trim()) {
@@ -86,16 +108,19 @@ export function applyPageMeta(meta: PageMetaInput): void {
   upsertCanonical(canonical);
 
   upsertMeta('property', 'og:type', ogType);
-  upsertMeta('property', 'og:site_name', 'KOVA');
+  upsertMeta('property', 'og:site_name', SITE_NAME);
+  upsertMeta('property', 'og:locale', 'en_US');
   upsertMeta('property', 'og:title', cleanTitle);
   upsertMeta('property', 'og:description', cleanDescription);
   upsertMeta('property', 'og:url', canonical);
   upsertMeta('property', 'og:image', resolvedImage);
+  upsertMeta('property', 'og:image:alt', resolvedImageAlt);
 
   upsertMeta('name', 'twitter:card', 'summary_large_image');
   upsertMeta('name', 'twitter:title', cleanTitle);
   upsertMeta('name', 'twitter:description', cleanDescription);
   upsertMeta('name', 'twitter:image', resolvedImage);
+  upsertMeta('name', 'twitter:image:alt', resolvedImageAlt);
 
   const existingJsonLd = document.getElementById(JSON_LD_ELEMENT_ID);
   if (meta.jsonLd) {

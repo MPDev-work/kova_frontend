@@ -4,8 +4,11 @@ import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
 import { ProductCard } from '../../components/ProductCard';
 import { VoucherCard } from '../../components/VoucherCard';
-import { KovaPageHeroBanner } from '../../components/KovaBanners';
-import { ProductGridSkeleton, Skeleton } from '../../components/Skeleton';
+import {
+  ProductGridSkeleton,
+  Skeleton,
+  SkeletonImage,
+} from '../../components/Skeleton';
 
 export function PromotionPage() {
   const {
@@ -26,65 +29,64 @@ export function PromotionPage() {
     <div className="min-h-screen w-full">
       <div className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]">
         {bootstrapping ? (
-          <Skeleton className="w-full h-[180px] sm:h-[220px] rounded-[24px]" />
+          <>
+            <Skeleton className="w-full aspect-[16/8] sm:aspect-[16/6.6] max-h-[420px] rounded-[24px]" />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+              <Skeleton className="w-full aspect-[16/9] rounded-[24px]" />
+              <Skeleton className="w-full aspect-[16/9] rounded-[24px]" />
+              <Skeleton className="w-full aspect-[16/9] rounded-[24px]" />
+            </div>
+          </>
         ) : (
-          <KovaPageHeroBanner
-            eyebrow="Kova Promotions"
-            title="Exclusive Vouchers & Flash Deals"
-            subtitle="Apply official store coupons directly at checkout and save on Cambodia's top brands."
-            ctaLabel="Shop All Products"
-            ctaTo="/products"
-            tone="orange"
-          />
-        )}
+          <>
+            <Link
+              to="/products"
+              className="relative block w-full aspect-[16/8] sm:aspect-[16/6.6] max-h-[420px] rounded-[24px] overflow-hidden group"
+            >
+              <SkeletonImage
+                src="/assets/banners/kova-banner-promotions.jpg"
+                alt="Kova Mega Sale — Vouchers & Flash Deals"
+                wrapperClassName="absolute inset-0"
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
+              />
+            </Link>
 
-        {!bootstrapping && (
-          <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Link
-              to="/products?sort=price_low_to_high"
-              className="rounded-[20px] bg-gradient-to-br from-[#1f1f23] to-[#111113] text-white p-5 flex flex-col justify-between min-h-[124px] group"
-            >
-              <span className="self-start bg-[#ff6e20] text-white text-[10.5px] font-bold uppercase tracking-wide px-2.5 py-0.5 rounded-full">
-                Flash Deals
-              </span>
-              <div>
-                <p className="text-[18px] font-bold group-hover:text-[#ff851f] transition-colors">
-                  Lowest Price Drops
-                </p>
-                <p className="text-[12.5px] text-white/75 mt-0.5">
-                  Browse active discounted items sorted by sale price.
-                </p>
-              </div>
-            </Link>
-            <Link
-              to="/stores"
-              className="rounded-[20px] bg-gradient-to-br from-[#ff851f] to-[#ff4f00] text-white p-5 flex flex-col justify-between min-h-[124px] group"
-            >
-              <span className="self-start bg-white/20 text-white text-[10.5px] font-bold uppercase tracking-wide px-2.5 py-0.5 rounded-full">
-                Official Stores
-              </span>
-              <div>
-                <p className="text-[18px] font-bold">Official Brand Offers</p>
-                <p className="text-[12.5px] text-white/90 mt-0.5">
-                  Shop directly from Kova-approved Cambodian merchants.
-                </p>
-              </div>
-            </Link>
-            <Link
-              to="/free-delivery"
-              className="rounded-[20px] bg-gradient-to-br from-[#0f5132] to-[#198754] text-white p-5 flex flex-col justify-between min-h-[124px] group"
-            >
-              <span className="self-start bg-white/20 text-white text-[10.5px] font-bold uppercase tracking-wide px-2.5 py-0.5 rounded-full">
-                Shipping Perks
-              </span>
-              <div>
-                <p className="text-[18px] font-bold">Free Delivery Zone</p>
-                <p className="text-[12.5px] text-white/90 mt-0.5">
-                  Explore items with free shipping across Cambodia.
-                </p>
-              </div>
-            </Link>
-          </section>
+            <section className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+              <Link
+                to="/products?sort=price_low_to_high"
+                className="relative block w-full aspect-[16/9] rounded-[24px] overflow-hidden group"
+              >
+                <SkeletonImage
+                  src="/assets/banners/kova-promo-flash.jpg"
+                  alt="Flash Sale — Up to 70% Off"
+                  wrapperClassName="absolute inset-0"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              </Link>
+              <Link
+                to="/stores"
+                className="relative block w-full aspect-[16/9] rounded-[24px] overflow-hidden group"
+              >
+                <SkeletonImage
+                  src="/assets/banners/kova-promo-vouchers.jpg"
+                  alt="Store Vouchers — Extra Savings"
+                  wrapperClassName="absolute inset-0"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              </Link>
+              <Link
+                to="/free-delivery"
+                className="relative block w-full aspect-[16/9] rounded-[24px] overflow-hidden group"
+              >
+                <SkeletonImage
+                  src="/assets/banners/kova-promo-freedelivery.jpg"
+                  alt="Free Delivery — 25 Provinces"
+                  wrapperClassName="absolute inset-0"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              </Link>
+            </section>
+          </>
         )}
 
         <section className="flex flex-col gap-3">

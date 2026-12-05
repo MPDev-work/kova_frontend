@@ -19,11 +19,14 @@ import { exportRowsToCsv } from '../../utils/csv';
 import { runOptimisticMutation } from '../../utils/optimisticSync';
 import {
   DashboardPageHeader,
+  DashboardTableFrame,
   FilterPillTabs,
   KpiGrid,
   SlideOverDrawer,
   StatusPill,
+  TableBadgePill,
   TablePagination,
+  TableStatus,
   type KpiCardItem,
 } from '../../components/DashboardPrimitives';
 import { FigmaIcon } from '../../components/FigmaIcon';
@@ -306,28 +309,26 @@ export function AdminUsersPage() {
         </div>
 
         {loading ? (
-          <DashboardTableSkeleton rows={6} />
+          <DashboardTableSkeleton rows={6} embedded />
         ) : paged.length === 0 ? (
           <div className="py-14 text-center bg-[#f7f7f7] text-[13.5px] text-[#767676] rounded-[14px]">
             No matching user accounts found.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <DashboardTableFrame>
+            <table className="kova-data-table">
               <thead>
-                <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                  <th className="py-2.5 px-3.5 rounded-l-[10px]">User</th>
-                  <th className="py-2.5 px-3.5">Contact</th>
-                  <th className="py-2.5 px-3.5">Roles</th>
-                  <th className="py-2.5 px-3.5">Store</th>
-                  <th className="py-2.5 px-3.5">Registered</th>
-                  <th className="py-2.5 px-3.5">Status</th>
-                  <th className="py-2.5 px-3.5 rounded-r-[10px] text-right">
-                    Actions
-                  </th>
+                <tr>
+                  <th>User</th>
+                  <th>Contact</th>
+                  <th>Roles</th>
+                  <th>Store</th>
+                  <th>Registered</th>
+                  <th>Status</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+              <tbody>
                 {paged.map((u) => {
                   const initials = u.name
                     .split(' ')
@@ -336,40 +337,35 @@ export function AdminUsersPage() {
                     .slice(0, 2)
                     .toUpperCase();
                   return (
-                    <tr
-                      key={u.id}
-                      className="hover:bg-[#fafafa] transition-colors"
-                    >
-                      <td className="py-3.5 px-3.5">
+                    <tr key={u.id}>
+                      <td>
                         <div className="flex items-center gap-3">
                           {u.avatar ? (
                             <img
                               src={u.avatar}
                               alt={u.name}
-                              className="w-9 h-9 rounded-[10px] object-cover border border-[#ececec] shrink-0"
+                              className="w-9 h-9 rounded-full object-cover border border-[#ececec] shrink-0"
                             />
                           ) : (
-                            <span className="w-9 h-9 bg-[#f4f4f4] text-black text-[12px] font-bold flex items-center justify-center shrink-0 rounded-[14px]">
+                            <span className="w-9 h-9 bg-[#ffefe6] text-[#ff6e20] text-[12px] font-bold flex items-center justify-center shrink-0 rounded-full">
                               {initials}
                             </span>
                           )}
                           <div className="min-w-0">
-                            <p className="font-semibold text-black truncate max-w-[180px]">
+                            <p className="font-medium text-black leading-snug truncate max-w-[185px]">
                               {u.name}
                             </p>
-                            <p className="text-[11.5px] text-[#8a8a8a] truncate max-w-[200px]">
+                            <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[205px]">
                               {u.email}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="py-3.5 px-3.5 text-[#555555]">
-                        {u.phone || '—'}
-                      </td>
-                      <td className="py-3.5 px-3.5">
+                      <td className="text-[#555555]">{u.phone || '—'}</td>
+                      <td>
                         <div className="flex flex-wrap gap-1.5">
                           {u.roles.map((r) => (
-                            <StatusPill
+                            <TableBadgePill
                               key={r.slug}
                               label={r.slug}
                               tone={
@@ -383,16 +379,16 @@ export function AdminUsersPage() {
                           ))}
                         </div>
                       </td>
-                      <td className="py-3.5 px-3.5 text-[#555555]">
+                      <td className="text-black font-medium">
                         {u.store ? u.store.name : '—'}
                       </td>
-                      <td className="py-3.5 px-3.5 text-[#767676] whitespace-nowrap">
+                      <td className="text-[#8a8a8a] whitespace-nowrap">
                         {formatShortDate(u.created_at)}
                       </td>
-                      <td className="py-3.5 px-3.5">
-                        <StatusPill label={u.status} />
+                      <td>
+                        <TableStatus label={u.status} />
                       </td>
-                      <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
+                      <td className="text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => openDrawer(u)}
@@ -406,7 +402,7 @@ export function AdminUsersPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </DashboardTableFrame>
         )}
 
         <TablePagination
@@ -846,7 +842,7 @@ export function AdminCatalogPage() {
         </div>
 
         {loading ? (
-          <DashboardTableSkeleton rows={6} />
+          <DashboardTableSkeleton rows={6} embedded />
         ) : filteredCats.length === 0 ? (
           <div className="py-14 text-center bg-[#f7f7f7] flex flex-col items-center gap-3 rounded-[14px]">
             <p className="text-[14px] font-semibold text-black">
@@ -861,60 +857,60 @@ export function AdminCatalogPage() {
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <DashboardTableFrame>
+            <table className="kova-data-table">
               <thead>
-                <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                  <th className="py-2.5 px-3.5 rounded-l-[10px]">Category</th>
-                  <th className="py-2.5 px-3.5">Sort order</th>
-                  <th className="py-2.5 px-3.5">SEO slug</th>
-                  <th className="py-2.5 px-3.5">Commission</th>
-                  <th className="py-2.5 px-3.5">Status</th>
-                  <th className="py-2.5 px-3.5 rounded-r-[10px] text-right">
-                    Action
-                  </th>
+                <tr>
+                  <th>Category</th>
+                  <th>Sort order</th>
+                  <th>SEO slug</th>
+                  <th>Commission</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+              <tbody>
                 {filteredCats.map((c, idx) => (
-                  <tr
-                    key={c.id}
-                    className="hover:bg-[#fafafa] transition-colors"
-                  >
-                    <td className="py-3.5 px-3.5">
+                  <tr key={c.id}>
+                    <td>
                       <div className="flex items-center gap-3">
-                        <span className="w-9 h-9 bg-[#f7f7f7] border border-[#ececec] text-[#ff6e20] flex items-center justify-center shrink-0 rounded-[14px]">
+                        <span className="w-9 h-9 bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0 rounded-full">
                           <FigmaIcon name="tag" className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
-                          <p className="font-semibold text-black">{c.name}</p>
+                          <p className="font-medium text-black leading-snug">
+                            {c.name}
+                          </p>
                           {c.description && (
-                            <p className="text-[11.5px] text-[#8a8a8a] truncate max-w-[260px]">
+                            <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[260px]">
                               {c.description}
                             </p>
                           )}
                         </div>
                       </div>
                     </td>
-                    <td className="py-3.5 px-3.5 font-medium text-[#555555]">
-                      #{c.order ?? idx + 1}
+                    <td>
+                      <TableBadgePill
+                        label={`#${c.order ?? idx + 1}`}
+                        tone="neutral"
+                      />
                     </td>
-                    <td className="py-3.5 px-3.5 font-mono text-[12px] text-[#767676]">
+                    <td className="font-mono text-[12px] text-[#8a8a8a]">
                       /c/{c.slug}
                     </td>
-                    <td className="py-3.5 px-3.5 text-[#555555]">
+                    <td className="text-[#555555]">
                       {c.commission_rate !== null &&
                       c.commission_rate !== undefined
                         ? `${c.commission_rate}%`
                         : 'Platform default'}
                     </td>
-                    <td className="py-3.5 px-3.5">
-                      <StatusPill
+                    <td>
+                      <TableStatus
                         label={c.is_active ? 'Active' : 'Hidden'}
                         tone={c.is_active ? 'green' : 'neutral'}
                       />
                     </td>
-                    <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
+                    <td className="text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
@@ -940,7 +936,7 @@ export function AdminCatalogPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </DashboardTableFrame>
         )}
       </section>
 
@@ -1245,40 +1241,31 @@ export function AdminBakongPage() {
                   No stores have connected a Bakong account yet.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
+                <DashboardTableFrame>
+                  <table className="kova-data-table">
                     <thead>
-                      <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                        <th className="py-2.5 px-3.5 rounded-l-[10px]">
-                          Store
-                        </th>
-                        <th className="py-2.5 px-3.5">Bakong Account ID</th>
-                        <th className="py-2.5 px-3.5">Merchant Name</th>
-                        <th className="py-2.5 px-3.5">Status</th>
-                        <th className="py-2.5 px-3.5 rounded-r-[10px]">
-                          Last Checked
-                        </th>
+                      <tr>
+                        <th>Store</th>
+                        <th>Bakong Account ID</th>
+                        <th>Merchant Name</th>
+                        <th>Status</th>
+                        <th>Last Checked</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+                    <tbody>
                       {accounts.map((a) => (
-                        <tr
-                          key={a.id}
-                          className="hover:bg-[#fafafa] transition-colors"
-                        >
-                          <td className="py-3.5 px-3.5 font-semibold text-black">
+                        <tr key={a.id}>
+                          <td className="font-medium text-black">
                             {a.store?.name || `Store #${a.store_id}`}
                           </td>
-                          <td className="py-3.5 px-3.5 font-mono text-[12px] text-black">
+                          <td className="font-mono text-[12px] text-black">
                             {a.bakong_account_id}
                           </td>
-                          <td className="py-3.5 px-3.5 text-[#555555]">
-                            {a.merchant_name}
+                          <td className="text-[#555555]">{a.merchant_name}</td>
+                          <td>
+                            <TableStatus label={a.connection_status} />
                           </td>
-                          <td className="py-3.5 px-3.5">
-                            <StatusPill label={a.connection_status} />
-                          </td>
-                          <td className="py-3.5 px-3.5 text-[#767676]">
+                          <td className="text-[#8a8a8a] whitespace-nowrap">
                             {a.last_checked_at
                               ? formatShortDate(a.last_checked_at)
                               : '—'}
@@ -1287,63 +1274,60 @@ export function AdminBakongPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </DashboardTableFrame>
               )
             ) : filteredTxs.length === 0 ? (
               <p className="py-12 text-center bg-[#f7f7f7] text-[13.5px] text-[#767676] rounded-[14px]">
                 No Bakong transactions match this filter.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <DashboardTableFrame>
+                <table className="kova-data-table">
                   <thead>
-                    <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                      <th className="py-2.5 px-3.5 rounded-l-[10px]">Bill #</th>
-                      <th className="py-2.5 px-3.5">Order #</th>
-                      <th className="py-2.5 px-3.5">Store / Buyer</th>
-                      <th className="py-2.5 px-3.5">Amount</th>
-                      <th className="py-2.5 px-3.5">Status</th>
-                      <th className="py-2.5 px-3.5 rounded-r-[10px]">Date</th>
+                    <tr>
+                      <th>Bill #</th>
+                      <th>Order #</th>
+                      <th>Store / Buyer</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th>Date</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+                  <tbody>
                     {filteredTxs.map((t) => (
-                      <tr
-                        key={t.id}
-                        className="hover:bg-[#fafafa] transition-colors"
-                      >
-                        <td className="py-3.5 px-3.5 font-mono text-[12px] font-semibold text-black">
+                      <tr key={t.id}>
+                        <td className="font-mono text-[12px] font-medium text-black">
                           {t.bill_number}
                         </td>
-                        <td className="py-3.5 px-3.5 font-medium text-[#555555]">
+                        <td className="text-[#555555]">
                           {t.child_order?.order_number
                             ? `#${t.child_order.order_number}`
                             : '—'}
                         </td>
-                        <td className="py-3.5 px-3.5">
-                          <p className="font-semibold text-black">
+                        <td>
+                          <p className="font-medium text-black leading-snug">
                             {t.store?.name || `Store #${t.store_id}`}
                           </p>
                           {t.child_order?.customer_name && (
-                            <p className="text-[11.5px] text-[#8a8a8a]">
+                            <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
                               {t.child_order.customer_name}
                             </p>
                           )}
                         </td>
-                        <td className="py-3.5 px-3.5 font-bold text-[#029500]">
+                        <td className="font-semibold text-[#029500]">
                           {t.currency} {Number(t.amount).toFixed(2)}
                         </td>
-                        <td className="py-3.5 px-3.5">
-                          <StatusPill label={t.payment_status} />
+                        <td>
+                          <TableStatus label={t.payment_status} />
                         </td>
-                        <td className="py-3.5 px-3.5 text-[#767676] whitespace-nowrap">
+                        <td className="text-[#8a8a8a] whitespace-nowrap">
                           {formatShortDate(t.created_at)}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </DashboardTableFrame>
             )}
           </section>
         </>
@@ -1514,56 +1498,51 @@ export function AdminDisputesPage() {
         />
 
         {loading ? (
-          <DashboardTableSkeleton rows={5} />
+          <DashboardTableSkeleton rows={5} embedded />
         ) : filtered.length === 0 ? (
           <p className="py-12 text-center text-[13.5px] text-[#767676] bg-[#f7f7f7] rounded-[14px]">
             No customer disputes found for this filter.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <DashboardTableFrame>
+            <table className="kova-data-table">
               <thead>
-                <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                  <th className="py-2.5 px-3.5 rounded-l-[10px]">Case ID</th>
-                  <th className="py-2.5 px-3.5">Customer / Store</th>
-                  <th className="py-2.5 px-3.5">Order #</th>
-                  <th className="py-2.5 px-3.5">Reason</th>
-                  <th className="py-2.5 px-3.5">Status</th>
-                  <th className="py-2.5 px-3.5 rounded-r-[10px] text-right">
-                    Action
-                  </th>
+                <tr>
+                  <th>Case ID</th>
+                  <th>Customer / Store</th>
+                  <th>Order #</th>
+                  <th>Reason</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+              <tbody>
                 {filtered.map((d) => (
-                  <tr
-                    key={d.id}
-                    className="hover:bg-[#fafafa] transition-colors"
-                  >
-                    <td className="py-3.5 px-3.5 font-mono font-semibold text-black">
+                  <tr key={d.id}>
+                    <td className="font-mono text-[12px] font-medium text-black">
                       DIS-{d.id}
                     </td>
-                    <td className="py-3.5 px-3.5">
-                      <p className="font-semibold text-black">
+                    <td>
+                      <p className="font-medium text-black leading-snug">
                         {d.user?.name || 'Customer'} vs{' '}
                         {d.store?.name || 'Store'}
                       </p>
-                      <p className="text-[11.5px] text-[#8a8a8a]">
+                      <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
                         {formatShortDate(d.created_at)}
                       </p>
                     </td>
-                    <td className="py-3.5 px-3.5 font-medium text-[#555555]">
+                    <td className="text-[#555555]">
                       {d.refund?.child_order?.order_number
                         ? `#${d.refund.child_order.order_number}`
                         : '—'}
                     </td>
-                    <td className="py-3.5 px-3.5 text-[#555555] max-w-[220px] truncate">
+                    <td className="text-[#555555] max-w-[220px] truncate">
                       {d.reason || 'Refund dispute'}
                     </td>
-                    <td className="py-3.5 px-3.5">
-                      <StatusPill label={d.status} />
+                    <td>
+                      <TableStatus label={d.status} />
                     </td>
-                    <td className="py-3.5 px-3.5 text-right">
+                    <td className="text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => {
@@ -1579,7 +1558,7 @@ export function AdminDisputesPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </DashboardTableFrame>
         )}
       </section>
 
@@ -2694,62 +2673,75 @@ export function AdminAuditLogsPage() {
         </h2>
 
         {loading ? (
-          <DashboardTableSkeleton rows={6} />
+          <DashboardTableSkeleton rows={6} embedded />
         ) : logs.length === 0 ? (
           <p className="py-12 text-center bg-[#f7f7f7] text-[13.5px] text-[#767676] rounded-[14px]">
             No audit log entries recorded yet.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <DashboardTableFrame>
+            <table className="kova-data-table">
               <thead>
-                <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                  <th className="py-2.5 px-3.5 rounded-l-[10px]">Timestamp</th>
-                  <th className="py-2.5 px-3.5">Actor</th>
-                  <th className="py-2.5 px-3.5">Action</th>
-                  <th className="py-2.5 px-3.5">Target</th>
-                  <th className="py-2.5 px-3.5">IP Address</th>
-                  <th className="py-2.5 px-3.5 rounded-r-[10px] text-right">
-                    Result
-                  </th>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Actor</th>
+                  <th>Action</th>
+                  <th>Target</th>
+                  <th>IP Address</th>
+                  <th className="text-right">Result</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+              <tbody>
                 {logs.map((log) => {
                   const isNegative =
                     log.action.includes('suspend') ||
                     log.action.includes('reject') ||
                     log.action.includes('delete');
+                  const actorName = log.user?.name || 'System';
+                  const actorInitials = actorName
+                    .split(' ')
+                    .map((p) => p[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase();
                   return (
-                    <tr
-                      key={log.id}
-                      className="hover:bg-[#fafafa] transition-colors"
-                    >
-                      <td className="py-3.5 px-3.5 font-semibold text-black whitespace-nowrap">
+                    <tr key={log.id}>
+                      <td className="text-[#8a8a8a] whitespace-nowrap">
                         {formatShortDate(log.created_at)}
                       </td>
-                      <td className="py-3.5 px-3.5 max-w-[220px]">
-                        <p
-                          className="font-semibold text-black truncate"
-                          title={log.user?.name || 'System'}
-                        >
-                          {log.user?.name || 'System'}
-                        </p>
-                        <p
-                          className="text-[11px] text-[#8a8a8a] truncate"
-                          title={log.user?.email || 'Automated'}
-                        >
-                          {log.user?.email || 'Automated'}
-                        </p>
+                      <td className="max-w-[230px]">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-full bg-[#ffefe6] text-[#ff6e20] text-[11px] font-bold flex items-center justify-center shrink-0">
+                            {actorInitials}
+                          </span>
+                          <div className="min-w-0">
+                            <p
+                              className="font-medium text-black leading-snug truncate"
+                              title={actorName}
+                            >
+                              {actorName}
+                            </p>
+                            <p
+                              className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate"
+                              title={log.user?.email || 'Automated'}
+                            >
+                              {log.user?.email || 'Automated'}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td
-                        className="py-3.5 px-3.5 font-mono text-[12px] text-[#333333] max-w-[190px] truncate"
+                        className="max-w-[190px] truncate"
                         title={log.action}
                       >
-                        {log.action}
+                        <TableBadgePill
+                          label={log.action}
+                          tone={isNegative ? 'red' : 'neutral'}
+                          className="font-mono !normal-case"
+                        />
                       </td>
                       <td
-                        className="py-3.5 px-3.5 text-[#555555] max-w-[190px] truncate"
+                        className="text-[#555555] max-w-[190px] truncate"
                         title={
                           log.store?.name ||
                           (log.entity_type
@@ -2762,11 +2754,11 @@ export function AdminAuditLogsPage() {
                             ? `${log.entity_type} #${log.entity_id ?? ''}`
                             : 'Platform')}
                       </td>
-                      <td className="py-3.5 px-3.5 font-mono text-[12px] text-[#767676]">
+                      <td className="font-mono text-[12px] text-[#8a8a8a]">
                         {log.ip_address || '—'}
                       </td>
-                      <td className="py-3.5 px-3.5 text-right">
-                        <StatusPill
+                      <td className="text-right">
+                        <TableStatus
                           label={isNegative ? 'Enforced' : 'Success'}
                           tone={isNegative ? 'red' : 'green'}
                         />
@@ -2776,7 +2768,7 @@ export function AdminAuditLogsPage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </DashboardTableFrame>
         )}
 
         <TablePagination

@@ -8,12 +8,9 @@ import {
   HomeCategoryListSkeleton,
   HomeUserHubSkeleton,
   ProductGridSkeleton,
+  SkeletonImage,
   StoreCardGridSkeleton,
 } from '../../components/Skeleton';
-import {
-  KovaHomeHeroBanner,
-  KovaHomePromoDeck,
-} from '../../components/KovaBanners';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 
 const GUESS_TABS = [
@@ -118,8 +115,53 @@ export function HomePage() {
           <HomeBannerDeckSkeleton />
         ) : (
           <div className="flex flex-col gap-2.5 lg:h-[460px] min-w-0">
-            <KovaHomeHeroBanner />
-            <KovaHomePromoDeck />
+            <Link
+              to="/promotion"
+              className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px] overflow-hidden group"
+            >
+              <SkeletonImage
+                src="/assets/banners/kova-hero-main.jpg"
+                alt="Shop Official Brands on Kova"
+                wrapperClassName="absolute inset-0"
+                className="w-full h-full object-cover object-[center_58%] transition-transform duration-500 group-hover:scale-[1.02]"
+              />
+            </Link>
+
+            <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[136px]">
+              <Link
+                to="/promotion"
+                className="block rounded-[24px] overflow-hidden relative group col-span-1"
+              >
+                <SkeletonImage
+                  src="/assets/banners/kova-promo-flash.jpg"
+                  alt="Flash Sale — Up to 70% Off"
+                  wrapperClassName="absolute inset-0"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </Link>
+              <Link
+                to="/promotion"
+                className="block rounded-[24px] overflow-hidden relative group col-span-1"
+              >
+                <SkeletonImage
+                  src="/assets/banners/kova-promo-vouchers.jpg"
+                  alt="Store Vouchers — Extra Savings"
+                  wrapperClassName="absolute inset-0"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </Link>
+              <Link
+                to="/free-delivery"
+                className="block rounded-[24px] overflow-hidden relative group col-span-1"
+              >
+                <SkeletonImage
+                  src="/assets/banners/kova-promo-freedelivery.jpg"
+                  alt="Free Delivery — 25 Provinces"
+                  wrapperClassName="absolute inset-0"
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              </Link>
+            </div>
           </div>
         )}
 

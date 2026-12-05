@@ -21,11 +21,15 @@ import { validateUploadFile } from '../../utils/mediaUpload';
 import { runOptimisticMutation } from '../../utils/optimisticSync';
 import {
   DashboardPageHeader,
+  DashboardTableFrame,
   FilterPillTabs,
   KpiGrid,
   SlideOverDrawer,
   StatusPill,
+  TableBadgePill,
+  TableMeter,
   TablePagination,
+  TableStatus,
 } from '../../components/DashboardPrimitives';
 import { FigmaIcon, ICON_STROKE_WIDTH } from '../../components/FigmaIcon';
 import {
@@ -432,91 +436,110 @@ export function SellerOrdersPage() {
         </div>
 
         {loading ? (
-          <DashboardTableSkeleton rows={6} />
+          <DashboardTableSkeleton rows={6} embedded />
         ) : paged.length === 0 ? (
           <p className="py-14 text-center bg-[#f7f7f7] text-[13.5px] text-[#767676] rounded-[14px]">
             No orders match this filter.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <DashboardTableFrame>
+            <table className="kova-data-table">
               <thead>
-                <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                  <th className="py-2.5 px-3.5 rounded-l-[10px]">Order #</th>
-                  <th className="py-2.5 px-3.5">Customer</th>
-                  <th className="py-2.5 px-3.5">Date</th>
-                  <th className="py-2.5 px-3.5">Items</th>
-                  <th className="py-2.5 px-3.5">Total</th>
-                  <th className="py-2.5 px-3.5">Payment</th>
-                  <th className="py-2.5 px-3.5">Fulfillment</th>
-                  <th className="py-2.5 px-3.5">Delivery</th>
-                  <th className="py-2.5 px-3.5 rounded-r-[10px] text-right">
-                    Action
-                  </th>
+                <tr>
+                  <th>Order #</th>
+                  <th>Customer</th>
+                  <th>Date</th>
+                  <th>Items</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Fulfillment</th>
+                  <th>Delivery</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
-                {paged.map((ord) => (
-                  <tr
-                    key={ord.id}
-                    onClick={() => openOrderDrawer(ord)}
-                    className="hover:bg-[#fafafa] transition-colors cursor-pointer"
-                  >
-                    <td className="py-3.5 px-3.5 font-semibold text-black whitespace-nowrap">
-                      #{ord.order_number}
-                    </td>
-                    <td className="py-3.5 px-3.5">
-                      <p className="font-semibold text-black">
-                        {ord.customer_name}
-                      </p>
-                      <p className="text-[11px] text-[#8a8a8a]">
-                        {ord.shipping_address?.province || ord.customer_phone}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-3.5 text-[#767676] whitespace-nowrap">
-                      {formatShortDate(ord.created_at)}
-                    </td>
-                    <td className="py-3.5 px-3.5 text-[#555555]">
-                      {ord.items?.length ?? 0} item
-                      {(ord.items?.length ?? 0) === 1 ? '' : 's'}
-                    </td>
-                    <td className="py-3.5 px-3.5">
-                      <p className="font-bold text-[#ff6e20]">
-                        ${Number(ord.total_amount).toFixed(2)}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-3.5">
-                      <StatusPill label={ord.payment_status} />
-                    </td>
-                    <td className="py-3.5 px-3.5">
-                      <StatusPill label={ord.status} />
-                    </td>
-                    <td className="py-3.5 px-3.5 text-[#555555]">
-                      {ord.shipping_carrier ||
-                        ord.shipping_method_name ||
-                        'Standard'}
-                    </td>
-                    <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          openOrderDrawer(ord);
-                        }}
-                        className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
-                      >
-                        {ord.status === 'pending'
-                          ? 'Review'
-                          : ord.status === 'processing'
-                            ? 'Ship'
-                            : 'Details'}
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+              <tbody>
+                {paged.map((ord) => {
+                  const initials = (ord.customer_name || 'C')
+                    .split(' ')
+                    .map((p) => p[0])
+                    .join('')
+                    .slice(0, 2)
+                    .toUpperCase();
+                  return (
+                    <tr
+                      key={ord.id}
+                      onClick={() => openOrderDrawer(ord)}
+                      className="cursor-pointer"
+                    >
+                      <td className="font-mono text-[12px] font-medium text-black whitespace-nowrap">
+                        #{ord.order_number}
+                      </td>
+                      <td>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-full bg-[#ffefe6] text-[#ff6e20] text-[11px] font-bold flex items-center justify-center shrink-0">
+                            {initials}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-medium text-black leading-snug truncate max-w-[165px]">
+                              {ord.customer_name}
+                            </p>
+                            <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[165px]">
+                              {ord.shipping_address?.province ||
+                                ord.customer_phone}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="text-[#8a8a8a] whitespace-nowrap">
+                        {formatShortDate(ord.created_at)}
+                      </td>
+                      <td className="text-[#555555] whitespace-nowrap">
+                        <TableBadgePill
+                          label={`${ord.items?.length ?? 0} item${
+                            (ord.items?.length ?? 0) === 1 ? '' : 's'
+                          }`}
+                          tone="neutral"
+                          className="!normal-case"
+                        />
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <p className="font-semibold text-[#ff6e20]">
+                          ${Number(ord.total_amount).toFixed(2)}
+                        </p>
+                      </td>
+                      <td>
+                        <TableStatus label={ord.payment_status} />
+                      </td>
+                      <td>
+                        <TableStatus label={ord.status} />
+                      </td>
+                      <td className="text-[#555555]">
+                        {ord.shipping_carrier ||
+                          ord.shipping_method_name ||
+                          'Standard'}
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openOrderDrawer(ord);
+                          }}
+                          className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
+                        >
+                          {ord.status === 'pending'
+                            ? 'Review'
+                            : ord.status === 'processing'
+                              ? 'Ship'
+                              : 'Details'}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-          </div>
+          </DashboardTableFrame>
         )}
 
         <TablePagination
@@ -1078,47 +1101,40 @@ export function SellerShippingPage() {
             No active shipments yet. Dispatched orders will appear here.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <DashboardTableFrame>
+            <table className="kova-data-table">
               <thead>
-                <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                  <th className="py-2.5 px-3.5 rounded-l-[10px]">Tracking #</th>
-                  <th className="py-2.5 px-3.5">Order #</th>
-                  <th className="py-2.5 px-3.5">Recipient</th>
-                  <th className="py-2.5 px-3.5">Provider</th>
-                  <th className="py-2.5 px-3.5">Status</th>
-                  <th className="py-2.5 px-3.5 rounded-r-[10px] text-right">
-                    Action
-                  </th>
+                <tr>
+                  <th>Tracking #</th>
+                  <th>Order #</th>
+                  <th>Recipient</th>
+                  <th>Provider</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+              <tbody>
                 {activeShipments.map((ord) => (
-                  <tr
-                    key={ord.id}
-                    className="hover:bg-[#fafafa] transition-colors"
-                  >
-                    <td className="py-3.5 px-3.5 font-mono text-[12px] font-semibold text-black">
+                  <tr key={ord.id}>
+                    <td className="font-mono text-[12px] font-medium text-black">
                       {ord.tracking_number || 'Pending label'}
                     </td>
-                    <td className="py-3.5 px-3.5 font-medium text-[#555555]">
-                      #{ord.order_number}
-                    </td>
-                    <td className="py-3.5 px-3.5">
-                      <p className="font-semibold text-black">
+                    <td className="text-[#555555]">#{ord.order_number}</td>
+                    <td>
+                      <p className="font-medium text-black leading-snug">
                         {ord.customer_name}
                       </p>
-                      <p className="text-[11px] text-[#8a8a8a]">
+                      <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
                         {ord.shipping_address?.province || ord.customer_phone}
                       </p>
                     </td>
-                    <td className="py-3.5 px-3.5 text-[#555555]">
+                    <td className="text-[#555555]">
                       {ord.shipping_carrier || ord.shipping_method_name || '—'}
                     </td>
-                    <td className="py-3.5 px-3.5">
-                      <StatusPill label={ord.status} />
+                    <td>
+                      <TableStatus label={ord.status} />
                     </td>
-                    <td className="py-3.5 px-3.5 text-right">
+                    <td className="text-right">
                       <Link
                         to={`/seller/orders?search=${encodeURIComponent(ord.order_number)}`}
                         className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
@@ -1130,7 +1146,7 @@ export function SellerShippingPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </DashboardTableFrame>
         )}
       </section>
 
@@ -1639,7 +1655,7 @@ export function SellerPromotionsPage() {
         />
 
         {loading ? (
-          <DashboardTableSkeleton rows={5} />
+          <DashboardTableSkeleton rows={5} embedded />
         ) : filtered.length === 0 ? (
           <div className="py-12 text-center bg-[#f7f7f7] flex flex-col items-center gap-3 rounded-[14px]">
             <p className="text-[13.5px] text-[#767676]">
@@ -1654,109 +1670,131 @@ export function SellerPromotionsPage() {
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <DashboardTableFrame>
+            <table className="kova-data-table">
               <thead>
-                <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                  <th className="py-2.5 px-3.5 rounded-l-[10px]">
-                    Discount &amp; Code
-                  </th>
-                  <th className="py-2.5 px-3.5">Type</th>
-                  <th className="py-2.5 px-3.5">Value</th>
-                  <th className="py-2.5 px-3.5">Schedule</th>
-                  <th className="py-2.5 px-3.5">Usage</th>
-                  <th className="py-2.5 px-3.5">Min spend</th>
-                  <th className="py-2.5 px-3.5">Status</th>
-                  <th className="py-2.5 px-3.5 rounded-r-[10px] text-right">
-                    Actions
-                  </th>
+                <tr>
+                  <th>Discount &amp; Code</th>
+                  <th>Type</th>
+                  <th>Value</th>
+                  <th>Schedule</th>
+                  <th>Usage</th>
+                  <th>Min spend</th>
+                  <th>Status</th>
+                  <th className="text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
-                {filtered.map((pr) => (
-                  <tr
-                    key={pr.id}
-                    className="hover:bg-[#fafafa] transition-colors"
-                  >
-                    <td className="py-3.5 px-3.5">
-                      {pr.name?.trim() && (
-                        <p className="font-semibold text-black">
-                          {pr.name.trim()}
+              <tbody>
+                {filtered.map((pr) => {
+                  const used = pr.used_count ?? 0;
+                  const limit = pr.usage_limit;
+                  const usagePct =
+                    limit && limit > 0
+                      ? Math.min(100, Math.round((used / limit) * 100))
+                      : Math.min(100, used * 10);
+                  return (
+                    <tr key={pr.id}>
+                      <td>
+                        {pr.name?.trim() && (
+                          <p className="font-medium text-black leading-snug">
+                            {pr.name.trim()}
+                          </p>
+                        )}
+                        <p className="text-[11.5px] font-mono text-[#ff6e20] font-semibold leading-tight mt-0.5">
+                          Code: {pr.code}
                         </p>
-                      )}
-                      <p className="text-[11.5px] font-mono text-[#ff6e20] font-semibold">
-                        Code: {pr.code}
-                      </p>
-                    </td>
-                    <td className="py-3.5 px-3.5 text-[#555555]">
-                      {pr.discount_type === 'percentage'
-                        ? 'Percentage'
-                        : pr.discount_type === 'fixed_amount'
-                          ? 'Fixed price'
-                          : pr.discount_type.replace('_', ' ')}
-                    </td>
-                    <td className="py-3.5 px-3.5 font-semibold text-black">
-                      {pr.discount_type === 'percentage'
-                        ? `${pr.discount_value}% off`
-                        : pr.discount_type === 'fixed_amount'
-                          ? `-$${Number(pr.discount_value).toFixed(2)}`
-                          : 'Free shipping'}
-                    </td>
-                    <td className="py-3.5 px-3.5 text-[12px] text-[#555555] whitespace-nowrap">
-                      {pr.start_date || pr.end_date ? (
-                        <div className="flex flex-col">
-                          <span>
-                            Start: {formatPromoDateTime(pr.start_date)}
-                          </span>
-                          <span className="text-[#767676]">
-                            End: {formatPromoDateTime(pr.end_date)}
-                          </span>
+                      </td>
+                      <td>
+                        <TableBadgePill
+                          label={
+                            pr.discount_type === 'percentage'
+                              ? 'Percentage'
+                              : pr.discount_type === 'fixed_amount'
+                                ? 'Fixed price'
+                                : pr.discount_type.replace('_', ' ')
+                          }
+                          tone={
+                            pr.discount_type === 'percentage'
+                              ? 'orange'
+                              : pr.discount_type === 'free_shipping'
+                                ? 'green'
+                                : 'neutral'
+                          }
+                        />
+                      </td>
+                      <td className="font-semibold text-black whitespace-nowrap">
+                        {pr.discount_type === 'percentage'
+                          ? `${pr.discount_value}% off`
+                          : pr.discount_type === 'fixed_amount'
+                            ? `-$${Number(pr.discount_value).toFixed(2)}`
+                            : 'Free shipping'}
+                      </td>
+                      <td className="text-[12px] text-[#555555] whitespace-nowrap">
+                        {pr.start_date || pr.end_date ? (
+                          <div className="flex flex-col">
+                            <span>
+                              Start: {formatPromoDateTime(pr.start_date)}
+                            </span>
+                            <span className="text-[#8a8a8a]">
+                              End: {formatPromoDateTime(pr.end_date)}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-[#8a8a8a]">Always active</span>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <TableMeter
+                          percent={usagePct}
+                          label={`${used} / ${limit ?? '∞'}`}
+                          tone={
+                            !pr.is_active
+                              ? 'muted'
+                              : limit && used >= limit
+                                ? 'red'
+                                : 'default'
+                          }
+                        />
+                      </td>
+                      <td className="text-[#8a8a8a] whitespace-nowrap">
+                        {pr.min_order_amount
+                          ? `$${Number(pr.min_order_amount).toFixed(2)}`
+                          : 'No minimum'}
+                      </td>
+                      <td>
+                        <TableStatus
+                          label={pr.is_active ? 'Active' : 'Paused'}
+                          tone={pr.is_active ? 'green' : 'neutral'}
+                        />
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditDrawer(pr)}
+                            title="Edit promotion"
+                            aria-label={`Edit ${pr.code}`}
+                            className="w-8 h-8 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                          >
+                            <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleDelete(pr.id)}
+                            title="Delete promotion"
+                            aria-label={`Delete ${pr.code}`}
+                            className="w-8 h-8 rounded-full bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                          >
+                            <FigmaIcon name="trash" className="w-3.5 h-3.5" />
+                          </button>
                         </div>
-                      ) : (
-                        <span className="text-[#767676]">Always active</span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-3.5 text-[#555555]">
-                      {pr.used_count ?? 0} / {pr.usage_limit ?? '∞'}
-                    </td>
-                    <td className="py-3.5 px-3.5 text-[#767676]">
-                      {pr.min_order_amount
-                        ? `$${Number(pr.min_order_amount).toFixed(2)}`
-                        : 'No minimum'}
-                    </td>
-                    <td className="py-3.5 px-3.5">
-                      <StatusPill
-                        label={pr.is_active ? 'Active' : 'Paused'}
-                        tone={pr.is_active ? 'green' : 'neutral'}
-                      />
-                    </td>
-                    <td className="py-3.5 px-3.5 text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditDrawer(pr)}
-                          title="Edit promotion"
-                          aria-label={`Edit ${pr.code}`}
-                          className="w-8 h-8 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                        >
-                          <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDelete(pr.id)}
-                          title="Delete promotion"
-                          aria-label={`Delete ${pr.code}`}
-                          className="w-8 h-8 rounded-full bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                        >
-                          <FigmaIcon name="trash" className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
-          </div>
+          </DashboardTableFrame>
         )}
       </section>
 
@@ -2326,45 +2364,42 @@ export function SellerBakongPage() {
                 No KHQR transactions found for this filter.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse">
+              <DashboardTableFrame>
+                <table className="kova-data-table">
                   <thead>
-                    <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                      <th className="py-2.5 px-3.5 rounded-l-[10px]">Bill #</th>
-                      <th className="py-2.5 px-3.5">Order #</th>
-                      <th className="py-2.5 px-3.5">Amount</th>
-                      <th className="py-2.5 px-3.5">Status</th>
-                      <th className="py-2.5 px-3.5 rounded-r-[10px]">Date</th>
+                    <tr>
+                      <th>Bill #</th>
+                      <th>Order #</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th>Date</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+                  <tbody>
                     {filteredTxs.map((t) => (
-                      <tr
-                        key={t.id}
-                        className="hover:bg-[#fafafa] transition-colors"
-                      >
-                        <td className="py-3.5 px-3.5 font-mono text-[12px] font-semibold text-black">
+                      <tr key={t.id}>
+                        <td className="font-mono text-[12px] font-medium text-black">
                           {t.bill_number}
                         </td>
-                        <td className="py-3.5 px-3.5 text-[#555555]">
+                        <td className="text-[#555555]">
                           {t.child_order?.order_number
                             ? `#${t.child_order.order_number}`
                             : '—'}
                         </td>
-                        <td className="py-3.5 px-3.5 font-bold text-[#ff6e20]">
+                        <td className="font-semibold text-[#ff6e20]">
                           {t.currency} {Number(t.amount).toFixed(2)}
                         </td>
-                        <td className="py-3.5 px-3.5">
-                          <StatusPill label={t.payment_status} />
+                        <td>
+                          <TableStatus label={t.payment_status} />
                         </td>
-                        <td className="py-3.5 px-3.5 text-[#767676] whitespace-nowrap">
+                        <td className="text-[#8a8a8a] whitespace-nowrap">
                           {formatShortDate(t.created_at)}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </DashboardTableFrame>
             )}
           </section>
         </>
@@ -2514,34 +2549,32 @@ export function SellerPayoutsPage() {
                   No payout requests submitted yet.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
+                <DashboardTableFrame>
+                  <table className="kova-data-table">
                     <thead>
-                      <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                        <th className="py-2.5 px-3.5 rounded-l-[10px]">
-                          Payout ID
-                        </th>
-                        <th className="py-2.5 px-3.5">Destination</th>
-                        <th className="py-2.5 px-3.5">Amount</th>
-                        <th className="py-2.5 px-3.5">Status</th>
-                        <th className="py-2.5 px-3.5 rounded-r-[10px]">Date</th>
+                      <tr>
+                        <th>Payout ID</th>
+                        <th>Destination</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+                    <tbody>
                       {payouts.map((po) => (
-                        <tr
-                          key={po.id}
-                          className="hover:bg-[#fafafa] transition-colors"
-                        >
-                          <td className="py-3.5 px-3.5 font-mono text-[12px] font-semibold text-black">
+                        <tr key={po.id}>
+                          <td className="font-mono text-[12px] font-medium text-black">
                             {po.payout_reference}
                           </td>
-                          <td className="py-3.5 px-3.5 capitalize text-[#555555]">
-                            {po.payment_method.replace('_', ' ')}
+                          <td>
+                            <TableBadgePill
+                              label={po.payment_method.replace('_', ' ')}
+                              tone="neutral"
+                            />
                           </td>
-                          <td className="py-3.5 px-3.5">
+                          <td>
                             <p
-                              className={`font-bold ${
+                              className={`font-semibold ${
                                 po.status === 'paid'
                                   ? 'text-[#029500]'
                                   : 'text-[#ff6e20]'
@@ -2550,17 +2583,17 @@ export function SellerPayoutsPage() {
                               ${Number(po.amount).toFixed(2)}
                             </p>
                           </td>
-                          <td className="py-3.5 px-3.5">
-                            <StatusPill label={po.status} />
+                          <td>
+                            <TableStatus label={po.status} />
                           </td>
-                          <td className="py-3.5 px-3.5 text-[#767676] whitespace-nowrap">
+                          <td className="text-[#8a8a8a] whitespace-nowrap">
                             {formatShortDate(po.created_at)}
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </DashboardTableFrame>
               )}
             </section>
 

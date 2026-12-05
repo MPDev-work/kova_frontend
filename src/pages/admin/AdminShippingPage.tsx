@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   DashboardPageHeader,
+  DashboardTableFrame,
   KpiGrid,
   SlideOverDrawer,
   StatusPill,
+  TableStatus,
 } from '../../components/DashboardPrimitives';
 import { DashboardKpiSkeleton } from '../../components/Skeleton';
 import { FigmaIcon } from '../../components/FigmaIcon';
@@ -517,54 +519,47 @@ export function AdminShippingPage() {
             No matching shipments found.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <DashboardTableFrame>
+            <table className="kova-data-table">
               <thead>
-                <tr className="bg-[#f7f7f7] text-[11.5px] font-semibold text-[#767676]">
-                  <th className="py-2.5 px-3.5 rounded-l-[10px]">Tracking #</th>
-                  <th className="py-2.5 px-3.5">Order #</th>
-                  <th className="py-2.5 px-3.5">Store</th>
-                  <th className="py-2.5 px-3.5">Recipient</th>
-                  <th className="py-2.5 px-3.5">Provider</th>
-                  <th className="py-2.5 px-3.5">Status</th>
-                  <th className="py-2.5 px-3.5 rounded-r-[10px] text-right">
-                    Action
-                  </th>
+                <tr>
+                  <th>Tracking #</th>
+                  <th>Order #</th>
+                  <th>Store</th>
+                  <th>Recipient</th>
+                  <th>Provider</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f1f1f1] text-[13px]">
+              <tbody>
                 {shipments.map((ord) => (
-                  <tr
-                    key={ord.id}
-                    className="hover:bg-[#fafafa] transition-colors"
-                  >
-                    <td className="py-3.5 px-3.5 font-mono text-[12px] font-semibold text-black">
+                  <tr key={ord.id}>
+                    <td className="font-mono text-[12px] font-medium text-black">
                       {ord.tracking_number || 'Pending label'}
                     </td>
-                    <td className="py-3.5 px-3.5 font-medium text-[#555555]">
-                      #{ord.order_number}
-                    </td>
-                    <td className="py-3.5 px-3.5">
+                    <td className="text-[#555555]">#{ord.order_number}</td>
+                    <td>
                       <span className="inline-flex items-center gap-1 font-medium text-black">
                         <span>{ord.store?.name || 'Kova Store'}</span>
                         {ord.store?.is_verified && <VerifiedBadge size="xs" />}
                       </span>
                     </td>
-                    <td className="py-3.5 px-3.5">
-                      <p className="font-semibold text-black">
+                    <td>
+                      <p className="font-medium text-black leading-snug">
                         {ord.customer_name}
                       </p>
-                      <p className="text-[11px] text-[#8a8a8a]">
+                      <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
                         {ord.shipping_address?.province || ord.customer_phone}
                       </p>
                     </td>
-                    <td className="py-3.5 px-3.5 text-[#555555]">
+                    <td className="text-[#555555]">
                       {ord.shipping_carrier || ord.shipping_method_name || '—'}
                     </td>
-                    <td className="py-3.5 px-3.5">
-                      <StatusPill label={ord.status} />
+                    <td>
+                      <TableStatus label={ord.status} />
                     </td>
-                    <td className="py-3.5 px-3.5 text-right">
+                    <td className="text-right">
                       <button
                         type="button"
                         onClick={() => openShipmentDrawer(ord)}
@@ -577,7 +572,7 @@ export function AdminShippingPage() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </DashboardTableFrame>
         )}
       </section>
 

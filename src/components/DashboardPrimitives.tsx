@@ -43,11 +43,11 @@ function inferStatusTone(status: string): BadgeTone {
       'requested',
       'shipped',
       'ready',
-      'draft',
       'scheduled',
       'in review',
       'open',
       'under_review',
+      'low stock',
     ].includes(s)
   ) {
     return 'orange';
@@ -57,15 +57,14 @@ function inferStatusTone(status: string): BadgeTone {
       'suspended',
       'rejected',
       'failed',
-      'expired',
       'cancelled',
       'canceled',
       'disconnected',
       'out of stock',
-      'low stock',
       'escalated',
       'urgent',
       'refunded',
+      'enforced',
     ].includes(s)
   ) {
     return 'red';
@@ -88,6 +87,126 @@ export function StatusPill({
       className={`inline-flex items-center px-2.5 py-[3px] rounded-full text-[11px] font-semibold leading-tight capitalize whitespace-nowrap ${TONE_CLASSES[resolved]} ${className}`}
     >
       {label.replace(/_/g, ' ')}
+    </span>
+  );
+}
+
+export function DashboardTableFrame({
+  children,
+  radiusClass = 'rounded-[14px] sm:rounded-[12px]',
+  className = '',
+}: {
+  children: ReactNode;
+  radiusClass?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`kova-table-frame overflow-hidden min-w-0 ${radiusClass} ${className}`}
+    >
+      <div className="overflow-x-auto">{children}</div>
+    </div>
+  );
+}
+
+export function TableCheckbox({
+  checked,
+  onChange,
+  ariaLabel,
+}: {
+  checked: boolean;
+  onChange: () => void;
+  ariaLabel: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      aria-label={ariaLabel}
+      onClick={(e) => {
+        e.stopPropagation();
+        onChange();
+      }}
+      className={`kova-table-checkbox ${checked ? 'is-checked' : ''}`}
+    >
+      {checked && (
+        <svg
+          viewBox="0 0 12 12"
+          fill="none"
+          className="w-3 h-3"
+          aria-hidden="true"
+        >
+          <path
+            d="M2.5 6.2L4.9 8.6L9.5 3.6"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
+    </button>
+  );
+}
+
+export function TableStatus({
+  label,
+  tone,
+  className = '',
+}: {
+  label: string;
+  tone?: BadgeTone;
+  className?: string;
+}) {
+  const resolved = tone ?? inferStatusTone(label);
+  return (
+    <span
+      className={`kova-table-status kova-table-status-${resolved} ${className}`}
+    >
+      <span className="kova-table-status-dot" aria-hidden="true" />
+      <span className="capitalize">{label.replace(/_/g, ' ')}</span>
+    </span>
+  );
+}
+
+export function TableBadgePill({
+  label,
+  tone = 'neutral',
+  className = '',
+}: {
+  label: string;
+  tone?: BadgeTone;
+  className?: string;
+}) {
+  const resolved = tone ?? inferStatusTone(label);
+  return (
+    <span className={`kova-table-pill kova-table-pill-${resolved} ${className}`}>
+      {label.replace(/_/g, ' ')}
+    </span>
+  );
+}
+
+export function TableMeter({
+  percent,
+  label,
+  tone = 'default',
+}: {
+  percent: number;
+  label: string;
+  tone?: 'default' | 'orange' | 'red' | 'muted';
+}) {
+  const clamped = Math.max(0, Math.min(100, percent));
+  const width = clamped === 0 ? 6 : Math.max(10, clamped);
+  return (
+    <span className={`kova-table-meter kova-table-meter-${tone}`}>
+      <span className="kova-table-meter-track" aria-hidden="true">
+        <span
+          className="kova-table-meter-fill"
+          style={{ width: `${width}%` }}
+        />
+      </span>
+      <span className="kova-table-meter-label">{label}</span>
     </span>
   );
 }
@@ -537,7 +656,7 @@ export function TablePagination({
   }
 
   return (
-    <div className="pt-3.5 border-t border-[#f1f1f1] flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#767676]">
+    <div className="pt-1 px-0.5 flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#8a8a8a]">
       <span>
         Showing {start}–{end} of {total} {itemLabel}
       </span>

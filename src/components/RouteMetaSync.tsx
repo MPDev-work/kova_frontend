@@ -1,31 +1,15 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { applyPageMeta, type PageMetaInput } from '../utils/seo';
+import { applyPageMeta } from '../utils/seo';
+import {
+  PRIVATE_ROUTE_PREFIXES,
+  ROUTE_SEO,
+  SEO_KEYWORDS,
+  buildJsonLd,
+  findRouteSeo,
+} from '../utils/seoConfig';
 
-const DEFAULT_META: PageMetaInput = {
-  title: 'KOVA — Cambodia Marketplace & Global Store',
-  description:
-    'Shop electronics, fashion, beauty, lifestyle, and daily essentials from official local stores across Cambodia with instant Bakong KHQR checkout and nationwide delivery.',
-  keywords:
-    'Kova, Cambodia marketplace, online shopping Cambodia, Bakong KHQR, official stores Cambodia',
-  robots: 'index, follow',
-};
-
-const PRIVATE_PREFIXES = [
-  '/admin',
-  '/seller',
-  '/account',
-  '/cart',
-  '/checkout',
-  '/wishlist',
-  '/notifications',
-  '/login',
-  '/register',
-  '/forgot-password',
-  '/reset-password',
-  '/help/contact',
-  '/help/tickets',
-];
+const HOME_SEO = ROUTE_SEO[0];
 
 export function RouteMetaSync() {
   const { pathname, search } = useLocation();
@@ -33,7 +17,7 @@ export function RouteMetaSync() {
   useEffect(() => {
     const params = new URLSearchParams(search);
 
-    if (PRIVATE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    if (PRIVATE_ROUTE_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
       const sectionLabel = pathname.startsWith('/admin')
         ? 'Admin Console'
         : pathname.startsWith('/seller')
@@ -52,23 +36,16 @@ export function RouteMetaSync() {
                       ? 'Support Messages'
                       : pathname === '/register'
                         ? 'Create Account'
-                        : pathname === '/forgot-password' || pathname === '/reset-password'
+                        : pathname === '/forgot-password' ||
+                            pathname === '/reset-password'
                           ? 'Reset Password'
                           : 'Sign In';
 
       applyPageMeta({
         title: `${sectionLabel} | KOVA`,
-        description: DEFAULT_META.description,
+        description: HOME_SEO.description,
         canonicalPath: pathname,
         robots: 'noindex, nofollow',
-      });
-      return;
-    }
-
-    if (pathname === '/') {
-      applyPageMeta({
-        ...DEFAULT_META,
-        canonicalPath: '/',
       });
       return;
     }
@@ -76,85 +53,35 @@ export function RouteMetaSync() {
     if (pathname === '/products') {
       const q = params.get('q')?.trim();
       const cat = params.get('category')?.trim();
+      const productsRoute = findRouteSeo('/products') ?? HOME_SEO;
       const title = q
         ? `Search "${q}" — Products | KOVA`
         : cat
           ? `${cat.replace(/-/g, ' ')} — Products | KOVA`
-          : 'Browse All Products | KOVA';
+          : productsRoute.title;
       const description = q
         ? `Browse "${q}" products from official stores on KOVA Cambodia with transparent pricing and Bakong KHQR checkout.`
-        : 'Explore all published products across electronics, fashion, beauty, home, and lifestyle from official stores on KOVA.';
+        : productsRoute.description;
       applyPageMeta({
         title,
         description,
         keywords: q
           ? `${q}, Kova products, online shopping Cambodia`
-          : 'Kova catalog, buy online Cambodia, Bakong KHQR shopping',
+          : productsRoute.keywords || SEO_KEYWORDS.join(', '),
         canonicalPath: '/products',
+        jsonLd: buildJsonLd(productsRoute),
       });
       return;
     }
 
-    if (pathname === '/promotion') {
+    const matchedRoute = findRouteSeo(pathname);
+    if (matchedRoute) {
       applyPageMeta({
-        title: 'Promotions, Flash Deals & Store Vouchers | KOVA',
-        description:
-          'Save on discounted items and claim exclusive store vouchers across official stores on KOVA Cambodia.',
-        keywords: 'Kova deals, Cambodia promo codes, discounts, store vouchers',
-        canonicalPath: '/promotion',
-      });
-      return;
-    }
-
-    if (pathname === '/free-delivery') {
-      applyPageMeta({
-        title: 'Free Delivery Across All 25 Provinces | KOVA',
-        description:
-          'Shop products eligible for free delivery across Phnom Penh and all 25 provinces of Cambodia on KOVA.',
-        keywords: 'free delivery Cambodia, Phnom Penh free shipping, Kova delivery',
-        canonicalPath: '/free-delivery',
-      });
-      return;
-    }
-
-    if (pathname === '/stores') {
-      applyPageMeta({
-        title: 'Official Stores Directory | KOVA',
-        description:
-          'Discover official local merchants and brand stores selling on KOVA Cambodia.',
-        keywords: 'Kova stores, official stores Cambodia, official brand stores',
-        canonicalPath: '/stores',
-      });
-      return;
-    }
-
-    if (pathname === '/about') {
-      applyPageMeta({
-        title: 'About KOVA — Cambodia Online Marketplace',
-        description:
-          'Learn how KOVA connects Cambodian shoppers and official local stores with instant Bakong KHQR payments and nationwide logistics.',
-        canonicalPath: '/about',
-      });
-      return;
-    }
-
-    if (pathname === '/become-a-seller') {
-      applyPageMeta({
-        title: 'Sell on KOVA — Open Your Online Store in Cambodia',
-        description:
-          'Apply to open an official store on KOVA, manage inventory, accept instant Bakong KHQR payouts, and reach shoppers across all 25 provinces.',
-        keywords: 'sell on Kova, Cambodia seller center, Bakong KHQR merchant',
-        canonicalPath: '/become-a-seller',
-      });
-      return;
-    }
-
-    if (pathname === '/help') {
-      applyPageMeta({
-        title: 'Help Center & Buyer Support | KOVA',
-        description:
-          'Get help with KOVA orders, Bakong KHQR payments, shipping tracking, refunds, and seller support.',
-        canonicalPath: '/help',
+        title: matchedRoute.title,
+        description: matchedRoute.description,
+        keywords: matchedRoute.keywords || SEO_KEYWORDS.join(', '),
+        canonicalPath: matchedRoute.path,
+        jsonLd: buildJsonLd(matchedRoute),
       });
       return;
     }
@@ -162,7 +89,7 @@ export function RouteMetaSync() {
     if (pathname.startsWith('/product/')) {
       applyPageMeta({
         title: 'Product Details | KOVA',
-        description: DEFAULT_META.description,
+        description: HOME_SEO.description,
         canonicalPath: pathname,
         type: 'product',
       });
@@ -172,7 +99,7 @@ export function RouteMetaSync() {
     if (pathname.startsWith('/store/')) {
       applyPageMeta({
         title: 'Storefront | KOVA',
-        description: DEFAULT_META.description,
+        description: HOME_SEO.description,
         canonicalPath: pathname,
         type: 'profile',
       });
@@ -180,8 +107,11 @@ export function RouteMetaSync() {
     }
 
     applyPageMeta({
-      ...DEFAULT_META,
+      title: HOME_SEO.title,
+      description: HOME_SEO.description,
+      keywords: HOME_SEO.keywords || SEO_KEYWORDS.join(', '),
       canonicalPath: pathname,
+      jsonLd: buildJsonLd(HOME_SEO),
     });
   }, [pathname, search]);
 
