@@ -8,6 +8,7 @@ import {
   Skeleton,
   SkeletonImage,
 } from '../../components/Skeleton';
+import bannerFreeDeliveryImg from '../../assets/banners/kova-banner-freedelivery.jpg';
 
 export function FreeDeliveryPage() {
   const { bootstrapping, products, categories, promotions, applyCoupon } =
@@ -46,7 +47,7 @@ export function FreeDeliveryPage() {
             className="relative block w-full aspect-[16/8] sm:aspect-[16/6] max-h-[420px] rounded-[24px] overflow-hidden group"
           >
             <SkeletonImage
-              src="/assets/banners/kova-banner-freedelivery.jpg"
+              src={bannerFreeDeliveryImg}
               alt="Free Delivery Across All 25 Provinces"
               wrapperClassName="absolute inset-0"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"

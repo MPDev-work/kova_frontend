@@ -12,6 +12,10 @@ import {
   StoreCardGridSkeleton,
 } from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import heroMainImg from '../../assets/banners/kova-hero-main.jpg';
+import promoFlashImg from '../../assets/banners/kova-promo-flash.jpg';
+import promoVouchersImg from '../../assets/banners/kova-promo-vouchers.jpg';
+import promoFreeDeliveryImg from '../../assets/banners/kova-promo-freedelivery.jpg';
 
 const GUESS_TABS = [
   'All Products',
@@ -120,7 +124,7 @@ export function HomePage() {
               className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px] overflow-hidden group"
             >
               <SkeletonImage
-                src="/assets/banners/kova-hero-main.jpg"
+                src={heroMainImg}
                 alt="Shop Official Brands on Kova"
                 wrapperClassName="absolute inset-0"
                 className="w-full h-full object-cover object-[center_58%] transition-transform duration-500 group-hover:scale-[1.02]"
@@ -133,7 +137,7 @@ export function HomePage() {
                 className="block rounded-[24px] overflow-hidden relative group col-span-1"
               >
                 <SkeletonImage
-                  src="/assets/banners/kova-promo-flash.jpg"
+                  src={promoFlashImg}
                   alt="Flash Sale — Up to 70% Off"
                   wrapperClassName="absolute inset-0"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -144,7 +148,7 @@ export function HomePage() {
                 className="block rounded-[24px] overflow-hidden relative group col-span-1"
               >
                 <SkeletonImage
-                  src="/assets/banners/kova-promo-vouchers.jpg"
+                  src={promoVouchersImg}
                   alt="Store Vouchers — Extra Savings"
                   wrapperClassName="absolute inset-0"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -155,7 +159,7 @@ export function HomePage() {
                 className="block rounded-[24px] overflow-hidden relative group col-span-1"
               >
                 <SkeletonImage
-                  src="/assets/banners/kova-promo-freedelivery.jpg"
+                  src={promoFreeDeliveryImg}
                   alt="Free Delivery — 25 Provinces"
                   wrapperClassName="absolute inset-0"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"

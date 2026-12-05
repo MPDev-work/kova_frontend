@@ -5,6 +5,8 @@ import { FigmaIcon } from './FigmaIcon';
 import { ApiError, checkoutApi } from '../services/api';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import type { ChildOrderRecord } from '../types/marketplace';
+import khqrLogoSvg from '../assets/KHQR - asset/KHQR Logo.svg';
+import khqrLogoRedSvg from '../assets/KHQR - asset/KHQR Logo red.svg';
 
 interface PaidReceiptDetails {
   amount: number;
@@ -199,7 +201,7 @@ async function renderKhqrCardPngBlob(params: {
   ctx.fill();
 
   try {
-    const logoImg = await loadImage('/assets/KHQR - asset/KHQR Logo.svg');
+    const logoImg = await loadImage(khqrLogoSvg);
     const logoTargetH = headerH * 0.34;
     const aspect =
       logoImg.naturalWidth > 0 && logoImg.naturalHeight > 0
@@ -880,7 +882,7 @@ function KhqrModalContent({
 
             <div className="bg-[#F2F3F5] px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-center">
               <img
-                src="/assets/KHQR - asset/KHQR Logo red.svg"
+                src={khqrLogoRedSvg}
                 alt="Bakong KHQR"
                 className="h-[22px] sm:h-[26px] w-auto select-none pointer-events-none"
                 draggable={false}
@@ -985,7 +987,7 @@ function KhqrModalContent({
                 </p>
 
                 <img
-                  src="/assets/KHQR - asset/KHQR Logo red.svg"
+                  src={khqrLogoRedSvg}
                   alt="KHQR"
                   className="h-[34px] sm:h-[38px] w-auto select-none pointer-events-none"
                   draggable={false}
@@ -1050,7 +1052,7 @@ function KhqrModalContent({
                 <div className="w-[260px] h-[377px] sm:w-[290px] sm:h-[420.5px] bg-white shadow-[0_0_16px_rgba(0,0,0,0.10)] overflow-hidden flex flex-col rounded-[24px]">
                   <div className="relative bg-[#E1232E] h-[12%] shrink-0 flex items-center justify-center select-none">
                     <img
-                      src="/assets/KHQR - asset/KHQR Logo.svg"
+                      src={khqrLogoSvg}
                       alt="KHQR"
                       className="h-[34%] w-auto select-none pointer-events-none"
                       draggable={false}

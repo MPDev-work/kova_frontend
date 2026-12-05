@@ -9,6 +9,10 @@ import {
   Skeleton,
   SkeletonImage,
 } from '../../components/Skeleton';
+import bannerPromotionsImg from '../../assets/banners/kova-banner-promotions.jpg';
+import promoFlashImg from '../../assets/banners/kova-promo-flash.jpg';
+import promoVouchersImg from '../../assets/banners/kova-promo-vouchers.jpg';
+import promoFreeDeliveryImg from '../../assets/banners/kova-promo-freedelivery.jpg';
 
 export function PromotionPage() {
   const {
@@ -44,7 +48,7 @@ export function PromotionPage() {
               className="relative block w-full aspect-[16/8] sm:aspect-[16/6.6] max-h-[420px] rounded-[24px] overflow-hidden group"
             >
               <SkeletonImage
-                src="/assets/banners/kova-banner-promotions.jpg"
+                src={bannerPromotionsImg}
                 alt="Kova Mega Sale — Vouchers & Flash Deals"
                 wrapperClassName="absolute inset-0"
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"
@@ -57,7 +61,7 @@ export function PromotionPage() {
                 className="relative block w-full aspect-[16/9] rounded-[24px] overflow-hidden group"
               >
                 <SkeletonImage
-                  src="/assets/banners/kova-promo-flash.jpg"
+                  src={promoFlashImg}
                   alt="Flash Sale — Up to 70% Off"
                   wrapperClassName="absolute inset-0"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -68,7 +72,7 @@ export function PromotionPage() {
                 className="relative block w-full aspect-[16/9] rounded-[24px] overflow-hidden group"
               >
                 <SkeletonImage
-                  src="/assets/banners/kova-promo-vouchers.jpg"
+                  src={promoVouchersImg}
                   alt="Store Vouchers — Extra Savings"
                   wrapperClassName="absolute inset-0"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -79,7 +83,7 @@ export function PromotionPage() {
                 className="relative block w-full aspect-[16/9] rounded-[24px] overflow-hidden group"
               >
                 <SkeletonImage
-                  src="/assets/banners/kova-promo-freedelivery.jpg"
+                  src={promoFreeDeliveryImg}
                   alt="Free Delivery — 25 Provinces"
                   wrapperClassName="absolute inset-0"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"

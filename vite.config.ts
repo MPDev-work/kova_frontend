@@ -15,7 +15,9 @@ const SEO_BLOCK_RE = /<!-- SEO:START -->[\s\S]*?<!-- SEO:END -->/;
 function injectSeoBlock(html: string, route: RouteSeo): string {
   const replacement = `<!-- SEO:START -->\n${renderSeoHead(route)}\n    <!-- SEO:END -->`;
   if (!SEO_BLOCK_RE.test(html)) {
-    throw new Error('Missing <!-- SEO:START --> ... <!-- SEO:END --> block in index.html');
+    throw new Error(
+      'Missing <!-- SEO:START --> ... <!-- SEO:END --> block in index.html',
+    );
   }
   return html.replace(SEO_BLOCK_RE, replacement);
 }
@@ -48,7 +50,11 @@ function kovaSeoPlugin(): Plugin {
         );
       }
 
-      fs.writeFileSync(path.join(outDir, 'robots.txt'), renderRobotsTxt(), 'utf8');
+      fs.writeFileSync(
+        path.join(outDir, 'robots.txt'),
+        renderRobotsTxt(),
+        'utf8',
+      );
     },
   };
 }

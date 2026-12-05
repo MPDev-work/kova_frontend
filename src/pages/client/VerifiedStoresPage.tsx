@@ -9,6 +9,7 @@ import {
   VerifiedStoreShowcaseSkeleton,
 } from '../../components/Skeleton';
 import { StoreTagCard } from '../../components/StoreTagCard';
+import bannerStoresImg from '../../assets/banners/kova-banner-stores.jpg';
 
 export function VerifiedStoresPage() {
   const { bootstrapping, stores, products } = useStore();
@@ -46,7 +47,7 @@ export function VerifiedStoresPage() {
             className="relative block w-full aspect-[16/8] sm:aspect-[16/6] max-h-[420px] rounded-[24px] overflow-hidden group"
           >
             <SkeletonImage
-              src="/assets/banners/kova-banner-stores.jpg"
+              src={bannerStoresImg}
               alt="Official Stores — 100% Authentic Brands on Kova"
               wrapperClassName="absolute inset-0"
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.015]"

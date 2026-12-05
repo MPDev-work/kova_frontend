@@ -9,47 +9,54 @@ import {
   PasswordInput,
   useShakeAnimation,
 } from '../../components/PasswordInput';
+import authHeroImg from '../../assets/banners/kova-auth-hero.jpg';
 
 function AuthStaticHeroPanel() {
   return (
-    <div className="hidden lg:flex w-full h-full max-h-[580px] rounded-[28px] overflow-hidden bg-gradient-to-br from-[#ff6e20] via-[#ff5714] to-[#e04000] text-white p-9 flex-col justify-between relative select-none">
-      <div className="absolute -right-20 -top-20 w-72 h-72 rounded-full bg-white/10 pointer-events-none" />
-      <div className="absolute -left-16 -bottom-24 w-80 h-80 rounded-full bg-black/10 pointer-events-none" />
+    <aside className="hidden lg:flex sticky top-0 w-full h-screen overflow-hidden rounded-r-[60px] bg-[#ff6e20] text-white p-10 xl:p-14 pr-14 xl:pr-20 flex-col justify-center select-none">
+      <img
+        src={authHeroImg}
+        alt="KOVA Curated Flagship Collection"
+        className="absolute inset-0 w-full h-full object-cover object-center"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/35 pointer-events-none"
+      />
 
-      <div className="relative z-10 flex items-center justify-between">
-        <span className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full px-3.5 py-1.5 text-[12px] font-semibold tracking-wide">
-          KOVA Marketplace
+      <div className="relative z-10 flex flex-col gap-7 max-w-[460px]">
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/" className="inline-flex items-center">
+            <KovaLogo className="h-7 w-auto brightness-0 invert" />
+          </Link>
+          {/* <span className="inline-flex items-center bg-white/15 backdrop-blur-md border border-white/25 rounded-full px-3.5 py-1 text-[11px] font-semibold tracking-[0.1em] uppercase">
+            Official Marketplace
+          </span> */}
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <h2 className="text-[38px] xl:text-[44px] font-bold leading-[1.08] tracking-[-0.025em] drop-shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
+            Curated style, flagship tech.
+          </h2>
+          <p className="text-[14.5px] text-white/90 leading-relaxed max-w-[380px] drop-shadow-[0_1px_6px_rgba(0,0,0,0.2)]">
+            Discover authentic collections from official brand stores, crafted
+            for effortless everyday shopping.
+          </p>
+        </div>
+      </div>
+
+      {/* <div className="relative z-10 flex flex-wrap items-center gap-2.5 max-w-[460px]">
+        <span className="inline-flex items-center bg-black/25 backdrop-blur-md border border-white/20 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-white">
+          100% Authentic Brands
         </span>
-        <span className="text-[12px] font-medium text-white/85">
-          Cambodia &amp; Global Store
+        <span className="inline-flex items-center bg-black/25 backdrop-blur-md border border-white/20 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-white">
+          Official Storefronts
         </span>
-      </div>
-
-      <div className="relative z-10 flex flex-col gap-4 my-6">
-        <h2 className="text-[36px] font-bold leading-[1.12] tracking-tight">
-          Shop official stores across Cambodia with instant Bakong KHQR.
-        </h2>
-        <p className="text-[14.5px] text-white/90 leading-relaxed max-w-[400px]">
-          Discover electronics, fashion, lifestyle essentials, and fast local
-          delivery from Kova official stores.
-        </p>
-      </div>
-
-      <div className="relative z-10 grid grid-cols-3 gap-3 pt-4 border-t border-white/20">
-        <div className="bg-white/10 rounded-[16px] p-3">
-          <p className="text-[18px] font-bold">100%</p>
-          <p className="text-[11.5px] text-white/85 mt-0.5">Official stores</p>
-        </div>
-        <div className="bg-white/10 rounded-[16px] p-3">
-          <p className="text-[18px] font-bold">KHQR</p>
-          <p className="text-[11.5px] text-white/85 mt-0.5">Instant checkout</p>
-        </div>
-        <div className="bg-white/10 rounded-[16px] p-3">
-          <p className="text-[18px] font-bold">25</p>
-          <p className="text-[11.5px] text-white/85 mt-0.5">Provinces covered</p>
-        </div>
-      </div>
-    </div>
+        <span className="inline-flex items-center bg-black/25 backdrop-blur-md border border-white/20 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-white">
+          Express Delivery
+        </span>
+      </div> */}
+    </aside>
   );
 }
 
@@ -287,270 +294,266 @@ export function LoginPage() {
       : null;
 
   return (
-    <div className="min-h-screen w-full bg-white flex items-center py-8 sm:py-12">
-      <div className="max-w-[1180px] w-full mx-auto px-5 lg:px-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-          <AuthStaticHeroPanel />
+    <div className="h-screen w-full bg-white grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
+      <AuthStaticHeroPanel />
 
-          {challenge ? (
-            <form
-              onSubmit={handleVerifyOtp}
-              className="flex flex-col items-start gap-5 w-full max-w-[440px]"
-            >
-              <div className="flex flex-col gap-2">
-                <h1 className="text-[36px] sm:text-[42px] font-bold text-black tracking-tight leading-[1.12]">
-                  One more step.
-                </h1>
-                <p className="text-[15px] text-[#767676] leading-relaxed">
-                  Enter the 6-digit code sent to{' '}
-                  <span className="font-medium text-black">
-                    {challenge.masked_target}
-                  </span>
-                  .
-                </p>
-              </div>
-
-              {error && (
-                <div className="w-full bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px]">
-                  {error}
-                </div>
-              )}
-
-              <div className="flex flex-col gap-2 pt-1">
-                {otpError && (
-                  <span
-                    role="alert"
-                    className="text-[12.5px] font-semibold text-[#e5322d]"
-                  >
-                    {otpError}
-                  </span>
-                )}
-                <div
-                  className={`flex items-center gap-2.5 sm:gap-3 ${otpShaking ? 'kova-input-shake' : ''}`}
-                >
-                  {digits.map((digit, idx) => (
-                    <input
-                      key={idx}
-                      ref={(el) => {
-                        digitRefs.current[idx] = el;
-                      }}
-                      type="text"
-                      inputMode="numeric"
-                      autoComplete={idx === 0 ? 'one-time-code' : 'off'}
-                      maxLength={6}
-                      value={digit}
-                      aria-label={`Digit ${idx + 1}`}
-                      aria-invalid={Boolean(otpError) || undefined}
-                      onChange={(e) => handleDigitChange(idx, e.target.value)}
-                      onKeyDown={(e) => handleDigitKeyDown(idx, e)}
-                      onPaste={handleDigitPaste}
-                      className={`w-[46px] h-[58px] sm:w-[54px] sm:h-[66px] bg-[#f5f5f5] focus:bg-white border-2 rounded-[16px] text-center text-[22px] font-bold text-black outline-none transition-all tabular-nums ${
-                        otpError
-                          ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
-                          : 'border-transparent focus:border-[#ff6e20]'
-                      }`}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <p className="text-[13.5px] text-[#767676]">
-                {resendCooldown > 0 ? (
-                  <>You can request a new code in {resendCooldown} seconds.</>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={resending}
-                    onClick={() => void handleResend()}
-                    className="text-[#ff6e20] hover:underline font-medium cursor-pointer disabled:opacity-50"
-                  >
-                    {resending
-                      ? 'Sending a new code...'
-                      : 'Resend verification code'}
-                  </button>
-                )}
+      <div className="h-full overflow-y-auto flex justify-center px-5 sm:px-10 lg:px-14 xl:px-20 py-8 sm:py-12">
+        {challenge ? (
+          <form
+            onSubmit={handleVerifyOtp}
+            className="flex flex-col items-start gap-5 w-full max-w-[430px] my-auto"
+          >
+            <div className="flex flex-col gap-2 text-center w-full">
+              <h1 className="text-[36px] sm:text-[42px] font-bold text-black tracking-tight leading-[1.12]">
+                One more step.
+              </h1>
+              <p className="text-[15px] text-[#767676] leading-relaxed">
+                Enter the 6-digit code sent to{' '}
+                <span className="font-medium text-black">
+                  {challenge.masked_target}
+                </span>
+                .
               </p>
+            </div>
+
+            {error && (
+              <div className="w-full bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px]">
+                {error}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2 pt-1">
+              {otpError && (
+                <span
+                  role="alert"
+                  className="text-[12.5px] font-semibold text-[#e5322d]"
+                >
+                  {otpError}
+                </span>
+              )}
+              <div
+                className={`flex items-center gap-2.5 sm:gap-3 ${otpShaking ? 'kova-input-shake' : ''}`}
+              >
+                {digits.map((digit, idx) => (
+                  <input
+                    key={idx}
+                    ref={(el) => {
+                      digitRefs.current[idx] = el;
+                    }}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+                    maxLength={6}
+                    value={digit}
+                    aria-label={`Digit ${idx + 1}`}
+                    aria-invalid={Boolean(otpError) || undefined}
+                    onChange={(e) => handleDigitChange(idx, e.target.value)}
+                    onKeyDown={(e) => handleDigitKeyDown(idx, e)}
+                    onPaste={handleDigitPaste}
+                    className={`w-[46px] h-[58px] sm:w-[54px] sm:h-[66px] bg-[#f5f5f5] focus:bg-white border-2 rounded-[16px] text-center text-[22px] font-bold text-black outline-none transition-all tabular-nums ${
+                      otpError
+                        ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                        : 'border-transparent focus:border-[#ff6e20]'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <p className="text-[13.5px] text-[#767676]">
+              {resendCooldown > 0 ? (
+                <>You can request a new code in {resendCooldown} seconds.</>
+              ) : (
+                <button
+                  type="button"
+                  disabled={resending}
+                  onClick={() => void handleResend()}
+                  className="text-[#ff6e20] hover:underline font-medium cursor-pointer disabled:opacity-50"
+                >
+                  {resending
+                    ? 'Sending a new code...'
+                    : 'Resend verification code'}
+                </button>
+              )}
+            </p>
+
+            <button
+              type="submit"
+              disabled={submitting || otpCode.length !== 6}
+              className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[15px] font-semibold px-8 py-3.5 rounded-full transition-colors cursor-pointer"
+            >
+              {submitting ? 'Verifying...' : 'Verify & sign in'}
+            </button>
+
+            <div className="flex flex-col items-start gap-3 pt-1">
+              {alternateChannel && (
+                <button
+                  type="button"
+                  disabled={resending}
+                  onClick={() => void handleResend(alternateChannel)}
+                  className="text-[14.5px] font-medium text-[#ff6e20] hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  {alternateChannel === 'email'
+                    ? 'Verify with email instead'
+                    : 'Verify with phone number instead'}
+                </button>
+              )}
+            </div>
+
+            <p className="text-[12.5px] text-[#8a8a8a] pt-2">
+              Keep this code private. Kova will never ask you to share it.
+            </p>
+          </form>
+        ) : (
+          <div className="flex flex-col gap-5 w-full max-w-[430px] my-auto">
+            <div className="text-center">
+              <h1 className="text-[34px] sm:text-[38px] font-bold text-black tracking-tight leading-[1.15]">
+                Sign in
+              </h1>
+              <p className="text-[15px] text-[#767676] mt-1.5">
+                Sign in with your email address or phone number.
+              </p>
+            </div>
+
+            {error && (
+              <div className="bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px]">
+                {error}
+              </div>
+            )}
+
+            <div className="flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                className="w-full bg-white border border-[#ececec] hover:border-[#ff6e20] text-[14px] font-semibold text-black py-3.5 rounded-full inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-[18px] h-[18px] shrink-0"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                  />
+                </svg>
+                <span>Continue with Google</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleFacebookSignIn}
+                className="w-full bg-white border border-[#ececec] hover:border-[#ff6e20] text-[14px] font-semibold text-black py-3.5 rounded-full inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-[18px] h-[18px] shrink-0"
+                  aria-hidden="true"
+                >
+                  <path
+                    fill="#1877F2"
+                    d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"
+                  />
+                </svg>
+                <span>Continue with Facebook</span>
+              </button>
+            </div>
+
+            <p className="text-[12px] text-[#767676] text-center">
+              or continue with email or phone number
+            </p>
+
+            <form
+              onSubmit={handleLogin}
+              noValidate
+              className="flex flex-col gap-4"
+            >
+              <label className="flex flex-col gap-1.5">
+                <span
+                  className={`text-[12px] font-semibold ${
+                    identifierError || credentialError
+                      ? 'text-[#e5322d]'
+                      : 'text-black'
+                  }`}
+                >
+                  {identifierError || 'Email or phone number'}
+                </span>
+                <input
+                  type="text"
+                  required
+                  autoComplete="username"
+                  value={identifier}
+                  aria-invalid={
+                    Boolean(identifierError || credentialError) || undefined
+                  }
+                  onChange={(e) => {
+                    setIdentifier(e.target.value);
+                    if (identifierError) setIdentifierError(null);
+                    if (credentialError) setCredentialError(null);
+                  }}
+                  placeholder="you@example.com or 012 345 678"
+                  className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
+                    identifierError || credentialError
+                      ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                      : 'border-[#ececec] focus:border-[#ff6e20]'
+                  } ${identifierShaking ? 'kova-input-shake' : ''}`}
+                />
+              </label>
+
+              <PasswordInput
+                label="Password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (passwordError) setPasswordError(null);
+                  if (credentialError) setCredentialError(null);
+                }}
+                placeholder="Enter your password"
+                error={passwordError || credentialError}
+                shakeKey={loginShakeKey}
+                inputClassName="text-[14px]"
+              />
+
+              <div className="flex items-center justify-end text-[13px]">
+                <Link
+                  to="/forgot-password"
+                  className="text-[#ff6e20] font-medium hover:underline"
+                >
+                  Forgot password?
+                </Link>
+              </div>
 
               <button
                 type="submit"
-                disabled={submitting || otpCode.length !== 6}
-                className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[15px] font-semibold px-8 py-3.5 rounded-full transition-colors cursor-pointer"
+                disabled={submitting}
+                className="w-full bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[14.5px] font-semibold py-3.5 rounded-full transition-colors cursor-pointer"
               >
-                {submitting ? 'Verifying...' : 'Verify & sign in'}
+                {submitting ? 'Signing in...' : 'Continue'}
               </button>
-
-              <div className="flex flex-col items-start gap-3 pt-1">
-                {alternateChannel && (
-                  <button
-                    type="button"
-                    disabled={resending}
-                    onClick={() => void handleResend(alternateChannel)}
-                    className="text-[14.5px] font-medium text-[#ff6e20] hover:underline cursor-pointer disabled:opacity-50"
-                  >
-                    {alternateChannel === 'email'
-                      ? 'Verify with email instead'
-                      : 'Verify with phone number instead'}
-                  </button>
-                )}
-
-              </div>
-
-              <p className="text-[12.5px] text-[#8a8a8a] pt-2">
-                Keep this code private. Kova will never ask you to share it.
-              </p>
             </form>
-          ) : (
-            <div className="flex flex-col gap-5 w-full max-w-[440px]">
 
-              <div>
-                <h1 className="text-[34px] sm:text-[38px] font-bold text-black tracking-tight leading-[1.15]">
-                  Sign in
-                </h1>
-                <p className="text-[15px] text-[#767676] mt-1.5">
-                  Sign in with your email address or phone number.
-                </p>
-              </div>
-
-              {error && (
-                <div className="bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px]">
-                  {error}
-                </div>
-              )}
-
-              <div className="flex flex-col gap-2.5">
-                <button
-                  type="button"
-                  onClick={handleGoogleSignIn}
-                  className="w-full bg-white border border-[#ececec] hover:border-[#ff6e20] text-[14px] font-semibold text-black py-3.5 rounded-full inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-[18px] h-[18px] shrink-0"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fill="#4285F4"
-                      d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                    />
-                    <path
-                      fill="#34A853"
-                      d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
-                    />
-                    <path
-                      fill="#FBBC05"
-                      d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
-                    />
-                    <path
-                      fill="#EA4335"
-                      d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-                    />
-                  </svg>
-                  <span>Continue with Google</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleFacebookSignIn}
-                  className="w-full bg-white border border-[#ececec] hover:border-[#ff6e20] text-[14px] font-semibold text-black py-3.5 rounded-full inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="w-[18px] h-[18px] shrink-0"
-                    aria-hidden="true"
-                  >
-                    <path
-                      fill="#1877F2"
-                      d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"
-                    />
-                  </svg>
-                  <span>Continue with Facebook</span>
-                </button>
-              </div>
-
-              <p className="text-[12px] text-[#767676] text-center">
-                or continue with email or phone number
-              </p>
-
-              <form
-                onSubmit={handleLogin}
-                noValidate
-                className="flex flex-col gap-4"
-              >
-                <label className="flex flex-col gap-1.5">
-                  <span
-                    className={`text-[12px] font-semibold ${
-                      identifierError || credentialError
-                        ? 'text-[#e5322d]'
-                        : 'text-black'
-                    }`}
-                  >
-                    {identifierError || 'Email or phone number'}
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    autoComplete="username"
-                    value={identifier}
-                    aria-invalid={
-                      Boolean(identifierError || credentialError) || undefined
-                    }
-                    onChange={(e) => {
-                      setIdentifier(e.target.value);
-                      if (identifierError) setIdentifierError(null);
-                      if (credentialError) setCredentialError(null);
-                    }}
-                    placeholder="you@example.com or 012 345 678"
-                    className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
-                      identifierError || credentialError
-                        ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
-                        : 'border-[#ececec] focus:border-[#ff6e20]'
-                    } ${identifierShaking ? 'kova-input-shake' : ''}`}
-                  />
-                </label>
-
-                <PasswordInput
-                  label="Password"
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (passwordError) setPasswordError(null);
-                    if (credentialError) setCredentialError(null);
-                  }}
-                  placeholder="Enter your password"
-                  error={passwordError || credentialError}
-                  shakeKey={loginShakeKey}
-                  inputClassName="text-[14px]"
-                />
-
-                <div className="flex items-center justify-end text-[13px]">
-                  <Link
-                    to="/forgot-password"
-                    className="text-[#ff6e20] font-medium hover:underline"
-                  >
-                    Forgot password?
-                  </Link>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[14.5px] font-semibold py-3.5 rounded-full transition-colors cursor-pointer"
-                >
-                  {submitting ? 'Signing in...' : 'Continue'}
-                </button>
-              </form>
-
-              <Link
-                to="/register"
-                className="text-[14px] font-medium text-[#ff6e20] hover:underline"
-              >
-                New to Kova? Create an account
-              </Link>
-            </div>
-          )}
-        </div>
+            <Link
+              to="/register"
+              className="text-[14px] font-medium text-[#ff6e20] hover:underline"
+            >
+              New to Kova? Create an account
+            </Link>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -651,209 +654,148 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-white flex items-center py-8 sm:py-12">
-      <div className="max-w-[1180px] w-full mx-auto px-5 lg:px-10">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
-          <AuthStaticHeroPanel />
+    <div className="h-screen w-full bg-white grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
+      <AuthStaticHeroPanel />
 
-          <div className="flex flex-col gap-5 w-full max-w-[440px]">
-
-            <div>
-              <h1 className="text-[32px] font-bold text-black tracking-tight leading-[1.15]">
-                Create your Kova account
-              </h1>
-              <p className="text-[14.5px] text-[#767676] mt-1">
-                Register as a customer to shop official Cambodia stores.
-              </p>
-            </div>
-
-            {error && (
-              <div className="bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px]">
-                {error}
-              </div>
-            )}
-
-            <div className="flex flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.href = authApi.getGoogleRedirectUrl();
-                }}
-                className="w-full bg-white border border-[#ececec] hover:border-[#ff6e20] text-[14px] font-semibold text-black py-3.5 rounded-full inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-[18px] h-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="#4285F4"
-                    d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 000 10.76l3.98-3.09z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-                  />
-                </svg>
-                <span>Continue with Google</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  window.location.href = authApi.getFacebookRedirectUrl();
-                }}
-                className="w-full bg-white border border-[#ececec] hover:border-[#ff6e20] text-[14px] font-semibold text-black py-3.5 rounded-full inline-flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  className="w-[18px] h-[18px] shrink-0"
-                  aria-hidden="true"
-                >
-                  <path
-                    fill="#1877F2"
-                    d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"
-                  />
-                </svg>
-                <span>Continue with Facebook</span>
-              </button>
-            </div>
-
-            <p className="text-[12px] text-[#767676] text-center">
-              or create an account with email
+      <div className="h-full overflow-y-auto flex justify-center px-5 sm:px-10 lg:px-14 xl:px-20 py-8 sm:py-12">
+        <div className="flex flex-col gap-5 w-full max-w-[430px] my-auto">
+          <div className="text-center">
+            <h1 className="text-[32px] font-bold text-black tracking-tight leading-[1.15]">
+              Create your Kova account
+            </h1>
+            <p className="text-[14.5px] text-[#767676] mt-1">
+              Register as a customer to shop official brand stores.
             </p>
-
-            <form
-              onSubmit={handleSubmit}
-              noValidate
-              className="flex flex-col gap-4"
-            >
-              <label className="flex flex-col gap-1.5">
-                <span
-                  className={`text-[12px] font-semibold ${
-                    fieldErrors.name ? 'text-[#e5322d]' : 'text-black'
-                  }`}
-                >
-                  {fieldErrors.name || 'Full name'}
-                </span>
-                <input
-                  type="text"
-                  required
-                  maxLength={100}
-                  value={name}
-                  onChange={(e) => {
-                    setName(e.target.value);
-                    clearFieldError('name');
-                  }}
-                  placeholder="Your full name"
-                  className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
-                    fieldErrors.name
-                      ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
-                      : 'border-[#ececec] focus:border-[#ff6e20]'
-                  } ${nameShaking ? 'kova-input-shake' : ''}`}
-                />
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span
-                  className={`text-[12px] font-semibold ${
-                    fieldErrors.email ? 'text-[#e5322d]' : 'text-black'
-                  }`}
-                >
-                  {fieldErrors.email || 'Email address'}
-                </span>
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value);
-                    clearFieldError('email');
-                  }}
-                  placeholder="you@example.com"
-                  className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
-                    fieldErrors.email
-                      ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
-                      : 'border-[#ececec] focus:border-[#ff6e20]'
-                  } ${emailShaking ? 'kova-input-shake' : ''}`}
-                />
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span
-                  className={`text-[12px] font-semibold ${
-                    fieldErrors.phone ? 'text-[#e5322d]' : 'text-black'
-                  }`}
-                >
-                  {fieldErrors.phone || 'Phone number (optional)'}
-                </span>
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={(e) => {
-                    setPhone(e.target.value);
-                    clearFieldError('phone');
-                  }}
-                  placeholder="012 345 678 or +855 ..."
-                  className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
-                    fieldErrors.phone
-                      ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
-                      : 'border-[#ececec] focus:border-[#ff6e20]'
-                  } ${phoneShaking ? 'kova-input-shake' : ''}`}
-                />
-              </label>
-              <PasswordInput
-                label="Password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  clearFieldError('password');
-                }}
-                placeholder="At least 8 characters"
-                error={fieldErrors.password}
-                shakeKey={shakeKey}
-                inputClassName="text-[14px]"
-              />
-              <PasswordInput
-                label="Confirm password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                value={passwordConfirmation}
-                onChange={(e) => {
-                  setPasswordConfirmation(e.target.value);
-                  clearFieldError('password_confirmation');
-                }}
-                placeholder="Re-enter your password"
-                error={fieldErrors.password_confirmation}
-                shakeKey={shakeKey}
-                inputClassName="text-[14px]"
-              />
-              <button
-                type="submit"
-                disabled={submitting}
-                className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[14.5px] font-semibold py-3.5 rounded-full transition-colors cursor-pointer"
-              >
-                {submitting ? 'Creating account...' : 'Create account'}
-              </button>
-            </form>
-
-            <Link
-              to="/login"
-              className="text-[14px] font-medium text-[#ff6e20] hover:underline"
-            >
-              Already have an account? Sign in
-            </Link>
           </div>
+
+          {error && (
+            <div className="bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px]">
+              {error}
+            </div>
+          )}
+
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="flex flex-col gap-4"
+          >
+            <label className="flex flex-col gap-1.5">
+              <span
+                className={`text-[12px] font-semibold ${
+                  fieldErrors.name ? 'text-[#e5322d]' : 'text-black'
+                }`}
+              >
+                {fieldErrors.name || 'Full name'}
+              </span>
+              <input
+                type="text"
+                required
+                maxLength={100}
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clearFieldError('name');
+                }}
+                placeholder="Your full name"
+                className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
+                  fieldErrors.name
+                    ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                    : 'border-[#ececec] focus:border-[#ff6e20]'
+                } ${nameShaking ? 'kova-input-shake' : ''}`}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span
+                className={`text-[12px] font-semibold ${
+                  fieldErrors.email ? 'text-[#e5322d]' : 'text-black'
+                }`}
+              >
+                {fieldErrors.email || 'Email address'}
+              </span>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  clearFieldError('email');
+                }}
+                placeholder="you@example.com"
+                className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
+                  fieldErrors.email
+                    ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                    : 'border-[#ececec] focus:border-[#ff6e20]'
+                } ${emailShaking ? 'kova-input-shake' : ''}`}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span
+                className={`text-[12px] font-semibold ${
+                  fieldErrors.phone ? 'text-[#e5322d]' : 'text-black'
+                }`}
+              >
+                {fieldErrors.phone || 'Phone number (optional)'}
+              </span>
+              <input
+                type="text"
+                value={phone}
+                onChange={(e) => {
+                  setPhone(e.target.value);
+                  clearFieldError('phone');
+                }}
+                placeholder="012 345 678 or +855 ..."
+                className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
+                  fieldErrors.phone
+                    ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                    : 'border-[#ececec] focus:border-[#ff6e20]'
+                } ${phoneShaking ? 'kova-input-shake' : ''}`}
+              />
+            </label>
+            <PasswordInput
+              label="Password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearFieldError('password');
+              }}
+              placeholder="At least 8 characters"
+              error={fieldErrors.password}
+              shakeKey={shakeKey}
+              inputClassName="text-[14px]"
+            />
+            <PasswordInput
+              label="Confirm password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={passwordConfirmation}
+              onChange={(e) => {
+                setPasswordConfirmation(e.target.value);
+                clearFieldError('password_confirmation');
+              }}
+              placeholder="Re-enter your password"
+              error={fieldErrors.password_confirmation}
+              shakeKey={shakeKey}
+              inputClassName="text-[14px]"
+            />
+            <button
+              type="submit"
+              disabled={submitting}
+              className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[14.5px] font-semibold py-3.5 rounded-full transition-colors cursor-pointer"
+            >
+              {submitting ? 'Creating account...' : 'Create account'}
+            </button>
+          </form>
+
+          <Link
+            to="/login"
+            className="text-[14px] font-medium text-[#ff6e20] hover:underline"
+          >
+            Already have an account? Sign in
+          </Link>
         </div>
       </div>
     </div>
@@ -983,7 +925,11 @@ export function VerificationFlowPage({ mode }: { mode: 'forgot' | 'reset' }) {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          className="flex flex-col gap-4"
+        >
           {mode === 'forgot' ? (
             <label className="flex flex-col gap-1.5">
               <span

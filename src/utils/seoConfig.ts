@@ -5,7 +5,7 @@
 export const SITE_URL = 'https://www.kovashops.store';
 export const SITE_NAME = 'KOVA';
 export const ORG_NAME = 'KOVA Marketplace';
-export const OG_IMAGE = `${SITE_URL}/assets/banners/kova-hero-main.jpg`;
+export const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
 export const OG_IMAGE_ALT =
   'KOVA Marketplace — Shop Official Stores in Cambodia with Instant Bakong KHQR';
 

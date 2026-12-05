@@ -88,6 +88,18 @@ export type FigmaIconName =
   | 'zoom-in'
   | 'zoom-out';
 
+const rawIconModules = import.meta.glob<string>(
+  '../assets/icons - asset/*.svg',
+  { eager: true, import: 'default' },
+);
+
+const ICON_URLS: Record<string, string> = Object.fromEntries(
+  Object.entries(rawIconModules).map(([filePath, assetUrl]) => {
+    const fileName = filePath.split('/').pop() ?? '';
+    return [fileName.replace(/\.svg$/i, ''), assetUrl];
+  }),
+);
+
 interface FigmaIconProps {
   name: FigmaIconName;
   className?: string;
@@ -99,7 +111,8 @@ export function FigmaIcon({
   className = 'w-4 h-4',
   label,
 }: FigmaIconProps) {
-  const url = `url("/assets/icons%20-%20asset/${name}.svg")`;
+  const iconUrl = ICON_URLS[name] ?? '';
+  const url = iconUrl ? `url("${iconUrl}")` : undefined;
   const style: CSSProperties = {
     backgroundColor: 'currentColor',
     WebkitMaskImage: url,
