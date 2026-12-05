@@ -576,7 +576,6 @@ export function MessengerWorkspace({
       }
       return true;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tickets, filterTab, search, mode, user]);
 
   const toggleChatSelection = (id: number) => {

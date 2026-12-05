@@ -297,7 +297,6 @@ export async function apiRequest<T>(
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function normalizeProduct(raw: any): Product {
   const regular = Number(raw.regular_price ?? raw.price ?? 0);
   const discount =
@@ -321,7 +320,6 @@ export function normalizeProduct(raw: any): Product {
 
   const galleryUrls: string[] = Array.isArray(raw.images)
     ? raw.images
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         .map((img: any) => img?.image_url)
         .filter((u: unknown): u is string => typeof u === 'string' && u.length > 0)
     : [];
@@ -331,8 +329,7 @@ export function normalizeProduct(raw: any): Product {
   }
 
   const variants = Array.isArray(raw.variants)
-    ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      raw.variants.map((v: any) => ({
+    ? raw.variants.map((v: any) => ({
         id: Number(v.id),
         name: String(v.name || 'Default'),
         sku: v.sku ?? null,
@@ -350,7 +347,6 @@ export function normalizeProduct(raw: any): Product {
     });
   }
   if (Array.isArray(raw.attributes)) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     raw.attributes.forEach((a: any) => {
       if (a?.name && a?.value) specs[String(a.name)] = String(a.value);
     });
@@ -396,10 +392,8 @@ export function normalizeProduct(raw: any): Product {
   };
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function normalizeOrder(raw: any): OrderRecord {
   const childrenRaw = raw.children || raw.store_orders || [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const children: ChildOrderRecord[] = childrenRaw.map((c: any) => ({
     id: Number(c.id),
     order_number: String(c.order_number || c.id),
@@ -424,8 +418,7 @@ export function normalizeOrder(raw: any): OrderRecord {
     payment_status: String(c.payment_status || 'pending'),
     status: String(c.status || 'pending'),
     items: Array.isArray(c.items)
-      ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        c.items.map((i: any) => ({
+      ? c.items.map((i: any) => ({
           id: Number(i.id),
           product_id: i.product_id ? Number(i.product_id) : null,
           product_name: String(i.product_name || ''),
@@ -781,7 +774,6 @@ export const cartApi = {
 
 export const wishlistApi = {
   async getWishlist() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const res = await apiRequest<any>('/wishlist');
     const items = Array.isArray(res.data)
       ? res.data
@@ -789,7 +781,6 @@ export const wishlistApi = {
         ? res.data.data
         : [];
     return items
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .map((item: any) => {
         const rawProduct =
           item?.product ?? (item && typeof item.name === 'string' ? item : null);
@@ -1075,10 +1066,8 @@ export const customerApi = {
   },
 
   async getMyReviews() {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const res = await apiRequest<{ data: any[] } | any[]>('/customer/reviews');
     const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return list.map((r: any): ReviewItem => ({
       id: Number(r.id),
       product_id: Number(r.product_id),
@@ -1101,13 +1090,11 @@ export const customerApi = {
   async getProductReviews(productId: number) {
     const res = await apiRequest<{
       stats: { total_reviews: number; average_rating: number };
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       reviews: { data: any[] };
     }>(`/reviews/products/${productId}`);
     const list = res.data?.reviews?.data || [];
     return {
       stats: res.data?.stats || { total_reviews: 0, average_rating: 0 },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       reviews: list.map((r: any): ReviewItem => ({
         id: Number(r.id),
         product_id: Number(r.product_id),

@@ -138,7 +138,6 @@ export function AdminLayout() {
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdmin]);
 
   if (bootstrapping) {

@@ -143,7 +143,6 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useConfirmDelete(): ConfirmDeleteContextValue {
   const ctx = useContext(ConfirmDeleteContext);
   if (!ctx) {

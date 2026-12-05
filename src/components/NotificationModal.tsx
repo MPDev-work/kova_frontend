@@ -46,7 +46,6 @@ function extractSenderName(notif: UserNotificationItem): string | null {
   return match ? match[1].trim() : null;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function groupNotifications(
   notifications: UserNotificationItem[],
 ): GroupedNotification[] {

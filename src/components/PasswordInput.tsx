@@ -6,7 +6,6 @@ import {
 } from 'react';
 import { FigmaIcon } from './FigmaIcon';
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useShakeAnimation(active: boolean, triggerKey: number): boolean {
   const [shaking, setShaking] = useState(false);
 

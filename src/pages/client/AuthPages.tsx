@@ -29,9 +29,6 @@ function AuthStaticHeroPanel() {
           <Link to="/" className="inline-flex items-center">
             <KovaLogo className="h-7 w-auto brightness-0 invert" />
           </Link>
-          {/* <span className="inline-flex items-center bg-white/15 backdrop-blur-md border border-white/25 rounded-full px-3.5 py-1 text-[11px] font-semibold tracking-[0.1em] uppercase">
-            Official Marketplace
-          </span> */}
         </div>
 
         <div className="flex flex-col gap-3">
@@ -45,17 +42,6 @@ function AuthStaticHeroPanel() {
         </div>
       </div>
 
-      {/* <div className="relative z-10 flex flex-wrap items-center gap-2.5 max-w-[460px]">
-        <span className="inline-flex items-center bg-black/25 backdrop-blur-md border border-white/20 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-white">
-          100% Authentic Brands
-        </span>
-        <span className="inline-flex items-center bg-black/25 backdrop-blur-md border border-white/20 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-white">
-          Official Storefronts
-        </span>
-        <span className="inline-flex items-center bg-black/25 backdrop-blur-md border border-white/20 rounded-full px-3.5 py-1.5 text-[12px] font-medium text-white">
-          Express Delivery
-        </span>
-      </div> */}
     </aside>
   );
 }

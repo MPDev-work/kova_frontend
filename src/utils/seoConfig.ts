@@ -1,7 +1,3 @@
-// Shared SEO config used by both the Vite build (static per-route HTML,
-// sitemap.xml, robots.txt) and the runtime route meta updater.
-// Keep this file free of asset or DOM imports so vite.config.ts can import it.
-
 export const SITE_URL = 'https://www.kovashops.store';
 export const SITE_NAME = 'KOVA';
 export const ORG_NAME = 'KOVA Marketplace';
@@ -43,7 +39,6 @@ export const PRIVATE_ROUTE_PREFIXES = [
 
 export interface RouteSeo {
   path: string;
-  /** Short page label used in breadcrumbs, e.g. "Products". */
   label: string;
   title: string;
   description: string;
@@ -224,7 +219,6 @@ export function buildJsonLd(route: RouteSeo): Record<string, unknown> {
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 
-/** Full <head> SEO block for a route (used for static HTML at build time). */
 export function renderSeoHead(route: RouteSeo): string {
   const url = canonicalUrl(route.path);
   const title = escapeHtml(route.title);
