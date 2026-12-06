@@ -32,8 +32,10 @@ export const API_BASE_URL =
   ) || '/api/v1';
 
 export const BACKEND_URL =
-  (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(/\/$/, '') ||
-  'http://localhost:8000';
+  (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(
+    /\/$/,
+    '',
+  ) || 'http://localhost:8000';
 
 const TOKEN_STORAGE_KEY = 'kova_auth_token';
 const USER_STORAGE_KEY = 'kova_auth_user';
@@ -133,13 +135,22 @@ export function toFriendlyErrorMessage(
     return 'Email or phone number or password was not correct.';
   }
 
-  if (lower === 'passwords.throttled' || lower.includes('please wait before retrying')) {
+  if (
+    lower === 'passwords.throttled' ||
+    lower.includes('please wait before retrying')
+  ) {
     return 'Please wait a minute before requesting another reset link.';
   }
-  if (lower === 'passwords.token' || lower.includes('this password reset token is invalid')) {
+  if (
+    lower === 'passwords.token' ||
+    lower.includes('this password reset token is invalid')
+  ) {
     return 'This reset link has expired or was already used. Please request a new one.';
   }
-  if (lower === 'passwords.user' || lower.includes("we can't find a user with that email")) {
+  if (
+    lower === 'passwords.user' ||
+    lower.includes("we can't find a user with that email")
+  ) {
     return "We couldn't find an account with that email address.";
   }
 
@@ -262,10 +273,7 @@ export async function apiRequest<T>(
     });
   } catch (err) {
     throw new ApiError(
-      toFriendlyErrorMessage(
-        err instanceof Error ? err.message : undefined,
-        0,
-      ),
+      toFriendlyErrorMessage(err instanceof Error ? err.message : undefined, 0),
       0,
     );
   }
@@ -275,7 +283,10 @@ export async function apiRequest<T>(
   try {
     json = text ? (JSON.parse(text) as RawEnvelope<T>) : {};
   } catch {
-    throw new ApiError(toFriendlyErrorMessage(undefined, res.status), res.status);
+    throw new ApiError(
+      toFriendlyErrorMessage(undefined, res.status),
+      res.status,
+    );
   }
 
   if (!res.ok || json.success === false) {
@@ -309,7 +320,10 @@ export function normalizeProduct(raw: any): Product {
   const effectivePrice = discount ?? regular;
   const discountPercent =
     discount && regular > 0
-      ? Math.min(99, Math.max(1, Math.round(((regular - discount) / regular) * 100)))
+      ? Math.min(
+          99,
+          Math.max(1, Math.round(((regular - discount) / regular) * 100)),
+        )
       : 0;
 
   const primaryImg: string | null =
@@ -321,7 +335,9 @@ export function normalizeProduct(raw: any): Product {
   const galleryUrls: string[] = Array.isArray(raw.images)
     ? raw.images
         .map((img: any) => img?.image_url)
-        .filter((u: unknown): u is string => typeof u === 'string' && u.length > 0)
+        .filter(
+          (u: unknown): u is string => typeof u === 'string' && u.length > 0,
+        )
     : [];
 
   if (primaryImg && !galleryUrls.includes(primaryImg)) {
@@ -397,7 +413,11 @@ export function normalizeOrder(raw: any): OrderRecord {
   const children: ChildOrderRecord[] = childrenRaw.map((c: any) => ({
     id: Number(c.id),
     order_number: String(c.order_number || c.id),
-    store_id: c.store_id ? Number(c.store_id) : c.store?.id ? Number(c.store.id) : null,
+    store_id: c.store_id
+      ? Number(c.store_id)
+      : c.store?.id
+        ? Number(c.store.id)
+        : null,
     store: c.store
       ? {
           id: Number(c.store.id),
@@ -783,7 +803,8 @@ export const wishlistApi = {
     return items
       .map((item: any) => {
         const rawProduct =
-          item?.product ?? (item && typeof item.name === 'string' ? item : null);
+          item?.product ??
+          (item && typeof item.name === 'string' ? item : null);
         return rawProduct ? normalizeProduct(rawProduct) : null;
       })
       .filter((p: Product | null): p is Product => Boolean(p));
@@ -878,11 +899,7 @@ export const orderApi = {
     return normalizeOrder(res.data);
   },
 
-  async cancelOrder(
-    orderId: number,
-    reason: string,
-    restoreToCart = false,
-  ) {
+  async cancelOrder(orderId: number, reason: string, restoreToCart = false) {
     return apiRequest<{ cart?: CartSummary } | null>(
       `/orders/${orderId}/cancel`,
       {
@@ -1068,23 +1085,25 @@ export const customerApi = {
   async getMyReviews() {
     const res = await apiRequest<{ data: any[] } | any[]>('/customer/reviews');
     const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
-    return list.map((r: any): ReviewItem => ({
-      id: Number(r.id),
-      product_id: Number(r.product_id),
-      order_item_id: r.order_item_id ? Number(r.order_item_id) : null,
-      product_name: r.product?.name,
-      product_image:
-        r.product?.primary_image?.image_url ||
-        r.product?.primaryImage?.image_url ||
-        null,
-      author: r.user?.name || 'Customer',
-      author_avatar: r.user?.avatar ?? null,
-      rating: Number(r.rating),
-      title: r.title ?? null,
-      comment: String(r.comment || ''),
-      is_verified_purchase: Boolean(r.is_verified_purchase),
-      created_at: String(r.created_at || ''),
-    }));
+    return list.map(
+      (r: any): ReviewItem => ({
+        id: Number(r.id),
+        product_id: Number(r.product_id),
+        order_item_id: r.order_item_id ? Number(r.order_item_id) : null,
+        product_name: r.product?.name,
+        product_image:
+          r.product?.primary_image?.image_url ||
+          r.product?.primaryImage?.image_url ||
+          null,
+        author: r.user?.name || 'Customer',
+        author_avatar: r.user?.avatar ?? null,
+        rating: Number(r.rating),
+        title: r.title ?? null,
+        comment: String(r.comment || ''),
+        is_verified_purchase: Boolean(r.is_verified_purchase),
+        created_at: String(r.created_at || ''),
+      }),
+    );
   },
 
   async getProductReviews(productId: number) {
@@ -1095,17 +1114,19 @@ export const customerApi = {
     const list = res.data?.reviews?.data || [];
     return {
       stats: res.data?.stats || { total_reviews: 0, average_rating: 0 },
-      reviews: list.map((r: any): ReviewItem => ({
-        id: Number(r.id),
-        product_id: Number(r.product_id),
-        author: r.user?.name || 'Customer',
-        author_avatar: r.user?.avatar ?? null,
-        rating: Number(r.rating),
-        title: r.title ?? null,
-        comment: String(r.comment || ''),
-        is_verified_purchase: Boolean(r.is_verified_purchase),
-        created_at: String(r.created_at || ''),
-      })),
+      reviews: list.map(
+        (r: any): ReviewItem => ({
+          id: Number(r.id),
+          product_id: Number(r.product_id),
+          author: r.user?.name || 'Customer',
+          author_avatar: r.user?.avatar ?? null,
+          rating: Number(r.rating),
+          title: r.title ?? null,
+          comment: String(r.comment || ''),
+          is_verified_purchase: Boolean(r.is_verified_purchase),
+          created_at: String(r.created_at || ''),
+        }),
+      ),
     };
   },
 
@@ -1177,7 +1198,8 @@ export const customerApi = {
       method: 'POST',
       body: JSON.stringify({
         message,
-        attachments: attachments && attachments.length > 0 ? attachments : undefined,
+        attachments:
+          attachments && attachments.length > 0 ? attachments : undefined,
         metadata: metadata ?? undefined,
       }),
     });
@@ -1187,10 +1209,13 @@ export const customerApi = {
     action: 'mark_read' | 'delete' | 'block' | 'unblock',
     ticketIds: number[],
   ) {
-    return apiRequest<{ affected_ids: number[] }>('/customer/tickets/bulk-action', {
-      method: 'POST',
-      body: JSON.stringify({ action, ticket_ids: ticketIds }),
-    });
+    return apiRequest<{ affected_ids: number[] }>(
+      '/customer/tickets/bulk-action',
+      {
+        method: 'POST',
+        body: JSON.stringify({ action, ticket_ids: ticketIds }),
+      },
+    );
   },
 
   async markAllTicketsRead() {
@@ -1199,10 +1224,7 @@ export const customerApi = {
     });
   },
 
-  async uploadChatImage(
-    file: File,
-    preset: ImageResizePreset = 'standard',
-  ) {
+  async uploadChatImage(file: File, preset: ImageResizePreset = 'standard') {
     const err = validateUploadFile(file, 'image');
     if (err) throw new ApiError(err, 422);
     const prepared = await prepareImageForUpload(file, preset);
@@ -1320,10 +1342,13 @@ export const customerApi = {
     business_registration_number?: string;
     tax_id?: string;
   }) {
-    const res = await apiRequest<StoreApplication>('/store-applications/apply', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
+    const res = await apiRequest<StoreApplication>(
+      '/store-applications/apply',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    );
     return res.data;
   },
 };
