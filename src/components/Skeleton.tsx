@@ -834,3 +834,224 @@ export function CheckoutDrawerSkeleton() {
     </div>
   );
 }
+
+export function StorefrontRouteSkeleton({ pathname }: { pathname: string }) {
+  if (pathname.startsWith('/product/')) {
+    return <ProductDetailSkeleton />;
+  }
+
+  if (pathname.startsWith('/store/')) {
+    return <StorefrontSkeleton />;
+  }
+
+  if (pathname === '/cart') {
+    return <CartSkeleton />;
+  }
+
+  if (pathname === '/checkout') {
+    return <CheckoutSkeleton />;
+  }
+
+  if (pathname === '/notifications') {
+    return <NotificationsSkeleton count={5} />;
+  }
+
+  if (pathname === '/promotion') {
+    return (
+      <div
+        aria-hidden="true"
+        className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]"
+      >
+        <Skeleton className="w-full aspect-[16/8] sm:aspect-[16/6.6] max-h-[420px] rounded-[24px]" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          <Skeleton className="w-full aspect-[16/9] rounded-[24px]" />
+          <Skeleton className="w-full aspect-[16/9] rounded-[24px]" />
+          <Skeleton className="w-full aspect-[16/9] rounded-[24px]" />
+        </div>
+        <ProductGridSkeleton count={10} />
+      </div>
+    );
+  }
+
+  if (pathname === '/free-delivery') {
+    return (
+      <div
+        aria-hidden="true"
+        className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]"
+      >
+        <Skeleton className="w-full aspect-[16/8] sm:aspect-[16/6] max-h-[420px] rounded-[24px]" />
+        <div className="flex items-center gap-2 overflow-hidden">
+          <Skeleton className="h-8 w-24 rounded-full shrink-0" />
+          <Skeleton className="h-8 w-24 rounded-full shrink-0" />
+          <Skeleton className="h-8 w-28 rounded-full shrink-0" />
+          <Skeleton className="h-8 w-24 rounded-full shrink-0" />
+        </div>
+        <ProductGridSkeleton count={10} />
+      </div>
+    );
+  }
+
+  if (pathname === '/stores') {
+    return (
+      <div
+        aria-hidden="true"
+        className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]"
+      >
+        <Skeleton className="w-full aspect-[16/8] sm:aspect-[16/6] max-h-[420px] rounded-[24px]" />
+        <VerifiedStoreShowcaseSkeleton count={2} />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      aria-hidden="true"
+      className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <Skeleton className="h-8 w-44 max-w-full rounded-full" />
+        <div className="hidden sm:flex items-center gap-2">
+          <Skeleton className="h-8 w-24 rounded-full" />
+          <Skeleton className="h-8 w-28 rounded-full" />
+        </div>
+      </div>
+      <ProductGridSkeleton count={10} />
+    </div>
+  );
+}
+
+export function DashboardPageSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-2 min-w-0">
+          <Skeleton className="h-7 w-44 sm:w-56 max-w-full rounded-full" />
+          <Skeleton className="h-3.5 w-60 sm:w-80 max-w-full rounded-full" />
+        </div>
+        <Skeleton className="h-9 w-28 rounded-full shrink-0" />
+      </div>
+      <DashboardKpiSkeleton count={4} />
+      <DashboardTableSkeleton rows={6} />
+    </div>
+  );
+}
+
+export function DashboardShellSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="min-h-screen w-full bg-[#f7f7f7] flex overflow-x-hidden"
+    >
+      <aside className="hidden lg:flex w-[256px] px-[14px] py-[16px] bg-white border-r border-[#ececec] flex-col justify-between shrink-0 h-screen sticky top-0">
+        <div className="flex flex-col gap-4">
+          <div className="flex items-center gap-2 px-1">
+            <Skeleton className="h-7 w-24 rounded-full" />
+            <Skeleton className="h-5 w-16 rounded-full" />
+          </div>
+
+          <div className="bg-[#f7f7f7] border border-[#ececec] p-2.5 flex items-center gap-2.5 rounded-[14px]">
+            <Skeleton className="w-9 h-9 rounded-full shrink-0" />
+            <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-28 max-w-full rounded-full" />
+              <Skeleton className="h-2.5 w-36 max-w-full rounded-full" />
+            </div>
+          </div>
+
+          {Array.from({ length: 3 }).map((_, groupIdx) => (
+            <div key={groupIdx} className="flex flex-col gap-2 pt-1">
+              <Skeleton className="h-2.5 w-20 rounded-full mx-2" />
+              {Array.from({ length: 3 }).map((_, itemIdx) => (
+                <div
+                  key={itemIdx}
+                  className="flex items-center gap-2.5 px-2.5 py-2"
+                >
+                  <Skeleton className="w-4 h-4 rounded-full shrink-0" />
+                  <Skeleton className="h-3.5 w-28 rounded-full" />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        <Skeleton className="h-[72px] w-full rounded-[14px]" />
+      </aside>
+
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+        <header className="h-[60px] sm:h-[68px] bg-white border-b border-[#ececec] px-2.5 lg:px-7 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <Skeleton className="w-8 h-8 rounded-full shrink-0" />
+            <Skeleton className="h-4 w-24 sm:w-48 max-w-full rounded-full" />
+          </div>
+          <Skeleton className="hidden md:block h-[38px] w-[260px] rounded-full shrink-0" />
+          <div className="flex items-center gap-2 shrink-0">
+            <Skeleton className="h-8 w-8 rounded-full" />
+            <Skeleton className="h-8 w-8 rounded-full" />
+            <Skeleton className="hidden sm:block h-9 w-28 rounded-full" />
+          </div>
+        </header>
+
+        <main className="flex-1 min-w-0 w-full max-w-[1320px] mx-auto px-2.5 lg:px-7 py-4 lg:py-6">
+          <DashboardPageSkeleton />
+        </main>
+      </div>
+    </div>
+  );
+}
+
+export function AccountContentSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4 sm:gap-5">
+      <div className="flex flex-col gap-1.5">
+        <Skeleton className="h-7 w-44 max-w-full rounded-full" />
+        <Skeleton className="h-3.5 w-64 max-w-full rounded-full" />
+      </div>
+
+      <div className="bg-white border border-[#ececec] p-4 sm:p-5 flex flex-col gap-4 rounded-[24px]">
+        <div className="flex items-center gap-3.5">
+          <Skeleton className="w-16 h-16 rounded-full shrink-0" />
+          <div className="flex flex-col gap-2 flex-1 min-w-0">
+            <Skeleton className="h-4 w-36 max-w-full rounded-full" />
+            <Skeleton className="h-3 w-48 max-w-full rounded-full" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <Skeleton className="h-[42px] w-full rounded-full" />
+          <Skeleton className="h-[42px] w-full rounded-full" />
+          <Skeleton className="h-[42px] w-full rounded-full" />
+          <Skeleton className="h-[42px] w-full rounded-full" />
+        </div>
+      </div>
+
+      <div className="bg-white border border-[#ececec] p-4 sm:p-5 flex flex-col gap-3 rounded-[24px]">
+        <Skeleton className="h-4 w-40 max-w-full rounded-full" />
+        <Skeleton className="h-24 w-full rounded-[10px]" />
+      </div>
+    </div>
+  );
+}
+
+export function AuthPageSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="h-screen w-full bg-white grid grid-cols-1 lg:grid-cols-2 overflow-hidden"
+    >
+      <Skeleton className="hidden lg:block w-full h-screen rounded-none rounded-r-[60px]" />
+      <div className="h-full flex justify-center px-5 sm:px-10 lg:px-14 xl:px-20 py-8 sm:py-12">
+        <div className="flex flex-col gap-5 w-full max-w-[430px] my-auto">
+          <div className="flex flex-col items-center gap-2">
+            <Skeleton className="h-9 w-40 rounded-full" />
+            <Skeleton className="h-4 w-64 max-w-full rounded-full" />
+          </div>
+          <div className="flex flex-col gap-2.5">
+            <Skeleton className="h-[46px] w-full rounded-full" />
+            <Skeleton className="h-[46px] w-full rounded-full" />
+          </div>
+          <Skeleton className="h-[42px] w-full rounded-full" />
+          <Skeleton className="h-[42px] w-full rounded-full" />
+          <Skeleton className="h-[48px] w-full rounded-full" />
+        </div>
+      </div>
+    </div>
+  );
+}

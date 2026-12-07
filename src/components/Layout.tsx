@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { getUserDashboardPath } from '../utils/authRedirect';
 import { FloatingSideDock } from './FloatingSideDock';
 import { Header } from './Header';
 import { Footer } from './Footer';
+import { StorefrontRouteSkeleton } from './Skeleton';
 
 export function Layout() {
   const { isSignedIn, user } = useStore();
@@ -25,7 +26,9 @@ export function Layout() {
     >
       <Header />
       <main className="flex-1 w-full md:px-[46px] min-[1560px]:pr-0">
-        <Outlet />
+        <Suspense fallback={<StorefrontRouteSkeleton pathname={pathname} />}>
+          <Outlet />
+        </Suspense>
       </main>
       <Footer />
       <FloatingSideDock />

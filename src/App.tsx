@@ -22,6 +22,12 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { RouteMetaSync } from './components/RouteMetaSync';
 import { getUserDashboardPath } from './utils/authRedirect';
 import { Layout } from './components/Layout';
+import {
+  AuthPageSkeleton,
+  CustomerSettingsSkeleton,
+  DashboardShellSkeleton,
+  StorefrontRouteSkeleton,
+} from './components/Skeleton';
 import { HomePage } from './pages/client/HomePage';
 
 function lazyPage<TProps>(loader: () => Promise<ComponentType<TProps>>) {
@@ -255,18 +261,26 @@ const TicketInboxPanel = lazyPage(() =>
 );
 
 function RouteLoadingFallback() {
-  return (
-    <div
-      className="min-h-[50vh] w-full flex items-center justify-center p-6"
-      role="status"
-      aria-live="polite"
-    >
-      <div className="flex items-center gap-2.5 text-[13.5px] font-medium text-[#767676]">
-        <span className="w-4 h-4 rounded-full border-2 border-[#ececec] border-t-[#ff6e20] animate-spin" />
-        <span>Loading...</span>
-      </div>
-    </div>
-  );
+  const { pathname } = useLocation();
+
+  if (pathname.startsWith('/admin') || pathname.startsWith('/seller')) {
+    return <DashboardShellSkeleton />;
+  }
+
+  if (pathname.startsWith('/account') || pathname.startsWith('/orders')) {
+    return <CustomerSettingsSkeleton />;
+  }
+
+  if (
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password'
+  ) {
+    return <AuthPageSkeleton />;
+  }
+
+  return <StorefrontRouteSkeleton pathname={pathname} />;
 }
 
 function RequireAuth({ children }: { children: ReactNode }) {
@@ -353,10 +367,7 @@ function RequireRole({
   }
 
   if (isSellerOrPending) {
-    if (
-      allowedRoles.includes('seller') ||
-      allowedRoles.includes('customer')
-    ) {
+    if (allowedRoles.includes('seller') || allowedRoles.includes('customer')) {
       return <>{children}</>;
     }
     return <Navigate to="/" replace />;
@@ -577,19 +588,13 @@ export default function App() {
                       path="addresses/:addressId/edit"
                       element={<EditAddressPage />}
                     />
-                    <Route
-                      path="following"
-                      element={<FollowingStoresPage />}
-                    />
+                    <Route path="following" element={<FollowingStoresPage />} />
                     <Route
                       path="recently-viewed"
                       element={<RecentlyViewedPage />}
                     />
                     <Route path="reviews" element={<MyReviewsPage />} />
-                    <Route
-                      path="reviews/write"
-                      element={<WriteReviewPage />}
-                    />
+                    <Route path="reviews/write" element={<WriteReviewPage />} />
                     <Route
                       path="notification-preferences"
                       element={<NotificationPrefsPage />}
@@ -629,10 +634,7 @@ export default function App() {
                         <DashboardAccountSettingsPage workspace="admin" />
                       }
                     />
-                    <Route
-                      path="audit-logs"
-                      element={<AdminAuditLogsPage />}
-                    />
+                    <Route path="audit-logs" element={<AdminAuditLogsPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                   </Route>
 
@@ -656,16 +658,10 @@ export default function App() {
                       path="products/:productId/edit"
                       element={<SellerProductFormPage />}
                     />
-                    <Route
-                      path="inventory"
-                      element={<SellerInventoryPage />}
-                    />
+                    <Route path="inventory" element={<SellerInventoryPage />} />
                     <Route path="orders" element={<SellerOrdersPage />} />
                     <Route path="reviews" element={<SellerReviewsPage />} />
-                    <Route
-                      path="followers"
-                      element={<SellerFollowersPage />}
-                    />
+                    <Route path="followers" element={<SellerFollowersPage />} />
                     <Route
                       path="messages"
                       element={<TicketInboxPanel mode="seller" />}

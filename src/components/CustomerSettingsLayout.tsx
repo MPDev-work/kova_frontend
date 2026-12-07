@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import {
   Link,
   Navigate,
@@ -11,7 +11,10 @@ import { useStore } from '../context/StoreContext';
 import { getUserDashboardPath } from '../utils/authRedirect';
 import { FigmaIcon, type FigmaIconName } from './FigmaIcon';
 import { KovaLogo } from './KovaLogo';
-import { CustomerSettingsSkeleton } from './Skeleton';
+import {
+  AccountContentSkeleton,
+  CustomerSettingsSkeleton,
+} from './Skeleton';
 import { VerifiedBadge } from './VerifiedBadge';
 
 interface NavGroup {
@@ -570,7 +573,9 @@ export function CustomerSettingsLayout() {
         </header>
 
         <main className="flex-1 w-full max-w-[1220px] px-2.5 lg:px-[26px] pt-4 lg:pt-[22px] pb-[36px]">
-          <Outlet />
+          <Suspense fallback={<AccountContentSkeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>

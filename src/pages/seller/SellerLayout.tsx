@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import {
   Link,
   Navigate,
@@ -16,7 +16,10 @@ import {
 import { FigmaIcon, type FigmaIconName } from '../../components/FigmaIcon';
 import { KovaLogo } from '../../components/KovaLogo';
 import { NotificationModal } from '../../components/NotificationModal';
-import { CustomerSettingsSkeleton } from '../../components/Skeleton';
+import {
+  CustomerSettingsSkeleton,
+  DashboardPageSkeleton,
+} from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 
 interface SellerNavItem {
@@ -682,7 +685,9 @@ export function SellerLayout() {
               : 'flex-1 min-w-0 w-full max-w-[1320px] mx-auto px-2.5 lg:px-7 py-4 lg:py-6 overflow-x-clip'
           }
         >
-          <Outlet />
+          <Suspense fallback={<DashboardPageSkeleton />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
       <NotificationModal
