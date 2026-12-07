@@ -616,6 +616,11 @@ function KhqrModalContent({
     ],
   );
 
+  const checkStatusRef = useRef(checkStatus);
+  useEffect(() => {
+    checkStatusRef.current = checkStatus;
+  }, [checkStatus]);
+
   useEffect(() => {
     if (
       expiresMs > 0 &&
@@ -634,16 +639,16 @@ function KhqrModalContent({
 
     const triggerCheck = () => {
       if (stopped || document.hidden) return;
-      void checkStatus(false);
+      void checkStatusRef.current(false);
     };
 
     const initialTimer = window.setTimeout(triggerCheck, 5000);
     const poll = window.setInterval(triggerCheck, 6000);
     const onFocus = () => {
-      if (!stopped) void checkStatus(false);
+      if (!stopped) void checkStatusRef.current(false);
     };
     const onVisibility = () => {
-      if (!stopped && !document.hidden) void checkStatus(false);
+      if (!stopped && !document.hidden) void checkStatusRef.current(false);
     };
 
     window.addEventListener('focus', onFocus);
@@ -656,7 +661,7 @@ function KhqrModalContent({
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [checkStatus, statusTone]);
+  }, [statusTone]);
 
   const qrMatrix = useMemo(() => {
     if (!khqr.khqr_payload || !khqr.khqr_payload.trim()) return null;
