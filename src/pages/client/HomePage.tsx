@@ -334,9 +334,7 @@ export function HomePage() {
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-[20px] font-bold text-black">
-            Official Stores
-          </h2>
+          <h2 className="text-[20px] font-bold text-black">Official Stores</h2>
           <Link
             to="/stores"
             className="text-[13px] font-semibold text-[#ff6e20] hover:underline whitespace-nowrap"
@@ -363,35 +361,35 @@ export function HomePage() {
               const storeImage = (store.banner || store.logo || '').trim();
               const count = store.products_count ?? 0;
               return (
-              <Link
-                key={store.id}
-                to={`/store/${store.slug}`}
-                className="group w-[275px] sm:w-[320px] lg:w-[calc((100%-24px)/3)] shrink-0 snap-start bg-white border border-[#ececec] hover:border-[#ff6e20]/60 p-2.5 pb-3 flex flex-col gap-2 transition-all hover:shadow-md rounded-[24px]"
-              >
-                <div className="h-[150px] w-full overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px]">
-                  {storeImage ? (
-                    <img
-                      src={storeImage}
-                      alt={store.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <FigmaIcon
-                      name="home"
-                      className="w-10 h-10 text-[#979797]"
-                    />
-                  )}
-                </div>
-                <div className="flex items-center justify-between gap-2 px-0.5">
-                  <p className="text-[15px] font-bold text-black group-hover:text-[#ff6e20] transition-colors inline-flex items-center gap-1.5 min-w-0">
-                    <span className="truncate">{store.name}</span>
-                    <VerifiedBadge size="xs" label="Official store" />
-                  </p>
-                  <span className="bg-[#ffefe6] text-[#ff6e20] text-[12px] font-semibold px-3 py-1 rounded-full whitespace-nowrap shrink-0">
-                    {count} {count === 1 ? 'product' : 'products'}
-                  </span>
-                </div>
-              </Link>
+                <Link
+                  key={store.id}
+                  to={`/store/${store.slug}`}
+                  className="group w-[275px] sm:w-[320px] lg:w-[calc((100%-24px)/3)] shrink-0 snap-start bg-white border border-[#ececec] hover:border-[#ff6e20]/60 p-2.5 pb-3 flex flex-col gap-2 transition-all hover:shadow-md rounded-[24px]"
+                >
+                  <div className="h-[150px] w-full overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px]">
+                    {storeImage ? (
+                      <img
+                        src={storeImage}
+                        alt={store.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <FigmaIcon
+                        name="home"
+                        className="w-10 h-10 text-[#979797]"
+                      />
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 px-0.5">
+                    <p className="text-[15px] font-bold text-black group-hover:text-[#ff6e20] transition-colors inline-flex items-center gap-1.5 min-w-0">
+                      <span className="truncate">{store.name}</span>
+                      <VerifiedBadge size="xs" label="Official store" />
+                    </p>
+                    <span className="bg-[#ffefe6] text-[#ff6e20] text-[12px] font-semibold px-3 py-1 rounded-full whitespace-nowrap shrink-0">
+                      {count} {count === 1 ? 'product' : 'products'}
+                    </span>
+                  </div>
+                </Link>
               );
             })}
           </div>

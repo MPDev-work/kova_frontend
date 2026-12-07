@@ -41,7 +41,6 @@ function AuthStaticHeroPanel() {
           </p>
         </div>
       </div>
-
     </aside>
   );
 }
@@ -270,8 +269,7 @@ export function LoginPage() {
         'kova_oauth_pending',
         JSON.stringify({ provider, ts: Date.now() }),
       );
-    } catch {
-    }
+    } catch {}
   };
 
   const handleGoogleSignIn = () => {

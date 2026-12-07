@@ -22,7 +22,10 @@ import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { PasswordInput } from '../../components/PasswordInput';
 import { AvatarCropModal } from '../../components/AvatarCropModal';
 import { validateUploadFile } from '../../utils/mediaUpload';
-import { isValidPhoneNumber, validateAddressFields } from '../../utils/validation';
+import {
+  isValidPhoneNumber,
+  validateAddressFields,
+} from '../../utils/validation';
 
 export function MyProfilePage() {
   const { user, updateProfile, uploadAvatar, showToast } = useStore();
@@ -223,7 +226,10 @@ export function MyProfilePage() {
               }`}
             />
             {fieldErrors.name && (
-              <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+              <span
+                role="alert"
+                className="text-[11.5px] font-medium text-[#e5322d]"
+              >
                 {fieldErrors.name}
               </span>
             )}
@@ -249,7 +255,10 @@ export function MyProfilePage() {
               }`}
             />
             {fieldErrors.phone && (
-              <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+              <span
+                role="alert"
+                className="text-[11.5px] font-medium text-[#e5322d]"
+              >
                 {fieldErrors.phone}
               </span>
             )}
@@ -466,7 +475,10 @@ function AddressFormModal({
             }`}
           />
           {fieldErrors.full_name && (
-            <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+            <span
+              role="alert"
+              className="text-[11.5px] font-medium text-[#e5322d]"
+            >
               {fieldErrors.full_name}
             </span>
           )}
@@ -491,7 +503,10 @@ function AddressFormModal({
             }`}
           />
           {fieldErrors.phone && (
-            <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+            <span
+              role="alert"
+              className="text-[11.5px] font-medium text-[#e5322d]"
+            >
               {fieldErrors.phone}
             </span>
           )}
@@ -529,7 +544,10 @@ function AddressFormModal({
             }`}
           />
           {fieldErrors.address_line_1 && (
-            <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+            <span
+              role="alert"
+              className="text-[11.5px] font-medium text-[#e5322d]"
+            >
               {fieldErrors.address_line_1}
             </span>
           )}
@@ -1816,7 +1834,11 @@ export function AccountSecurityPage() {
               }}
               className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors cursor-pointer"
             >
-              {editingEmail ? 'Close' : user.email ? 'Change email' : 'Add email'}
+              {editingEmail
+                ? 'Close'
+                : user.email
+                  ? 'Change email'
+                  : 'Add email'}
             </button>
           </div>
 
@@ -2412,7 +2434,10 @@ export function DeleteAccountPage() {
     setSending(true);
     setError(null);
     try {
-      const res = await customerApi.sendSecurityActionCode('delete', activeChannel);
+      const res = await customerApi.sendSecurityActionCode(
+        'delete',
+        activeChannel,
+      );
       setSentTo(res.data.target);
       setCode('');
       setCooldown(60);

@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
-import { ApiError, customerApi, toFriendlyErrorMessage } from '../../services/api';
+import {
+  ApiError,
+  customerApi,
+  toFriendlyErrorMessage,
+} from '../../services/api';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
 import { PasswordInput } from '../../components/PasswordInput';
 import type { StoreApplication } from '../../types/marketplace';
@@ -141,7 +145,10 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
       } catch (err) {
         if (err instanceof ApiError && err.errors?.password?.[0]) {
           setPasswordErrors({
-            password: toFriendlyErrorMessage(err.errors.password[0], err.status),
+            password: toFriendlyErrorMessage(
+              err.errors.password[0],
+              err.status,
+            ),
           });
           setPasswordShakeKey((k) => k + 1);
           return;
@@ -232,8 +239,9 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
                 Apply for a Seller Store
               </h2>
               <p className="text-[13px] text-[#767676] mt-0.5">
-                Signed in as <strong className="text-black">{user?.name}</strong>{' '}
-                ({user?.email})
+                Signed in as{' '}
+                <strong className="text-black">{user?.name}</strong> (
+                {user?.email})
               </p>
             </div>
 
@@ -567,7 +575,10 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
           {[
             { num: String(stores.length), label: 'Approved Stores' },
             { num: String(products.length), label: 'Published Products' },
-            { num: String(provinces.length || 25), label: 'Cambodia Provinces' },
+            {
+              num: String(provinces.length || 25),
+              label: 'Cambodia Provinces',
+            },
           ].map((s) => (
             <div key={s.label} className="bg-[#f7f7f7] p-2.5 rounded-[14px]">
               <p className="text-[24px] font-bold text-[#ff6e20]">{s.num}</p>

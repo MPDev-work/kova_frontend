@@ -7,7 +7,8 @@ export function NotFoundPage() {
 
   usePageMeta({
     title: 'Page Not Found — KOVA',
-    description: 'The page you requested could not be found on KOVA Marketplace.',
+    description:
+      'The page you requested could not be found on KOVA Marketplace.',
     robots: 'noindex, nofollow',
   });
 
@@ -24,7 +25,9 @@ export function NotFoundPage() {
           We couldn&apos;t find that page
         </h1>
         <p className="text-[14px] text-[#767676] leading-relaxed">
-          The address <span className="font-medium text-black break-all">{pathname}</span> does not exist or may have moved.
+          The address{' '}
+          <span className="font-medium text-black break-all">{pathname}</span>{' '}
+          does not exist or may have moved.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link

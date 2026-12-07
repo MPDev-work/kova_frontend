@@ -180,7 +180,8 @@ export function CheckoutPage() {
         const entries = await Promise.all(
           storeIds.map(async (storeId) => {
             try {
-              const methods = await checkoutApi.getStoreShippingMethods(storeId);
+              const methods =
+                await checkoutApi.getStoreShippingMethods(storeId);
               return [storeId, methods] as const;
             } catch {
               failed = true;
@@ -588,7 +589,6 @@ export function CheckoutPage() {
               : 'Select your shipping address and delivery option, then complete payment via Bakong KHQR.'}
           </p>
         </div>
-
       </div>
 
       {checkoutError && (
@@ -699,7 +699,10 @@ export function CheckoutPage() {
                     }`}
                   />
                   {addressErrors.full_name && (
-                    <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+                    <span
+                      role="alert"
+                      className="text-[11.5px] font-medium text-[#e5322d]"
+                    >
                       {addressErrors.full_name}
                     </span>
                   )}
@@ -725,7 +728,10 @@ export function CheckoutPage() {
                     }`}
                   />
                   {addressErrors.phone && (
-                    <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+                    <span
+                      role="alert"
+                      className="text-[11.5px] font-medium text-[#e5322d]"
+                    >
                       {addressErrors.phone}
                     </span>
                   )}
@@ -754,9 +760,14 @@ export function CheckoutPage() {
                     type="text"
                     required
                     value={newAddr.address_line_1}
-                    aria-invalid={Boolean(addressErrors.address_line_1) || undefined}
+                    aria-invalid={
+                      Boolean(addressErrors.address_line_1) || undefined
+                    }
                     onChange={(e) => {
-                      setNewAddr({ ...newAddr, address_line_1: e.target.value });
+                      setNewAddr({
+                        ...newAddr,
+                        address_line_1: e.target.value,
+                      });
                       clearAddressError('address_line_1');
                     }}
                     placeholder="House #, Street..."
@@ -767,7 +778,10 @@ export function CheckoutPage() {
                     }`}
                   />
                   {addressErrors.address_line_1 && (
-                    <span role="alert" className="text-[11.5px] font-medium text-[#e5322d]">
+                    <span
+                      role="alert"
+                      className="text-[11.5px] font-medium text-[#e5322d]"
+                    >
                       {addressErrors.address_line_1}
                     </span>
                   )}
@@ -1041,7 +1055,8 @@ export function CheckoutPage() {
                       Bakong KHQR
                     </span>
                     <span className="block text-[12px] text-[#767676]">
-                      Scan with Bakong, ABA Mobile, ACLEDA, Wing, or any KHQR banking app.
+                      Scan with Bakong, ABA Mobile, ACLEDA, Wing, or any KHQR
+                      banking app.
                     </span>
                   </span>
                 </span>
@@ -1329,7 +1344,9 @@ export function CheckoutPage() {
 
                   <button
                     type="button"
-                    disabled={submitting || shippingLoading || Boolean(shippingError)}
+                    disabled={
+                      submitting || shippingLoading || Boolean(shippingError)
+                    }
                     onClick={() => void handlePurchase()}
                     className="w-[38%] min-w-[132px] max-w-[220px] shrink-0 bg-[#ff6e20] hover:bg-[#e85d12] active:bg-[#d9530c] disabled:opacity-60 text-white px-4 min-h-[44px] py-1.5 rounded-full flex flex-col items-center justify-center leading-tight whitespace-nowrap transition-colors cursor-pointer"
                   >
@@ -1373,7 +1390,9 @@ export function CheckoutPage() {
 
                   <button
                     type="button"
-                    disabled={submitting || shippingLoading || Boolean(shippingError)}
+                    disabled={
+                      submitting || shippingLoading || Boolean(shippingError)
+                    }
                     onClick={() => void handlePurchase()}
                     className="w-[44%] min-w-[136px] max-w-[190px] shrink-0 bg-[#ff6e20] hover:bg-[#e85d12] active:bg-[#d9530c] disabled:opacity-60 text-white min-h-[44px] py-2.5 px-4 rounded-full text-[14.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
                   >
@@ -1429,8 +1448,11 @@ export function CheckoutPage() {
               );
               if (settledAll) {
                 const firstFulfilled = checks.find(
-                  (r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof checkoutApi.checkBakongStatus>>> =>
-                    r.status === 'fulfilled',
+                  (
+                    r,
+                  ): r is PromiseFulfilledResult<
+                    Awaited<ReturnType<typeof checkoutApi.checkBakongStatus>>
+                  > => r.status === 'fulfilled',
                 );
                 const targetOrder =
                   firstFulfilled?.value.data.parent_order_number ||
@@ -1443,7 +1465,9 @@ export function CheckoutPage() {
                 setCreatedOrderId(null);
                 setCreatedOrderNumber(null);
                 removeCoupon();
-                showToast('Payment already confirmed! Redirecting to your order.');
+                showToast(
+                  'Payment already confirmed! Redirecting to your order.',
+                );
                 void Promise.all([refreshCart(), refreshOrders()]).finally(
                   () => {
                     navigate(

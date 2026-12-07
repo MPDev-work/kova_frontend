@@ -232,8 +232,8 @@ export function CartPage() {
         </h1>
         <p className="text-[13px] sm:text-[15px] text-[#767676]">
           {cart.total_items} item{cart.total_items > 1 ? 's' : ''} from{' '}
-          {cart.stores.length} store{cart.stores.length > 1 ? 's' : ''}.
-          Select by store or item to check out.
+          {cart.stores.length} store{cart.stores.length > 1 ? 's' : ''}. Select
+          by store or item to check out.
         </p>
       </div>
 
