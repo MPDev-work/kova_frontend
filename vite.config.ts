@@ -10,16 +10,25 @@ import {
   type RouteSeo,
 } from './src/utils/seoConfig.ts';
 
-const SEO_BLOCK_RE = /<title>[\s\S]*?<\/script>/;
+const SEO_BLOCK_RE = /<!-- SEO:START -->[\s\S]*?<!-- SEO:END -->/;
 
 function injectSeoBlock(html: string, route: RouteSeo): string {
-  const replacement = renderSeoHead(route);
+  const replacement = `<!-- SEO:START -->\n${renderSeoHead(route)}\n    <!-- SEO:END -->`;
   if (!SEO_BLOCK_RE.test(html)) {
     throw new Error(
-      'Missing SEO metadata block in index.html',
+      'Missing <!-- SEO:START --> ... <!-- SEO:END --> block in index.html',
     );
   }
-  return html.replace(SEO_BLOCK_RE, replacement);
+  const result = html.replace(SEO_BLOCK_RE, replacement);
+  if (
+    !result.includes('<div id="root"></div>') ||
+    !/<script[^>]+type="module"[^>]*>/i.test(result)
+  ) {
+    throw new Error(
+      `SEO injection corrupted critical HTML markers for route "${route.path}"`,
+    );
+  }
+  return result;
 }
 
 function kovaSeoPlugin(): Plugin {
@@ -61,6 +70,41 @@ function kovaSeoPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), kovaSeoPlugin()],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'jspdf',
+              test: /[\\/]node_modules[\\/](jspdf|html2canvas|dompurify|fflate|canvg)[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'qrcode',
+              test: /[\\/]node_modules[\\/]qrcode[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'cambodia-gazetteer',
+              test: /[\\/]node_modules[\\/]@sothikhorn[\\/]cambodia-gazetteer[\\/]/,
+              priority: 25,
+            },
+            {
+              name: 'lucide',
+              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+              priority: 20,
+            },
+          ],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

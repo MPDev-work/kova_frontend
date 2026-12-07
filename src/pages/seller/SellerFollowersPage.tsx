@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FigmaIcon } from '../../components/FigmaIcon';
+import { useStore } from '../../context/StoreContext';
+import { ApiError } from '../../services/api';
 import {
   storeOwnerApi,
   type PaginatedResult,
@@ -20,6 +22,7 @@ const EMPTY_STATS: SellerFollowerStats = {
 };
 
 export function SellerFollowersPage() {
+  const { showToast } = useStore();
   const [stats, setStats] = useState<SellerFollowerStats>(EMPTY_STATS);
   const [followers, setFollowers] = useState<
     PaginatedResult<SellerFollowerItem>
@@ -34,6 +37,8 @@ export function SellerFollowersPage() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -44,20 +49,32 @@ export function SellerFollowersPage() {
   }, [search]);
 
   const loadFollowers = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
+    setErrorMsg(null);
     try {
       const res = await storeOwnerApi.getFollowers({
         search: debouncedSearch || undefined,
         page,
         per_page: 20,
       });
+      if (reqId !== requestIdRef.current) return;
       setStats(res.stats || EMPTY_STATS);
       setFollowers(res.followers);
-    } catch {
+    } catch (err) {
+      if (reqId !== requestIdRef.current) return;
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to load store followers.';
+      setErrorMsg(msg);
+      showToast(msg);
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [debouncedSearch, page]);
+  }, [debouncedSearch, page, showToast]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -160,6 +177,19 @@ export function SellerFollowersPage() {
 
         {loading ? (
           <DashboardTableSkeleton rows={5} embedded />
+        ) : errorMsg ? (
+          <div className="py-14 px-6 bg-[#fdecec] rounded-[14px] text-center flex flex-col items-center gap-2.5">
+            <p className="text-[15px] font-semibold text-[#e5322d]">
+              {errorMsg}
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadFollowers()}
+              className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-black text-[12.5px] font-semibold px-4 py-1.5 rounded-full cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
         ) : followers.data.length === 0 ? (
           <div className="py-14 px-6 bg-[#f7f7f7] rounded-[14px] text-center flex flex-col items-center gap-2.5">
             <span className="w-12 h-12 rounded-full bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
@@ -190,12 +220,13 @@ export function SellerFollowersPage() {
                   </thead>
                   <tbody>
                     {followers.data.map((f) => {
-                      const initials = f.name
+                      const initials = (f.name || 'F')
                         .split(' ')
+                        .filter(Boolean)
                         .map((p) => p[0])
                         .join('')
                         .slice(0, 2)
-                        .toUpperCase();
+                        .toUpperCase() || 'F';
                       return (
                         <tr key={f.id}>
                           <td>
@@ -254,12 +285,13 @@ export function SellerFollowersPage() {
 
             <div className="md:hidden kova-table-frame rounded-[14px] divide-y divide-[#f0f0f0]">
               {followers.data.map((f) => {
-                const initials = f.name
+                const initials = (f.name || 'F')
                   .split(' ')
+                  .filter(Boolean)
                   .map((p) => p[0])
                   .join('')
                   .slice(0, 2)
-                  .toUpperCase();
+                  .toUpperCase() || 'F';
                 return (
                   <div key={f.id} className="p-4 flex items-start gap-3">
                     {f.avatar ? (

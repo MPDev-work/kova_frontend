@@ -313,7 +313,9 @@ export function Header() {
                       type="button"
                       onClick={() => {
                         setShowProfileMenu(false);
-                        void signOut().then(() => navigate('/login'));
+                        void signOut()
+                          .catch(() => {})
+                          .finally(() => navigate('/login'));
                       }}
                       className="w-full px-3.5 py-2.5 rounded-[14px] bg-[#f7f7f7] hover:bg-[#fdecec] hover:text-[#e5322d] text-left text-[13.5px] text-black transition-colors"
                     >

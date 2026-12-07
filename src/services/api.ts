@@ -35,29 +35,63 @@ export const BACKEND_URL =
   (import.meta.env.VITE_BACKEND_URL as string | undefined)?.replace(
     /\/$/,
     '',
-  ) || 'http://localhost:8000';
+  ) || '';
 
 const TOKEN_STORAGE_KEY = 'kova_auth_token';
 const USER_STORAGE_KEY = 'kova_auth_user';
 const SESSION_STORAGE_KEY = 'kova_guest_session_id';
+const DEFAULT_REQUEST_TIMEOUT_MS = 20_000;
+
+let memoryAuthToken: string | null = null;
+let memoryGuestSessionId: string | null = null;
+
+function safeStorageGet(key: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeStorageSet(key: string, value: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+  }
+}
+
+function safeStorageRemove(key: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+  }
+}
 
 export function getAuthToken(): string | null {
-  return window.localStorage.getItem(TOKEN_STORAGE_KEY);
+  return safeStorageGet(TOKEN_STORAGE_KEY) ?? memoryAuthToken;
 }
 
 export function setAuthToken(token: string | null): void {
+  const prevToken = getAuthToken();
+  memoryAuthToken = token || null;
   if (token) {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    safeStorageSet(TOKEN_STORAGE_KEY, token);
+    if (prevToken !== token) {
+      safeStorageRemove(USER_STORAGE_KEY);
+    }
   } else {
-    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
-    window.localStorage.removeItem(USER_STORAGE_KEY);
+    safeStorageRemove(TOKEN_STORAGE_KEY);
+    safeStorageRemove(USER_STORAGE_KEY);
   }
 }
 
 export function getCachedUser(): UserProfile | null {
   if (!getAuthToken()) return null;
   try {
-    const raw = window.localStorage.getItem(USER_STORAGE_KEY);
+    const raw = safeStorageGet(USER_STORAGE_KEY);
     return raw ? (JSON.parse(raw) as UserProfile) : null;
   } catch {
     return null;
@@ -66,20 +100,41 @@ export function getCachedUser(): UserProfile | null {
 
 export function setCachedUser(user: UserProfile | null): void {
   if (user && getAuthToken()) {
-    window.localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(user));
+    try {
+      safeStorageSet(USER_STORAGE_KEY, JSON.stringify(user));
+    } catch {
+    }
   } else {
-    window.localStorage.removeItem(USER_STORAGE_KEY);
+    safeStorageRemove(USER_STORAGE_KEY);
   }
 }
 
 export function getGuestSessionId(): string {
-  let id = window.localStorage.getItem(SESSION_STORAGE_KEY);
+  let id = safeStorageGet(SESSION_STORAGE_KEY) ?? memoryGuestSessionId;
   if (!id) {
     id = `kova_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-    window.localStorage.setItem(SESSION_STORAGE_KEY, id);
+    memoryGuestSessionId = id;
+    safeStorageSet(SESSION_STORAGE_KEY, id);
   }
   return id;
 }
+
+type UnauthorizedHandler = (detail: { path: string; status: number }) => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function registerUnauthorizedHandler(
+  handler: UnauthorizedHandler | null,
+): () => void {
+  unauthorizedHandler = handler;
+  return () => {
+    if (unauthorizedHandler === handler) {
+      unauthorizedHandler = null;
+    }
+  };
+}
+
+const AUTH_PUBLIC_PATH_RE =
+  /^\/auth\/(login(?:\/verify|\/resend)?|register|forgot-password|reset-password|google|facebook|logout)(?:[/?]|$)/;
 
 export class ApiError extends Error {
   status: number;
@@ -251,37 +306,72 @@ export function toFriendlyErrorMessage(
 
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit & { isFormData?: boolean } = {},
+  options: RequestInit & { isFormData?: boolean; timeoutMs?: number } = {},
 ): Promise<{ data: T; message: string }> {
+  const {
+    isFormData,
+    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    signal: callerSignal,
+    ...fetchOptions
+  } = options;
   const token = getAuthToken();
-  const headers = new Headers(options.headers || {});
+  const headers = new Headers(fetchOptions.headers || {});
   headers.set('Accept', 'application/json');
   headers.set('X-Session-ID', getGuestSessionId());
 
-  if (!options.isFormData && options.body && !headers.has('Content-Type')) {
+  if (!isFormData && fetchOptions.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (token) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
+  const controller = new AbortController();
+  let timedOut = false;
+  const onCallerAbort = () => controller.abort();
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      controller.abort();
+    } else {
+      callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+    }
+  }
+  const timerId =
+    timeoutMs > 0 && typeof window !== 'undefined'
+      ? window.setTimeout(() => {
+          timedOut = true;
+          controller.abort();
+        }, timeoutMs)
+      : undefined;
+
   let res: Response;
   try {
     res = await fetch(`${API_BASE_URL}${path}`, {
-      ...options,
+      ...fetchOptions,
       headers,
+      signal: controller.signal,
     });
   } catch (err) {
+    if (timedOut) {
+      throw new ApiError('Request timed out. Please try again.', 408);
+    }
     throw new ApiError(
       toFriendlyErrorMessage(err instanceof Error ? err.message : undefined, 0),
       0,
     );
+  } finally {
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+    }
+    if (callerSignal) {
+      callerSignal.removeEventListener('abort', onCallerAbort);
+    }
   }
 
   const text = await res.text();
-  let json: RawEnvelope<T>;
+  let parsed: unknown;
   try {
-    json = text ? (JSON.parse(text) as RawEnvelope<T>) : {};
+    parsed = text ? (JSON.parse(text) as unknown) : {};
   } catch {
     throw new ApiError(
       toFriendlyErrorMessage(undefined, res.status),
@@ -289,7 +379,13 @@ export async function apiRequest<T>(
     );
   }
 
-  if (!res.ok || json.success === false) {
+  const isObj = parsed !== null && typeof parsed === 'object';
+  const json: RawEnvelope<T> = isObj ? (parsed as RawEnvelope<T>) : {};
+
+  if (!res.ok || !isObj || json.success === false) {
+    if (res.status === 401 && token && !AUTH_PUBLIC_PATH_RE.test(path)) {
+      unauthorizedHandler?.({ path, status: res.status });
+    }
     const firstFieldError = json.errors
       ? Object.values(json.errors).flat()[0]
       : undefined;
@@ -303,20 +399,52 @@ export async function apiRequest<T>(
   const hasDataKey = Object.prototype.hasOwnProperty.call(json, 'data');
 
   return {
-    data: hasDataKey ? (json.data as T) : (json as unknown as T),
+    data: hasDataKey ? (json.data as T) : (parsed as T),
     message: json.message || '',
   };
 }
 
-export function normalizeProduct(raw: any): Product {
-  const regular = Number(raw.regular_price ?? raw.price ?? 0);
+type RawRecord = Record<string, unknown>;
+
+function asRecord(val: unknown): RawRecord | null {
+  return val !== null && typeof val === 'object' && !Array.isArray(val)
+    ? (val as RawRecord)
+    : null;
+}
+
+function asArray(val: unknown): unknown[] {
+  return Array.isArray(val) ? val : [];
+}
+
+function asNullableString(val: unknown): string | null {
+  if (val === null || val === undefined) return null;
+  const s = String(val);
+  return s.length > 0 ? s : null;
+}
+
+function asString(val: unknown, fallback = ''): string {
+  return val === null || val === undefined ? fallback : String(val);
+}
+
+function asNumber(val: unknown, fallback = 0): number {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function extractImageUrl(obj: unknown): string | null {
+  const rec = asRecord(obj);
+  return rec ? asNullableString(rec.image_url) : null;
+}
+
+export function normalizeProduct(rawInput: unknown): Product {
+  const raw = asRecord(rawInput) ?? {};
+  const regular = asNumber(raw.regular_price ?? raw.price, 0);
+  const discountNum =
+    raw.discount_price !== null && raw.discount_price !== undefined
+      ? asNumber(raw.discount_price, 0)
+      : 0;
   const discount =
-    raw.discount_price !== null &&
-    raw.discount_price !== undefined &&
-    Number(raw.discount_price) > 0 &&
-    Number(raw.discount_price) < regular
-      ? Number(raw.discount_price)
-      : null;
+    discountNum > 0 && discountNum < regular ? discountNum : null;
   const effectivePrice = discount ?? regular;
   const discountPercent =
     discount && regular > 0
@@ -326,57 +454,64 @@ export function normalizeProduct(raw: any): Product {
         )
       : 0;
 
+  const rawImages = asArray(raw.images);
   const primaryImg: string | null =
-    raw.primary_image?.image_url ||
-    raw.primaryImage?.image_url ||
-    raw.images?.[0]?.image_url ||
+    extractImageUrl(raw.primary_image) ||
+    extractImageUrl(raw.primaryImage) ||
+    extractImageUrl(rawImages[0]) ||
     null;
 
-  const galleryUrls: string[] = Array.isArray(raw.images)
-    ? raw.images
-        .map((img: any) => img?.image_url)
-        .filter(
-          (u: unknown): u is string => typeof u === 'string' && u.length > 0,
-        )
-    : [];
+  const galleryUrls: string[] = rawImages
+    .map((img) => extractImageUrl(img))
+    .filter((u): u is string => typeof u === 'string' && u.length > 0);
 
   if (primaryImg && !galleryUrls.includes(primaryImg)) {
     galleryUrls.unshift(primaryImg);
   }
 
-  const variants = Array.isArray(raw.variants)
-    ? raw.variants.map((v: any) => ({
-        id: Number(v.id),
-        name: String(v.name || 'Default'),
-        sku: v.sku ?? null,
-        price: Number(v.price ?? effectivePrice),
-        stock_quantity: Number(v.stock_quantity ?? 0),
-        image_url: v.image_url ?? primaryImg,
-        attributes: v.attributes ?? null,
-      }))
-    : [];
+  const variants = asArray(raw.variants).map((entry) => {
+    const v = asRecord(entry) ?? {};
+    const attrsRec = asRecord(v.attributes);
+    const attributes: Record<string, string> | null = attrsRec
+      ? Object.fromEntries(
+          Object.entries(attrsRec).map(([k, val]) => [k, String(val)]),
+        )
+      : null;
+    return {
+      id: asNumber(v.id, 0),
+      name: asString(v.name, 'Default') || 'Default',
+      sku: asNullableString(v.sku),
+      price: asNumber(v.price, effectivePrice),
+      stock_quantity: asNumber(v.stock_quantity, 0),
+      image_url: asNullableString(v.image_url) ?? primaryImg,
+      attributes,
+    };
+  });
 
   const specs: Record<string, string> = {};
-  if (raw.specifications && typeof raw.specifications === 'object') {
-    Object.entries(raw.specifications).forEach(([k, v]) => {
+  const specsRec = asRecord(raw.specifications);
+  if (specsRec) {
+    Object.entries(specsRec).forEach(([k, v]) => {
       specs[k] = String(v);
     });
   }
-  if (Array.isArray(raw.attributes)) {
-    raw.attributes.forEach((a: any) => {
-      if (a?.name && a?.value) specs[String(a.name)] = String(a.value);
-    });
-  }
+  asArray(raw.attributes).forEach((entry) => {
+    const a = asRecord(entry);
+    if (a?.name && a?.value) specs[String(a.name)] = String(a.value);
+  });
 
-  const stock = Number(raw.stock_quantity ?? 0);
+  const stock = asNumber(raw.stock_quantity, 0);
+  const storeRec = asRecord(raw.store);
+  const catRec = asRecord(raw.category);
+  const avgRating = asNumber(raw.reviews_avg_rating, 0);
 
   return {
-    id: Number(raw.id),
-    slug: String(raw.slug || raw.id),
-    sku: raw.sku ?? null,
-    name: String(raw.name || ''),
-    description: raw.description ?? null,
-    short_description: raw.short_description ?? null,
+    id: asNumber(raw.id, 0),
+    slug: asString(raw.slug || raw.id),
+    sku: asNullableString(raw.sku),
+    name: asString(raw.name),
+    description: asNullableString(raw.description),
+    short_description: asNullableString(raw.short_description),
     regular_price: regular,
     discount_price: discount,
     price: effectivePrice,
@@ -388,99 +523,142 @@ export function normalizeProduct(raw: any): Product {
     has_free_delivery: Boolean(raw.has_free_delivery ?? raw.free_shipping),
     image: primaryImg,
     gallery: galleryUrls,
-    store_id: Number(raw.store_id ?? raw.store?.id ?? 0),
-    store_name: String(raw.store?.name || 'Store'),
-    store_slug: String(raw.store?.slug || raw.store_id || ''),
-    store_logo: raw.store?.logo ?? null,
-    store_verified: Boolean(raw.store?.is_verified),
-    category_id: raw.category_id ? Number(raw.category_id) : null,
-    category_name: String(raw.category?.name || 'Uncategorized'),
-    category_slug: String(raw.category?.slug || ''),
-    rating: raw.reviews_avg_rating
-      ? Number(Number(raw.reviews_avg_rating).toFixed(1))
-      : 0,
-    reviews_count: Number(raw.reviews_count ?? 0),
+    store_id: asNumber(raw.store_id ?? storeRec?.id, 0),
+    store_name: asString(storeRec?.name, 'Store') || 'Store',
+    store_slug: asString(storeRec?.slug || raw.store_id),
+    store_logo: asNullableString(storeRec?.logo),
+    store_verified: Boolean(storeRec?.is_verified),
+    category_id: raw.category_id ? asNumber(raw.category_id, 0) || null : null,
+    category_name: asString(catRec?.name, 'Uncategorized') || 'Uncategorized',
+    category_slug: asString(catRec?.slug),
+    rating: avgRating > 0 ? Number(avgRating.toFixed(1)) : 0,
+    reviews_count: asNumber(raw.reviews_count, 0),
     variants,
     specifications: specs,
-    seo_title: raw.seo_title ? String(raw.seo_title) : null,
-    seo_description: raw.seo_description ? String(raw.seo_description) : null,
-    seo_keywords: raw.seo_keywords ? String(raw.seo_keywords) : null,
+    seo_title: asNullableString(raw.seo_title),
+    seo_description: asNullableString(raw.seo_description),
+    seo_keywords: asNullableString(raw.seo_keywords),
   };
 }
 
-export function normalizeOrder(raw: any): OrderRecord {
-  const childrenRaw = raw.children || raw.store_orders || [];
-  const children: ChildOrderRecord[] = childrenRaw.map((c: any) => ({
-    id: Number(c.id),
-    order_number: String(c.order_number || c.id),
-    store_id: c.store_id
-      ? Number(c.store_id)
-      : c.store?.id
-        ? Number(c.store.id)
+export function normalizeOrder(rawInput: unknown): OrderRecord {
+  const raw = asRecord(rawInput) ?? {};
+  const childrenRaw = asArray(raw.children ?? raw.store_orders);
+  const children: ChildOrderRecord[] = childrenRaw.map((entry) => {
+    const c = asRecord(entry) ?? {};
+    const storeRec = asRecord(c.store);
+    const khqrRaw = asRecord(
+      c.khqr ?? c.bakong_transaction ?? c.bakongTransaction,
+    );
+    return {
+      id: asNumber(c.id, 0),
+      order_number: asString(c.order_number || c.id),
+      store_id: c.store_id
+        ? asNumber(c.store_id, 0) || null
+        : storeRec?.id
+          ? asNumber(storeRec.id, 0) || null
+          : null,
+      store: storeRec
+        ? {
+            id: asNumber(storeRec.id, 0),
+            name: asString(storeRec.name),
+            slug: asString(storeRec.slug || storeRec.id),
+            logo: asNullableString(storeRec.logo),
+            is_verified: Boolean(storeRec.is_verified),
+          }
         : null,
-    store: c.store
-      ? {
-          id: Number(c.store.id),
-          name: String(c.store.name),
-          slug: String(c.store.slug || c.store.id),
-          logo: c.store.logo ?? null,
-          is_verified: Boolean(c.store.is_verified),
-        }
-      : null,
-    shipping_method_name: c.shipping_method_name ?? null,
-    shipping_carrier: c.shipping_carrier ?? null,
-    tracking_number: c.tracking_number ?? null,
-    subtotal_amount: Number(c.subtotal_amount ?? 0),
-    shipping_amount: Number(c.shipping_amount ?? 0),
-    discount_amount: Number(c.discount_amount ?? 0),
-    total_amount: Number(c.total_amount ?? 0),
-    currency: String(c.currency || 'USD'),
-    payment_status: String(c.payment_status || 'pending'),
-    status: String(c.status || 'pending'),
-    items: Array.isArray(c.items)
-      ? c.items.map((i: any) => ({
-          id: Number(i.id),
-          product_id: i.product_id ? Number(i.product_id) : null,
-          product_name: String(i.product_name || ''),
-          product_sku: i.product_sku ?? null,
-          unit_price: Number(i.unit_price ?? 0),
-          quantity: Number(i.quantity ?? 1),
-          subtotal: Number(i.subtotal ?? 0),
-          total: Number(i.total ?? 0),
+      shipping_method_name: asNullableString(c.shipping_method_name),
+      shipping_carrier: asNullableString(c.shipping_carrier),
+      tracking_number: asNullableString(c.tracking_number),
+      subtotal_amount: asNumber(c.subtotal_amount, 0),
+      shipping_amount: asNumber(c.shipping_amount, 0),
+      discount_amount: asNumber(c.discount_amount, 0),
+      total_amount: asNumber(c.total_amount, 0),
+      currency: asString(c.currency, 'USD') || 'USD',
+      payment_status: asString(c.payment_status, 'pending') || 'pending',
+      status: asString(c.status, 'pending') || 'pending',
+      items: asArray(c.items).map((itemEntry) => {
+        const i = asRecord(itemEntry) ?? {};
+        const prodRec = asRecord(i.product);
+        return {
+          id: asNumber(i.id, 0),
+          product_id: i.product_id ? asNumber(i.product_id, 0) || null : null,
+          product_name: asString(i.product_name),
+          product_sku: asNullableString(i.product_sku),
+          unit_price: asNumber(i.unit_price, 0),
+          quantity: asNumber(i.quantity, 1),
+          subtotal: asNumber(i.subtotal, 0),
+          total: asNumber(i.total, 0),
           image:
-            i.product?.primary_image?.image_url ||
-            i.product?.primaryImage?.image_url ||
+            extractImageUrl(prodRec?.primary_image) ||
+            extractImageUrl(prodRec?.primaryImage) ||
             null,
-        }))
-      : [],
-    khqr: c.khqr || c.bakong_transaction || c.bakongTransaction || null,
-  }));
+        };
+      }),
+      khqr: khqrRaw
+        ? {
+            bill_number: asString(khqrRaw.bill_number),
+            amount: asNumber(khqrRaw.amount, 0),
+            currency: asString(khqrRaw.currency, 'USD') || 'USD',
+            khqr_payload: asString(khqrRaw.khqr_payload),
+            qr_md5: asString(khqrRaw.qr_md5),
+            expires_at: asString(khqrRaw.expires_at),
+            payment_status: asString(khqrRaw.payment_status, 'pending'),
+          }
+        : null,
+    };
+  });
+
+  const addrRec = asRecord(raw.shipping_address);
+  const shipping_address: OrderRecord['shipping_address'] = addrRec
+    ? {
+        full_name: asString(addrRec.full_name),
+        phone: asString(addrRec.phone),
+        address_line_1: asString(addrRec.address_line_1),
+        address_line_2: asNullableString(addrRec.address_line_2),
+        province: asString(addrRec.province),
+        district: asNullableString(addrRec.district),
+        commune: asNullableString(addrRec.commune),
+      }
+    : {
+        full_name: asString(raw.customer_name),
+        phone: asString(raw.customer_phone),
+        address_line_1: '',
+        province: '',
+      };
+
+  const histories = asArray(raw.status_histories ?? raw.statusHistories).map(
+    (entry) => {
+      const h = asRecord(entry) ?? {};
+      return {
+        id: asNumber(h.id, 0),
+        status: asString(h.status),
+        notes: asNullableString(h.notes),
+        created_at: asString(h.created_at),
+      };
+    },
+  );
 
   return {
-    id: Number(raw.id ?? 0),
-    order_number: String(raw.order_number || (raw.id ? raw.id : '')),
-    checkout_session_token: raw.checkout_session_token ?? null,
-    customer_name: String(raw.customer_name || ''),
-    customer_email: String(raw.customer_email || ''),
-    customer_phone: String(raw.customer_phone || ''),
-    shipping_address: raw.shipping_address || {
-      full_name: raw.customer_name || '',
-      phone: raw.customer_phone || '',
-      address_line_1: '',
-      province: '',
-    },
-    payment_method: String(raw.payment_method || 'bakong_khqr'),
-    subtotal_amount: Number(raw.subtotal_amount ?? 0),
-    shipping_amount: Number(raw.shipping_amount ?? 0),
-    discount_amount: Number(raw.discount_amount ?? 0),
-    total_amount: Number(raw.total_amount ?? 0),
-    currency: String(raw.currency || 'USD'),
-    payment_status: String(raw.payment_status || 'pending'),
-    status: String(raw.status || 'pending'),
-    notes: raw.notes ?? null,
-    created_at: String(raw.created_at || ''),
+    id: asNumber(raw.id, 0),
+    order_number: asString(raw.order_number || (raw.id ? raw.id : '')),
+    checkout_session_token: asNullableString(raw.checkout_session_token),
+    customer_name: asString(raw.customer_name),
+    customer_email: asNullableString(raw.customer_email) ?? '',
+    customer_phone: asString(raw.customer_phone),
+    shipping_address,
+    payment_method: asString(raw.payment_method, 'bakong_khqr') || 'bakong_khqr',
+    subtotal_amount: asNumber(raw.subtotal_amount, 0),
+    shipping_amount: asNumber(raw.shipping_amount, 0),
+    discount_amount: asNumber(raw.discount_amount, 0),
+    total_amount: asNumber(raw.total_amount, 0),
+    currency: asString(raw.currency, 'USD') || 'USD',
+    payment_status: asString(raw.payment_status, 'pending') || 'pending',
+    status: asString(raw.status, 'pending') || 'pending',
+    notes: asNullableString(raw.notes),
+    created_at: asString(raw.created_at),
     children,
-    status_histories: raw.status_histories || raw.statusHistories || [],
+    status_histories: histories,
   };
 }
 
@@ -646,14 +824,14 @@ export const catalogApi = {
   },
 
   async getStore(slugOrId: string | number) {
-    return apiRequest<Store>(`/stores/${slugOrId}`);
+    return apiRequest<Store>(`/stores/${encodeURIComponent(String(slugOrId))}`);
   },
 
   async getStoreProducts(slugOrId: string | number, perPage = 40) {
     const res = await apiRequest<{
       store: Store;
       products: { data: unknown[] } | unknown[];
-    }>(`/stores/${slugOrId}/products?per_page=${perPage}`);
+    }>(`/stores/${encodeURIComponent(String(slugOrId))}/products?per_page=${perPage}`);
     const rawList = Array.isArray(res.data.products)
       ? res.data.products
       : res.data.products?.data || [];
@@ -704,7 +882,9 @@ export const catalogApi = {
   },
 
   async getProduct(slugOrId: string | number) {
-    const res = await apiRequest<unknown>(`/products/${slugOrId}`);
+    const res = await apiRequest<unknown>(
+      `/products/${encodeURIComponent(String(slugOrId))}`,
+    );
     return normalizeProduct(res.data);
   },
 
@@ -794,17 +974,18 @@ export const cartApi = {
 
 export const wishlistApi = {
   async getWishlist() {
-    const res = await apiRequest<any>('/wishlist');
+    const res = await apiRequest<{ data?: unknown[] } | unknown[]>('/wishlist');
     const items = Array.isArray(res.data)
       ? res.data
       : Array.isArray(res.data?.data)
         ? res.data.data
         : [];
     return items
-      .map((item: any) => {
+      .map((item) => {
+        const rec = asRecord(item);
         const rawProduct =
-          item?.product ??
-          (item && typeof item.name === 'string' ? item : null);
+          rec?.product ??
+          (rec && typeof rec.name === 'string' ? rec : null);
         return rawProduct ? normalizeProduct(rawProduct) : null;
       })
       .filter((p: Product | null): p is Product => Boolean(p));
@@ -895,7 +1076,9 @@ export const orderApi = {
   },
 
   async getOrder(orderNumberOrId: string | number) {
-    const res = await apiRequest<unknown>(`/orders/${orderNumberOrId}`);
+    const res = await apiRequest<unknown>(
+      `/orders/${encodeURIComponent(String(orderNumberOrId))}`,
+    );
     return normalizeOrder(res.data);
   },
 
@@ -913,10 +1096,13 @@ export const orderApi = {
   },
 
   async getOrderKhqr(orderNumberOrId: string | number, refresh = false) {
-    const res = await apiRequest<unknown>(`/orders/${orderNumberOrId}/khqr`, {
-      method: 'POST',
-      body: JSON.stringify({ refresh }),
-    });
+    const res = await apiRequest<unknown>(
+      `/orders/${encodeURIComponent(String(orderNumberOrId))}/khqr`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ refresh }),
+      },
+    );
     return normalizeOrder(res.data);
   },
 };
@@ -1083,50 +1269,63 @@ export const customerApi = {
   },
 
   async getMyReviews() {
-    const res = await apiRequest<{ data: any[] } | any[]>('/customer/reviews');
-    const list = Array.isArray(res.data) ? res.data : res.data?.data || [];
-    return list.map(
-      (r: any): ReviewItem => ({
-        id: Number(r.id),
-        product_id: Number(r.product_id),
-        order_item_id: r.order_item_id ? Number(r.order_item_id) : null,
-        product_name: r.product?.name,
-        product_image:
-          r.product?.primary_image?.image_url ||
-          r.product?.primaryImage?.image_url ||
-          null,
-        author: r.user?.name || 'Customer',
-        author_avatar: r.user?.avatar ?? null,
-        rating: Number(r.rating),
-        title: r.title ?? null,
-        comment: String(r.comment || ''),
-        is_verified_purchase: Boolean(r.is_verified_purchase),
-        created_at: String(r.created_at || ''),
-      }),
+    const res = await apiRequest<{ data?: unknown[] } | unknown[]>(
+      '/customer/reviews',
     );
+    const list = Array.isArray(res.data)
+      ? res.data
+      : Array.isArray(res.data?.data)
+        ? res.data.data
+        : [];
+    return list.map((entry): ReviewItem => {
+      const r = asRecord(entry) ?? {};
+      const prod = asRecord(r.product);
+      const usr = asRecord(r.user);
+      return {
+        id: asNumber(r.id, 0),
+        product_id: asNumber(r.product_id, 0),
+        order_item_id: r.order_item_id ? asNumber(r.order_item_id, 0) || null : null,
+        product_name: prod ? asNullableString(prod.name) ?? undefined : undefined,
+        product_image:
+          extractImageUrl(prod?.primary_image) ||
+          extractImageUrl(prod?.primaryImage) ||
+          null,
+        author: asString(usr?.name, 'Customer') || 'Customer',
+        author_avatar: asNullableString(usr?.avatar),
+        rating: asNumber(r.rating, 0),
+        title: asNullableString(r.title),
+        comment: asString(r.comment),
+        is_verified_purchase: Boolean(r.is_verified_purchase),
+        created_at: asString(r.created_at),
+      };
+    });
   },
 
   async getProductReviews(productId: number) {
     const res = await apiRequest<{
       stats: { total_reviews: number; average_rating: number };
-      reviews: { data: any[] };
+      reviews: { data: unknown[] };
     }>(`/reviews/products/${productId}`);
-    const list = res.data?.reviews?.data || [];
+    const list = Array.isArray(res.data?.reviews?.data)
+      ? res.data.reviews.data
+      : [];
     return {
       stats: res.data?.stats || { total_reviews: 0, average_rating: 0 },
-      reviews: list.map(
-        (r: any): ReviewItem => ({
-          id: Number(r.id),
-          product_id: Number(r.product_id),
-          author: r.user?.name || 'Customer',
-          author_avatar: r.user?.avatar ?? null,
-          rating: Number(r.rating),
-          title: r.title ?? null,
-          comment: String(r.comment || ''),
+      reviews: list.map((entry): ReviewItem => {
+        const r = asRecord(entry) ?? {};
+        const usr = asRecord(r.user);
+        return {
+          id: asNumber(r.id, 0),
+          product_id: asNumber(r.product_id, 0),
+          author: asString(usr?.name, 'Customer') || 'Customer',
+          author_avatar: asNullableString(usr?.avatar),
+          rating: asNumber(r.rating, 0),
+          title: asNullableString(r.title),
+          comment: asString(r.comment),
           is_verified_purchase: Boolean(r.is_verified_purchase),
-          created_at: String(r.created_at || ''),
-        }),
-      ),
+          created_at: asString(r.created_at),
+        };
+      }),
     };
   },
 

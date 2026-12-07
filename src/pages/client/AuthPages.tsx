@@ -264,11 +264,23 @@ export function LoginPage() {
     digitRefs.current[focusIdx]?.focus();
   };
 
+  const markOAuthPending = (provider: 'google' | 'facebook') => {
+    try {
+      window.sessionStorage.setItem(
+        'kova_oauth_pending',
+        JSON.stringify({ provider, ts: Date.now() }),
+      );
+    } catch {
+    }
+  };
+
   const handleGoogleSignIn = () => {
+    markOAuthPending('google');
     window.location.href = authApi.getGoogleRedirectUrl();
   };
 
   const handleFacebookSignIn = () => {
+    markOAuthPending('facebook');
     window.location.href = authApi.getFacebookRedirectUrl();
   };
 

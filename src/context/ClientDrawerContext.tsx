@@ -238,6 +238,7 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useClientDrawer(): ClientDrawerContextValue {
   const ctx = useContext(ClientDrawerContext);
   if (!ctx) {

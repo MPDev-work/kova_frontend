@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { FigmaIcon } from './FigmaIcon';
 import { RightSlideModal } from './RightSlideModal';
 import { useClientDrawer } from '../context/ClientDrawerContext';
+import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { useStore } from '../context/StoreContext';
 import { formatShortDate } from '../utils/currency';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
@@ -46,6 +47,7 @@ function extractSenderName(notif: UserNotificationItem): string | null {
   return match ? match[1].trim() : null;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function groupNotifications(
   notifications: UserNotificationItem[],
 ): GroupedNotification[] {
@@ -119,6 +121,7 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { openMessages } = useClientDrawer();
+  const { confirmDelete } = useConfirmDelete();
   const isDesktop = useIsDesktopViewport();
 
   useBodyScrollLock(open && !isDesktop);
@@ -232,7 +235,16 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
   };
 
   const handleClearAll = () => {
-    void clearAllNotifications();
+    confirmDelete({
+      title: 'Clear all notifications?',
+      description:
+        'All notifications will be removed from your inbox. You can undo briefly after confirming.',
+      itemLabel: 'all notifications',
+      confirmLabel: 'Clear all',
+      onCommit: async () => {
+        await clearAllNotifications();
+      },
+    });
   };
 
   const subtitle =

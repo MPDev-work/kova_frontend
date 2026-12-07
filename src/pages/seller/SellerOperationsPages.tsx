@@ -20,6 +20,7 @@ import { exportRowsToCsv } from '../../utils/csv';
 import { validateUploadFile } from '../../utils/mediaUpload';
 import { runOptimisticMutation } from '../../utils/optimisticSync';
 import {
+  DashboardModal,
   DashboardPageHeader,
   DashboardTableFrame,
   FilterPillTabs,
@@ -51,6 +52,19 @@ type OrderStatusTab =
   | 'completed'
   | 'cancelled';
 
+function toSafeHttpUrl(raw?: string | null): string | null {
+  if (!raw || !raw.trim()) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function SellerOrdersPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -58,13 +72,23 @@ export function SellerOrdersPage() {
 
   const [statusFilter, setStatusFilter] = useState<OrderStatusTab>('');
   const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(
+    (searchParams.get('search') || '').trim(),
+  );
   const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [perPage, setPerPage] = useState(15);
   const [orders, setOrders] = useState<SellerOrderItem[]>([]);
+  const [dashSummary, setDashSummary] = useState<SellerDashboardData | null>(
+    null,
+  );
   const [storeProfile, setStoreProfile] = useState<SellerStoreProfile | null>(
     null,
   );
   const [loading, setLoading] = useState(true);
   const handledOrderParamRef = useRef<string | null>(null);
+  const ordersReqIdRef = useRef(0);
 
   const [selectedOrder, setSelectedOrder] = useState<SellerOrderItem | null>(
     null,
@@ -76,29 +100,61 @@ export function SellerOrdersPage() {
   const [carrier, setCarrier] = useState('');
   const [tracking, setTracking] = useState('');
   const [notes, setNotes] = useState('');
-  const updating = false;
+  const [updating, setUpdating] = useState(false);
+  const updatingRef = useRef(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [search]);
 
   const loadOrders = useCallback(async () => {
+    const reqId = ++ordersReqIdRef.current;
     try {
-      const res = await storeOwnerApi.getOrders({ page: 1 });
+      const [res, dashRes] = await Promise.all([
+        storeOwnerApi.getOrders({
+          status: statusFilter || undefined,
+          search: debouncedSearch || undefined,
+          page,
+        }),
+        storeOwnerApi.getDashboard({ range: 'all' }).catch(() => null),
+      ]);
+      if (reqId !== ordersReqIdRef.current) return;
       setOrders(res.data);
+      setLastPage(res.last_page);
+      setTotal(res.total);
+      setPerPage(res.per_page || 15);
+      if (dashRes) setDashSummary(dashRes);
       setSelectedOrder((prev) =>
-        prev ? (res.data.find((o) => o.id === prev.id) ?? null) : null,
+        prev ? (res.data.find((o) => o.id === prev.id) ?? prev) : null,
       );
     } catch (err) {
+      if (reqId !== ordersReqIdRef.current) return;
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load orders.',
       );
     } finally {
-      setLoading(false);
+      if (reqId === ordersReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [showToast]);
+  }, [showToast, statusFilter, debouncedSearch, page]);
 
   useEffect(() => {
     let active = true;
     Promise.resolve().then(() => {
       if (active) void loadOrders();
     });
+    return () => {
+      active = false;
+    };
+  }, [loadOrders]);
+
+  useEffect(() => {
+    let active = true;
     storeOwnerApi
       .getProfile()
       .then((profile) => {
@@ -109,43 +165,36 @@ export function SellerOrdersPage() {
     return () => {
       active = false;
     };
-  }, [loadOrders]);
+  }, []);
 
   const counts = useMemo(
     () => ({
-      all: orders.length,
-      pending: orders.filter((o) => o.status === 'pending').length,
-      processing: orders.filter((o) => o.status === 'processing').length,
+      all: dashSummary?.orders.total ?? total,
+      pending:
+        dashSummary?.orders.pending ??
+        orders.filter((o) => o.status === 'pending').length,
+      processing:
+        dashSummary?.orders.processing ??
+        orders.filter((o) => o.status === 'processing').length,
       shipped: orders.filter((o) => o.status === 'shipped').length,
       delivered: orders.filter((o) => o.status === 'delivered').length,
-      completed: orders.filter((o) => o.status === 'completed').length,
-      cancelled: orders.filter((o) => o.status === 'cancelled').length,
+      completed:
+        dashSummary?.orders.completed ??
+        orders.filter((o) => o.status === 'completed').length,
+      cancelled:
+        dashSummary?.orders.cancelled ??
+        orders.filter((o) => o.status === 'cancelled').length,
     }),
-    [orders],
+    [dashSummary, orders, total],
   );
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const orderQuery = q.replace(/^#/, '');
-    return orders.filter((o) => {
-      if (statusFilter && o.status !== statusFilter) return false;
-      if (!q) return true;
-      return (
-        o.order_number.toLowerCase().includes(orderQuery) ||
-        `#${o.order_number.toLowerCase()}`.includes(q) ||
-        o.customer_name.toLowerCase().includes(q) ||
-        (o.customer_phone || '').toLowerCase().includes(q)
-      );
-    });
-  }, [orders, statusFilter, search]);
-
-  const perPage = 10;
-  const lastPage = Math.max(1, Math.ceil(filtered.length / perPage));
-  const safePage = Math.min(page, lastPage);
-  const paged = filtered.slice((safePage - 1) * perPage, safePage * perPage);
+  const filtered = orders;
+  const safePage = Math.min(page, Math.max(1, lastPage));
+  const paged = orders;
 
   const openOrderDrawer = useCallback((ord: SellerOrderItem) => {
     setSelectedOrder(ord);
+    setConfirmCancelOpen(false);
     setNextStatus(
       ord.status === 'pending'
         ? 'processing'
@@ -153,7 +202,9 @@ export function SellerOrdersPage() {
           ? 'shipped'
           : ord.status === 'shipped'
             ? 'delivered'
-            : 'completed',
+            : ord.status === 'cancelled'
+              ? 'cancelled'
+              : 'completed',
     );
     setCarrier(ord.shipping_carrier || ord.shipping_method_name || '');
     setTracking(ord.tracking_number || '');
@@ -161,6 +212,7 @@ export function SellerOrdersPage() {
   }, []);
 
   const closeOrderDrawer = useCallback(() => {
+    setConfirmCancelOpen(false);
     setReceiptOpen(false);
     setSelectedOrder(null);
     if (searchParams.has('order')) {
@@ -214,9 +266,15 @@ export function SellerOrdersPage() {
     };
   }, [orderParam, loading, orders, openOrderDrawer]);
 
-  const handleUpdateOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedOrder) return;
+  const commitOrderUpdate = async () => {
+    if (!selectedOrder || updatingRef.current) return;
+    if (
+      selectedOrder.status === 'cancelled' ||
+      selectedOrder.status === 'completed'
+    ) {
+      showToast('Completed or cancelled orders cannot be modified.');
+      return;
+    }
     const target = selectedOrder;
     const payload = {
       status: nextStatus,
@@ -226,51 +284,82 @@ export function SellerOrdersPage() {
     };
     const prevOrders = orders;
 
-    showToast(`Order #${target.order_number} updated to ${nextStatus}.`);
-    void runOptimisticMutation({
-      label: `Update order #${target.order_number}`,
-      applyOptimistic: () => {
-        setOrders((prev) =>
-          prev.map((o) =>
-            o.id === target.id
-              ? {
-                  ...o,
-                  status: nextStatus,
-                  shipping_carrier:
-                    payload.shipping_carrier ?? o.shipping_carrier,
-                  tracking_number: payload.tracking_number ?? o.tracking_number,
-                }
-              : o,
-          ),
-        );
+    updatingRef.current = true;
+    setUpdating(true);
+    try {
+      const res = await runOptimisticMutation({
+        label: `Update order #${target.order_number}`,
+        applyOptimistic: () => {
+          setOrders((prev) =>
+            prev.map((o) =>
+              o.id === target.id
+                ? {
+                    ...o,
+                    status: nextStatus,
+                    shipping_carrier:
+                      payload.shipping_carrier ?? o.shipping_carrier,
+                    tracking_number:
+                      payload.tracking_number ?? o.tracking_number,
+                  }
+                : o,
+            ),
+          );
+        },
+        commit: () => storeOwnerApi.updateOrderStatus(target.id, payload),
+        onSuccess: () => {
+          setConfirmCancelOpen(false);
+          setSelectedOrder(null);
+          showToast(`Order #${target.order_number} updated to ${nextStatus}.`);
+          void loadOrders();
+        },
+        rollback: () => {
+          setOrders(prevOrders);
+        },
+        offlineRequest: {
+          path: `/store-owner/orders/${target.id}/status`,
+          method: 'PUT',
+          body: payload,
+          dedupeKey: `seller-order-status-${target.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void loadOrders();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to update order.',
+      });
+      if (res.status === 'queued') {
+        setConfirmCancelOpen(false);
         setSelectedOrder(null);
-      },
-      commit: () => storeOwnerApi.updateOrderStatus(target.id, payload),
-      onSuccess: () => {
-        void loadOrders();
-      },
-      rollback: () => {
-        setOrders(prevOrders);
-      },
-      offlineRequest: {
-        path: `/store-owner/orders/${target.id}/status`,
-        method: 'PUT',
-        body: payload,
-        dedupeKey: `seller-order-status-${target.id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void loadOrders();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to update order.',
-    });
+      }
+    } finally {
+      updatingRef.current = false;
+      setUpdating(false);
+    }
+  };
+
+  const handleUpdateOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedOrder || updatingRef.current) return;
+    if (
+      selectedOrder.status === 'cancelled' ||
+      selectedOrder.status === 'completed'
+    ) {
+      showToast('Completed or cancelled orders cannot be modified.');
+      return;
+    }
+    if (nextStatus === 'cancelled') {
+      setConfirmCancelOpen(true);
+      return;
+    }
+    await commitOrderUpdate();
   };
 
   const handleSendReceiptToCustomer = async (receiptImageFile: File) => {
     if (!selectedOrder) return;
+    let uploadedReceiptUrl: string | null = null;
     try {
-      const receiptUrl = await customerApi.uploadChatImage(
+      uploadedReceiptUrl = await customerApi.uploadChatImage(
         receiptImageFile,
         'standard',
       );
@@ -283,7 +372,7 @@ export function SellerOrdersPage() {
       await storeOwnerApi.replyTicket(
         ticket.id,
         `Order receipt for #${selectedOrder.order_number}`,
-        [receiptUrl],
+        [uploadedReceiptUrl],
         {
           context_card: {
             kind: 'order',
@@ -308,12 +397,14 @@ export function SellerOrdersPage() {
       setSelectedOrder(null);
       navigate(`/seller/messages?chat=${ticket.id}`);
     } catch (err) {
+      if (uploadedReceiptUrl) {
+        storeOwnerApi.cleanupMedia({ urls: [uploadedReceiptUrl] });
+      }
       showToast(
         err instanceof ApiError
           ? err.message
           : 'Unable to send receipt to customer.',
       );
-      throw err;
     }
   };
 
@@ -545,7 +636,7 @@ export function SellerOrdersPage() {
         <TablePagination
           page={safePage}
           lastPage={lastPage}
-          total={filtered.length}
+          total={total}
           perPage={perPage}
           itemLabel="orders"
           onPageChange={setPage}
@@ -575,14 +666,18 @@ export function SellerOrdersPage() {
               />
               Generate receipt
             </button>
-            <button
-              type="submit"
-              form="seller-order-fulfillment-form"
-              disabled={updating}
-              className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full transition-colors cursor-pointer"
-            >
-              {updating ? 'Updating...' : 'Update order status'}
-            </button>
+            {selectedOrder &&
+              selectedOrder.status !== 'cancelled' &&
+              selectedOrder.status !== 'completed' && (
+                <button
+                  type="submit"
+                  form="seller-order-fulfillment-form"
+                  disabled={updating}
+                  className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full transition-colors cursor-pointer"
+                >
+                  {updating ? 'Updating...' : 'Update order status'}
+                </button>
+              )}
           </>
         }
       >
@@ -690,83 +785,134 @@ export function SellerOrdersPage() {
               )}
             </div>
 
-            <form
-              id="seller-order-fulfillment-form"
-              onSubmit={handleUpdateOrder}
-              className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-3.5"
-            >
-              <h3 className="text-[14px] font-bold text-black">
-                Update fulfillment &amp; tracking
-              </h3>
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[12px] font-semibold text-black">
-                  Next status
-                </span>
-                <select
-                  value={nextStatus}
-                  onChange={(e) =>
-                    setNextStatus(
-                      e.target.value as
-                        | 'processing'
-                        | 'shipped'
-                        | 'delivered'
-                        | 'completed'
-                        | 'cancelled',
-                    )
-                  }
-                  className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
-                >
-                  <option value="processing">Processing (Confirmed)</option>
-                  <option value="shipped">Shipped (Handed to courier)</option>
-                  <option value="delivered">Delivered</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </label>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {selectedOrder.status === 'cancelled' ||
+            selectedOrder.status === 'completed' ? (
+              <div className="border border-[#ececec] bg-[#fafafa] rounded-[16px] p-4 text-[13px] text-[#555555]">
+                This order is{' '}
+                <strong className="text-black capitalize">
+                  {selectedOrder.status}
+                </strong>{' '}
+                and can no longer change fulfillment status.
+              </div>
+            ) : (
+              <form
+                id="seller-order-fulfillment-form"
+                onSubmit={handleUpdateOrder}
+                className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-3.5"
+              >
+                <h3 className="text-[14px] font-bold text-black">
+                  Update fulfillment &amp; tracking
+                </h3>
                 <label className="flex flex-col gap-1.5">
                   <span className="text-[12px] font-semibold text-black">
-                    Courier / Carrier
+                    Next status
+                  </span>
+                  <select
+                    value={nextStatus}
+                    onChange={(e) =>
+                      setNextStatus(
+                        e.target.value as
+                          | 'processing'
+                          | 'shipped'
+                          | 'delivered'
+                          | 'completed'
+                          | 'cancelled',
+                      )
+                    }
+                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+                  >
+                    <option value="processing">Processing (Confirmed)</option>
+                    <option value="shipped">Shipped (Handed to courier)</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </label>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold text-black">
+                      Courier / Carrier
+                    </span>
+                    <input
+                      type="text"
+                      value={carrier}
+                      onChange={(e) => setCarrier(e.target.value)}
+                      placeholder="J&T Express, Virak Buntham..."
+                      className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold text-black">
+                      Tracking number
+                    </span>
+                    <input
+                      type="text"
+                      value={tracking}
+                      onChange={(e) => setTracking(e.target.value)}
+                      placeholder="e.g. JT-KH-88412"
+                      className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] font-mono outline-none"
+                    />
+                  </label>
+                </div>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-[12px] font-semibold text-black">
+                    Internal fulfillment note
                   </span>
                   <input
                     type="text"
-                    value={carrier}
-                    onChange={(e) => setCarrier(e.target.value)}
-                    placeholder="J&T Express, Virak Buntham..."
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder="Optional packing or rider note..."
                     className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-black">
-                    Tracking number
-                  </span>
-                  <input
-                    type="text"
-                    value={tracking}
-                    onChange={(e) => setTracking(e.target.value)}
-                    placeholder="e.g. JT-KH-88412"
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] font-mono outline-none"
-                  />
-                </label>
-              </div>
-
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[12px] font-semibold text-black">
-                  Internal fulfillment note
-                </span>
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional packing or rider note..."
-                  className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
-                />
-              </label>
-            </form>
+              </form>
+            )}
           </div>
         )}
       </SlideOverDrawer>
+
+      <DashboardModal
+        open={confirmCancelOpen}
+        onClose={() => setConfirmCancelOpen(false)}
+        title={
+          selectedOrder
+            ? `Cancel order #${selectedOrder.order_number}?`
+            : 'Cancel order?'
+        }
+        subtitle="Cancelling an order is irreversible and notifies the customer."
+        widthClass="max-w-[440px]"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={updating}
+              onClick={() => setConfirmCancelOpen(false)}
+              className="bg-white border border-[#ececec] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
+            >
+              Keep order
+            </button>
+            <button
+              type="button"
+              disabled={updating}
+              onClick={() => void commitOrderUpdate()}
+              className="bg-[#e5322d] hover:bg-[#c8231e] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
+            >
+              {updating ? 'Cancelling...' : 'Confirm cancel'}
+            </button>
+          </div>
+        }
+      >
+        <p className="text-[13.5px] text-[#555555] leading-relaxed">
+          Please confirm you want to cancel order{' '}
+          <strong className="text-black">
+            #{selectedOrder?.order_number}
+          </strong>
+          . This action cannot be undone from Seller Center.
+        </p>
+      </DashboardModal>
 
       <PosOrderReceiptModal
         open={receiptOpen}
@@ -800,7 +946,8 @@ export function SellerShippingPage() {
   const [baseCost, setBaseCost] = useState('1.50');
   const [freeThreshold, setFreeThreshold] = useState('25');
   const [estDays, setEstDays] = useState('1-2 business days');
-  const saving = false;
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const loadData = useCallback(async () => {
     try {
@@ -853,12 +1000,39 @@ export function SellerShippingPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
+    if (!name.trim()) {
+      showToast('Carrier / method name is required.');
+      return;
+    }
+    let parsedBaseCost = 0;
+    if (calcType !== 'free') {
+      if (baseCost.trim() === '') {
+        showToast('Please enter a valid base cost.');
+        return;
+      }
+      parsedBaseCost = Number(baseCost);
+      if (!Number.isFinite(parsedBaseCost) || parsedBaseCost < 0) {
+        showToast('Base cost must be a valid non-negative number.');
+        return;
+      }
+    }
+    let parsedFreeThreshold: number | null = null;
+    if (calcType !== 'free' && freeThreshold.trim() !== '') {
+      const t = Number(freeThreshold);
+      if (!Number.isFinite(t) || t < 0) {
+        showToast('Free shipping threshold must be a non-negative number.');
+        return;
+      }
+      parsedFreeThreshold = t;
+    }
+
     const editingTarget = editing;
     const payload = {
       name: name.trim(),
       calculation_type: calcType,
-      base_cost: calcType === 'free' ? 0 : Number(baseCost),
-      free_shipping_threshold: freeThreshold ? Number(freeThreshold) : null,
+      base_cost: parsedBaseCost,
+      free_shipping_threshold: parsedFreeThreshold,
       estimated_delivery_days: estDays.trim() || null,
       is_active: true,
     };
@@ -877,50 +1051,62 @@ export function SellerShippingPage() {
       is_active: true,
     };
 
-    showToast(
-      editingTarget ? 'Shipping method updated.' : 'Shipping method added.',
-    );
-    void runOptimisticMutation({
-      label: editingTarget
-        ? 'Update shipping method'
-        : 'Create shipping method',
-      applyOptimistic: () => {
-        setMethods((prev) =>
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const res = await runOptimisticMutation({
+        label: editingTarget
+          ? 'Update shipping method'
+          : 'Create shipping method',
+        applyOptimistic: () => {
+          setMethods((prev) =>
+            editingTarget
+              ? prev.map((m) =>
+                  m.id === editingTarget.id ? optimisticMethod : m,
+                )
+              : [optimisticMethod, ...prev],
+          );
+        },
+        commit: () =>
           editingTarget
-            ? prev.map((m) =>
-                m.id === editingTarget.id ? optimisticMethod : m,
-              )
-            : [optimisticMethod, ...prev],
-        );
+            ? storeOwnerApi.updateShippingMethod(editingTarget.id, payload)
+            : storeOwnerApi.createShippingMethod(payload),
+        onSuccess: () => {
+          setDrawerOpen(false);
+          showToast(
+            editingTarget
+              ? 'Shipping method updated.'
+              : 'Shipping method added.',
+          );
+          void loadData();
+        },
+        rollback: () => {
+          setMethods(prevMethods);
+        },
+        offlineRequest: {
+          path: editingTarget
+            ? `/store-owner/shipping/${editingTarget.id}`
+            : '/store-owner/shipping',
+          method: editingTarget ? 'PUT' : 'POST',
+          body: payload,
+          dedupeKey: editingTarget
+            ? `seller-ship-${editingTarget.id}`
+            : undefined,
+        },
+        onReconcileAfterOffline: () => {
+          void loadData();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to save shipping.',
+      });
+      if (res.status === 'queued') {
         setDrawerOpen(false);
-      },
-      commit: () =>
-        editingTarget
-          ? storeOwnerApi.updateShippingMethod(editingTarget.id, payload)
-          : storeOwnerApi.createShippingMethod(payload),
-      onSuccess: () => {
-        void loadData();
-      },
-      rollback: () => {
-        setMethods(prevMethods);
-      },
-      offlineRequest: {
-        path: editingTarget
-          ? `/store-owner/shipping-methods/${editingTarget.id}`
-          : '/store-owner/shipping-methods',
-        method: editingTarget ? 'PUT' : 'POST',
-        body: payload,
-        dedupeKey: editingTarget
-          ? `seller-ship-${editingTarget.id}`
-          : undefined,
-      },
-      onReconcileAfterOffline: () => {
-        void loadData();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to save shipping.',
-    });
+      }
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
   const handleDelete = (id: number) => {
@@ -1297,6 +1483,10 @@ export function SellerPromotionsPage() {
   const { showToast, refreshCatalog } = useStore();
   const { confirmDelete } = useConfirmDelete();
   const [promos, setPromos] = useState<SellerPromotionItem[]>([]);
+  const [promoPage, setPromoPage] = useState(1);
+  const [promoLastPage, setPromoLastPage] = useState(1);
+  const [promoTotal, setPromoTotal] = useState(0);
+  const [promoPerPage, setPromoPerPage] = useState(15);
   const [tab, setTab] = useState<PromoFilterTab>('all');
   const [loading, setLoading] = useState(true);
 
@@ -1316,8 +1506,11 @@ export function SellerPromotionsPage() {
     () => getDefaultPromoWindow().start,
   );
   const [endDate, setEndDate] = useState(() => getDefaultPromoWindow().end);
-  const saving = false;
-  const togglingPause = false;
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [togglingPause, setTogglingPause] = useState(false);
+  const togglingRef = useRef(false);
+  const promoReqIdRef = useRef(0);
 
   const todayMinDateTime = getTodayStartDateTimeInput();
 
@@ -1371,17 +1564,25 @@ export function SellerPromotionsPage() {
   };
 
   const loadPromos = useCallback(async () => {
+    const reqId = ++promoReqIdRef.current;
     try {
-      const res = await storeOwnerApi.getPromotions();
+      const res = await storeOwnerApi.getPromotions(promoPage);
+      if (reqId !== promoReqIdRef.current) return;
       setPromos(res.data);
+      setPromoLastPage(res.last_page);
+      setPromoTotal(res.total);
+      setPromoPerPage(res.per_page || 15);
     } catch (err) {
+      if (reqId !== promoReqIdRef.current) return;
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load promotions.',
       );
     } finally {
-      setLoading(false);
+      if (reqId === promoReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [showToast]);
+  }, [showToast, promoPage]);
 
   useEffect(() => {
     let active = true;
@@ -1395,6 +1596,44 @@ export function SellerPromotionsPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
+
+    const cleanCode = code.trim().toUpperCase();
+    if (!cleanCode) {
+      showToast('Voucher code is required.');
+      return;
+    }
+
+    const parsedDiscount = Number(discountValue);
+    if (!Number.isFinite(parsedDiscount) || parsedDiscount <= 0) {
+      showToast('Discount value must be greater than 0.');
+      return;
+    }
+    if (discountType === 'percentage' && parsedDiscount > 100) {
+      showToast('Percentage discount cannot exceed 100%.');
+      return;
+    }
+
+    let parsedMinOrder: number | null = null;
+    if (minOrder.trim() !== '') {
+      const m = Number(minOrder);
+      if (!Number.isFinite(m) || m < 0) {
+        showToast('Minimum spend must be $0.00 or higher.');
+        return;
+      }
+      parsedMinOrder = m;
+    }
+
+    let parsedUsageLimit: number | null = null;
+    if (usageLimit.trim() !== '') {
+      const u = Number(usageLimit);
+      if (!Number.isFinite(u) || !Number.isInteger(u) || u < 1) {
+        showToast('Usage limit must be a positive whole number.');
+        return;
+      }
+      parsedUsageLimit = u;
+    }
+
     if (!startDate || !endDate) {
       showToast('Please select both start and end date & time.');
       return;
@@ -1420,12 +1659,12 @@ export function SellerPromotionsPage() {
 
     const editingTarget = editingPromo;
     const payload = {
-      code: code.trim().toUpperCase(),
+      code: cleanCode,
       name: name.trim(),
       discount_type: discountType,
-      discount_value: Number(discountValue),
-      min_order_amount: minOrder ? Number(minOrder) : null,
-      usage_limit: usageLimit ? Number(usageLimit) : null,
+      discount_value: parsedDiscount,
+      min_order_amount: parsedMinOrder,
+      usage_limit: parsedUsageLimit,
       start_date: startObj.toISOString(),
       end_date: endObj.toISOString(),
       ...(editingTarget ? {} : { is_active: true }),
@@ -1448,105 +1687,129 @@ export function SellerPromotionsPage() {
       is_active: editingTarget ? editingTarget.is_active : true,
     };
 
-    showToast(
-      editingTarget
-        ? 'Discount voucher updated.'
-        : 'Discount voucher created.',
-    );
-    void runOptimisticMutation({
-      label: editingTarget ? 'Update promotion' : 'Create promotion',
-      applyOptimistic: () => {
-        setPromos((prev) =>
+    const resetAndClose = () => {
+      setEditingPromo(null);
+      setCode('');
+      setName('');
+      setUsageLimit('');
+      const win = getDefaultPromoWindow();
+      setStartDate(win.start);
+      setEndDate(win.end);
+      setDrawerOpen(false);
+    };
+
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const res = await runOptimisticMutation({
+        label: editingTarget ? 'Update promotion' : 'Create promotion',
+        applyOptimistic: () => {
+          setPromos((prev) =>
+            editingTarget
+              ? prev.map((pr) =>
+                  pr.id === editingTarget.id ? optimisticPromo : pr,
+                )
+              : [optimisticPromo, ...prev],
+          );
+        },
+        commit: () =>
           editingTarget
-            ? prev.map((pr) =>
-                pr.id === editingTarget.id ? optimisticPromo : pr,
-              )
-            : [optimisticPromo, ...prev],
-        );
-        setEditingPromo(null);
-        setCode('');
-        setName('');
-        setUsageLimit('');
-        const win = getDefaultPromoWindow();
-        setStartDate(win.start);
-        setEndDate(win.end);
-        setDrawerOpen(false);
-      },
-      commit: () =>
-        editingTarget
-          ? storeOwnerApi.updatePromotion(editingTarget.id, payload)
-          : storeOwnerApi.createPromotion({ ...payload, is_active: true }),
-      onSuccess: () => {
-        void Promise.all([loadPromos(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setPromos(prevPromos);
-      },
-      offlineRequest: {
-        path: editingTarget
-          ? `/store-owner/promotions/${editingTarget.id}`
-          : '/store-owner/promotions',
-        method: editingTarget ? 'PUT' : 'POST',
-        body: payload,
-        dedupeKey: editingTarget
-          ? `seller-promo-${editingTarget.id}`
-          : undefined,
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadPromos(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError
-          ? err.message
-          : editingTarget
-            ? 'Unable to update promotion.'
-            : 'Unable to create promotion.',
-    });
+            ? storeOwnerApi.updatePromotion(editingTarget.id, payload)
+            : storeOwnerApi.createPromotion({ ...payload, is_active: true }),
+        onSuccess: () => {
+          resetAndClose();
+          showToast(
+            editingTarget
+              ? 'Discount voucher updated.'
+              : 'Discount voucher created.',
+          );
+          void Promise.all([loadPromos(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setPromos(prevPromos);
+        },
+        offlineRequest: {
+          path: editingTarget
+            ? `/store-owner/promotions/${editingTarget.id}`
+            : '/store-owner/promotions',
+          method: editingTarget ? 'PUT' : 'POST',
+          body: payload,
+          dedupeKey: editingTarget
+            ? `seller-promo-${editingTarget.id}`
+            : undefined,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadPromos(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError
+            ? err.message
+            : editingTarget
+              ? 'Unable to update promotion.'
+              : 'Unable to create promotion.',
+      });
+      if (res.status === 'queued') {
+        resetAndClose();
+      }
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
   const handleToggleActive = async (pr: SellerPromotionItem) => {
+    if (togglingRef.current) return;
+    togglingRef.current = true;
+    setTogglingPause(true);
     const nextActive = !pr.is_active;
     const prevPromos = promos;
-    showToast(pr.is_active ? 'Voucher paused.' : 'Voucher activated.');
-    void runOptimisticMutation({
-      label: nextActive ? 'Activate voucher' : 'Pause voucher',
-      applyOptimistic: () => {
-        setPromos((prev) =>
-          prev.map((item) =>
-            item.id === pr.id ? { ...item, is_active: nextActive } : item,
-          ),
-        );
-        setEditingPromo((prev) =>
-          prev && prev.id === pr.id ? { ...prev, is_active: nextActive } : prev,
-        );
-      },
-      commit: () =>
-        storeOwnerApi.updatePromotion(pr.id, { is_active: nextActive }),
-      onSuccess: () => {
-        void Promise.all([loadPromos(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setPromos(prevPromos);
-        setEditingPromo((prev) =>
-          prev && prev.id === pr.id
-            ? { ...prev, is_active: pr.is_active }
-            : prev,
-        );
-      },
-      offlineRequest: {
-        path: `/store-owner/promotions/${pr.id}`,
-        method: 'PUT',
-        body: { is_active: nextActive },
-        dedupeKey: `seller-promo-toggle-${pr.id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadPromos(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to update.',
-    });
+    try {
+      await runOptimisticMutation({
+        label: nextActive ? 'Activate voucher' : 'Pause voucher',
+        applyOptimistic: () => {
+          setPromos((prev) =>
+            prev.map((item) =>
+              item.id === pr.id ? { ...item, is_active: nextActive } : item,
+            ),
+          );
+          setEditingPromo((prev) =>
+            prev && prev.id === pr.id
+              ? { ...prev, is_active: nextActive }
+              : prev,
+          );
+        },
+        commit: () =>
+          storeOwnerApi.updatePromotion(pr.id, { is_active: nextActive }),
+        onSuccess: () => {
+          showToast(nextActive ? 'Voucher activated.' : 'Voucher paused.');
+          void Promise.all([loadPromos(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setPromos(prevPromos);
+          setEditingPromo((prev) =>
+            prev && prev.id === pr.id
+              ? { ...prev, is_active: pr.is_active }
+              : prev,
+          );
+        },
+        offlineRequest: {
+          path: `/store-owner/promotions/${pr.id}`,
+          method: 'PUT',
+          body: { is_active: nextActive },
+          dedupeKey: `seller-promo-toggle-${pr.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadPromos(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to update.',
+      });
+    } finally {
+      togglingRef.current = false;
+      setTogglingPause(false);
+    }
   };
 
   const handleDelete = (id: number) => {
@@ -1796,6 +2059,15 @@ export function SellerPromotionsPage() {
             </table>
           </DashboardTableFrame>
         )}
+
+        <TablePagination
+          page={Math.min(promoPage, Math.max(1, promoLastPage))}
+          lastPage={promoLastPage}
+          total={promoTotal}
+          perPage={promoPerPage}
+          itemLabel="vouchers"
+          onPageChange={setPromoPage}
+        />
       </section>
 
       <SlideOverDrawer
@@ -1995,6 +2267,10 @@ export function SellerBakongPage() {
     failed_count: number;
   } | null>(null);
   const [txs, setTxs] = useState<BakongTxItem[]>([]);
+  const [txPage, setTxPage] = useState(1);
+  const [txLastPage, setTxLastPage] = useState(1);
+  const [txTotal, setTxTotal] = useState(0);
+  const [txPerPage, setTxPerPage] = useState(15);
   const [txFilter, setTxFilter] = useState<
     'all' | 'successful' | 'pending' | 'expired'
   >('all');
@@ -2004,29 +2280,51 @@ export function SellerBakongPage() {
   const [merchantName, setMerchantName] = useState(user?.store?.name || '');
   const [merchantCity, setMerchantCity] = useState('Phnom Penh');
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [toggling, setToggling] = useState(false);
+  const togglingRef = useRef(false);
+  const [disconnecting, setDisconnecting] = useState(false);
+  const disconnectingRef = useRef(false);
+  const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false);
+  const [checkingHealth, setCheckingHealth] = useState(false);
+  const bakongReqIdRef = useRef(0);
 
   const loadBakong = useCallback(async () => {
+    const reqId = ++bakongReqIdRef.current;
     try {
       const [st, txRes] = await Promise.all([
         storeOwnerApi.getBakongStatus(),
-        storeOwnerApi.getBakongTransactions(),
+        storeOwnerApi.getBakongTransactions({
+          payment_status:
+            txFilter === 'successful' || txFilter === 'pending'
+              ? txFilter
+              : undefined,
+          page: txPage,
+        }),
       ]);
+      if (reqId !== bakongReqIdRef.current) return;
       setStatus(st);
       setTxStats(txRes.stats);
       setTxs(txRes.transactions.data);
+      setTxLastPage(txRes.transactions.last_page);
+      setTxTotal(txRes.transactions.total);
+      setTxPerPage(txRes.transactions.per_page || 15);
       if (st.account) {
         setAccountId(st.account.bakong_account_id);
         setMerchantName(st.account.merchant_name);
         setMerchantCity(st.account.merchant_city || 'Phnom Penh');
       }
     } catch (err) {
+      if (reqId !== bakongReqIdRef.current) return;
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load Bakong config.',
       );
     } finally {
-      setLoading(false);
+      if (reqId === bakongReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [showToast]);
+  }, [showToast, txFilter, txPage]);
 
   useEffect(() => {
     let active = true;
@@ -2040,6 +2338,12 @@ export function SellerBakongPage() {
 
   const handleConnect = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
+    if (!accountId.trim() || !merchantName.trim()) {
+      showToast('Bakong Account ID and merchant name are required.');
+      return;
+    }
+    savingRef.current = true;
     setSaving(true);
     try {
       const res = await storeOwnerApi.connectBakong({
@@ -2054,61 +2358,82 @@ export function SellerBakongPage() {
         err instanceof ApiError ? err.message : 'Failed to connect Bakong.',
       );
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
   const handleHealthCheck = async () => {
+    if (checkingHealth) return;
+    setCheckingHealth(true);
     try {
       const res = await storeOwnerApi.checkBakongHealth();
       showToast(res.message || 'Bakong connection verified.');
       await loadBakong();
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Health check failed.');
+    } finally {
+      setCheckingHealth(false);
     }
   };
 
   const handleToggle = async () => {
-    if (!status) return;
+    if (!status || togglingRef.current) return;
+    togglingRef.current = true;
+    setToggling(true);
     const prevStatus = status;
     const nextEnabled = !status.is_enabled;
-    showToast(nextEnabled ? 'Bakong KHQR enabled.' : 'Bakong KHQR paused.');
-    void runOptimisticMutation({
-      label: nextEnabled ? 'Enable Bakong KHQR' : 'Pause Bakong KHQR',
-      applyOptimistic: () => {
-        setStatus((prev) =>
-          prev ? { ...prev, is_enabled: nextEnabled } : prev,
-        );
-      },
-      commit: () => storeOwnerApi.toggleBakong(nextEnabled),
-      onSuccess: () => {
-        void loadBakong();
-      },
-      rollback: () => {
-        setStatus(prevStatus);
-      },
-      offlineRequest: {
-        path: '/store-owner/bakong/toggle',
-        method: 'POST',
-        body: { is_enabled: nextEnabled },
-        dedupeKey: 'seller-bakong-toggle',
-      },
-      onReconcileAfterOffline: () => {
-        void loadBakong();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Update failed.',
-    });
+    try {
+      await runOptimisticMutation({
+        label: nextEnabled ? 'Enable Bakong KHQR' : 'Pause Bakong KHQR',
+        applyOptimistic: () => {
+          setStatus((prev) =>
+            prev ? { ...prev, is_enabled: nextEnabled } : prev,
+          );
+        },
+        commit: () => storeOwnerApi.toggleBakong(nextEnabled),
+        onSuccess: () => {
+          showToast(
+            nextEnabled ? 'Bakong KHQR enabled.' : 'Bakong KHQR paused.',
+          );
+          void loadBakong();
+        },
+        rollback: () => {
+          setStatus(prevStatus);
+        },
+        offlineRequest: {
+          path: '/store-owner/bakong/toggle',
+          method: 'POST',
+          body: { enabled: nextEnabled },
+          dedupeKey: 'seller-bakong-toggle',
+        },
+        onReconcileAfterOffline: () => {
+          void loadBakong();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Update failed.',
+      });
+    } finally {
+      togglingRef.current = false;
+      setToggling(false);
+    }
   };
 
   const handleDisconnect = async () => {
+    if (disconnectingRef.current) return;
+    disconnectingRef.current = true;
+    setDisconnecting(true);
     try {
       await storeOwnerApi.disconnectBakong();
+      setConfirmDisconnectOpen(false);
       showToast('Bakong disconnected.');
       await loadBakong();
     } catch (err) {
       showToast(err instanceof ApiError ? err.message : 'Disconnect failed.');
+    } finally {
+      disconnectingRef.current = false;
+      setDisconnecting(false);
     }
   };
 
@@ -2135,10 +2460,11 @@ export function SellerBakongPage() {
               {status.is_connected && (
                 <button
                   type="button"
+                  disabled={checkingHealth}
                   onClick={() => void handleHealthCheck()}
-                  className="bg-white border border-[#ececec] hover:border-[#cccccc] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
+                  className="bg-white border border-[#ececec] hover:border-[#cccccc] disabled:opacity-60 text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
                 >
-                  Check health
+                  {checkingHealth ? 'Checking...' : 'Check health'}
                 </button>
               )}
             </>
@@ -2307,17 +2633,23 @@ export function SellerBakongPage() {
                 <div className="flex flex-wrap gap-2 pt-2 border-t border-[#f1f1f1]">
                   <button
                     type="button"
+                    disabled={toggling || disconnecting}
                     onClick={() => void handleToggle()}
-                    className="bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[12px] font-semibold text-black px-3.5 py-2 rounded-full transition-colors"
+                    className="bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] disabled:opacity-60 text-[12px] font-semibold text-black px-3.5 py-2 rounded-full transition-colors"
                   >
-                    {status.is_enabled ? 'Pause KHQR' : 'Enable KHQR'}
+                    {toggling
+                      ? 'Updating...'
+                      : status.is_enabled
+                        ? 'Pause KHQR'
+                        : 'Enable KHQR'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => void handleDisconnect()}
-                    className="bg-[#fdecec] hover:bg-[#fad8d8] text-[12px] font-semibold text-[#e5322d] px-3.5 py-2 rounded-full transition-colors"
+                    disabled={disconnecting || toggling}
+                    onClick={() => setConfirmDisconnectOpen(true)}
+                    className="bg-[#fdecec] hover:bg-[#fad8d8] disabled:opacity-60 text-[12px] font-semibold text-[#e5322d] px-3.5 py-2 rounded-full transition-colors"
                   >
-                    Disconnect
+                    {disconnecting ? 'Disconnecting...' : 'Disconnect'}
                   </button>
                 </div>
               )}
@@ -2331,29 +2663,33 @@ export function SellerBakongPage() {
               </h2>
               <FilterPillTabs<'all' | 'successful' | 'pending' | 'expired'>
                 value={txFilter}
-                onChange={setTxFilter}
+                onChange={(next) => {
+                  setTxFilter(next);
+                  setTxPage(1);
+                }}
                 options={[
-                  { id: 'all', label: 'All', count: txs.length },
+                  {
+                    id: 'all',
+                    label: 'All',
+                    count:
+                      (txStats?.successful_count ?? 0) +
+                        (txStats?.pending_count ?? 0) +
+                        (txStats?.failed_count ?? 0) || txs.length,
+                  },
                   {
                     id: 'successful',
                     label: 'Successful',
-                    count: txs.filter((t) => t.payment_status === 'successful')
-                      .length,
+                    count: txStats?.successful_count ?? 0,
                   },
                   {
                     id: 'pending',
                     label: 'Pending',
-                    count: txs.filter((t) => t.payment_status === 'pending')
-                      .length,
+                    count: txStats?.pending_count ?? 0,
                   },
                   {
                     id: 'expired',
                     label: 'Expired / Failed',
-                    count: txs.filter(
-                      (t) =>
-                        t.payment_status === 'expired' ||
-                        t.payment_status === 'failed',
-                    ).length,
+                    count: txStats?.failed_count ?? 0,
                   },
                 ]}
               />
@@ -2401,9 +2737,54 @@ export function SellerBakongPage() {
                 </table>
               </DashboardTableFrame>
             )}
+
+            <TablePagination
+              page={Math.min(txPage, Math.max(1, txLastPage))}
+              lastPage={txLastPage}
+              total={txTotal}
+              perPage={txPerPage}
+              itemLabel="transactions"
+              onPageChange={setTxPage}
+            />
           </section>
         </>
       )}
+
+      <DashboardModal
+        open={confirmDisconnectOpen}
+        onClose={() => setConfirmDisconnectOpen(false)}
+        title="Disconnect Bakong KHQR?"
+        subtitle="Buyers will not be able to pay with Bakong KHQR for your store until you reconnect."
+        widthClass="max-w-[440px]"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={disconnecting}
+              onClick={() => setConfirmDisconnectOpen(false)}
+              className="bg-white border border-[#ececec] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={disconnecting}
+              onClick={() => void handleDisconnect()}
+              className="bg-[#e5322d] hover:bg-[#c8231e] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
+            >
+              {disconnecting ? 'Disconnecting...' : 'Disconnect Bakong'}
+            </button>
+          </div>
+        }
+      >
+        <p className="text-[13.5px] text-[#555555] leading-relaxed">
+          Disconnecting{' '}
+          <strong className="font-mono text-black">
+            {status?.account?.bakong_account_id || 'your Bakong account'}
+          </strong>{' '}
+          immediately disables KHQR checkout for your store.
+        </p>
+      </DashboardModal>
     </div>
   );
 }
@@ -2413,31 +2794,54 @@ export function SellerPayoutsPage() {
   const [dash, setDash] = useState<SellerDashboardData | null>(null);
   const [bakong, setBakong] = useState<SellerBakongStatus | null>(null);
   const [payouts, setPayouts] = useState<SellerPayoutItem[]>([]);
+  const [payoutPage, setPayoutPage] = useState(1);
+  const [payoutLastPage, setPayoutLastPage] = useState(1);
+  const [payoutTotal, setPayoutTotal] = useState(0);
+  const [payoutPerPage, setPayoutPerPage] = useState(15);
   const [loading, setLoading] = useState(true);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [amount, setAmount] = useState('');
   const [method, setMethod] = useState<'bakong' | 'bank_transfer'>('bakong');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const payoutReqIdRef = useRef(0);
 
   const loadPayouts = useCallback(async () => {
+    const reqId = ++payoutReqIdRef.current;
     try {
       const [d, p, b] = await Promise.allSettled([
         storeOwnerApi.getDashboard(),
-        storeOwnerApi.getPayouts(),
+        storeOwnerApi.getPayouts(payoutPage),
         storeOwnerApi.getBakongStatus(),
       ]);
+      if (reqId !== payoutReqIdRef.current) return;
       if (d.status === 'fulfilled') setDash(d.value);
-      if (p.status === 'fulfilled') setPayouts(p.value.data);
+      if (p.status === 'fulfilled') {
+        setPayouts(p.value.data);
+        setPayoutLastPage(p.value.last_page);
+        setPayoutTotal(p.value.total);
+        setPayoutPerPage(p.value.per_page || 15);
+      }
       if (b.status === 'fulfilled') setBakong(b.value);
+      if (
+        d.status === 'rejected' &&
+        p.status === 'rejected' &&
+        b.status === 'rejected'
+      ) {
+        showToast('Unable to load payouts.');
+      }
     } catch (err) {
+      if (reqId !== payoutReqIdRef.current) return;
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load payouts.',
       );
     } finally {
-      setLoading(false);
+      if (reqId === payoutReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [showToast]);
+  }, [showToast, payoutPage]);
 
   useEffect(() => {
     let active = true;
@@ -2449,12 +2853,33 @@ export function SellerPayoutsPage() {
     };
   }, [loadPayouts]);
 
+  const avail = dash?.financials.available_balance ?? 0;
+
   const handleRequest = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingRef.current) return;
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 10) {
+      showToast('Minimum withdrawal amount is $10.00.');
+      return;
+    }
+    if (parsedAmount > avail) {
+      showToast(
+        `Withdrawal amount cannot exceed your available balance ($${avail.toFixed(2)}).`,
+      );
+      return;
+    }
+    if (method === 'bakong' && !bakong?.is_connected) {
+      showToast(
+        'Connect your Bakong account first or choose Cambodia Bank Transfer.',
+      );
+      return;
+    }
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const res = await storeOwnerApi.requestPayout({
-        amount: Number(amount),
+        amount: parsedAmount,
         payout_method: method,
       });
       setAmount('');
@@ -2466,11 +2891,10 @@ export function SellerPayoutsPage() {
         err instanceof ApiError ? err.message : 'Unable to request payout.',
       );
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
-
-  const avail = dash?.financials.available_balance ?? 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -2481,7 +2905,7 @@ export function SellerPayoutsPage() {
           <button
             type="button"
             onClick={() => {
-              setAmount(avail >= 10 ? avail.toFixed(2) : '10.00');
+              setAmount(avail >= 10 ? avail.toFixed(2) : '');
               setDrawerOpen(true);
             }}
             className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors"
@@ -2595,6 +3019,15 @@ export function SellerPayoutsPage() {
                   </table>
                 </DashboardTableFrame>
               )}
+
+              <TablePagination
+                page={Math.min(payoutPage, Math.max(1, payoutLastPage))}
+                lastPage={payoutLastPage}
+                total={payoutTotal}
+                perPage={payoutPerPage}
+                itemLabel="payouts"
+                onPageChange={setPayoutPage}
+              />
             </section>
 
             <aside className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
@@ -2682,10 +3115,11 @@ export function SellerPayoutsPage() {
               type="number"
               required
               min={10}
+              max={avail >= 10 ? Number(avail.toFixed(2)) : undefined}
               step="0.01"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="10.00"
+              placeholder={avail >= 10 ? '10.00' : 'Insufficient balance'}
               className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
             />
           </label>
@@ -2778,10 +3212,26 @@ export function SellerStorefrontPage() {
     };
   }, [loadProfile]);
 
-  const savingSection: 'identity' | 'policies' | null = null;
+  const [savingSection, setSavingSection] = useState<
+    'identity' | 'policies' | null
+  >(null);
+  const savingSectionRef = useRef<'identity' | 'policies' | null>(null);
 
   const handleSaveIdentity = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingSectionRef.current) return;
+    if (!name.trim()) {
+      showToast('Store name is required.');
+      return;
+    }
+    const rawMaps = googleMapsUrl.trim();
+    const safeMaps = rawMaps ? toSafeHttpUrl(rawMaps) : null;
+    if (rawMaps && !safeMaps) {
+      showToast(
+        'Google Maps link must be a valid http:// or https:// URL.',
+      );
+      return;
+    }
     const addressParts = [
       commune.trim(),
       district.trim(),
@@ -2795,71 +3245,86 @@ export function SellerStorefrontPage() {
       district: district.trim() || null,
       commune: commune.trim() || null,
       address: addressParts.length > 0 ? addressParts.join(', ') : null,
-      google_maps_url: googleMapsUrl.trim() || null,
+      google_maps_url: safeMaps,
       description: description.trim() || null,
     };
     const prevProfile = profile;
-    showToast('Store identity & address saved.');
-    void runOptimisticMutation({
-      label: 'Save storefront identity',
-      applyOptimistic: () => {
-        setProfile((prev) => (prev ? { ...prev, ...payload } : prev));
-      },
-      commit: () => storeOwnerApi.updateProfile(payload),
-      onSuccess: () => {
-        void Promise.all([loadProfile(), refreshUser(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setProfile(prevProfile);
-      },
-      offlineRequest: {
-        path: '/store-owner/profile',
-        method: 'PUT',
-        body: payload,
-        dedupeKey: 'seller-profile-identity',
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadProfile(), refreshUser(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to save storefront.',
-    });
+    savingSectionRef.current = 'identity';
+    setSavingSection('identity');
+    try {
+      await runOptimisticMutation({
+        label: 'Save storefront identity',
+        applyOptimistic: () => {
+          setProfile((prev) => (prev ? { ...prev, ...payload } : prev));
+        },
+        commit: () => storeOwnerApi.updateProfile(payload),
+        onSuccess: () => {
+          showToast('Store identity & address saved.');
+          void Promise.all([loadProfile(), refreshUser(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setProfile(prevProfile);
+        },
+        offlineRequest: {
+          path: '/store-owner/profile',
+          method: 'PUT',
+          body: payload,
+          dedupeKey: 'seller-profile-identity',
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadProfile(), refreshUser(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to save storefront.',
+      });
+    } finally {
+      savingSectionRef.current = null;
+      setSavingSection(null);
+    }
   };
 
   const handleSavePolicies = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingSectionRef.current) return;
     const payload = {
       announcements: announcements.trim() || null,
       policies: policies.trim() || null,
     };
     const prevProfile = profile;
-    showToast('Store announcements & policies saved.');
-    void runOptimisticMutation({
-      label: 'Save storefront policies',
-      applyOptimistic: () => {
-        setProfile((prev) => (prev ? { ...prev, ...payload } : prev));
-      },
-      commit: () => storeOwnerApi.updateProfile(payload),
-      onSuccess: () => {
-        void Promise.all([loadProfile(), refreshUser(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setProfile(prevProfile);
-      },
-      offlineRequest: {
-        path: '/store-owner/profile',
-        method: 'PUT',
-        body: payload,
-        dedupeKey: 'seller-profile-policies',
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadProfile(), refreshUser(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to save policies.',
-    });
+    savingSectionRef.current = 'policies';
+    setSavingSection('policies');
+    try {
+      await runOptimisticMutation({
+        label: 'Save storefront policies',
+        applyOptimistic: () => {
+          setProfile((prev) => (prev ? { ...prev, ...payload } : prev));
+        },
+        commit: () => storeOwnerApi.updateProfile(payload),
+        onSuccess: () => {
+          showToast('Store announcements & policies saved.');
+          void Promise.all([loadProfile(), refreshUser(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setProfile(prevProfile);
+        },
+        offlineRequest: {
+          path: '/store-owner/profile',
+          method: 'PUT',
+          body: payload,
+          dedupeKey: 'seller-profile-policies',
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadProfile(), refreshUser(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to save policies.',
+      });
+    } finally {
+      savingSectionRef.current = null;
+      setSavingSection(null);
+    }
   };
 
   const uploadBrandingFile = async (kind: 'logo' | 'banner', file: File) => {
@@ -3063,7 +3528,8 @@ export function SellerStorefrontPage() {
                   ]
                     .filter(Boolean)
                     .join(', ');
-                  if (!locationPreview && !googleMapsUrl.trim()) return null;
+                  const safePreviewUrl = toSafeHttpUrl(googleMapsUrl);
+                  if (!locationPreview && !safePreviewUrl) return null;
                   return (
                     <div className="bg-[#f7f7f7] border border-[#ececec] px-4 py-3 flex flex-wrap items-center justify-between gap-2 rounded-[14px]">
                       <div className="flex items-center gap-2 min-w-0 text-[13px] text-[#555555]">
@@ -3078,9 +3544,9 @@ export function SellerStorefrontPage() {
                           {locationPreview || 'No area selected yet'}
                         </span>
                       </div>
-                      {googleMapsUrl.trim() && (
+                      {safePreviewUrl && (
                         <a
-                          href={googleMapsUrl.trim()}
+                          href={safePreviewUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-[12px] font-semibold text-[#ff6e20] hover:underline shrink-0"

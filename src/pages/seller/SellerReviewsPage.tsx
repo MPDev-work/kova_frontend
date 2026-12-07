@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import {
@@ -47,8 +47,10 @@ export function SellerReviewsPage() {
   const [selectedReview, setSelectedReview] = useState<SellerReviewItem | null>(
     null,
   );
+  const requestIdRef = useRef(0);
 
   const loadReviews = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     try {
       const res = await storeOwnerApi.getReviews({
@@ -57,18 +59,22 @@ export function SellerReviewsPage() {
         page,
         per_page: 12,
       });
+      if (reqId !== requestIdRef.current) return;
       setStats(res.stats || EMPTY_STATS);
       setReviews(res.reviews.data);
       setLastPage(res.reviews.last_page);
       setTotal(res.reviews.total);
     } catch (err) {
+      if (reqId !== requestIdRef.current) return;
       showToast(
         err instanceof ApiError
           ? err.message
           : 'Unable to load customer reviews.',
       );
     } finally {
-      setLoading(false);
+      if (reqId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [ratingFilter, search, page, showToast]);
 
@@ -325,15 +331,25 @@ export function SellerReviewsPage() {
                         </div>
                       </td>
                       <td className="whitespace-nowrap">
-                        <span className="text-[13px] text-[#ff6e20] tracking-tight">
-                          {'★'.repeat(rev.rating)}
-                          <span className="text-[#dfdfdf]">
-                            {'★'.repeat(5 - rev.rating)}
-                          </span>
-                        </span>
-                        <p className="text-[11px] font-medium text-[#8a8a8a] mt-0.5">
-                          {rev.rating}.0 / 5
-                        </p>
+                        {(() => {
+                          const safeRating = Math.max(
+                            0,
+                            Math.min(5, Math.round(Number(rev.rating) || 0)),
+                          );
+                          return (
+                            <>
+                              <span className="text-[13px] text-[#ff6e20] tracking-tight">
+                                {'★'.repeat(safeRating)}
+                                <span className="text-[#dfdfdf]">
+                                  {'★'.repeat(5 - safeRating)}
+                                </span>
+                              </span>
+                              <p className="text-[11px] font-medium text-[#8a8a8a] mt-0.5">
+                                {safeRating}.0 / 5
+                              </p>
+                            </>
+                          );
+                        })()}
                       </td>
                       <td className="max-w-[320px]">
                         {rev.title && (
@@ -366,7 +382,7 @@ export function SellerReviewsPage() {
         )}
 
         <TablePagination
-          page={page}
+          page={Math.min(page, Math.max(1, lastPage))}
           lastPage={lastPage}
           total={total}
           perPage={12}
@@ -430,15 +446,28 @@ export function SellerReviewsPage() {
                 </div>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-[16px] text-[#ff6e20] leading-none">
-                  {'★'.repeat(selectedReview.rating)}
-                  <span className="text-[#dfdfdf]">
-                    {'★'.repeat(5 - selectedReview.rating)}
-                  </span>
-                </p>
-                <p className="text-[11.5px] font-semibold text-[#767676] mt-1">
-                  {selectedReview.rating}.0 out of 5
-                </p>
+                {(() => {
+                  const safeSelectedRating = Math.max(
+                    0,
+                    Math.min(
+                      5,
+                      Math.round(Number(selectedReview.rating) || 0),
+                    ),
+                  );
+                  return (
+                    <>
+                      <p className="text-[16px] text-[#ff6e20] leading-none">
+                        {'★'.repeat(safeSelectedRating)}
+                        <span className="text-[#dfdfdf]">
+                          {'★'.repeat(5 - safeSelectedRating)}
+                        </span>
+                      </p>
+                      <p className="text-[11.5px] font-semibold text-[#767676] mt-1">
+                        {safeSelectedRating}.0 out of 5
+                      </p>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 

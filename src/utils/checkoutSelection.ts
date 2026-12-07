@@ -47,7 +47,15 @@ export function readCheckoutSelection(): CheckoutSelection | null {
       parsed &&
       parsed.mode === 'buy_now' &&
       parsed.item &&
-      Number(parsed.item.product_id) > 0
+      Number.isFinite(Number(parsed.item.product_id)) &&
+      Number(parsed.item.product_id) > 0 &&
+      Number.isFinite(Number(parsed.item.quantity)) &&
+      Number(parsed.item.quantity) > 0 &&
+      Number.isFinite(Number(parsed.item.unit_price)) &&
+      Number(parsed.item.unit_price) >= 0 &&
+      parsed.item.store &&
+      Number.isFinite(Number(parsed.item.store.id)) &&
+      Number(parsed.item.store.id) > 0
     ) {
       return parsed;
     }

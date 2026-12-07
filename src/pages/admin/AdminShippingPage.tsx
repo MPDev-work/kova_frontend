@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   DashboardPageHeader,
   DashboardTableFrame,
@@ -57,7 +57,8 @@ export function AdminShippingPage() {
   const [freeThreshold, setFreeThreshold] = useState('25');
   const [estDays, setEstDays] = useState('1-2 business days');
   const [isActive, setIsActive] = useState(true);
-  const saving = false;
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const [selectedShipment, setSelectedShipment] =
     useState<AdminShipmentItem | null>(null);
@@ -67,26 +68,34 @@ export function AdminShippingPage() {
   const [shipCarrier, setShipCarrier] = useState('');
   const [shipTracking, setShipTracking] = useState('');
   const [shipNotes, setShipNotes] = useState('');
-  const savingShipment = false;
+  const [savingShipment, setSavingShipment] = useState(false);
+  const savingShipmentRef = useRef(false);
+  const [togglingId, setTogglingId] = useState<number | null>(null);
+  const loadReqIdRef = useRef(0);
 
   const loadData = useCallback(
     async (opts?: { status?: string; search?: string }) => {
+      const reqId = ++loadReqIdRef.current;
       try {
         const res = await adminApi.getShipping({
           status: (opts?.status ?? statusFilter) || undefined,
           search: (opts?.search ?? search).trim() || undefined,
         });
+        if (reqId !== loadReqIdRef.current) return;
         setMethods(res.methods);
         setShipments(res.shipments);
         setStats(res.stats);
       } catch (err) {
+        if (reqId !== loadReqIdRef.current) return;
         showToast(
           err instanceof ApiError
             ? err.message
             : 'Unable to load shipping & logistics.',
         );
       } finally {
-        setLoading(false);
+        if (reqId === loadReqIdRef.current) {
+          setLoading(false);
+        }
       }
     },
     [showToast, statusFilter, search],
@@ -127,18 +136,40 @@ export function AdminShippingPage() {
 
   const handleSaveMethod = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
+    if (!name.trim()) {
+      showToast('Carrier / method name is required.');
+      return;
+    }
+    let parsedBaseCost = 0;
+    if (calcType !== 'free') {
+      if (baseCost.trim() === '') {
+        showToast('Please enter a valid base cost.');
+        return;
+      }
+      parsedBaseCost = Number(baseCost);
+      if (!Number.isFinite(parsedBaseCost) || parsedBaseCost < 0) {
+        showToast('Base cost must be a valid non-negative number.');
+        return;
+      }
+    }
+    let parsedFreeThreshold: number | null = null;
+    if (calcType !== 'free' && freeThreshold.trim() !== '') {
+      const t = Number(freeThreshold);
+      if (!Number.isFinite(t) || t < 0) {
+        showToast('Free shipping threshold must be a non-negative number.');
+        return;
+      }
+      parsedFreeThreshold = t;
+    }
+
     const editingTarget = editing;
     const payload = {
       name: name.trim(),
       description: description.trim() || null,
       calculation_type: calcType,
-      base_cost: calcType === 'free' ? 0 : Number(baseCost),
-      free_shipping_threshold:
-        calcType === 'free'
-          ? null
-          : freeThreshold
-            ? Number(freeThreshold)
-            : null,
+      base_cost: parsedBaseCost,
+      free_shipping_threshold: parsedFreeThreshold,
       estimated_delivery_days: estDays.trim() || null,
       is_active: isActive,
     };
@@ -158,92 +189,112 @@ export function AdminShippingPage() {
       is_active: payload.is_active,
     };
 
-    showToast(
-      editingTarget ? 'Shipping method updated.' : 'Shipping method added.',
-    );
-    void runOptimisticMutation({
-      label: editingTarget
-        ? 'Update shipping method'
-        : 'Create shipping method',
-      applyOptimistic: () => {
-        setMethods((prev) =>
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const res = await runOptimisticMutation({
+        label: editingTarget
+          ? 'Update shipping method'
+          : 'Create shipping method',
+        applyOptimistic: () => {
+          setMethods((prev) =>
+            editingTarget
+              ? prev.map((m) =>
+                  m.id === editingTarget.id ? optimisticMethod : m,
+                )
+              : [optimisticMethod, ...prev],
+          );
+        },
+        commit: () =>
           editingTarget
-            ? prev.map((m) =>
-                m.id === editingTarget.id ? optimisticMethod : m,
-              )
-            : [optimisticMethod, ...prev],
-        );
+            ? adminApi.updateShippingMethod(editingTarget.id, payload)
+            : adminApi.createShippingMethod(payload),
+        onSuccess: () => {
+          setDrawerOpen(false);
+          showToast(
+            editingTarget
+              ? 'Shipping method updated.'
+              : 'Shipping method added.',
+          );
+          void loadData();
+        },
+        rollback: () => {
+          setMethods(prevMethods);
+        },
+        offlineRequest: {
+          path: editingTarget
+            ? `/admin/shipping/${editingTarget.id}`
+            : '/admin/shipping',
+          method: editingTarget ? 'PUT' : 'POST',
+          body: payload,
+          dedupeKey: editingTarget
+            ? `admin-ship-method-${editingTarget.id}`
+            : undefined,
+        },
+        onReconcileAfterOffline: () => {
+          void loadData();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to save shipping method.',
+      });
+      if (res.status === 'queued') {
         setDrawerOpen(false);
-      },
-      commit: () =>
-        editingTarget
-          ? adminApi.updateShippingMethod(editingTarget.id, payload)
-          : adminApi.createShippingMethod(payload),
-      onSuccess: () => {
-        void loadData();
-      },
-      rollback: () => {
-        setMethods(prevMethods);
-      },
-      offlineRequest: {
-        path: editingTarget
-          ? `/admin/shipping-methods/${editingTarget.id}`
-          : '/admin/shipping-methods',
-        method: editingTarget ? 'PUT' : 'POST',
-        body: payload,
-        dedupeKey: editingTarget
-          ? `admin-ship-method-${editingTarget.id}`
-          : undefined,
-      },
-      onReconcileAfterOffline: () => {
-        void loadData();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError
-          ? err.message
-          : 'Unable to save shipping method.',
-    });
+      }
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
   };
 
   const handleToggleActive = async (m: AdminShippingMethod) => {
+    if (togglingId === m.id) return;
+    setTogglingId(m.id);
     const nextActive = !m.is_active;
     const prevMethods = methods;
-    showToast(
-      nextActive ? `${m.name} activated for checkout.` : `${m.name} paused.`,
-    );
-    void runOptimisticMutation({
-      label: nextActive ? 'Activate shipping method' : 'Pause shipping method',
-      applyOptimistic: () => {
-        setMethods((prev) =>
-          prev.map((item) =>
-            item.id === m.id ? { ...item, is_active: nextActive } : item,
-          ),
-        );
-      },
-      commit: () =>
-        adminApi.updateShippingMethod(m.id, { is_active: nextActive }),
-      onSuccess: () => {
-        void loadData();
-      },
-      rollback: () => {
-        setMethods(prevMethods);
-      },
-      offlineRequest: {
-        path: `/admin/shipping-methods/${m.id}`,
-        method: 'PUT',
-        body: { is_active: nextActive },
-        dedupeKey: `admin-ship-toggle-${m.id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void loadData();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError
-          ? err.message
-          : 'Unable to update shipping method.',
-    });
+    try {
+      await runOptimisticMutation({
+        label: nextActive ? 'Activate shipping method' : 'Pause shipping method',
+        applyOptimistic: () => {
+          setMethods((prev) =>
+            prev.map((item) =>
+              item.id === m.id ? { ...item, is_active: nextActive } : item,
+            ),
+          );
+        },
+        commit: () =>
+          adminApi.updateShippingMethod(m.id, { is_active: nextActive }),
+        onSuccess: () => {
+          showToast(
+            nextActive
+              ? `${m.name} activated for checkout.`
+              : `${m.name} paused.`,
+          );
+          void loadData();
+        },
+        rollback: () => {
+          setMethods(prevMethods);
+        },
+        offlineRequest: {
+          path: `/admin/shipping/${m.id}`,
+          method: 'PUT',
+          body: { is_active: nextActive },
+          dedupeKey: `admin-ship-toggle-${m.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void loadData();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to update shipping method.',
+      });
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const handleDeleteMethod = (id: number) => {
@@ -285,7 +336,9 @@ export function AdminShippingPage() {
 
   const handleSaveShipment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedShipment) return;
+    if (!selectedShipment || savingShipmentRef.current) return;
+    savingShipmentRef.current = true;
+    setSavingShipment(true);
     const target = selectedShipment;
     const payload = {
       status: shipStatus,
@@ -294,45 +347,55 @@ export function AdminShippingPage() {
       notes: shipNotes.trim() || undefined,
     };
     const prevShipments = shipments;
-    showToast(`Shipment #${target.order_number} updated to ${shipStatus}.`);
-    void runOptimisticMutation({
-      label: `Update shipment #${target.order_number}`,
-      applyOptimistic: () => {
-        setShipments((prev) =>
-          prev.map((s) =>
-            s.id === target.id
-              ? {
-                  ...s,
-                  status: shipStatus,
-                  shipping_carrier:
-                    payload.shipping_carrier ?? s.shipping_carrier,
-                  tracking_number: payload.tracking_number ?? s.tracking_number,
-                }
-              : s,
-          ),
-        );
+    try {
+      const res = await runOptimisticMutation({
+        label: `Update shipment #${target.order_number}`,
+        applyOptimistic: () => {
+          setShipments((prev) =>
+            prev.map((s) =>
+              s.id === target.id
+                ? {
+                    ...s,
+                    status: shipStatus,
+                    shipping_carrier:
+                      payload.shipping_carrier ?? s.shipping_carrier,
+                    tracking_number: payload.tracking_number ?? s.tracking_number,
+                  }
+                : s,
+            ),
+          );
+        },
+        commit: () => adminApi.updateShipment(target.id, payload),
+        onSuccess: () => {
+          setSelectedShipment(null);
+          showToast(
+            `Shipment #${target.order_number} updated to ${shipStatus}.`,
+          );
+          void loadData();
+        },
+        rollback: () => {
+          setShipments(prevShipments);
+        },
+        offlineRequest: {
+          path: `/admin/shipping/shipments/${target.id}`,
+          method: 'PUT',
+          body: payload,
+          dedupeKey: `admin-shipment-${target.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void loadData();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to update shipment.',
+      });
+      if (res.status === 'queued') {
         setSelectedShipment(null);
-      },
-      commit: () => adminApi.updateShipment(target.id, payload),
-      onSuccess: () => {
-        void loadData();
-      },
-      rollback: () => {
-        setShipments(prevShipments);
-      },
-      offlineRequest: {
-        path: `/admin/shipments/${target.id}`,
-        method: 'PUT',
-        body: payload,
-        dedupeKey: `admin-shipment-${target.id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void loadData();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to update shipment.',
-    });
+      }
+    } finally {
+      savingShipmentRef.current = false;
+      setSavingShipment(false);
+    }
   };
 
   return (
@@ -421,8 +484,10 @@ export function AdminShippingPage() {
                     <p className="text-[14px] font-bold text-black">{m.name}</p>
                     <button
                       type="button"
+                      disabled={togglingId === m.id}
                       onClick={() => void handleToggleActive(m)}
                       title="Toggle active status"
+                      className="disabled:opacity-60"
                     >
                       <StatusPill
                         label={m.is_active ? 'Active' : 'Paused'}

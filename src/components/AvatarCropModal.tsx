@@ -62,6 +62,7 @@ function AvatarCropModalDialog({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [cropError, setCropError] = useState<string | null>(null);
 
   const dragStartRef = useRef<{
     pointerId: number;
@@ -165,6 +166,7 @@ function AvatarCropModalDialog({
     const img = imgRef.current;
     if (!img || !naturalSize || !file) return;
 
+    setCropError(null);
     setProcessing(true);
     try {
       const totalScale = baseScale * zoom;
@@ -238,6 +240,12 @@ function AvatarCropModalDialog({
       });
 
       await onConfirm(croppedFile);
+    } catch (err) {
+      setCropError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to process or upload avatar. Please try again.',
+      );
     } finally {
       setProcessing(false);
     }
@@ -362,6 +370,12 @@ function AvatarCropModalDialog({
             <FigmaIcon name="zoom-in" className="w-4 h-4" />
           </button>
         </div>
+
+        {cropError && (
+          <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] border border-[#e5322d]/25 px-3 py-2 rounded-[12px] text-center">
+            {cropError}
+          </p>
+        )}
 
         <div className="flex items-center justify-center gap-4 pt-1">
           <button

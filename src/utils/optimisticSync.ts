@@ -4,6 +4,7 @@ const OFFLINE_QUEUE_STORAGE_KEY = 'kova_offline_mutation_queue_v1';
 
 export interface OfflineQueuedRequest {
   id: string;
+  userId?: number | null;
   label: string;
   path: string;
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -153,6 +154,34 @@ function writeQueue(items: OfflineQueuedRequest[]): void {
 }
 
 let cachedQueue: OfflineQueuedRequest[] = readQueue();
+let activeQueueUserId: number | null | undefined = undefined;
+let queueEpoch = 0;
+
+export function setOfflineQueueUserId(userId: number | null): void {
+  const normalized = userId ?? null;
+  const changed = activeQueueUserId !== normalized;
+  activeQueueUserId = normalized;
+
+  const filtered = cachedQueue.filter(
+    (item) => (item.userId ?? null) === normalized,
+  );
+  if (filtered.length !== cachedQueue.length) {
+    const keptIds = new Set(filtered.map((item) => item.id));
+    cachedQueue.forEach((item) => {
+      if (!keptIds.has(item.id)) {
+        deferredReconcilers.delete(item.id);
+      }
+    });
+    cachedQueue = filtered;
+    queueEpoch += 1;
+    writeQueue(cachedQueue);
+    notifySyncListeners();
+  } else if (changed && cachedQueue.length > 0 && isOnlineState) {
+    window.setTimeout(() => {
+      void flushOfflineQueue();
+    }, 0);
+  }
+}
 
 export function getSyncSnapshot(): SyncSnapshot {
   return {
@@ -217,6 +246,7 @@ export function enqueueOfflineMutation(
 ): OfflineQueuedRequest {
   const item: OfflineQueuedRequest = {
     ...entry,
+    userId: activeQueueUserId ?? null,
     id: `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
     createdAt: Date.now(),
     attempts: 0,
@@ -226,6 +256,7 @@ export function enqueueOfflineMutation(
   if (entry.dedupeKey) {
     const existingIdx = next.findIndex((q) => q.dedupeKey === entry.dedupeKey);
     if (existingIdx >= 0) {
+      deferredReconcilers.delete(next[existingIdx].id);
       next[existingIdx] = item;
     } else {
       next.push(item);
@@ -254,6 +285,9 @@ export async function flushOfflineQueue(
   onToast?: (msg: string) => void,
 ): Promise<{ synced: number; failed: number }> {
   if (activeFlushPromise) return activeFlushPromise;
+  if (activeQueueUserId === undefined) {
+    return { synced: 0, failed: 0 };
+  }
   if (typeof navigator !== 'undefined' && !navigator.onLine) {
     return { synced: 0, failed: 0 };
   }
@@ -262,6 +296,8 @@ export async function flushOfflineQueue(
   }
 
   activeFlushPromise = (async () => {
+    const epochAtStart = queueEpoch;
+    const userAtStart = activeQueueUserId;
     flushingQueue = true;
     notifySyncListeners();
 
@@ -270,15 +306,26 @@ export async function flushOfflineQueue(
     const syncedPaths: string[] = [];
     const remaining: OfflineQueuedRequest[] = [];
     const snapshot = [...cachedQueue];
+    const snapshotIds = new Set(snapshot.map((entry) => entry.id));
 
     for (let i = 0; i < snapshot.length; i++) {
+      if (epochAtStart !== queueEpoch || activeQueueUserId !== userAtStart) {
+        break;
+      }
       const item = snapshot[i];
+      if ((item.userId ?? null) !== userAtStart) {
+        deferredReconcilers.delete(item.id);
+        continue;
+      }
       try {
         await apiRequest<unknown>(item.path, {
           method: item.method,
           body:
             item.body !== undefined ? JSON.stringify(item.body) : undefined,
         });
+        if (epochAtStart !== queueEpoch || activeQueueUserId !== userAtStart) {
+          break;
+        }
         synced += 1;
         syncedPaths.push(item.path);
         const reconciler = deferredReconcilers.get(item.id);
@@ -290,6 +337,9 @@ export async function flushOfflineQueue(
           }
         }
       } catch (err) {
+        if (epochAtStart !== queueEpoch || activeQueueUserId !== userAtStart) {
+          break;
+        }
         if (isNetworkOfflineError(err)) {
           remaining.push({ ...item, attempts: item.attempts + 1 });
           for (let j = i + 1; j < snapshot.length; j++) {
@@ -311,8 +361,15 @@ export async function flushOfflineQueue(
       }
     }
 
-    cachedQueue = remaining;
-    writeQueue(cachedQueue);
+    if (epochAtStart === queueEpoch && activeQueueUserId === userAtStart) {
+      const newlyEnqueued = cachedQueue.filter(
+        (entry) =>
+          !snapshotIds.has(entry.id) &&
+          (entry.userId ?? null) === activeQueueUserId,
+      );
+      cachedQueue = [...remaining, ...newlyEnqueued].slice(-50);
+      writeQueue(cachedQueue);
+    }
     flushingQueue = false;
     notifySyncListeners();
 
@@ -342,6 +399,7 @@ export async function flushOfflineQueue(
 }
 
 export function clearOfflineQueue(): void {
+  queueEpoch += 1;
   cachedQueue = [];
   deferredReconcilers.clear();
   writeQueue([]);

@@ -11,6 +11,7 @@ import { useStore } from '../context/StoreContext';
 import { ApiError, authApi, customerApi } from '../services/api';
 import { formatShortDate } from '../utils/currency';
 import { validateUploadFile } from '../utils/mediaUpload';
+import { isValidEmail, isValidPhoneNumber } from '../utils/validation';
 
 interface DashboardAccountSettingsPageProps {
   workspace: 'admin' | 'seller';
@@ -34,7 +35,8 @@ export function DashboardAccountSettingsPage({
 
   const isAdminWorkspace = workspace === 'admin';
 
-  const [name, setName] = useState(user?.name || '');
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const name = nameDraft ?? (user?.name || '');
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
@@ -79,7 +81,7 @@ export function DashboardAccountSettingsPage({
 
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateChannel, setDeactivateChannel] = useState<'email' | 'phone'>(
-    'email',
+    () => (user?.email ? 'email' : 'phone'),
   );
   const [deactivateCodeSent, setDeactivateCodeSent] = useState(false);
   const [deactivateCode, setDeactivateCode] = useState('');
@@ -87,7 +89,7 @@ export function DashboardAccountSettingsPage({
 
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteChannel, setDeleteChannel] = useState<'email' | 'phone'>(
-    'email',
+    () => (user?.email ? 'email' : 'phone'),
   );
   const [deleteCodeSent, setDeleteCodeSent] = useState(false);
   const [deleteCode, setDeleteCode] = useState('');
@@ -103,7 +105,20 @@ export function DashboardAccountSettingsPage({
     .slice(0, 2)
     .toUpperCase();
 
+  const hasLinkedEmail = Boolean(user.email?.trim());
   const hasLinkedPhone = Boolean(user.phone?.trim());
+  const activeDeactivateChannel: 'email' | 'phone' =
+    deactivateChannel === 'email' && !hasLinkedEmail && hasLinkedPhone
+      ? 'phone'
+      : deactivateChannel === 'phone' && !hasLinkedPhone && hasLinkedEmail
+        ? 'email'
+        : deactivateChannel;
+  const activeDeleteChannel: 'email' | 'phone' =
+    deleteChannel === 'email' && !hasLinkedEmail && hasLinkedPhone
+      ? 'phone'
+      : deleteChannel === 'phone' && !hasLinkedPhone && hasLinkedEmail
+        ? 'email'
+        : deleteChannel;
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,6 +129,7 @@ export function DashboardAccountSettingsPage({
     setSavingProfile(true);
     try {
       await updateProfile({ name: name.trim(), phone: user.phone || null });
+      setNameDraft(null);
     } catch (err) {
       showToast(
         err instanceof ApiError ? err.message : 'Unable to save profile.',
@@ -155,6 +171,10 @@ export function DashboardAccountSettingsPage({
     const target = newEmail.trim();
     if (!target) {
       showToast('Enter a new email address first.');
+      return;
+    }
+    if (!isValidEmail(target)) {
+      showToast('Please enter a valid email address.');
       return;
     }
     setEmailBusy(true);
@@ -207,6 +227,12 @@ export function DashboardAccountSettingsPage({
     const target = newPhone.trim();
     if (!target) {
       showToast('Enter a new phone number first.');
+      return;
+    }
+    if (!isValidPhoneNumber(target)) {
+      showToast(
+        'Please enter a valid phone number (e.g. 012 345 678 or +855 12 345 678).',
+      );
       return;
     }
     setPhoneBusy(true);
@@ -338,11 +364,15 @@ export function DashboardAccountSettingsPage({
   };
 
   const handleSendDeactivateCode = async () => {
+    if (!hasLinkedEmail && !hasLinkedPhone) {
+      showToast('No verified email or phone is linked to this account.');
+      return;
+    }
     setDeactivateBusy(true);
     try {
       const res = await customerApi.sendSecurityActionCode(
         'deactivate',
-        deactivateChannel,
+        activeDeactivateChannel,
       );
       setDeactivateCodeSent(true);
       showToast(res.message || 'Verification code sent.');
@@ -378,9 +408,16 @@ export function DashboardAccountSettingsPage({
   };
 
   const handleSendDeleteCode = async () => {
+    if (!hasLinkedEmail && !hasLinkedPhone) {
+      showToast('No verified email or phone is linked to this account.');
+      return;
+    }
     setDeleteBusy(true);
     try {
-      const res = await customerApi.sendSecurityActionCode('delete', deleteChannel);
+      const res = await customerApi.sendSecurityActionCode(
+        'delete',
+        activeDeleteChannel,
+      );
       setDeleteCodeSent(true);
       showToast(res.message || 'Verification code sent.');
     } catch (err) {
@@ -504,7 +541,7 @@ export function DashboardAccountSettingsPage({
                   type="text"
                   required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => setNameDraft(e.target.value)}
                   className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
                 />
               </label>
@@ -577,9 +614,9 @@ export function DashboardAccountSettingsPage({
                 Change email or phone number
               </h2>
               <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                Updating your login email sends a 6-digit code to your current
-                email ({user.email}); updating your phone verifies the new
-                number first.
+                {user.email
+                  ? `Updating your login email sends a 6-digit code to your current email (${user.email}); updating your phone verifies the new number first.`
+                  : 'Add or update your verified email address and phone number.'}
               </p>
             </div>
 
@@ -594,7 +631,7 @@ export function DashboardAccountSettingsPage({
                       Email address
                     </p>
                     <p className="text-[12px] text-[#767676] truncate">
-                      {user.email}
+                      {user.email || 'No email address linked'}
                     </p>
                   </div>
                 </div>
@@ -645,7 +682,11 @@ export function DashboardAccountSettingsPage({
                         onChange={(e) =>
                           setEmailCode(e.target.value.replace(/\D/g, ''))
                         }
-                        placeholder={`6-digit code sent to ${user.email}`}
+                        placeholder={
+                          user.email
+                            ? `6-digit code sent to ${user.email}`
+                            : '6-digit verification code'
+                        }
                         className="flex-1 min-w-[210px] h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] font-mono tracking-widest outline-none"
                       />
                       <button
@@ -917,23 +958,25 @@ export function DashboardAccountSettingsPage({
                 {deactivateOpen && (
                   <div className="pt-2 border-t border-[#f1f1f1] flex flex-col gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDeactivateChannel('email')}
-                        className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors ${
-                          deactivateChannel === 'email'
-                            ? 'bg-[#ff6e20] text-white border-[#ff6e20]'
-                            : 'bg-white border-[#ececec] text-[#555555]'
-                        }`}
-                      >
-                        Email ({user.email})
-                      </button>
+                      {hasLinkedEmail && (
+                        <button
+                          type="button"
+                          onClick={() => setDeactivateChannel('email')}
+                          className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors ${
+                            activeDeactivateChannel === 'email'
+                              ? 'bg-[#ff6e20] text-white border-[#ff6e20]'
+                              : 'bg-white border-[#ececec] text-[#555555]'
+                          }`}
+                        >
+                          Email ({user.email})
+                        </button>
+                      )}
                       {hasLinkedPhone && (
                         <button
                           type="button"
                           onClick={() => setDeactivateChannel('phone')}
                           className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors ${
-                            deactivateChannel === 'phone'
+                            activeDeactivateChannel === 'phone'
                               ? 'bg-[#ff6e20] text-white border-[#ff6e20]'
                               : 'bg-white border-[#ececec] text-[#555555]'
                           }`}
@@ -943,7 +986,9 @@ export function DashboardAccountSettingsPage({
                       )}
                       <button
                         type="button"
-                        disabled={deactivateBusy}
+                        disabled={
+                          deactivateBusy || (!hasLinkedEmail && !hasLinkedPhone)
+                        }
                         onClick={() => void handleSendDeactivateCode()}
                         className="ml-auto px-4 py-1.5 rounded-full text-[12px] font-semibold bg-black text-white hover:bg-black/85 disabled:opacity-60"
                       >
@@ -1019,23 +1064,25 @@ export function DashboardAccountSettingsPage({
                 {deleteOpen && (
                   <div className="pt-2 border-t border-[#fdecec] flex flex-col gap-3">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setDeleteChannel('email')}
-                        className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors ${
-                          deleteChannel === 'email'
-                            ? 'bg-[#e5322d] text-white border-[#e5322d]'
-                            : 'bg-white border-[#ececec] text-[#555555]'
-                        }`}
-                      >
-                        Email ({user.email})
-                      </button>
+                      {hasLinkedEmail && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteChannel('email')}
+                          className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors ${
+                            activeDeleteChannel === 'email'
+                              ? 'bg-[#e5322d] text-white border-[#e5322d]'
+                              : 'bg-white border-[#ececec] text-[#555555]'
+                          }`}
+                        >
+                          Email ({user.email})
+                        </button>
+                      )}
                       {hasLinkedPhone && (
                         <button
                           type="button"
                           onClick={() => setDeleteChannel('phone')}
                           className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors ${
-                            deleteChannel === 'phone'
+                            activeDeleteChannel === 'phone'
                               ? 'bg-[#e5322d] text-white border-[#e5322d]'
                               : 'bg-white border-[#ececec] text-[#555555]'
                           }`}
@@ -1045,7 +1092,9 @@ export function DashboardAccountSettingsPage({
                       )}
                       <button
                         type="button"
-                        disabled={deleteBusy}
+                        disabled={
+                          deleteBusy || (!hasLinkedEmail && !hasLinkedPhone)
+                        }
                         onClick={() => void handleSendDeleteCode()}
                         className="ml-auto px-4 py-1.5 rounded-full text-[12px] font-semibold bg-black text-white hover:bg-black/85 disabled:opacity-60"
                       >

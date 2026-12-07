@@ -397,6 +397,9 @@ function KhqrModalContent({
   const timedOutOrderRef = useRef<string | undefined>(undefined);
   const confirmedOrderRef = useRef<string | undefined>(undefined);
   const downloadFeedbackTimerRef = useRef<number | null>(null);
+  const timeoutRedirectTimerRef = useRef<number | null>(null);
+  const activeBillRef = useRef<string>('');
+  const mountedRef = useRef(true);
 
   const currentOrder = payableOrders[activeIndex] || payableOrders[0];
   const khqr = currentOrder.khqr!;
@@ -423,6 +426,10 @@ function KhqrModalContent({
   const ss = String(secondsLeft % 60).padStart(2, '0');
 
   useEffect(() => {
+    activeBillRef.current = khqr.bill_number;
+  }, [khqr.bill_number]);
+
+  useEffect(() => {
     const tick = window.setInterval(() => setNowTs(Date.now()), 1000);
     return () => window.clearInterval(tick);
   }, []);
@@ -442,20 +449,19 @@ function KhqrModalContent({
   }, [cancelling, statusTone, onCancel, onClose]);
 
   const handleContinueAfterPaid = useCallback(() => {
-    if (allCompleted) {
+    const nextUnpaidIndex = payableOrders.findIndex(
+      (o) => !paidMap[o.khqr!.bill_number],
+    );
+    if (allCompleted || nextUnpaidIndex === -1) {
       onAllPaid(confirmedOrderRef.current);
       return;
     }
-    if (activeIndex + 1 < payableOrders.length) {
-      setStatusTone('pending');
-      setStatusMessage('');
-      setPaidReceipt(null);
-      setCopiedOrderId(false);
-      setActiveIndex((idx) => idx + 1);
-    } else {
-      onAllPaid(confirmedOrderRef.current);
-    }
-  }, [allCompleted, activeIndex, payableOrders.length, onAllPaid]);
+    setStatusTone('pending');
+    setStatusMessage('');
+    setPaidReceipt(null);
+    setCopiedOrderId(false);
+    setActiveIndex(nextUnpaidIndex);
+  }, [allCompleted, payableOrders, paidMap, onAllPaid]);
 
   useEffect(() => {
     if (statusTone !== 'paid') return;
@@ -494,7 +500,15 @@ function KhqrModalContent({
         'Payment timed out. Your order has been saved as Awaiting Payment.',
       );
       if (onTimeout) {
-        window.setTimeout(() => onTimeout(timedOutOrderNumber), 2000);
+        if (timeoutRedirectTimerRef.current !== null) {
+          window.clearTimeout(timeoutRedirectTimerRef.current);
+        }
+        timeoutRedirectTimerRef.current = window.setTimeout(() => {
+          timeoutRedirectTimerRef.current = null;
+          if (mountedRef.current) {
+            onTimeout(timedOutOrderNumber);
+          }
+        }, 2000);
       }
     },
     [onTimeout],
@@ -502,9 +516,15 @@ function KhqrModalContent({
 
   const checkStatus = useCallback(
     async (isFinalTimeoutCheck = false) => {
+      const targetBill = khqr.bill_number;
+      const targetAmount = khqr.amount;
+      const targetCurrency = khqr.currency;
+      const targetOrderNumber = currentOrder.order_number || null;
+      const targetMerchantName = merchantName;
+
       if (
-        !khqr.bill_number ||
-        paidMap[khqr.bill_number] ||
+        !targetBill ||
+        paidMap[targetBill] ||
         inFlightRef.current ||
         completedRef.current ||
         cancelling ||
@@ -515,34 +535,14 @@ function KhqrModalContent({
 
       inFlightRef.current = true;
       try {
-        const res = await checkoutApi.checkBakongStatus(khqr.bill_number);
+        const res = await checkoutApi.checkBakongStatus(targetBill);
+        if (!mountedRef.current) return;
         if (res.data.payment_status === 'successful') {
           const confirmedOrderNumber =
             res.data.parent_order_number || res.data.order_number;
           confirmedOrderRef.current = confirmedOrderNumber;
-          const nextPaid = { ...paidMap, [khqr.bill_number]: true };
-          setPaidMap(nextPaid);
-          setCopiedOrderId(false);
-          setPaidReceipt({
-            amount: Number(res.data.amount ?? khqr.amount ?? 0),
-            currency:
-              (res.data.currency || khqr.currency || 'USD').toUpperCase() ===
-              'KHR'
-                ? 'KHR'
-                : 'USD',
-            verifiedAt: res.data.verified_at || new Date().toISOString(),
-            hash: res.data.hash ?? null,
-            billNumber: res.data.bill_number || khqr.bill_number,
-            transactionReference: res.data.transaction_reference ?? null,
-            fromAccountId: res.data.from_account_id ?? null,
-            toAccountId: res.data.to_account_id ?? null,
-            merchantName: (res.data.merchant_name || merchantName).trim(),
-            payerName: res.data.payer_name ?? null,
-            orderNumber: res.data.order_number || currentOrder.order_number || null,
-            parentOrderNumber: res.data.parent_order_number ?? null,
-          });
-          setStatusTone('paid');
-          setStatusMessage('Payment confirmed!');
+          const nextPaid = { ...paidMap, [targetBill]: true };
+          setPaidMap((prev) => ({ ...prev, [targetBill]: true }));
 
           const allDone = payableOrders.every(
             (o) => nextPaid[o.khqr!.bill_number],
@@ -551,13 +551,38 @@ function KhqrModalContent({
             completedRef.current = true;
             setAllCompleted(true);
           }
+
+          if (activeBillRef.current === targetBill || allDone) {
+            setCopiedOrderId(false);
+            setPaidReceipt({
+              amount: Number(res.data.amount ?? targetAmount ?? 0),
+              currency:
+                (res.data.currency || targetCurrency || 'USD').toUpperCase() ===
+                'KHR'
+                  ? 'KHR'
+                  : 'USD',
+              verifiedAt: res.data.verified_at || new Date().toISOString(),
+              hash: res.data.hash ?? null,
+              billNumber: res.data.bill_number || targetBill,
+              transactionReference: res.data.transaction_reference ?? null,
+              fromAccountId: res.data.from_account_id ?? null,
+              toAccountId: res.data.to_account_id ?? null,
+              merchantName: (res.data.merchant_name || targetMerchantName).trim(),
+              payerName: res.data.payer_name ?? null,
+              orderNumber: res.data.order_number || targetOrderNumber,
+              parentOrderNumber: res.data.parent_order_number ?? null,
+            });
+            setStatusTone('paid');
+            setStatusMessage('Payment confirmed!');
+          }
           return;
         }
 
-        if (isFinalTimeoutCheck) {
+        if (isFinalTimeoutCheck && activeBillRef.current === targetBill) {
           triggerTimeoutState();
         }
       } catch (err) {
+        if (!mountedRef.current) return;
         if (err instanceof ApiError && err.status === 410) {
           const errPayload = err.errors as
             | Record<string, unknown>
@@ -568,8 +593,10 @@ function KhqrModalContent({
               : typeof errPayload?.order_number === 'string'
                 ? errPayload.order_number
                 : undefined;
-          triggerTimeoutState(timedOutOrderNumber);
-        } else if (isFinalTimeoutCheck) {
+          if (activeBillRef.current === targetBill) {
+            triggerTimeoutState(timedOutOrderNumber);
+          }
+        } else if (isFinalTimeoutCheck && activeBillRef.current === targetBill) {
           triggerTimeoutState();
         }
       } finally {
@@ -632,33 +659,44 @@ function KhqrModalContent({
   }, [checkStatus, statusTone]);
 
   const qrMatrix = useMemo(() => {
-    const qr = QRCode.create(khqr.khqr_payload, { errorCorrectionLevel: 'M' });
-    const size = qr.modules.size;
-    const data = qr.modules.data;
-    const segments: string[] = [];
-    for (let y = 0; y < size; y += 1) {
-      for (let x = 0; x < size; x += 1) {
-        if (data[y * size + x]) {
-          segments.push(`M${x} ${y}h1v1H${x}z`);
+    if (!khqr.khqr_payload || !khqr.khqr_payload.trim()) return null;
+    try {
+      const qr = QRCode.create(khqr.khqr_payload, { errorCorrectionLevel: 'M' });
+      const size = qr.modules.size;
+      const data = qr.modules.data;
+      const segments: string[] = [];
+      for (let y = 0; y < size; y += 1) {
+        for (let x = 0; x < size; x += 1) {
+          if (data[y * size + x]) {
+            segments.push(`M${x} ${y}h1v1H${x}z`);
+          }
         }
       }
+      return { size, data, pathData: segments.join('') };
+    } catch {
+      return null;
     }
-    return { size, data, pathData: segments.join('') };
   }, [khqr.khqr_payload]);
 
   const downloadedKhqr = downloadedBillNumber === khqr.bill_number;
 
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       if (downloadFeedbackTimerRef.current !== null) {
         window.clearTimeout(downloadFeedbackTimerRef.current);
         downloadFeedbackTimerRef.current = null;
+      }
+      if (timeoutRedirectTimerRef.current !== null) {
+        window.clearTimeout(timeoutRedirectTimerRef.current);
+        timeoutRedirectTimerRef.current = null;
       }
     };
   }, []);
 
   const handleDownloadKhqr = useCallback(async () => {
-    if (downloadingKhqr || cancelling) return;
+    if (downloadingKhqr || cancelling || !qrMatrix) return;
     setDownloadingKhqr(true);
     try {
       const blob = await renderKhqrCardPngBlob({
@@ -706,8 +744,7 @@ function KhqrModalContent({
   }, [
     downloadingKhqr,
     cancelling,
-    qrMatrix.size,
-    qrMatrix.data,
+    qrMatrix,
     merchantName,
     formattedAmount,
     currency,
@@ -945,9 +982,17 @@ function KhqrModalContent({
 
             <button
               type="button"
-              onClick={() =>
-                onTimeout ? onTimeout(timedOutOrderRef.current) : onClose()
-              }
+              onClick={() => {
+                if (timeoutRedirectTimerRef.current !== null) {
+                  window.clearTimeout(timeoutRedirectTimerRef.current);
+                  timeoutRedirectTimerRef.current = null;
+                }
+                if (onTimeout) {
+                  onTimeout(timedOutOrderRef.current);
+                } else {
+                  onClose();
+                }
+              }}
               className="mt-6 px-8 py-2.5 rounded-full bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
             >
               View Order
@@ -1020,7 +1065,7 @@ function KhqrModalContent({
                 <div className="mt-5 w-full max-w-[260px] flex flex-col items-center gap-2.5">
                   <button
                     type="button"
-                    disabled={cancelling || downloadingKhqr}
+                    disabled={cancelling || downloadingKhqr || !qrMatrix}
                     onClick={() => void handleDownloadKhqr()}
                     className="w-full min-h-[44px] py-2.5 px-5 rounded-full bg-[#ff6e20] hover:bg-[#e85d12] active:bg-[#d9530c] disabled:opacity-60 text-white text-[13.5px] font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors cursor-pointer"
                   >
@@ -1101,32 +1146,47 @@ function KhqrModalContent({
                   </svg>
 
                   <div className="shrink-0 px-[14.5%] py-[11.6%] flex items-center justify-center">
-                    <div className="relative w-full aspect-square bg-white flex items-center justify-center">
-                      <svg
-                        viewBox={`0 0 ${qrMatrix.size} ${qrMatrix.size}`}
-                        className="w-full h-full block"
-                        shapeRendering="crispEdges"
-                        role="img"
-                        aria-label={`KHQR payment code for ${merchantName}`}
-                      >
-                        <rect
-                          width={qrMatrix.size}
-                          height={qrMatrix.size}
-                          fill="#FFFFFF"
-                        />
-                        <path d={qrMatrix.pathData} fill="#000000" />
-                      </svg>
+                    {qrMatrix ? (
+                      <div className="relative w-full aspect-square bg-white flex items-center justify-center">
+                        <svg
+                          viewBox={`0 0 ${qrMatrix.size} ${qrMatrix.size}`}
+                          className="w-full h-full block"
+                          shapeRendering="crispEdges"
+                          role="img"
+                          aria-label={`KHQR payment code for ${merchantName}`}
+                        >
+                          <rect
+                            width={qrMatrix.size}
+                            height={qrMatrix.size}
+                            fill="#FFFFFF"
+                          />
+                          <path d={qrMatrix.pathData} fill="#000000" />
+                        </svg>
 
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <div className="w-[34px] h-[34px] sm:w-[38px] sm:h-[38px] rounded-full bg-white p-[3px] flex items-center justify-center">
-                          <div className="w-full h-full rounded-full bg-black flex items-center justify-center text-white">
-                            <span className="text-[16px] sm:text-[18px] font-bold leading-none select-none">
-                              {currencySymbol}
-                            </span>
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <div className="w-[34px] h-[34px] sm:w-[38px] sm:h-[38px] rounded-full bg-white p-[3px] flex items-center justify-center">
+                            <div className="w-full h-full rounded-full bg-black flex items-center justify-center text-white">
+                              <span className="text-[16px] sm:text-[18px] font-bold leading-none select-none">
+                                {currencySymbol}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
+                    ) : (
+                      <div className="w-full aspect-square rounded-[16px] bg-[#fafafa] border border-[#ececec] p-4 flex flex-col items-center justify-center text-center gap-2">
+                        <FigmaIcon
+                          name="alert-circle"
+                          className="w-7 h-7 text-[#e5322d]"
+                        />
+                        <p className="text-[12px] font-semibold text-[#111111]">
+                          Unable to render KHQR code
+                        </p>
+                        <p className="text-[11px] text-[#767676]">
+                          Please cancel and retry generating payment.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
 

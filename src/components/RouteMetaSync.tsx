@@ -34,12 +34,14 @@ export function RouteMetaSync() {
                     ? 'Notifications'
                     : pathname.startsWith('/help/')
                       ? 'Support Messages'
-                      : pathname === '/register'
-                        ? 'Create Account'
-                        : pathname === '/forgot-password' ||
-                            pathname === '/reset-password'
-                          ? 'Reset Password'
-                          : 'Sign In';
+                      : pathname.startsWith('/orders')
+                        ? 'My Orders'
+                        : pathname === '/register'
+                          ? 'Create Account'
+                          : pathname === '/forgot-password' ||
+                              pathname === '/reset-password'
+                            ? 'Reset Password'
+                            : 'Sign In';
 
       applyPageMeta({
         title: `${sectionLabel} | KOVA`,
@@ -70,6 +72,18 @@ export function RouteMetaSync() {
           : productsRoute.keywords || SEO_KEYWORDS.join(', '),
         canonicalPath: '/products',
         jsonLd: buildJsonLd(productsRoute),
+      });
+      return;
+    }
+
+    if (pathname === '/privacy' || pathname === '/privacy-policy') {
+      const privacyRoute = findRouteSeo('/privacy') ?? HOME_SEO;
+      applyPageMeta({
+        title: privacyRoute.title,
+        description: privacyRoute.description,
+        keywords: privacyRoute.keywords || SEO_KEYWORDS.join(', '),
+        canonicalPath: '/privacy',
+        jsonLd: buildJsonLd(privacyRoute),
       });
       return;
     }
@@ -107,11 +121,12 @@ export function RouteMetaSync() {
     }
 
     applyPageMeta({
-      title: HOME_SEO.title,
-      description: HOME_SEO.description,
-      keywords: HOME_SEO.keywords || SEO_KEYWORDS.join(', '),
+      title: 'Page Not Found | KOVA',
+      description:
+        'The page you requested could not be found on KOVA Marketplace.',
       canonicalPath: pathname,
-      jsonLd: buildJsonLd(HOME_SEO),
+      robots: 'noindex, nofollow',
+      jsonLd: null,
     });
   }, [pathname, search]);
 

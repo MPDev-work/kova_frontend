@@ -17,6 +17,7 @@ import {
   getAuthToken,
   getCachedUser,
   orderApi,
+  registerUnauthorizedHandler,
   setAuthToken,
   setCachedUser,
   toFriendlyErrorMessage,
@@ -28,6 +29,7 @@ import {
   clearOfflineQueue,
   registerSyncToastHandler,
   runOptimisticMutation,
+  setOfflineQueueUserId,
   subscribeSyncReconcile,
 } from '../utils/optimisticSync';
 import type {
@@ -263,7 +265,39 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 
 type OAuthProvider = 'google' | 'facebook';
 
+const OAUTH_PENDING_KEY = 'kova_oauth_pending';
+const OAUTH_PENDING_MAX_AGE_MS = 15 * 60 * 1000;
+
 let consumedOAuthProvider: OAuthProvider | null = null;
+
+function readPendingOAuthProvider(): OAuthProvider | null {
+  try {
+    const raw = window.sessionStorage.getItem(OAUTH_PENDING_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      provider?: unknown;
+      ts?: unknown;
+    };
+    const ts = Number(parsed?.ts);
+    if (!Number.isFinite(ts) || Date.now() - ts > OAUTH_PENDING_MAX_AGE_MS) {
+      window.sessionStorage.removeItem(OAUTH_PENDING_KEY);
+      return null;
+    }
+    if (parsed.provider === 'google' || parsed.provider === 'facebook') {
+      return parsed.provider;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingOAuthProvider(): void {
+  try {
+    window.sessionStorage.removeItem(OAUTH_PENDING_KEY);
+  } catch {
+  }
+}
 
 function consumeUrlAuthToken(): OAuthProvider | null {
   if (consumedOAuthProvider) return consumedOAuthProvider;
@@ -271,22 +305,44 @@ function consumeUrlAuthToken(): OAuthProvider | null {
     const url = new URL(window.location.href);
     const isGoogleCallback = url.pathname === '/auth/google/callback';
     const isFacebookCallback = url.pathname === '/auth/facebook/callback';
+    const isCallbackRoute = isGoogleCallback || isFacebookCallback;
     const token =
       url.searchParams.get('auth_token') ||
-      (isGoogleCallback || isFacebookCallback
-        ? url.searchParams.get('token')
-        : null);
+      (isCallbackRoute ? url.searchParams.get('token') : null);
     if (!token) return null;
+
     const rawProvider = url.searchParams.get('auth_provider');
+    const pendingProvider = readPendingOAuthProvider();
     const provider: OAuthProvider =
       rawProvider === 'facebook' || isFacebookCallback ? 'facebook' : 'google';
+
+    if (!isCallbackRoute) {
+      const matchesPending =
+        pendingProvider !== null &&
+        (!rawProvider || rawProvider === pendingProvider);
+      if (!matchesPending) {
+        url.searchParams.delete('auth_token');
+        url.searchParams.delete('auth_provider');
+        const cleanQuery = url.searchParams.toString();
+        window.history.replaceState(
+          {},
+          '',
+          cleanQuery
+            ? `${url.pathname || '/'}?${cleanQuery}`
+            : url.pathname || '/',
+        );
+        clearPendingOAuthProvider();
+        return null;
+      }
+    }
+
+    clearPendingOAuthProvider();
     consumedOAuthProvider = provider;
     setAuthToken(token);
     url.searchParams.delete('auth_token');
     url.searchParams.delete('token');
     url.searchParams.delete('auth_provider');
-    const cleanPath =
-      isGoogleCallback || isFacebookCallback ? '/' : url.pathname || '/';
+    const cleanPath = isCallbackRoute ? '/' : url.pathname || '/';
     const cleanQuery = url.searchParams.toString();
     window.history.replaceState(
       {},
@@ -367,7 +423,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const lastSeenNotifIdRef = useRef<number | null>(null);
   const notifInFlightRef = useRef<Promise<void> | null>(null);
   const addToCartInFlightRef = useRef<Set<string>>(new Set());
+  const cartSeqRef = useRef(0);
   const userRef = useRef<UserProfile | null>(user);
+  const catalogBootedRef = useRef(false);
+  const sessionBootedRef = useRef(false);
+  const customerDataBootedRef = useRef(false);
 
   const isCustomerAccount = useCallback((u: UserProfile | null): boolean => {
     return Boolean(u && getUserDashboardPath(u) === null);
@@ -435,24 +495,33 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const markNotificationRead = useCallback(
     async (id: number) => {
-      const prevNotifications = notifications;
-      const prevUnread = unreadNotificationsCount;
-      void runOptimisticMutation({
+      let wasUnread = false;
+      const res = await runOptimisticMutation({
         label: 'Mark notification read',
         applyOptimistic: () => {
           setNotifications((prev) =>
-            prev.map((n) =>
-              n.id === id && !n.read_at
-                ? { ...n, read_at: new Date().toISOString() }
-                : n,
-            ),
+            prev.map((n) => {
+              if (n.id === id && !n.read_at) {
+                wasUnread = true;
+                return { ...n, read_at: new Date().toISOString() };
+              }
+              return n;
+            }),
           );
-          setUnreadNotificationsCount((prev) => Math.max(0, prev - 1));
+          if (wasUnread) {
+            setUnreadNotificationsCount((prev) => Math.max(0, prev - 1));
+          }
         },
         commit: () => customerApi.markNotificationRead(id),
         rollback: () => {
-          setNotifications(prevNotifications);
-          setUnreadNotificationsCount(prevUnread);
+          if (!wasUnread) return;
+          setNotifications((prev) => {
+            const next = prev.map((n) =>
+              n.id === id ? { ...n, read_at: null } : n,
+            );
+            setUnreadNotificationsCount(next.filter((n) => !n.read_at).length);
+            return next;
+          });
         },
         offlineRequest: {
           path: `/notifications/${id}/read`,
@@ -460,27 +529,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           dedupeKey: `notif-read-${id}`,
         },
       });
+      if (res.status === 'failed') {
+        throw res.error;
+      }
     },
-    [notifications, unreadNotificationsCount],
+    [],
   );
 
   const markAllNotificationsRead = useCallback(async () => {
-    const prevNotifications = notifications;
-    const prevUnread = unreadNotificationsCount;
-    void runOptimisticMutation({
+    let markedIds = new Set<number>();
+    const res = await runOptimisticMutation({
       label: 'Mark all notifications read',
       applyOptimistic: () => {
-        setNotifications((prev) =>
-          prev.map((n) =>
-            n.read_at ? n : { ...n, read_at: new Date().toISOString() },
-          ),
-        );
+        const nowIso = new Date().toISOString();
+        setNotifications((prev) => {
+          markedIds = new Set(prev.filter((n) => !n.read_at).map((n) => n.id));
+          return prev.map((n) => (n.read_at ? n : { ...n, read_at: nowIso }));
+        });
         setUnreadNotificationsCount(0);
       },
       commit: () => customerApi.markAllNotificationsRead(),
       rollback: () => {
-        setNotifications(prevNotifications);
-        setUnreadNotificationsCount(prevUnread);
+        setNotifications((prev) => {
+          const next = prev.map((n) =>
+            markedIds.has(n.id) ? { ...n, read_at: null } : n,
+          );
+          setUnreadNotificationsCount(next.filter((n) => !n.read_at).length);
+          return next;
+        });
       },
       offlineRequest: {
         path: '/notifications/read-all',
@@ -488,19 +564,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         dedupeKey: 'notif-read-all',
       },
     });
-  }, [notifications, unreadNotificationsCount]);
+    if (res.status === 'failed') {
+      throw res.error;
+    }
+  }, []);
 
   const deleteNotification = useCallback(
     async (ids: number | number[]) => {
       const idList = Array.isArray(ids) ? ids : [ids];
       if (idList.length === 0) return;
       const idSet = new Set(idList);
-      const prevNotifications = notifications;
-      const prevUnread = unreadNotificationsCount;
-      void runOptimisticMutation({
+      let removedItems: UserNotificationItem[] = [];
+      const res = await runOptimisticMutation({
         label: 'Delete notification',
         applyOptimistic: () => {
           setNotifications((prev) => {
+            removedItems = prev.filter((n) => idSet.has(n.id));
             const next = prev.filter((n) => !idSet.has(n.id));
             setUnreadNotificationsCount(next.filter((n) => !n.read_at).length);
             return next;
@@ -509,8 +588,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         commit: () =>
           Promise.all(idList.map((id) => customerApi.deleteNotification(id))),
         rollback: () => {
-          setNotifications(prevNotifications);
-          setUnreadNotificationsCount(prevUnread);
+          if (removedItems.length > 0) {
+            setNotifications((prev) => {
+              const existingIds = new Set(prev.map((n) => n.id));
+              const restored = removedItems.filter(
+                (n) => !existingIds.has(n.id),
+              );
+              const next = [...restored, ...prev].sort((a, b) => b.id - a.id);
+              setUnreadNotificationsCount(
+                next.filter((n) => !n.read_at).length,
+              );
+              return next;
+            });
+          }
           void refreshNotifications(false);
         },
         offlineRequest:
@@ -521,32 +611,47 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               }
             : undefined,
       });
+      if (res.status === 'failed') {
+        throw res.error;
+      }
     },
-    [notifications, unreadNotificationsCount, refreshNotifications],
+    [refreshNotifications],
   );
 
   const clearAllNotifications = useCallback(async () => {
-    const prevNotifications = notifications;
-    const prevUnread = unreadNotificationsCount;
-    void runOptimisticMutation({
+    let removedItems: UserNotificationItem[] = [];
+    const res = await runOptimisticMutation({
       label: 'Clear notifications',
       applyOptimistic: () => {
-        setNotifications([]);
+        setNotifications((prev) => {
+          removedItems = prev;
+          return [];
+        });
         setUnreadNotificationsCount(0);
       },
       commit: () => customerApi.clearAllNotifications(),
       rollback: () => {
-        setNotifications(prevNotifications);
-        setUnreadNotificationsCount(prevUnread);
+        if (removedItems.length > 0) {
+          setNotifications((prev) => {
+            const existingIds = new Set(prev.map((n) => n.id));
+            const restored = removedItems.filter((n) => !existingIds.has(n.id));
+            const next = [...restored, ...prev].sort((a, b) => b.id - a.id);
+            setUnreadNotificationsCount(next.filter((n) => !n.read_at).length);
+            return next;
+          });
+        }
         void refreshNotifications(false);
       },
       offlineRequest: {
-        path: '/notifications',
+        path: '/notifications/clear',
         method: 'DELETE',
         dedupeKey: 'notif-clear-all',
       },
     });
-  }, [notifications, unreadNotificationsCount, refreshNotifications]);
+    if (res.status === 'failed') {
+      throw res.error;
+    }
+  }, [refreshNotifications]);
 
   const refreshCatalog = useCallback(async () => {
     const [
@@ -576,11 +681,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshCart = useCallback(async () => {
+    const reqSeq = ++cartSeqRef.current;
     try {
       const summary = await cartApi.getCart();
-      setCart(summary);
+      if (reqSeq === cartSeqRef.current) {
+        setCart(summary);
+      }
     } catch {
-      setCart(EMPTY_CART);
+      if (reqSeq === cartSeqRef.current) {
+        setCart(EMPTY_CART);
+      }
     }
   }, []);
 
@@ -651,10 +761,51 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (followRes.status === 'fulfilled') setFollowedStores(followRes.value);
   }, []);
 
+  const resetUserSessionState = useCallback(
+    (options?: { clearStorageToken?: boolean }) => {
+      if (options?.clearStorageToken !== false) {
+        setAuthToken(null);
+      }
+      clearOfflineQueue();
+      setOfflineQueueUserId(null);
+      sessionBootedRef.current = false;
+      customerDataBootedRef.current = false;
+      lastSeenNotifIdRef.current = null;
+      notifInFlightRef.current = null;
+      userRef.current = null;
+      setUser(null);
+      setCart(EMPTY_CART);
+      setWishlist([]);
+      setFollowedStores([]);
+      setOrders([]);
+      setAddresses([]);
+      setReviews([]);
+      setTickets([]);
+      setNotifications([]);
+      setUnreadNotificationsCount(0);
+      setAppliedCoupon(null);
+    },
+    [],
+  );
+
   useEffect(() => {
     userRef.current = user;
     setCachedUser(user);
+    if (user) {
+      setOfflineQueueUserId(user.id);
+    } else if (!getAuthToken()) {
+      setOfflineQueueUserId(null);
+    }
   }, [user]);
+
+  useEffect(() => {
+    return registerUnauthorizedHandler(() => {
+      if (!getAuthToken() && !userRef.current) return;
+      resetUserSessionState();
+      void refreshCart();
+      showToast('Your session has expired. Please sign in again.');
+    });
+  }, [resetUserSessionState, refreshCart, showToast]);
 
   const activeUserId = user?.id ?? null;
 
@@ -679,20 +830,65 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === 'kova_auth_token' && !e.newValue) {
-        setUser(null);
+      if (
+        e.key !== null &&
+        e.key !== 'kova_auth_token' &&
+        e.key !== 'kova_auth_user'
+      ) {
+        return;
+      }
+
+      const token = getAuthToken();
+      if (!token) {
+        resetUserSessionState({ clearStorageToken: false });
+        void refreshCart();
+        return;
+      }
+
+      const nextUser = getCachedUser();
+      const prevUserId = userRef.current?.id ?? null;
+      const nextUserId = nextUser?.id ?? null;
+      if (nextUserId !== prevUserId) {
+        clearOfflineQueue();
+        setOfflineQueueUserId(nextUserId);
+        lastSeenNotifIdRef.current = null;
+        sessionBootedRef.current = Boolean(nextUser);
+        customerDataBootedRef.current = false;
+        userRef.current = nextUser;
+        setUser(nextUser);
+        setCart(EMPTY_CART);
         setWishlist([]);
+        setFollowedStores([]);
         setOrders([]);
         setAddresses([]);
         setReviews([]);
         setTickets([]);
-      } else if (e.key === 'kova_auth_user') {
-        setUser(getCachedUser());
+        setNotifications([]);
+        setUnreadNotificationsCount(0);
+        setAppliedCoupon(null);
+
+        if (nextUser) {
+          void refreshNotifications(false);
+          if (isCustomerAccount(nextUser)) {
+            void refreshCart();
+            void loadAuthenticatedData().then(() => {
+              customerDataBootedRef.current = true;
+            });
+          }
+        }
+      } else {
+        setUser(nextUser);
       }
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [
+    resetUserSessionState,
+    refreshCart,
+    refreshNotifications,
+    loadAuthenticatedData,
+    isCustomerAccount,
+  ]);
 
   const location = useLocation();
   const isAuthRoute =
@@ -700,10 +896,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     location.pathname === '/register' ||
     location.pathname === '/forgot-password' ||
     location.pathname === '/reset-password';
-
-  const catalogBootedRef = useRef(false);
-  const sessionBootedRef = useRef(false);
-  const customerDataBootedRef = useRef(false);
 
   useEffect(() => {
     let mounted = true;
@@ -718,6 +910,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               if (mounted) {
                 setUser(meRes.data);
                 userRef.current = meRes.data;
+                setOfflineQueueUserId(meRes.data.id);
                 sessionBootedRef.current = true;
               }
             } catch (err) {
@@ -725,13 +918,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 err instanceof ApiError &&
                 (err.status === 401 || err.status === 403)
               ) {
-                setAuthToken(null);
                 if (mounted) {
-                  setUser(null);
-                  userRef.current = null;
+                  resetUserSessionState();
+                } else {
+                  setAuthToken(null);
+                  setOfflineQueueUserId(null);
                 }
               }
             }
+          } else if (!token) {
+            setOfflineQueueUserId(null);
           }
         } finally {
           if (mounted) setBootstrapping(false);
@@ -754,6 +950,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!sessionBootedRef.current || (token && isCustomerAccount(userRef.current) && !customerDataBootedRef.current)) {
         const restoreSession = async () => {
           if (!token) {
+            setOfflineQueueUserId(null);
             await refreshCart();
             if (mounted) sessionBootedRef.current = true;
             return;
@@ -766,14 +963,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               if (mounted) {
                 setUser(meRes.data);
                 userRef.current = meRes.data;
+                setOfflineQueueUserId(meRes.data.id);
               }
             }
             if (mounted && activeUser) {
               if (isCustomerAccount(activeUser)) {
                 if (oauthProvider) {
+                  const cartSeq = ++cartSeqRef.current;
                   try {
                     const syncedCart = await cartApi.syncGuestCart();
-                    if (mounted) setCart(syncedCart);
+                    if (mounted && cartSeq === cartSeqRef.current) {
+                      setCart(syncedCart);
+                    }
                   } catch {
                     await refreshCart();
                   }
@@ -803,12 +1004,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               err instanceof ApiError &&
               (err.status === 401 || err.status === 403)
             ) {
-              setAuthToken(null);
               if (mounted) {
-                setUser(null);
-                userRef.current = null;
+                resetUserSessionState();
                 await refreshCart();
                 sessionBootedRef.current = true;
+              } else {
+                setAuthToken(null);
+                setOfflineQueueUserId(null);
               }
             }
           }
@@ -834,6 +1036,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     refreshCart,
     loadAuthenticatedData,
     isCustomerAccount,
+    resetUserSessionState,
     showToast,
     oauthProvider,
   ]);
@@ -841,13 +1044,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const afterAuthSuccess = useCallback(
     async (authedUser: UserProfile, token: string, message: string) => {
       setAuthToken(token);
+      setOfflineQueueUserId(authedUser.id);
       setUser(authedUser);
       userRef.current = authedUser;
       sessionBootedRef.current = true;
       if (isCustomerAccount(authedUser)) {
+        const cartSeq = ++cartSeqRef.current;
         try {
           const syncedCart = await cartApi.syncGuestCart();
-          setCart(syncedCart);
+          if (cartSeq === cartSeqRef.current) {
+            setCart(syncedCart);
+          }
         } catch {
           await refreshCart();
         }
@@ -922,6 +1129,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     try {
       const meRes = await authApi.me();
       setUser(meRes.data);
+      setOfflineQueueUserId(meRes.data.id);
     } catch {
     }
   }, []);
@@ -982,19 +1190,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {
     }
-    setAuthToken(null);
-    clearOfflineQueue();
-    sessionBootedRef.current = false;
-    customerDataBootedRef.current = false;
-    userRef.current = null;
-    setUser(null);
-    setWishlist([]);
-    setFollowedStores([]);
-    setOrders([]);
-    setAddresses([]);
-    setReviews([]);
-    setTickets([]);
-    setAppliedCoupon(null);
+    resetUserSessionState();
     await refreshCart();
     if (!options?.silent) {
       showToast('Signed out.');
@@ -1076,16 +1272,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const prevAvatar = user?.avatar ?? null;
     const localPreviewUrl = URL.createObjectURL(file);
     showToast('Updating avatar...');
-    void runOptimisticMutation({
+    const res = await runOptimisticMutation({
       label: 'Upload avatar',
       applyOptimistic: () => {
         setUser((prev) => (prev ? { ...prev, avatar: localPreviewUrl } : prev));
       },
       commit: () => customerApi.uploadAvatar(file),
-      onSuccess: (res) => {
+      onSuccess: (uploadRes) => {
         URL.revokeObjectURL(localPreviewUrl);
         setUser((prev) =>
-          prev ? { ...prev, avatar: res.data.avatar_url } : prev,
+          prev ? { ...prev, avatar: uploadRes.data.avatar_url } : prev,
         );
       },
       rollback: () => {
@@ -1099,6 +1295,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           ? err.message
           : 'Image upload failed. Please try again.',
     });
+    if (res.status === 'failed') {
+      throw res.error;
+    }
   };
 
   const changePassword: StoreContextValue['changePassword'] = async (
@@ -1110,17 +1309,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const deactivateAccount = async (code: string) => {
     const res = await customerApi.deactivateAccount(code);
-    setAuthToken(null);
-    clearOfflineQueue();
-    setUser(null);
-    setCart(EMPTY_CART);
-    setWishlist([]);
-    setFollowedStores([]);
-    setOrders([]);
-    setAddresses([]);
-    setReviews([]);
-    setTickets([]);
-    setAppliedCoupon(null);
+    resetUserSessionState();
     showToast(
       res.message ||
         'Your account has been deactivated. Sign back in anytime to reactivate.',
@@ -1129,17 +1318,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const deleteAccount = async (code: string) => {
     const res = await customerApi.deleteAccount(code);
-    setAuthToken(null);
-    clearOfflineQueue();
-    setUser(null);
-    setCart(EMPTY_CART);
-    setWishlist([]);
-    setFollowedStores([]);
-    setOrders([]);
-    setAddresses([]);
-    setReviews([]);
-    setTickets([]);
-    setAppliedCoupon(null);
+    resetUserSessionState();
     showToast(
       res.message ||
         'Your account is scheduled for permanent deletion in 30 days. Sign back in within 30 days to cancel.',
@@ -1184,13 +1363,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     addToCartInFlightRef.current.add(skuKey);
+    const reqSeq = ++cartSeqRef.current;
     try {
       const updated = await cartApi.addItem({
         product_id: productId,
         variant_id: normalizedVariantId,
         quantity,
       });
-      setCart(updated);
+      if (reqSeq === cartSeqRef.current) {
+        setCart(updated);
+      }
       showToast('Added to cart.');
       return true;
     } catch (err) {
@@ -1204,8 +1386,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateCartQty = async (cartItemId: number, quantity: number) => {
-    const prevCart = cart;
-    void runOptimisticMutation({
+    const prevItem = cart.stores
+      .flatMap((g) => g.items)
+      .find((item) => item.id === cartItemId);
+    const reqSeq = ++cartSeqRef.current;
+    await runOptimisticMutation({
       label: 'Update cart quantity',
       applyOptimistic: () => {
         setCart((curr) => {
@@ -1226,10 +1411,24 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
       commit: () => cartApi.updateItem(cartItemId, quantity),
       onSuccess: (updated) => {
-        setCart(updated);
+        if (reqSeq === cartSeqRef.current) {
+          setCart(updated);
+        }
       },
       rollback: () => {
-        setCart(prevCart);
+        if (!prevItem) {
+          void refreshCart();
+          return;
+        }
+        setCart((curr) => {
+          const nextStores = curr.stores.map((group) => ({
+            ...group,
+            items: group.items.map((item) =>
+              item.id === cartItemId ? { ...item, ...prevItem } : item,
+            ),
+          }));
+          return recalculateCart(nextStores, curr.cart_id);
+        });
       },
       offlineRequest:
         cartItemId > 0
@@ -1250,9 +1449,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const removeFromCart = async (cartItemId: number) => {
-    const prevCart = cart;
+    const removedGroup = cart.stores.find((g) =>
+      g.items.some((item) => item.id === cartItemId),
+    );
+    const removedItem = removedGroup?.items.find(
+      (item) => item.id === cartItemId,
+    );
+    const reqSeq = ++cartSeqRef.current;
     showToast('Item removed from cart.');
-    void runOptimisticMutation({
+    const res = await runOptimisticMutation({
       label: 'Remove cart item',
       applyOptimistic: () => {
         setCart((curr) => {
@@ -1274,10 +1479,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
       },
       onSuccess: (updated) => {
-        setCart(updated);
+        if (reqSeq === cartSeqRef.current) {
+          setCart(updated);
+        }
       },
       rollback: () => {
-        setCart(prevCart);
+        if (!removedGroup || !removedItem) {
+          void refreshCart();
+          return;
+        }
+        setCart((curr) => {
+          const exists = curr.stores.some((g) =>
+            g.items.some((i) => i.id === cartItemId),
+          );
+          if (exists) return curr;
+          const hasGroup = curr.stores.some(
+            (g) => g.store.id === removedGroup.store.id,
+          );
+          const nextStores = hasGroup
+            ? curr.stores.map((g) =>
+                g.store.id === removedGroup.store.id
+                  ? { ...g, items: [...g.items, removedItem] }
+                  : g,
+              )
+            : [...curr.stores, { ...removedGroup, items: [removedItem] }];
+          return recalculateCart(nextStores, curr.cart_id);
+        });
       },
       offlineRequest:
         cartItemId > 0
@@ -1293,18 +1520,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       errorToast: (err) =>
         err instanceof ApiError ? err.message : 'Unable to remove item.',
     });
+    if (res.status === 'failed') {
+      throw res.error;
+    }
   };
 
   const removeMultipleFromCart = async (cartItemIds: number[]) => {
     if (cartItemIds.length === 0) return;
-    const prevCart = cart;
     const idSet = new Set(cartItemIds);
+    const removedGroups = cart.stores
+      .map((g) => ({
+        group: g,
+        items: g.items.filter((i) => idSet.has(i.id)),
+      }))
+      .filter((entry) => entry.items.length > 0);
+    const reqSeq = ++cartSeqRef.current;
     showToast(
       cartItemIds.length === 1
         ? '1 item removed from cart.'
         : `${cartItemIds.length} items removed from cart.`,
     );
-    void runOptimisticMutation({
+    await runOptimisticMutation({
       label: 'Remove selected cart items',
       applyOptimistic: () => {
         setCart((curr) => {
@@ -1326,10 +1562,36 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
       },
       onSuccess: (updated) => {
-        setCart(updated);
+        if (reqSeq === cartSeqRef.current) {
+          setCart(updated);
+        }
       },
       rollback: () => {
-        setCart(prevCart);
+        if (removedGroups.length === 0) {
+          void refreshCart();
+          return;
+        }
+        setCart((curr) => {
+          let nextStores = [...curr.stores];
+          removedGroups.forEach(({ group, items }) => {
+            const idx = nextStores.findIndex(
+              (g) => g.store.id === group.store.id,
+            );
+            if (idx >= 0) {
+              const existingIds = new Set(
+                nextStores[idx].items.map((i) => i.id),
+              );
+              const missing = items.filter((i) => !existingIds.has(i.id));
+              nextStores[idx] = {
+                ...nextStores[idx],
+                items: [...nextStores[idx].items, ...missing],
+              };
+            } else {
+              nextStores = [...nextStores, { ...group, items }];
+            }
+          });
+          return recalculateCart(nextStores, curr.cart_id);
+        });
       },
       offlineRequest: {
         path: '/cart/items/bulk-delete',
@@ -1348,15 +1610,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const clearCart = async () => {
-    const prevCart = cart;
-    void runOptimisticMutation({
+    const prevStores = cart.stores;
+    const prevCartId = cart.cart_id;
+    cartSeqRef.current += 1;
+    await runOptimisticMutation({
       label: 'Clear cart',
       applyOptimistic: () => {
         setCart(EMPTY_CART);
       },
       commit: () => cartApi.clearCart(),
       rollback: () => {
-        setCart(prevCart);
+        setCart((curr) =>
+          curr.stores.length === 0
+            ? recalculateCart(prevStores, prevCartId)
+            : curr,
+        );
       },
       offlineRequest: {
         path: '/cart/clear',
@@ -1464,7 +1732,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     ) {
       d = Math.min(d, appliedCoupon.max_discount_amount);
     }
-    return Math.min(d, couponEligibleSubtotal);
+    return Math.round(Math.min(d, couponEligibleSubtotal) * 100) / 100;
   })();
 
   const toggleFollowStore = async (storeId: number) => {
@@ -1472,13 +1740,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       showToast('Please sign in to follow stores.');
       return null;
     }
-    const currentlyFollowing = followedStores.some((s) => s.id === storeId);
+    const prevStoreEntry = stores.find((s) => s.id === storeId) ?? null;
+    const prevFollowedEntry = followedStores.find((s) => s.id === storeId) ?? null;
+    const currentlyFollowing = Boolean(prevFollowedEntry);
     const nextFollowing = !currentlyFollowing;
-    const prevStores = stores;
-    const prevFollowed = followedStores;
-    const targetStore =
-      stores.find((s) => s.id === storeId) ||
-      followedStores.find((s) => s.id === storeId);
+    const targetStore = prevStoreEntry || prevFollowedEntry;
     const currentCount = Number(targetStore?.followers_count ?? 0);
     const optimisticCount = Math.max(0, currentCount + (nextFollowing ? 1 : -1));
 
@@ -1547,8 +1813,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           });
       },
       rollback: () => {
-        setStores(prevStores);
-        setFollowedStores(prevFollowed);
+        setStores((prev) =>
+          prev.map((s) =>
+            s.id === storeId && prevStoreEntry ? prevStoreEntry : s,
+          ),
+        );
+        setFollowedStores((prev) => {
+          if (currentlyFollowing) {
+            if (prev.some((s) => s.id === storeId)) {
+              return prev.map((s) =>
+                s.id === storeId && prevFollowedEntry ? prevFollowedEntry : s,
+              );
+            }
+            return prevFollowedEntry ? [prevFollowedEntry, ...prev] : prev;
+          }
+          return prev.filter((s) => s.id !== storeId);
+        });
       },
       offlineRequest: {
         path: `/stores/${storeId}/follow`,
@@ -1573,13 +1853,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       showToast('Please sign in to save items to your wishlist.');
       return;
     }
-    const prevWishlist = wishlist;
-    const isCurrentlySaved = wishlist.some((p) => p.id === productId);
+    const existingItem = wishlist.find((p) => p.id === productId) ?? null;
+    const isCurrentlySaved = Boolean(existingItem);
     const nextSaved = !isCurrentlySaved;
     const catalogProduct = products.find((p) => p.id === productId) ?? null;
 
     showToast(nextSaved ? 'Saved to wishlist.' : 'Removed from wishlist.');
-    void runOptimisticMutation({
+    await runOptimisticMutation({
       label: nextSaved ? 'Save to wishlist' : 'Remove from wishlist',
       applyOptimistic: () => {
         setWishlist((prev) => {
@@ -1598,7 +1878,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           .catch(() => {});
       },
       rollback: () => {
-        setWishlist(prevWishlist);
+        setWishlist((prev) => {
+          if (isCurrentlySaved) {
+            if (prev.some((p) => p.id === productId)) return prev;
+            return existingItem ? [existingItem, ...prev] : prev;
+          }
+          return prev.filter((p) => p.id !== productId);
+        });
       },
       offlineRequest: {
         path: '/wishlist/toggle',
@@ -1656,6 +1942,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     if (latestCart) {
+      cartSeqRef.current += 1;
       setCart(latestCart);
     } else {
       await refreshCart();
@@ -1686,7 +1973,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         0,
         16,
       );
-      window.localStorage.setItem('kova_recently_viewed', JSON.stringify(next));
+      try {
+        window.localStorage.setItem(
+          'kova_recently_viewed',
+          JSON.stringify(next),
+        );
+      } catch {
+      }
       return next;
     });
   }, []);
@@ -1729,9 +2022,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const setDefaultAddress = async (id: number) => {
-    const prevAddresses = addresses;
+    const prevDefaultId = addresses.find((a) => a.is_default)?.id ?? null;
     showToast('Default address updated.');
-    void runOptimisticMutation({
+    await runOptimisticMutation({
       label: 'Set default address',
       applyOptimistic: () => {
         setAddresses((prev) =>
@@ -1746,13 +2039,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           .catch(() => {});
       },
       rollback: () => {
-        setAddresses(prevAddresses);
+        setAddresses((prev) =>
+          prev.map((a) => ({ ...a, is_default: a.id === prevDefaultId })),
+        );
       },
       offlineRequest:
         id > 0
           ? {
               path: `/customer/addresses/${id}/default`,
-              method: 'PATCH',
+              method: 'PUT',
               dedupeKey: 'address-default',
             }
           : undefined,
@@ -1771,16 +2066,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteAddress = async (id: number) => {
-    const prevAddresses = addresses;
+    const removedAddress = addresses.find((a) => a.id === id) ?? null;
     showToast('Address removed.');
-    void runOptimisticMutation({
+    const res = await runOptimisticMutation({
       label: 'Delete address',
       applyOptimistic: () => {
         setAddresses((prev) => prev.filter((a) => a.id !== id));
       },
       commit: () => customerApi.deleteAddress(id),
       rollback: () => {
-        setAddresses(prevAddresses);
+        if (!removedAddress) return;
+        setAddresses((prev) =>
+          prev.some((a) => a.id === id) ? prev : [removedAddress, ...prev],
+        );
       },
       offlineRequest:
         id > 0
@@ -1799,6 +2097,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       errorToast: (err) =>
         err instanceof ApiError ? err.message : 'Unable to remove address.',
     });
+    if (res.status === 'failed') {
+      throw res.error;
+    }
   };
 
   const submitCheckout: StoreContextValue['submitCheckout'] = async (
@@ -1819,6 +2120,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (payload.buy_now_item || payload.cart_item_ids) {
         await refreshCart();
       } else {
+        cartSeqRef.current += 1;
         setCart(EMPTY_CART);
       }
       setAppliedCoupon(null);
@@ -1837,6 +2139,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const res = await orderApi.cancelOrder(orderId, reason, restoreToCart);
     if (restoreToCart) {
       if (res.data?.cart) {
+        cartSeqRef.current += 1;
         setCart(res.data.cart);
       } else {
         await refreshCart();
@@ -1858,16 +2161,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteReview: StoreContextValue['deleteReview'] = async (reviewId) => {
-    const prevReviews = reviews;
+    const removedReview = reviews.find((r) => r.id === reviewId) ?? null;
     showToast('Review deleted.');
-    void runOptimisticMutation({
+    const res = await runOptimisticMutation({
       label: 'Delete review',
       applyOptimistic: () => {
         setReviews((prev) => prev.filter((r) => r.id !== reviewId));
       },
       commit: () => customerApi.deleteReview(reviewId),
       rollback: () => {
-        setReviews(prevReviews);
+        if (!removedReview) return;
+        setReviews((prev) =>
+          prev.some((r) => r.id === reviewId) ? prev : [removedReview, ...prev],
+        );
       },
       offlineRequest: {
         path: `/reviews/${reviewId}`,
@@ -1877,6 +2183,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       errorToast: (err) =>
         err instanceof ApiError ? err.message : 'Unable to delete review.',
     });
+    if (res.status === 'failed') {
+      throw res.error;
+    }
   };
 
   const createTicket: StoreContextValue['createTicket'] = async (payload) => {
@@ -1900,7 +2209,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const updateNotifPrefs = (patch: Partial<NotificationPrefs>) => {
     setNotifPrefs((prev) => {
       const next = { ...prev, ...patch };
-      window.localStorage.setItem('kova_notif_prefs', JSON.stringify(next));
+      try {
+        window.localStorage.setItem('kova_notif_prefs', JSON.stringify(next));
+      } catch {
+      }
       return next;
     });
     showToast('Notification preferences updated.');
@@ -1909,7 +2221,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const updatePrivacyPrefs = (patch: Partial<PrivacyPrefs>) => {
     setPrivacyPrefs((prev) => {
       const next = { ...prev, ...patch };
-      window.localStorage.setItem('kova_privacy_prefs', JSON.stringify(next));
+      try {
+        window.localStorage.setItem('kova_privacy_prefs', JSON.stringify(next));
+      } catch {
+      }
       return next;
     });
     showToast('Privacy settings updated.');
@@ -2006,6 +2321,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useStore() {
   const ctx = useContext(StoreContext);
   if (!ctx) throw new Error('useStore must be used inside StoreProvider');

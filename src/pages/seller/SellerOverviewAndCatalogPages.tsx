@@ -75,6 +75,17 @@ function getTimeGreeting(): string {
   return 'Good evening';
 }
 
+async function fetchAllSellerProducts(): Promise<SellerProductItem[]> {
+  const first = await storeOwnerApi.getProducts({ page: 1, per_page: 100 });
+  if (first.last_page <= 1) return first.data;
+  const pages: Promise<{ data: SellerProductItem[] }>[] = [];
+  for (let p = 2; p <= first.last_page; p++) {
+    pages.push(storeOwnerApi.getProducts({ page: p, per_page: 100 }));
+  }
+  const rest = await Promise.all(pages);
+  return [first.data, ...rest.map((r) => r.data)].flat();
+}
+
 export function SellerOverviewPage() {
   const { user, showToast } = useStore();
   const defaultCustom = useMemo(() => getDefaultCustomRange(), []);
@@ -86,6 +97,7 @@ export function SellerOverviewPage() {
   const [customDateError, setCustomDateError] = useState<string | null>(null);
   const [data, setData] = useState<SellerDashboardData | null>(null);
   const [products, setProducts] = useState<SellerProductItem[]>([]);
+  const [productsLoadFailed, setProductsLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -94,9 +106,13 @@ export function SellerOverviewPage() {
     storeOwnerApi
       .getProducts({ per_page: 100 })
       .then((res) => {
-        if (active) setProducts(res.data);
+        if (active) {
+          setProducts(res.data);
+          setProductsLoadFailed(false);
+        }
       })
       .catch(() => {
+        if (active) setProductsLoadFailed(true);
       });
     return () => {
       active = false;
@@ -335,6 +351,7 @@ export function SellerOverviewPage() {
   ];
 
   const recentOrders = data.recent_orders ?? [];
+  const topProducts = data.top_products ?? [];
 
   return (
     <div className="flex flex-col gap-5">
@@ -566,14 +583,14 @@ export function SellerOverviewPage() {
                   Highest revenue items · {activePeriodLabel}
                 </p>
               </div>
-              {data.top_products.length === 0 ? (
+              {topProducts.length === 0 ? (
                 <p className="text-[12.5px] text-[#767676] py-6 text-center bg-[#f7f7f7] rounded-[10px]">
                   No product sales recorded for{' '}
                   {activePeriodLabel.toLowerCase()}.
                 </p>
               ) : (
                 <div className="flex flex-col divide-y divide-[#f1f1f1]">
-                  {data.top_products.map((tp) => {
+                  {topProducts.map((tp) => {
                     const matched = products.find(
                       (p) => p.id === tp.product_id,
                     );
@@ -633,7 +650,11 @@ export function SellerOverviewPage() {
                   />
                 )}
               </div>
-              {lowStockProducts.length === 0 ? (
+              {productsLoadFailed ? (
+                <p className="text-[12.5px] text-[#e5322d] py-5 px-3 text-center bg-[#fdecec] font-semibold rounded-[10px]">
+                  Unable to load low-stock SKU details. Visit Inventory to inspect.
+                </p>
+              ) : lowStockProducts.length === 0 ? (
                 <p className="text-[12.5px] text-[#029500] py-5 text-center bg-[#e7f6e7] font-semibold rounded-[10px]">
                   All SKUs are well-stocked.
                 </p>
@@ -705,7 +726,8 @@ export function SellerProductsPage() {
   }, [products]);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(true);
-  const bulkBusy = false;
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const bulkBusyRef = useRef(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
   const [detailProduct, setDetailProduct] = useState<SellerProductItem | null>(
@@ -713,6 +735,7 @@ export function SellerProductsPage() {
   );
   const [detailLoading, setDetailLoading] = useState(false);
   const [activeImageUrl, setActiveImageUrl] = useState<string | null>(null);
+  const detailRequestIdRef = useRef(0);
 
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState<number | null>(null);
@@ -749,6 +772,7 @@ export function SellerProductsPage() {
 
   const openProductDetail = useCallback(
     async (productOrId: SellerProductItem | number) => {
+      const reqId = ++detailRequestIdRef.current;
       const id = typeof productOrId === 'number' ? productOrId : productOrId.id;
       const initial =
         typeof productOrId === 'number'
@@ -770,6 +794,7 @@ export function SellerProductsPage() {
 
       try {
         const full = await storeOwnerApi.getProduct(id);
+        if (reqId !== detailRequestIdRef.current) return;
         setDetailProduct(full);
         const primaryImg =
           full.images?.find((img) => img.is_primary)?.image_url ||
@@ -778,6 +803,7 @@ export function SellerProductsPage() {
           null;
         setActiveImageUrl(primaryImg);
       } catch (err) {
+        if (reqId !== detailRequestIdRef.current) return;
         if (!initial) {
           showToast(
             err instanceof ApiError
@@ -787,13 +813,16 @@ export function SellerProductsPage() {
           setDetailProduct(null);
         }
       } finally {
-        setDetailLoading(false);
+        if (reqId === detailRequestIdRef.current) {
+          setDetailLoading(false);
+        }
       }
     },
     [showToast],
   );
 
   const closeProductDetail = useCallback(() => {
+    detailRequestIdRef.current += 1;
     setDetailProduct(null);
     setDetailLoading(false);
     setActiveImageUrl(null);
@@ -829,8 +858,8 @@ export function SellerProductsPage() {
 
   const loadProducts = useCallback(async () => {
     try {
-      const res = await storeOwnerApi.getProducts({ per_page: 100 });
-      setProducts(res.data);
+      const all = await fetchAllSellerProducts();
+      setProducts(all);
     } catch (err) {
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load products.',
@@ -907,49 +936,62 @@ export function SellerProductsPage() {
   const handleBulkStatus = async (
     nextStatus: 'published' | 'draft' | 'archived',
   ) => {
-    if (selectedIds.length === 0) return;
+    if (selectedIds.length === 0 || bulkBusyRef.current) return;
+    bulkBusyRef.current = true;
+    setBulkBusy(true);
     const targetIds = [...selectedIds];
     const idSet = new Set(targetIds);
     const prevProducts = products;
-    showToast(`Updated ${targetIds.length} products to ${nextStatus}.`);
-    void runOptimisticMutation({
-      label: 'Update product statuses',
-      applyOptimistic: () => {
-        setProducts((prev) =>
-          prev.map((item) =>
-            idSet.has(item.id) ? { ...item, status: nextStatus } : item,
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Update product statuses',
+        applyOptimistic: () => {
+          setProducts((prev) =>
+            prev.map((item) =>
+              idSet.has(item.id) ? { ...item, status: nextStatus } : item,
+            ),
+          );
+          setSelectedIds([]);
+        },
+        commit: () =>
+          Promise.all(
+            targetIds.map((id) =>
+              storeOwnerApi.updateProduct(id, { status: nextStatus }),
+            ),
           ),
+        onSuccess: () => {
+          showToast(`Updated ${targetIds.length} products to ${nextStatus}.`);
+          void Promise.all([loadProducts(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setProducts(prevProducts);
+          setSelectedIds(targetIds);
+        },
+        offlineRequest:
+          targetIds.length === 1
+            ? {
+                path: `/store-owner/products/${targetIds[0]}`,
+                method: 'PUT',
+                body: { status: nextStatus },
+                dedupeKey: `seller-prod-status-${targetIds[0]}`,
+              }
+            : undefined,
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadProducts(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Bulk update failed.',
+      });
+      if (res.status === 'queued') {
+        showToast(
+          `Queued status update (${nextStatus}) for offline sync.`,
         );
-        setSelectedIds([]);
-      },
-      commit: () =>
-        Promise.all(
-          targetIds.map((id) =>
-            storeOwnerApi.updateProduct(id, { status: nextStatus }),
-          ),
-        ),
-      onSuccess: () => {
-        void Promise.all([loadProducts(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setProducts(prevProducts);
-      },
-      offlineRequest:
-        targetIds.length === 1
-          ? {
-              path: `/store-owner/products/${targetIds[0]}`,
-              method: 'PUT',
-              body: { status: nextStatus },
-              dedupeKey: `seller-prod-status-${targetIds[0]}`,
-            }
-          : undefined,
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadProducts(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Bulk update failed.',
-    });
+      }
+    } finally {
+      bulkBusyRef.current = false;
+      setBulkBusy(false);
+    }
   };
 
   const handleDelete = (p: SellerProductItem) => {
@@ -1974,7 +2016,8 @@ function SellerProductFormModal({
     }[]
   >([]);
   const [uploadingImg, setUploadingImg] = useState(false);
-  const saving = false;
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
 
   const unsavedUploadsRef = useRef<{ media_id: number; image_url: string }[]>(
     [],
@@ -2046,6 +2089,7 @@ function SellerProductFormModal({
         );
       })
       .catch((err) => {
+        if (!active) return;
         showToast(
           err instanceof ApiError ? err.message : 'Unable to load product.',
         );
@@ -2180,8 +2224,53 @@ function SellerProductFormModal({
   const submitProduct = async (
     forcedStatus?: 'draft' | 'published' | 'archived',
   ) => {
-    if (!name.trim() || !sku.trim() || !regularPrice) {
+    if (savingRef.current) return;
+    if (!name.trim() || !sku.trim() || !regularPrice.trim()) {
       showToast('Please fill in Product name, SKU, and Regular price.');
+      return;
+    }
+
+    const regularNum = Number(regularPrice);
+    if (!Number.isFinite(regularNum) || regularNum <= 0) {
+      showToast('Regular price must be greater than $0.00.');
+      return;
+    }
+
+    let discountNum: number | null = null;
+    if (discountPrice.trim() !== '') {
+      const parsedDiscount = Number(discountPrice);
+      if (
+        !Number.isFinite(parsedDiscount) ||
+        parsedDiscount <= 0 ||
+        parsedDiscount >= regularNum
+      ) {
+        showToast(
+          'Discount price must be greater than $0.00 and less than regular price.',
+        );
+        return;
+      }
+      discountNum = parsedDiscount;
+    }
+
+    const stockNum = Number(stockQuantity);
+    if (
+      stockQuantity.trim() === '' ||
+      !Number.isFinite(stockNum) ||
+      !Number.isInteger(stockNum) ||
+      stockNum < 0
+    ) {
+      showToast('Stock quantity must be a non-negative whole number.');
+      return;
+    }
+
+    const lowThresholdNum =
+      lowStockThreshold.trim() === '' ? 5 : Number(lowStockThreshold);
+    if (
+      !Number.isFinite(lowThresholdNum) ||
+      !Number.isInteger(lowThresholdNum) ||
+      lowThresholdNum < 0
+    ) {
+      showToast('Low stock threshold must be a non-negative whole number.');
       return;
     }
 
@@ -2199,10 +2288,10 @@ function SellerProductFormModal({
       name: name.trim(),
       sku: sku.trim(),
       category_id: effectiveCategory,
-      regular_price: Number(regularPrice),
-      discount_price: discountPrice ? Number(discountPrice) : null,
-      stock_quantity: Number(stockQuantity),
-      low_stock_threshold: Number(lowStockThreshold) || 5,
+      regular_price: regularNum,
+      discount_price: discountNum,
+      stock_quantity: stockNum,
+      low_stock_threshold: lowThresholdNum,
       status: finalStatus,
       is_featured: isFeatured,
       free_shipping: freeShipping,
@@ -2247,53 +2336,65 @@ function SellerProductFormModal({
     };
 
     let rollbackFn: (() => void) | undefined;
-    savedSuccessfullyRef.current = true;
-    unsavedUploadsRef.current = [];
-    showToast(
-      isEdit
-        ? 'Product updated.'
-        : finalStatus === 'draft'
-          ? 'Saved as draft.'
-          : 'Product published.',
-    );
-
-    void runOptimisticMutation({
-      label: isEdit ? 'Update product' : 'Create product',
-      applyOptimistic: () => {
-        rollbackFn = onOptimisticSave?.(
-          optimisticProduct,
-          Boolean(isEdit && productId),
-        );
-        onClose();
-      },
-      commit: () =>
-        isEdit && productId
-          ? storeOwnerApi.updateProduct(productId, payload)
-          : storeOwnerApi.createProduct(payload),
-      onSuccess: () => {
-        void Promise.all([onSaved(), refreshCatalog()]);
-      },
-      rollback: () => {
-        rollbackFn?.();
-        void onSaved();
-      },
-      offlineRequest: {
-        path:
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      const res = await runOptimisticMutation({
+        label: isEdit ? 'Update product' : 'Create product',
+        applyOptimistic: () => {
+          rollbackFn = onOptimisticSave?.(
+            optimisticProduct,
+            Boolean(isEdit && productId),
+          );
+        },
+        commit: () =>
           isEdit && productId
-            ? `/store-owner/products/${productId}`
-            : '/store-owner/products',
-        method: isEdit && productId ? 'PUT' : 'POST',
-        body: payload,
-        dedupeKey:
-          isEdit && productId ? `seller-prod-edit-${productId}` : undefined,
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([onSaved(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to save product.',
-    });
+            ? storeOwnerApi.updateProduct(productId, payload)
+            : storeOwnerApi.createProduct(payload),
+        onSuccess: () => {
+          savedSuccessfullyRef.current = true;
+          unsavedUploadsRef.current = [];
+          showToast(
+            isEdit
+              ? 'Product updated.'
+              : finalStatus === 'draft'
+                ? 'Saved as draft.'
+                : 'Product published.',
+          );
+          onClose();
+          void Promise.all([onSaved(), refreshCatalog()]);
+        },
+        rollback: () => {
+          rollbackFn?.();
+        },
+        offlineRequest: {
+          path:
+            isEdit && productId
+              ? `/store-owner/products/${productId}`
+              : '/store-owner/products',
+          method: isEdit && productId ? 'PUT' : 'POST',
+          body: payload,
+          dedupeKey:
+            isEdit && productId ? `seller-prod-edit-${productId}` : undefined,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([onSaved(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to save product.',
+      });
+      if (res.status === 'queued') {
+        savedSuccessfullyRef.current = true;
+        unsavedUploadsRef.current = [];
+        onClose();
+      }
+    } finally {
+      savingRef.current = false;
+      if (isMountedRef.current) {
+        setSaving(false);
+      }
+    }
   };
 
   const parsedRegular = Number(regularPrice) || 0;
@@ -2740,31 +2841,45 @@ export function SellerInventoryPage() {
   const [tab, setTab] = useState<InventoryTab>('all');
   const [products, setProducts] = useState<SellerProductItem[]>([]);
   const [movements, setMovements] = useState<InventoryMovementItem[]>([]);
+  const [movPage, setMovPage] = useState(1);
+  const [movLastPage, setMovLastPage] = useState(1);
+  const [movTotal, setMovTotal] = useState(0);
+  const [movPerPage, setMovPerPage] = useState(20);
   const [loading, setLoading] = useState(true);
 
   const [selectedProductId, setSelectedProductId] = useState<number>(0);
   const [type, setType] = useState<'restock' | 'adjustment'>('restock');
   const [qtyChange, setQtyChange] = useState('10');
   const [notes, setNotes] = useState('');
-  const submitting = false;
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const invReqIdRef = useRef(0);
 
   const loadData = useCallback(async () => {
+    const reqId = ++invReqIdRef.current;
     try {
-      const [prodRes, movRes] = await Promise.all([
-        storeOwnerApi.getProducts({ per_page: 100 }),
-        storeOwnerApi.getInventoryMovements(1),
+      const [allProds, movRes] = await Promise.all([
+        fetchAllSellerProducts(),
+        storeOwnerApi.getInventoryMovements(movPage),
       ]);
-      setProducts(prodRes.data);
+      if (reqId !== invReqIdRef.current) return;
+      setProducts(allProds);
       setMovements(movRes.data);
-      setSelectedProductId((prev) => prev || prodRes.data[0]?.id || 0);
+      setMovLastPage(movRes.last_page);
+      setMovTotal(movRes.total);
+      setMovPerPage(movRes.per_page || 20);
+      setSelectedProductId((prev) => prev || allProds[0]?.id || 0);
     } catch (err) {
+      if (reqId !== invReqIdRef.current) return;
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load inventory.',
       );
     } finally {
-      setLoading(false);
+      if (reqId === invReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [showToast]);
+  }, [showToast, movPage]);
 
   useEffect(() => {
     let active = true;
@@ -2799,7 +2914,11 @@ export function SellerInventoryPage() {
 
   const handleAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedProductId || deltaNum === 0) return;
+    if (submittingRef.current) return;
+    if (!selectedProductId || !Number.isFinite(deltaNum) || !Number.isInteger(deltaNum) || deltaNum === 0) {
+      showToast('Enter a valid non-zero whole number for quantity change.');
+      return;
+    }
     const targetProductId = selectedProductId;
     const targetDelta = deltaNum;
     const targetType = type;
@@ -2807,47 +2926,60 @@ export function SellerInventoryPage() {
     const prevProducts = products;
     const nextStock = projectedStock;
 
-    showToast(`Stock updated. New available quantity: ${nextStock} units.`);
-    void runOptimisticMutation({
-      label: 'Adjust inventory stock',
-      applyOptimistic: () => {
-        setProducts((prev) =>
-          prev.map((p) =>
-            p.id === targetProductId ? { ...p, stock_quantity: nextStock } : p,
-          ),
-        );
-        setNotes('');
-      },
-      commit: () =>
-        storeOwnerApi.adjustStock({
-          product_id: targetProductId,
-          quantity_change: targetDelta,
-          type: targetType,
-          notes: targetNotes,
-        }),
-      onSuccess: () => {
-        void loadData();
-      },
-      rollback: () => {
-        setProducts(prevProducts);
-      },
-      offlineRequest: {
-        path: '/store-owner/inventory/adjust',
-        method: 'POST',
-        body: {
-          product_id: targetProductId,
-          quantity_change: targetDelta,
-          type: targetType,
-          notes: targetNotes,
+    submittingRef.current = true;
+    setSubmitting(true);
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Adjust inventory stock',
+        applyOptimistic: () => {
+          setProducts((prev) =>
+            prev.map((p) =>
+              p.id === targetProductId ? { ...p, stock_quantity: nextStock } : p,
+            ),
+          );
         },
-      },
-      onReconcileAfterOffline: () => {
-        void loadData();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to adjust stock.',
-    });
+        commit: () =>
+          storeOwnerApi.adjustStock({
+            product_id: targetProductId,
+            quantity_change: targetDelta,
+            type: targetType,
+            notes: targetNotes,
+          }),
+        onSuccess: () => {
+          setNotes('');
+          showToast(
+            `Stock updated. New available quantity: ${nextStock} units.`,
+          );
+          void loadData();
+        },
+        rollback: () => {
+          setProducts(prevProducts);
+        },
+        offlineRequest: {
+          path: '/store-owner/inventory/adjust',
+          method: 'POST',
+          body: {
+            product_id: targetProductId,
+            quantity_change: targetDelta,
+            type: targetType,
+            notes: targetNotes,
+          },
+          dedupeKey: `seller-inventory-adjust-${targetProductId}`,
+        },
+        onReconcileAfterOffline: () => {
+          void loadData();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to adjust stock.',
+      });
+      if (res.status === 'queued') {
+        setNotes('');
+      }
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
   };
 
   const handleExport = () => {
@@ -2940,7 +3072,7 @@ export function SellerInventoryPage() {
               {
                 id: 'history',
                 label: 'Stock history',
-                count: movements.length,
+                count: movTotal || movements.length,
               },
             ]}
           />
@@ -2953,53 +3085,63 @@ export function SellerInventoryPage() {
                 No stock movements recorded yet.
               </p>
             ) : (
-              <DashboardTableFrame>
-                <table className="kova-data-table">
-                  <thead>
-                    <tr>
-                      <th>Product</th>
-                      <th>Type</th>
-                      <th>Change</th>
-                      <th>Notes</th>
-                      <th>Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {movements.map((m) => (
-                      <tr key={m.id}>
-                        <td>
-                          <p className="font-medium text-black leading-snug">
-                            {m.product?.name || `Product #${m.product_id}`}
-                          </p>
-                          <p className="text-[11.5px] font-mono text-[#8a8a8a] leading-tight mt-0.5">
-                            {m.product?.sku}
-                          </p>
-                        </td>
-                        <td>
-                          <TableBadgePill label={m.type} tone="neutral" />
-                        </td>
-                        <td className="font-semibold">
-                          <span
-                            className={
-                              m.quantity_change >= 0
-                                ? 'text-[#029500]'
-                                : 'text-[#e5322d]'
-                            }
-                          >
-                            {m.quantity_change >= 0
-                              ? `+${m.quantity_change}`
-                              : m.quantity_change}
-                          </span>
-                        </td>
-                        <td className="text-[#8a8a8a]">{m.notes || '—'}</td>
-                        <td className="text-[#8a8a8a] whitespace-nowrap">
-                          {formatShortDate(m.created_at)}
-                        </td>
+              <>
+                <DashboardTableFrame>
+                  <table className="kova-data-table">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Type</th>
+                        <th>Change</th>
+                        <th>Notes</th>
+                        <th>Date</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </DashboardTableFrame>
+                    </thead>
+                    <tbody>
+                      {movements.map((m) => (
+                        <tr key={m.id}>
+                          <td>
+                            <p className="font-medium text-black leading-snug">
+                              {m.product?.name || `Product #${m.product_id}`}
+                            </p>
+                            <p className="text-[11.5px] font-mono text-[#8a8a8a] leading-tight mt-0.5">
+                              {m.product?.sku}
+                            </p>
+                          </td>
+                          <td>
+                            <TableBadgePill label={m.type} tone="neutral" />
+                          </td>
+                          <td className="font-semibold">
+                            <span
+                              className={
+                                m.quantity_change >= 0
+                                  ? 'text-[#029500]'
+                                  : 'text-[#e5322d]'
+                              }
+                            >
+                              {m.quantity_change >= 0
+                                ? `+${m.quantity_change}`
+                                : m.quantity_change}
+                            </span>
+                          </td>
+                          <td className="text-[#8a8a8a]">{m.notes || '—'}</td>
+                          <td className="text-[#8a8a8a] whitespace-nowrap">
+                            {formatShortDate(m.created_at)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </DashboardTableFrame>
+                <TablePagination
+                  page={movPage}
+                  lastPage={movLastPage}
+                  total={movTotal}
+                  perPage={movPerPage}
+                  itemLabel="movements"
+                  onPageChange={setMovPage}
+                />
+              </>
             )
           ) : filteredProducts.length === 0 ? (
             <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[14px]">

@@ -138,7 +138,7 @@ export function AdminLayout() {
     return () => {
       active = false;
     };
-  }, [isAdmin]);
+  }, [isAdmin, location.pathname]);
 
   if (bootstrapping) {
     return <CustomerSettingsSkeleton />;
@@ -206,12 +206,13 @@ export function AdminLayout() {
     );
   }
 
-  const initials = user.name
+  const initials = (user.name || 'A')
     .split(' ')
+    .filter(Boolean)
     .map((s) => s[0])
     .join('')
     .slice(0, 2)
-    .toUpperCase();
+    .toUpperCase() || 'A';
 
   const totalAlerts =
     unreadNotificationsCount > 0

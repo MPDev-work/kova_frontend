@@ -436,7 +436,15 @@ function ProductDetailContent({
                     <button
                       key={variant.id}
                       type="button"
-                      onClick={() => setSelectedVariantId(variant.id)}
+                      onClick={() => {
+                        setSelectedVariantId(variant.id);
+                        setQuantity((q) =>
+                          Math.max(
+                            1,
+                            Math.min(q, Math.max(1, variant.stock_quantity)),
+                          ),
+                        );
+                      }}
                       className={`px-3.5 py-2 rounded-full text-[12.5px] transition-all ${
                         selected
                           ? 'bg-[#ffefe6] border-2 border-[#ff6e20] text-[#ff6e20] font-semibold'

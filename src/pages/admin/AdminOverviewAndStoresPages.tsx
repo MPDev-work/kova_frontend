@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import { ApiError } from '../../services/api';
@@ -14,6 +14,7 @@ import { formatShortDate } from '../../utils/currency';
 import { exportRowsToCsv } from '../../utils/csv';
 import { runOptimisticMutation } from '../../utils/optimisticSync';
 import {
+  DashboardModal,
   DashboardPageHeader,
   DashboardTableFrame,
   FilterPillTabs,
@@ -65,6 +66,33 @@ function formatAdminCompactRange(startIso: string, endIso: string): string {
     : `${fmt(startIso)} – ${fmt(endIso)}`;
 }
 
+async function fetchAllAdminStores(): Promise<AdminStoreItem[]> {
+  const first = await adminApi.getStores({ page: 1, per_page: 100 });
+  if (first.last_page <= 1) return first.data;
+  const pages: Promise<{ data: AdminStoreItem[] }>[] = [];
+  for (let p = 2; p <= first.last_page; p++) {
+    pages.push(adminApi.getStores({ page: p, per_page: 100 }));
+  }
+  const rest = await Promise.all(pages);
+  return [first.data, ...rest.map((r) => r.data)].flat();
+}
+
+async function fetchAllAdminStoreApplications(): Promise<
+  AdminStoreApplication[]
+> {
+  const first = await adminApi.getStoreApplications({
+    page: 1,
+    per_page: 100,
+  });
+  if (first.last_page <= 1) return first.data;
+  const pages: Promise<{ data: AdminStoreApplication[] }>[] = [];
+  for (let p = 2; p <= first.last_page; p++) {
+    pages.push(adminApi.getStoreApplications({ page: p, per_page: 100 }));
+  }
+  const rest = await Promise.all(pages);
+  return [first.data, ...rest.map((r) => r.data)].flat();
+}
+
 export function AdminOverviewPage() {
   const { showToast, refreshCatalog } = useStore();
   const defaultCustom = useMemo(() => getDefaultAdminCustomRange(), []);
@@ -80,7 +108,10 @@ export function AdminOverviewPage() {
   const [openDisputes, setOpenDisputes] = useState<AdminDisputeItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const busyId: number | null = null;
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const busyIdRef = useRef<number | null>(null);
+  const [confirmApproveApp, setConfirmApproveApp] =
+    useState<AdminStoreApplication | null>(null);
 
   const loadAuxQueues = useCallback(async () => {
     const [appsRes, bakongRes, dispRes] = await Promise.allSettled([
@@ -94,7 +125,14 @@ export function AdminOverviewPage() {
     if (dispRes.status === 'fulfilled') {
       setOpenDisputes(dispRes.value.data.slice(0, 4));
     }
-  }, []);
+    if (
+      appsRes.status === 'rejected' ||
+      bakongRes.status === 'rejected' ||
+      dispRes.status === 'rejected'
+    ) {
+      showToast('Some admin queue metrics failed to load. Try refreshing.');
+    }
+  }, [showToast]);
 
   const loadDashboard = useCallback(async () => {
     setRefreshing(true);
@@ -142,32 +180,52 @@ export function AdminOverviewPage() {
   }, [loadDashboard]);
 
   const handleQuickApprove = async (id: number) => {
+    if (busyIdRef.current !== null) return;
+    busyIdRef.current = id;
+    setBusyId(id);
     const prevApps = pendingApps;
-    showToast('Store application approved.');
-    void runOptimisticMutation({
-      label: 'Approve store application',
-      applyOptimistic: () => {
-        setPendingApps((prev) => prev.filter((a) => a.id !== id));
-      },
-      commit: () => adminApi.approveApplication(id),
-      onSuccess: () => {
-        void Promise.all([loadDashboard(), loadAuxQueues(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setPendingApps(prevApps);
-      },
-      offlineRequest: {
-        path: `/admin/store-applications/${id}/approve`,
-        method: 'POST',
-        dedupeKey: `admin-approve-app-${id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadDashboard(), loadAuxQueues(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to approve store.',
-    });
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Approve store application',
+        applyOptimistic: () => {
+          setPendingApps((prev) => prev.filter((a) => a.id !== id));
+        },
+        commit: () => adminApi.approveApplication(id),
+        onSuccess: () => {
+          setConfirmApproveApp(null);
+          showToast('Store application approved.');
+          void Promise.all([
+            loadDashboard(),
+            loadAuxQueues(),
+            refreshCatalog(),
+          ]);
+        },
+        rollback: () => {
+          setPendingApps(prevApps);
+        },
+        offlineRequest: {
+          path: `/admin/store-applications/${id}/approve`,
+          method: 'POST',
+          dedupeKey: `admin-approve-app-${id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([
+            loadDashboard(),
+            loadAuxQueues(),
+            refreshCatalog(),
+          ]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to approve store.',
+      });
+      if (res.status === 'queued') {
+        setConfirmApproveApp(null);
+      }
+    } finally {
+      busyIdRef.current = null;
+      setBusyId(null);
+    }
   };
 
   const handleSelectPreset = (next: Exclude<OverviewRange, 'custom'>) => {
@@ -600,7 +658,7 @@ export function AdminOverviewPage() {
                         <td>
                           <div className="flex items-center gap-3">
                             <span className="w-9 h-9 rounded-full bg-[#ffefe6] text-[#ff6e20] text-[12px] font-bold flex items-center justify-center shrink-0">
-                              {app.store_name.slice(0, 2).toUpperCase()}
+                              {(app.store_name || 'S').slice(0, 2).toUpperCase()}
                             </span>
                             <div className="min-w-0">
                               <p className="font-medium text-black leading-snug truncate max-w-[200px]">
@@ -626,7 +684,7 @@ export function AdminOverviewPage() {
                             <button
                               type="button"
                               disabled={busyId === app.id}
-                              onClick={() => void handleQuickApprove(app.id)}
+                              onClick={() => setConfirmApproveApp(app)}
                               className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline disabled:opacity-50"
                             >
                               {busyId === app.id ? 'Approving...' : 'Approve'}
@@ -698,13 +756,13 @@ export function AdminOverviewPage() {
                   Gross marketplace sales · {activePeriodLabel}
                 </p>
               </div>
-              {data.top_stores.length === 0 ? (
+              {(data.top_stores ?? []).length === 0 ? (
                 <p className="text-[12.5px] text-[#767676] py-6 text-center bg-[#f7f7f7] rounded-[14px]">
                   No store sales recorded for {activePeriodLabel.toLowerCase()}.
                 </p>
               ) : (
                 <div className="flex flex-col divide-y divide-[#f1f1f1]">
-                  {data.top_stores.map((s) => (
+                  {(data.top_stores ?? []).map((s) => (
                     <Link
                       key={s.id}
                       to={`/admin/stores?search=${encodeURIComponent(s.name)}`}
@@ -719,7 +777,7 @@ export function AdminOverviewPage() {
                           />
                         ) : (
                           <span className="w-9 h-9 rounded-[10px] bg-[#ff6e20] text-white text-[12px] font-bold flex items-center justify-center shrink-0">
-                            {s.name.slice(0, 2).toUpperCase()}
+                            {(s.name || 'S').slice(0, 2).toUpperCase()}
                           </span>
                         )}
                         <div className="min-w-0">
@@ -753,14 +811,14 @@ export function AdminOverviewPage() {
                   Platform-wide unit volume · {activePeriodLabel}
                 </p>
               </div>
-              {data.best_selling_products.length === 0 ? (
+              {(data.best_selling_products ?? []).length === 0 ? (
                 <p className="text-[12.5px] text-[#767676] py-6 text-center bg-[#f7f7f7] rounded-[14px]">
                   No product orders recorded for{' '}
                   {activePeriodLabel.toLowerCase()}.
                 </p>
               ) : (
                 <div className="flex flex-col divide-y divide-[#f1f1f1]">
-                  {data.best_selling_products.map((p) => (
+                  {(data.best_selling_products ?? []).map((p) => (
                     <div
                       key={p.id}
                       className="flex items-center justify-between gap-2.5 py-2.5 first:pt-0 last:pb-0"
@@ -784,6 +842,50 @@ export function AdminOverviewPage() {
           </div>
         </div>
       </div>
+
+      <DashboardModal
+        open={Boolean(confirmApproveApp)}
+        onClose={() => setConfirmApproveApp(null)}
+        title={
+          confirmApproveApp
+            ? `Approve store "${confirmApproveApp.store_name}"?`
+            : 'Approve store?'
+        }
+        subtitle="Approving activates the seller storefront and dashboard immediately."
+        widthClass="max-w-[440px]"
+        footer={
+          confirmApproveApp && (
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={busyId === confirmApproveApp.id}
+                onClick={() => setConfirmApproveApp(null)}
+                className="bg-white border border-[#ececec] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busyId === confirmApproveApp.id}
+                onClick={() => void handleQuickApprove(confirmApproveApp.id)}
+                className="bg-[#029500] hover:bg-[#027d00] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
+              >
+                {busyId === confirmApproveApp.id
+                  ? 'Approving...'
+                  : 'Confirm approve'}
+              </button>
+            </div>
+          )
+        }
+      >
+        <p className="text-[13.5px] text-[#555555] leading-relaxed">
+          Confirm KYC approval for{' '}
+          <strong className="text-black">
+            {confirmApproveApp?.store_name}
+          </strong>{' '}
+          ({confirmApproveApp?.user?.name || confirmApproveApp?.email}).
+        </p>
+      </DashboardModal>
     </div>
   );
 }
@@ -808,7 +910,14 @@ export function AdminStoresPage() {
   const [stores, setStores] = useState<AdminStoreItem[]>([]);
   const [applications, setApplications] = useState<AdminStoreApplication[]>([]);
   const [loading, setLoading] = useState(true);
-  const busyId: number | null = null;
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const busyIdRef = useRef<number | null>(null);
+  const [confirmStoreAction, setConfirmStoreAction] = useState<
+    | { kind: 'approve_app'; app: AdminStoreApplication }
+    | { kind: 'suspend_store'; store: AdminStoreItem }
+    | { kind: 'verify_store'; store: AdminStoreItem }
+    | null
+  >(null);
 
   const [selectedStore, setSelectedStore] = useState<AdminStoreItem | null>(
     null,
@@ -823,18 +932,18 @@ export function AdminStoresPage() {
 
   const loadData = useCallback(async () => {
     try {
-      const [storesRes, appsRes] = await Promise.all([
-        adminApi.getStores({ per_page: 100 }),
-        adminApi.getStoreApplications({ per_page: 100 }),
+      const [allStores, allApps] = await Promise.all([
+        fetchAllAdminStores(),
+        fetchAllAdminStoreApplications(),
       ]);
-      setStores(storesRes.data);
-      setApplications(appsRes.data);
+      setStores(allStores);
+      setApplications(allApps);
 
       setSelectedStore((prev) =>
-        prev ? (storesRes.data.find((s) => s.id === prev.id) ?? null) : null,
+        prev ? (allStores.find((s) => s.id === prev.id) ?? null) : null,
       );
       setSelectedApp((prev) =>
-        prev ? (appsRes.data.find((a) => a.id === prev.id) ?? null) : null,
+        prev ? (allApps.find((a) => a.id === prev.id) ?? null) : null,
       );
     } catch (err) {
       showToast(
@@ -933,220 +1042,289 @@ export function AdminStoresPage() {
   };
 
   const handleApproveApp = async (appId: number) => {
+    if (busyIdRef.current !== null) return;
+    busyIdRef.current = appId;
+    setBusyId(appId);
     const prevApps = applications;
-    showToast('Store application approved.');
-    void runOptimisticMutation({
-      label: 'Approve store application',
-      applyOptimistic: () => {
-        setApplications((prev) =>
-          prev.map((a) => (a.id === appId ? { ...a, status: 'approved' } : a)),
-        );
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Approve store application',
+        applyOptimistic: () => {
+          setApplications((prev) =>
+            prev.map((a) =>
+              a.id === appId ? { ...a, status: 'approved' } : a,
+            ),
+          );
+        },
+        commit: () => adminApi.approveApplication(appId),
+        onSuccess: () => {
+          setConfirmStoreAction(null);
+          setSelectedApp(null);
+          showToast('Store application approved.');
+          void Promise.all([loadData(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setApplications(prevApps);
+        },
+        offlineRequest: {
+          path: `/admin/store-applications/${appId}/approve`,
+          method: 'POST',
+          dedupeKey: `admin-approve-app-${appId}`,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadData(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Approve failed.',
+      });
+      if (res.status === 'queued') {
+        setConfirmStoreAction(null);
         setSelectedApp(null);
-      },
-      commit: () => adminApi.approveApplication(appId),
-      onSuccess: () => {
-        void Promise.all([loadData(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setApplications(prevApps);
-      },
-      offlineRequest: {
-        path: `/admin/store-applications/${appId}/approve`,
-        method: 'POST',
-        dedupeKey: `admin-approve-app-${appId}`,
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadData(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Approve failed.',
-    });
+      }
+    } finally {
+      busyIdRef.current = null;
+      setBusyId(null);
+    }
   };
 
   const handleRejectApp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedApp || !rejectReason.trim()) return;
+    if (!selectedApp || !rejectReason.trim() || busyIdRef.current !== null) {
+      return;
+    }
+    busyIdRef.current = selectedApp.id;
+    setBusyId(selectedApp.id);
     const targetApp = selectedApp;
     const reason = rejectReason.trim();
     const prevApps = applications;
     const prevStores = stores;
-    showToast('Application rejected and removed.');
-    void runOptimisticMutation({
-      label: 'Reject store application',
-      applyOptimistic: () => {
-        setApplications((prev) => prev.filter((a) => a.id !== targetApp.id));
-        setStores((prev) =>
-          prev.filter(
-            (s) =>
-              !(
-                s.owner?.id === targetApp.user_id && s.status !== 'approved'
-              ),
-          ),
-        );
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Reject store application',
+        applyOptimistic: () => {
+          setApplications((prev) => prev.filter((a) => a.id !== targetApp.id));
+          setStores((prev) =>
+            prev.filter(
+              (s) =>
+                !(
+                  s.owner?.id === targetApp.user_id && s.status !== 'approved'
+                ),
+            ),
+          );
+        },
+        commit: () => adminApi.rejectApplication(targetApp.id, reason),
+        onSuccess: () => {
+          setSelectedApp(null);
+          setRejectReason('');
+          setShowRejectBox(false);
+          showToast('Application rejected and removed.');
+          void loadData();
+        },
+        rollback: () => {
+          setApplications(prevApps);
+          setStores(prevStores);
+        },
+        offlineRequest: {
+          path: `/admin/store-applications/${targetApp.id}/reject`,
+          method: 'POST',
+          body: { rejection_reason: reason },
+          dedupeKey: `admin-reject-app-${targetApp.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void loadData();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Reject failed.',
+      });
+      if (res.status === 'queued') {
         setSelectedApp(null);
         setRejectReason('');
         setShowRejectBox(false);
-      },
-      commit: () => adminApi.rejectApplication(targetApp.id, reason),
-      onSuccess: () => {
-        void loadData();
-      },
-      rollback: () => {
-        setApplications(prevApps);
-        setStores(prevStores);
-      },
-      offlineRequest: {
-        path: `/admin/store-applications/${targetApp.id}/reject`,
-        method: 'POST',
-        body: { rejection_reason: reason },
-        dedupeKey: `admin-reject-app-${targetApp.id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void loadData();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Reject failed.',
-    });
+      }
+    } finally {
+      busyIdRef.current = null;
+      setBusyId(null);
+    }
   };
 
   const handleToggleVerify = async (store: AdminStoreItem) => {
+    if (busyIdRef.current !== null) return;
+    busyIdRef.current = store.id;
+    setBusyId(store.id);
     const prevStores = stores;
     const nextVerified = !store.is_verified;
-    showToast(
-      nextVerified
-        ? `${store.name} verified.`
-        : `${store.name} verification removed.`,
-    );
-    void runOptimisticMutation({
-      label: 'Toggle store verification',
-      applyOptimistic: () => {
-        setStores((prev) =>
-          prev.map((s) =>
-            s.id === store.id ? { ...s, is_verified: nextVerified } : s,
-          ),
-        );
-        setSelectedStore((prev) =>
-          prev && prev.id === store.id
-            ? { ...prev, is_verified: nextVerified }
-            : prev,
-        );
-      },
-      commit: () => adminApi.toggleStoreVerification(store.id),
-      onSuccess: () => {
-        void Promise.all([loadData(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setStores(prevStores);
-        setSelectedStore((prev) =>
-          prev && prev.id === store.id
-            ? { ...prev, is_verified: store.is_verified }
-            : prev,
-        );
-      },
-      offlineRequest: {
-        path: `/admin/stores/${store.id}/verify`,
-        method: 'PATCH',
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadData(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Update failed.',
-    });
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Toggle store verification',
+        applyOptimistic: () => {
+          setStores((prev) =>
+            prev.map((s) =>
+              s.id === store.id ? { ...s, is_verified: nextVerified } : s,
+            ),
+          );
+          setSelectedStore((prev) =>
+            prev && prev.id === store.id
+              ? { ...prev, is_verified: nextVerified }
+              : prev,
+          );
+        },
+        commit: () => adminApi.toggleStoreVerification(store.id),
+        onSuccess: () => {
+          setConfirmStoreAction(null);
+          showToast(
+            nextVerified
+              ? `${store.name} verified.`
+              : `${store.name} verification removed.`,
+          );
+          void Promise.all([loadData(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setStores(prevStores);
+          setSelectedStore((prev) =>
+            prev && prev.id === store.id
+              ? { ...prev, is_verified: store.is_verified }
+              : prev,
+          );
+        },
+        offlineRequest: {
+          path: `/admin/stores/${store.id}/toggle-verification`,
+          method: 'POST',
+          dedupeKey: `admin-store-verify-${store.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadData(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Update failed.',
+      });
+      if (res.status === 'queued') {
+        setConfirmStoreAction(null);
+      }
+    } finally {
+      busyIdRef.current = null;
+      setBusyId(null);
+    }
   };
 
   const handleToggleSuspend = async (store: AdminStoreItem) => {
+    if (busyIdRef.current !== null) return;
+    busyIdRef.current = store.id;
+    setBusyId(store.id);
     const nextStatus =
       store.status === 'suspended' ? 'approved' : 'suspended';
     const prevStores = stores;
-    showToast(`Store status set to ${nextStatus}.`);
-    void runOptimisticMutation({
-      label: 'Update store status',
-      applyOptimistic: () => {
-        setStores((prev) =>
-          prev.map((s) =>
-            s.id === store.id ? { ...s, status: nextStatus } : s,
-          ),
-        );
-        setSelectedStore((prev) =>
-          prev && prev.id === store.id
-            ? { ...prev, status: nextStatus }
-            : prev,
-        );
-      },
-      commit: () => adminApi.toggleStoreSuspension(store.id, nextStatus),
-      onSuccess: () => {
-        void Promise.all([loadData(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setStores(prevStores);
-        setSelectedStore((prev) =>
-          prev && prev.id === store.id
-            ? { ...prev, status: store.status }
-            : prev,
-        );
-      },
-      offlineRequest: {
-        path: `/admin/stores/${store.id}/suspend`,
-        method: 'PATCH',
-        body: { status: nextStatus },
-        dedupeKey: `admin-store-status-${store.id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadData(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Update failed.',
-    });
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Update store status',
+        applyOptimistic: () => {
+          setStores((prev) =>
+            prev.map((s) =>
+              s.id === store.id ? { ...s, status: nextStatus } : s,
+            ),
+          );
+          setSelectedStore((prev) =>
+            prev && prev.id === store.id
+              ? { ...prev, status: nextStatus }
+              : prev,
+          );
+        },
+        commit: () => adminApi.toggleStoreSuspension(store.id, nextStatus),
+        onSuccess: () => {
+          setConfirmStoreAction(null);
+          showToast(`Store status set to ${nextStatus}.`);
+          void Promise.all([loadData(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setStores(prevStores);
+          setSelectedStore((prev) =>
+            prev && prev.id === store.id
+              ? { ...prev, status: store.status }
+              : prev,
+          );
+        },
+        offlineRequest: {
+          path: `/admin/stores/${store.id}/toggle-suspension`,
+          method: 'POST',
+          body: { status: nextStatus },
+          dedupeKey: `admin-store-status-${store.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadData(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Update failed.',
+      });
+      if (res.status === 'queued') {
+        setConfirmStoreAction(null);
+      }
+    } finally {
+      busyIdRef.current = null;
+      setBusyId(null);
+    }
   };
 
   const handleSaveCommission = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedStore) return;
+    if (!selectedStore || busyIdRef.current !== null) return;
+    const trimmed = commissionDraft.trim();
+    let parsed: number | null = null;
+    if (trimmed !== '') {
+      const num = Number(trimmed);
+      if (!Number.isFinite(num) || num < 0 || num > 100) {
+        showToast('Commission rate must be between 0% and 100%.');
+        return;
+      }
+      parsed = num;
+    }
+    busyIdRef.current = selectedStore.id;
+    setBusyId(selectedStore.id);
     const targetStore = selectedStore;
-    const parsed =
-      commissionDraft.trim() === '' ? null : Number(commissionDraft);
     const prevStores = stores;
-    showToast('Commission rate saved.');
-    void runOptimisticMutation({
-      label: 'Save store commission',
-      applyOptimistic: () => {
-        setStores((prev) =>
-          prev.map((s) =>
-            s.id === targetStore.id ? { ...s, commission_rate: parsed } : s,
-          ),
-        );
-        setSelectedStore((prev) =>
-          prev && prev.id === targetStore.id
-            ? { ...prev, commission_rate: parsed }
-            : prev,
-        );
-      },
-      commit: () => adminApi.updateStoreCommission(targetStore.id, parsed),
-      onSuccess: () => {
-        void loadData();
-      },
-      rollback: () => {
-        setStores(prevStores);
-        setSelectedStore(targetStore);
-      },
-      offlineRequest: {
-        path: `/admin/stores/${targetStore.id}/commission`,
-        method: 'PUT',
-        body: { commission_rate: parsed },
-        dedupeKey: `admin-store-commission-${targetStore.id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void loadData();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Save failed.',
-    });
+    try {
+      await runOptimisticMutation({
+        label: 'Save store commission',
+        applyOptimistic: () => {
+          setStores((prev) =>
+            prev.map((s) =>
+              s.id === targetStore.id ? { ...s, commission_rate: parsed } : s,
+            ),
+          );
+          setSelectedStore((prev) =>
+            prev && prev.id === targetStore.id
+              ? { ...prev, commission_rate: parsed }
+              : prev,
+          );
+        },
+        commit: () => adminApi.updateStoreCommission(targetStore.id, parsed),
+        onSuccess: () => {
+          showToast('Commission rate saved.');
+          void loadData();
+        },
+        rollback: () => {
+          setStores(prevStores);
+          setSelectedStore(targetStore);
+        },
+        offlineRequest: {
+          path: `/admin/stores/${targetStore.id}/commission`,
+          method: 'PUT',
+          body: { commission_rate: parsed },
+          dedupeKey: `admin-store-commission-${targetStore.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void loadData();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Save failed.',
+      });
+    } finally {
+      busyIdRef.current = null;
+      setBusyId(null);
+    }
   };
 
   const handleExportDirectory = () => {
@@ -1300,7 +1478,7 @@ export function AdminStoresPage() {
                       <td>
                         <div className="flex items-center gap-3">
                           <span className="w-9 h-9 rounded-full bg-[#ffefe6] text-[#ff6e20] text-[12px] font-bold flex items-center justify-center shrink-0">
-                            {app.store_name.slice(0, 2).toUpperCase()}
+                            {(app.store_name || 'S').slice(0, 2).toUpperCase()}
                           </span>
                           <div className="min-w-0">
                             <p className="font-medium text-black leading-snug truncate max-w-[200px]">
@@ -1335,7 +1513,12 @@ export function AdminStoresPage() {
                             <button
                               type="button"
                               disabled={busyId === app.id}
-                              onClick={() => void handleApproveApp(app.id)}
+                              onClick={() =>
+                                setConfirmStoreAction({
+                                  kind: 'approve_app',
+                                  app,
+                                })
+                              }
                               className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline disabled:opacity-50"
                             >
                               Approve
@@ -1394,7 +1577,7 @@ export function AdminStoresPage() {
                                 : 'bg-[#ff6e20]'
                             }`}
                           >
-                            {s.name.slice(0, 2).toUpperCase()}
+                            {(s.name || 'S').slice(0, 2).toUpperCase()}
                           </span>
                         )}
                         <div className="min-w-0">
@@ -1485,7 +1668,12 @@ export function AdminStoresPage() {
               <button
                 type="button"
                 disabled={busyId === selectedStore.id}
-                onClick={() => void handleToggleSuspend(selectedStore)}
+                onClick={() =>
+                  setConfirmStoreAction({
+                    kind: 'suspend_store',
+                    store: selectedStore,
+                  })
+                }
                 className={`text-[12.5px] font-semibold px-4 py-2 rounded-full disabled:opacity-60 ${
                   selectedStore.status === 'suspended'
                     ? 'bg-[#e7f6e7] text-[#029500] hover:bg-[#d5efd5]'
@@ -1499,7 +1687,12 @@ export function AdminStoresPage() {
               <button
                 type="button"
                 disabled={busyId === selectedStore.id}
-                onClick={() => void handleToggleVerify(selectedStore)}
+                onClick={() =>
+                  setConfirmStoreAction({
+                    kind: 'verify_store',
+                    store: selectedStore,
+                  })
+                }
                 className="bg-[#029500] hover:bg-[#027d00] disabled:opacity-60 text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full"
               >
                 {selectedStore.is_verified ? 'Remove official badge' : 'Set as Official store'}
@@ -1665,7 +1858,12 @@ export function AdminStoresPage() {
               <button
                 type="button"
                 disabled={busyId === selectedApp.id}
-                onClick={() => void handleApproveApp(selectedApp.id)}
+                onClick={() =>
+                  setConfirmStoreAction({
+                    kind: 'approve_app',
+                    app: selectedApp,
+                  })
+                }
                 className="bg-[#029500] hover:bg-[#027d00] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
               >
                 {busyId === selectedApp.id
@@ -1786,6 +1984,80 @@ export function AdminStoresPage() {
           </div>
         )}
       </SlideOverDrawer>
+
+      <DashboardModal
+        open={Boolean(confirmStoreAction)}
+        onClose={() => setConfirmStoreAction(null)}
+        title={
+          confirmStoreAction?.kind === 'approve_app'
+            ? `Approve "${confirmStoreAction.app.store_name}"?`
+            : confirmStoreAction?.kind === 'suspend_store'
+              ? confirmStoreAction.store.status === 'suspended'
+                ? `Reactivate "${confirmStoreAction.store.name}"?`
+                : `Suspend "${confirmStoreAction.store.name}"?`
+              : confirmStoreAction?.kind === 'verify_store'
+                ? confirmStoreAction.store.is_verified
+                  ? `Remove official badge from "${confirmStoreAction.store.name}"?`
+                  : `Set "${confirmStoreAction.store.name}" as Official store?`
+                : 'Confirm action'
+        }
+        subtitle={
+          confirmStoreAction?.kind === 'suspend_store' &&
+          confirmStoreAction.store.status !== 'suspended'
+            ? 'Suspending hides all store products from buyers and blocks seller dashboard access.'
+            : undefined
+        }
+        widthClass="max-w-[440px]"
+        footer={
+          confirmStoreAction && (
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => setConfirmStoreAction(null)}
+                className="bg-white border border-[#ececec] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => {
+                  if (confirmStoreAction.kind === 'approve_app') {
+                    void handleApproveApp(confirmStoreAction.app.id);
+                  } else if (confirmStoreAction.kind === 'suspend_store') {
+                    void handleToggleSuspend(confirmStoreAction.store);
+                  } else {
+                    void handleToggleVerify(confirmStoreAction.store);
+                  }
+                }}
+                className={`text-white text-[12.5px] font-semibold px-5 py-2 rounded-full disabled:opacity-60 ${
+                  confirmStoreAction.kind === 'suspend_store' &&
+                  confirmStoreAction.store.status !== 'suspended'
+                    ? 'bg-[#e5322d] hover:bg-[#c8231e]'
+                    : 'bg-[#029500] hover:bg-[#027d00]'
+                }`}
+              >
+                {busyId !== null ? 'Processing...' : 'Confirm'}
+              </button>
+            </div>
+          )
+        }
+      >
+        <p className="text-[13.5px] text-[#555555] leading-relaxed">
+          {confirmStoreAction?.kind === 'approve_app'
+            ? `Approve KYC and activate "${confirmStoreAction.app.store_name}"?`
+            : confirmStoreAction?.kind === 'suspend_store'
+              ? confirmStoreAction.store.status === 'suspended'
+                ? `Restore "${confirmStoreAction.store.name}" to active marketplace status?`
+                : `Suspend "${confirmStoreAction.store.name}" immediately?`
+              : confirmStoreAction?.kind === 'verify_store'
+                ? confirmStoreAction.store.is_verified
+                  ? `Remove the Official Verified badge from "${confirmStoreAction.store.name}"?`
+                  : `Grant the Official Verified badge to "${confirmStoreAction.store.name}"?`
+                : ''}
+        </p>
+      </DashboardModal>
     </div>
   );
 }

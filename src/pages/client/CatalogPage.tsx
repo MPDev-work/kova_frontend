@@ -30,49 +30,32 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const initialQuery = searchParams.get('q') || '';
-  const initialCategory = searchParams.get('category') || '';
-  const initialPrice = searchParams.get('price') || 'any';
-  const initialVerified = searchParams.get('verified') === '1';
-  const initialInStock = searchParams.get('in_stock') === '1';
-  const initialSort = searchParams.get('sort') || 'newest';
+  const selectedCategory = searchParams.get('category') || '';
+  const rawPrice = searchParams.get('price') || 'any';
+  const priceRange = PRICE_RANGES.some((r) => r.id === rawPrice)
+    ? rawPrice
+    : 'any';
+  const onlyVerified = searchParams.get('verified') === '1';
+  const onlyInStock = searchParams.get('in_stock') === '1';
+  const rawSort = searchParams.get('sort') || 'newest';
+  const sortBy = SORT_OPTIONS.some((o) => o.id === rawSort)
+    ? rawSort
+    : 'newest';
   const parsedPage = Number(searchParams.get('page'));
-  const initialPage =
+  const page =
     Number.isFinite(parsedPage) && parsedPage >= 1 ? Math.floor(parsedPage) : 1;
 
-  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
-  const [priceRange, setPriceRange] = useState(
-    PRICE_RANGES.some((r) => r.id === initialPrice) ? initialPrice : 'any',
-  );
-  const [onlyVerified, setOnlyVerified] = useState(initialVerified);
-  const [onlyInStock, setOnlyInStock] = useState(initialInStock);
-  const [sortBy, setSortBy] = useState(
-    SORT_OPTIONS.some((o) => o.id === initialSort) ? initialSort : 'newest',
-  );
-  const [page, setPage] = useState(initialPage);
-
-  useEffect(() => {
-    const next = new URLSearchParams();
-    if (initialQuery) next.set('q', initialQuery);
-    if (selectedCategory) next.set('category', selectedCategory);
-    if (priceRange !== 'any') next.set('price', priceRange);
-    if (onlyVerified) next.set('verified', '1');
-    if (onlyInStock) next.set('in_stock', '1');
-    if (sortBy !== 'newest') next.set('sort', sortBy);
-    if (page > 1) next.set('page', String(page));
-    if (next.toString() !== searchParams.toString()) {
-      setSearchParams(next, { replace: true });
+  const updateParams = (
+    updater: (next: URLSearchParams) => void,
+    resetPage = true,
+  ) => {
+    const next = new URLSearchParams(searchParams);
+    updater(next);
+    if (resetPage) {
+      next.delete('page');
     }
-  }, [
-    initialQuery,
-    selectedCategory,
-    priceRange,
-    onlyVerified,
-    onlyInStock,
-    sortBy,
-    page,
-    searchParams,
-    setSearchParams,
-  ]);
+    setSearchParams(next);
+  };
 
   const [products, setProducts] = useState<Product[]>([]);
   const [lastPage, setLastPage] = useState(1);
@@ -130,12 +113,6 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
   ]);
 
   const clearAllFilters = () => {
-    setSelectedCategory('');
-    setPriceRange('any');
-    setOnlyVerified(false);
-    setOnlyInStock(false);
-    setSortBy('newest');
-    setPage(1);
     setSearchParams({});
   };
 
@@ -190,10 +167,11 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
             </span>
             <button
               type="button"
-              onClick={() => {
-                setSelectedCategory('');
-                setPage(1);
-              }}
+              onClick={() =>
+                updateParams((next) => {
+                  next.delete('category');
+                })
+              }
               className={`px-3 py-1.5 rounded-full text-[12px] transition-colors ${
                 selectedCategory === ''
                   ? 'bg-[#ff6e20] text-white font-semibold'
@@ -206,10 +184,11 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
               <button
                 key={cat.id}
                 type="button"
-                onClick={() => {
-                  setSelectedCategory(cat.slug);
-                  setPage(1);
-                }}
+                onClick={() =>
+                  updateParams((next) => {
+                    next.set('category', cat.slug);
+                  })
+                }
                 className={`px-3 py-1.5 rounded-full text-[12px] transition-colors ${
                   selectedCategory === cat.slug
                     ? 'bg-[#ff6e20] text-white font-semibold'
@@ -230,10 +209,12 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
             <button
               key={pr.id}
               type="button"
-              onClick={() => {
-                setPriceRange(pr.id);
-                setPage(1);
-              }}
+              onClick={() =>
+                updateParams((next) => {
+                  if (pr.id === 'any') next.delete('price');
+                  else next.set('price', pr.id);
+                })
+              }
               className={`px-3 py-1.5 rounded-full text-[12px] transition-colors ${
                 priceRange === pr.id
                   ? 'bg-[#ff6e20] text-white font-semibold'
@@ -246,10 +227,12 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
 
           <button
             type="button"
-            onClick={() => {
-              setOnlyVerified((v) => !v);
-              setPage(1);
-            }}
+            onClick={() =>
+              updateParams((next) => {
+                if (onlyVerified) next.delete('verified');
+                else next.set('verified', '1');
+              })
+            }
             className={`px-3 py-1.5 rounded-full text-[12px] transition-colors ${
               onlyVerified
                 ? 'bg-[#ffefe6] text-[#ff6e20] border border-[#ff6e20] font-semibold'
@@ -269,10 +252,12 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
               <button
                 key={opt.id}
                 type="button"
-                onClick={() => {
-                  setSortBy(opt.id);
-                  setPage(1);
-                }}
+                onClick={() =>
+                  updateParams((next) => {
+                    if (opt.id === 'newest') next.delete('sort');
+                    else next.set('sort', opt.id);
+                  })
+                }
                 className={`px-3 py-1.5 rounded-full text-[12px] whitespace-nowrap transition-colors cursor-pointer ${
                   active
                     ? 'bg-[#ff6e20] text-white font-semibold'
@@ -285,10 +270,12 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
           })}
           <button
             type="button"
-            onClick={() => {
-              setOnlyInStock((v) => !v);
-              setPage(1);
-            }}
+            onClick={() =>
+              updateParams((next) => {
+                if (onlyInStock) next.delete('in_stock');
+                else next.set('in_stock', '1');
+              })
+            }
             className={`px-3 py-1.5 rounded-full text-[12px] whitespace-nowrap transition-colors cursor-pointer ${
               onlyInStock
                 ? 'bg-[#e7f6e7] text-[#029500] font-semibold'
@@ -307,7 +294,13 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
             <button
               type="button"
               disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() =>
+                updateParams((next) => {
+                  const prevPage = Math.max(1, page - 1);
+                  if (prevPage <= 1) next.delete('page');
+                  else next.set('page', String(prevPage));
+                }, false)
+              }
               className="px-3 py-1 rounded-full bg-[#f7f7f7] disabled:opacity-40 hover:bg-[#ffefe6] text-black hover:text-[#ff6e20] transition-colors"
             >
               Back
@@ -315,7 +308,12 @@ export function CatalogPage({ mode = 'all' }: CatalogPageProps) {
             <button
               type="button"
               disabled={page >= lastPage}
-              onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+              onClick={() =>
+                updateParams((next) => {
+                  const nextPage = Math.min(lastPage, page + 1);
+                  next.set('page', String(nextPage));
+                }, false)
+              }
               className="px-3 py-1 rounded-full bg-[#f7f7f7] disabled:opacity-40 hover:bg-[#ffefe6] text-black hover:text-[#ff6e20] transition-colors"
             >
               Next

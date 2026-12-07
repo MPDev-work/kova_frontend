@@ -1595,7 +1595,7 @@ export function AccountSecurityPage() {
 
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [deactivateChannel, setDeactivateChannel] = useState<'email' | 'phone'>(
-    'email',
+    () => (user?.email?.trim() ? 'email' : 'phone'),
   );
   const [deactivateSentTo, setDeactivateSentTo] = useState<string | null>(null);
   const [deactivateCode, setDeactivateCode] = useState('');
@@ -1617,7 +1617,14 @@ export function AccountSecurityPage() {
 
   if (!user) return null;
 
+  const hasEmail = Boolean(user.email && user.email.trim());
   const hasPhone = Boolean(user.phone && user.phone.trim());
+  const activeDeactivateChannel: 'email' | 'phone' =
+    deactivateChannel === 'email' && !hasEmail && hasPhone
+      ? 'phone'
+      : deactivateChannel === 'phone' && !hasPhone && hasEmail
+        ? 'email'
+        : deactivateChannel;
 
   const handleSendEmailChange = async () => {
     if (!newEmail.trim()) {
@@ -1729,12 +1736,18 @@ export function AccountSecurityPage() {
   };
 
   const handleSendDeactivateCode = async () => {
+    if (!hasEmail && !hasPhone) {
+      setDeactivateError(
+        'Please link an email address or phone number before deactivating your account.',
+      );
+      return;
+    }
     setDeactivateBusy(true);
     setDeactivateError(null);
     try {
       const res = await customerApi.sendSecurityActionCode(
         'deactivate',
-        deactivateChannel,
+        activeDeactivateChannel,
       );
       setDeactivateSentTo(res.data.target);
       setDeactivateCode('');
@@ -2022,20 +2035,22 @@ export function AccountSecurityPage() {
               )}
 
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDeactivateChannel('email');
-                    setDeactivateSentTo(null);
-                  }}
-                  className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-                    deactivateChannel === 'email'
-                      ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20]'
-                      : 'bg-white border-[#ececec] text-[#555555]'
-                  }`}
-                >
-                  Verify via Email ({user.email})
-                </button>
+                {hasEmail && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeactivateChannel('email');
+                      setDeactivateSentTo(null);
+                    }}
+                    className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
+                      activeDeactivateChannel === 'email'
+                        ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20]'
+                        : 'bg-white border-[#ececec] text-[#555555]'
+                    }`}
+                  >
+                    Verify via Email ({user.email})
+                  </button>
+                )}
                 {hasPhone && (
                   <button
                     type="button"
@@ -2044,7 +2059,7 @@ export function AccountSecurityPage() {
                       setDeactivateSentTo(null);
                     }}
                     className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-                      deactivateChannel === 'phone'
+                      activeDeactivateChannel === 'phone'
                         ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20]'
                         : 'bg-white border-[#ececec] text-[#555555]'
                     }`}
@@ -2057,7 +2072,11 @@ export function AccountSecurityPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  disabled={deactivateBusy || deactivateCooldown > 0}
+                  disabled={
+                    deactivateBusy ||
+                    deactivateCooldown > 0 ||
+                    (!hasEmail && !hasPhone)
+                  }
                   onClick={() => void handleSendDeactivateCode()}
                   className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold px-4.5 py-2.5 rounded-full transition-colors cursor-pointer"
                 >
@@ -2353,7 +2372,9 @@ export function DeleteAccountPage() {
   const { user, deleteAccount, showToast } = useStore();
   const navigate = useNavigate();
 
-  const [channel, setChannel] = useState<'email' | 'phone'>('email');
+  const [channel, setChannel] = useState<'email' | 'phone'>(() =>
+    user?.email?.trim() ? 'email' : 'phone',
+  );
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [confirmText, setConfirmText] = useState('');
@@ -2372,13 +2393,26 @@ export function DeleteAccountPage() {
 
   if (!user) return null;
 
+  const hasEmail = Boolean(user.email && user.email.trim());
   const hasPhone = Boolean(user.phone && user.phone.trim());
+  const activeChannel: 'email' | 'phone' =
+    channel === 'email' && !hasEmail && hasPhone
+      ? 'phone'
+      : channel === 'phone' && !hasPhone && hasEmail
+        ? 'email'
+        : channel;
 
   const handleSendCode = async () => {
+    if (!hasEmail && !hasPhone) {
+      setError(
+        'Please link an email address or phone number before deleting your account.',
+      );
+      return;
+    }
     setSending(true);
     setError(null);
     try {
-      const res = await customerApi.sendSecurityActionCode('delete', channel);
+      const res = await customerApi.sendSecurityActionCode('delete', activeChannel);
       setSentTo(res.data.target);
       setCode('');
       setCooldown(60);
@@ -2453,20 +2487,22 @@ export function DeleteAccountPage() {
             1. Verify your identity
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setChannel('email');
-                setSentTo(null);
-              }}
-              className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-                channel === 'email'
-                  ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20]'
-                  : 'bg-white border-[#ececec] text-[#555555]'
-              }`}
-            >
-              Email ({user.email})
-            </button>
+            {hasEmail && (
+              <button
+                type="button"
+                onClick={() => {
+                  setChannel('email');
+                  setSentTo(null);
+                }}
+                className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
+                  activeChannel === 'email'
+                    ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20]'
+                    : 'bg-white border-[#ececec] text-[#555555]'
+                }`}
+              >
+                Email ({user.email})
+              </button>
+            )}
             {hasPhone && (
               <button
                 type="button"
@@ -2475,7 +2511,7 @@ export function DeleteAccountPage() {
                   setSentTo(null);
                 }}
                 className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-                  channel === 'phone'
+                  activeChannel === 'phone'
                     ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20]'
                     : 'bg-white border-[#ececec] text-[#555555]'
                 }`}
@@ -2485,7 +2521,7 @@ export function DeleteAccountPage() {
             )}
             <button
               type="button"
-              disabled={sending || cooldown > 0}
+              disabled={sending || cooldown > 0 || (!hasEmail && !hasPhone)}
               onClick={() => void handleSendCode()}
               className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors cursor-pointer"
             >

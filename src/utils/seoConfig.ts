@@ -35,6 +35,7 @@ export const PRIVATE_ROUTE_PREFIXES = [
   '/reset-password',
   '/help/contact',
   '/help/tickets',
+  '/orders',
 ];
 
 export interface RouteSeo {
@@ -125,6 +126,15 @@ export const ROUTE_SEO: RouteSeo[] = [
       'Get help with KOVA orders, Bakong KHQR payments, shipping tracking, refunds, and seller support.',
     changefreq: 'monthly',
     priority: 0.5,
+  },
+  {
+    path: '/privacy',
+    label: 'Privacy Policy',
+    title: 'Privacy Policy | KOVA',
+    description:
+      'Read how KOVA Marketplace collects, uses, and protects your account, order, and payment data across Cambodia.',
+    changefreq: 'monthly',
+    priority: 0.4,
   },
 ];
 

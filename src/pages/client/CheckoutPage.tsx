@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
@@ -133,6 +133,8 @@ export function CheckoutPage() {
     Record<number, ShippingMethod[]>
   >({});
   const [shippingLoading, setShippingLoading] = useState(false);
+  const [shippingError, setShippingError] = useState<string | null>(null);
+  const [shippingRetryNonce, setShippingRetryNonce] = useState(0);
   const [selectedMethodByStore, setSelectedMethodByStore] = useState<
     Record<number, number>
   >({});
@@ -141,6 +143,7 @@ export function CheckoutPage() {
   );
   const [savingAddress, setSavingAddress] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [khqrOrders, setKhqrOrders] = useState<ChildOrderRecord[]>([]);
   const [khqrOpen, setKhqrOpen] = useState(false);
@@ -171,13 +174,16 @@ export function CheckoutPage() {
       : [];
     const loadMethods = async () => {
       setShippingLoading(true);
+      setShippingError(null);
       try {
+        let failed = false;
         const entries = await Promise.all(
           storeIds.map(async (storeId) => {
             try {
               const methods = await checkoutApi.getStoreShippingMethods(storeId);
               return [storeId, methods] as const;
             } catch {
+              failed = true;
               return [storeId, [] as ShippingMethod[]] as const;
             }
           }),
@@ -191,15 +197,22 @@ export function CheckoutPage() {
         });
         setShippingMethodsByStore(map);
         setSelectedMethodByStore((prev) => ({ ...defaults, ...prev }));
+        if (failed) {
+          setShippingError(
+            'Unable to load delivery options for all stores. Please retry before purchasing.',
+          );
+        }
       } finally {
         if (active) setShippingLoading(false);
       }
     };
-    if (storeIds.length > 0) void loadMethods();
+    if (storeIds.length > 0) {
+      void loadMethods();
+    }
     return () => {
       active = false;
     };
-  }, [checkoutStoreIdsKey]);
+  }, [checkoutStoreIdsKey, shippingRetryNonce]);
 
   const computeShippingOption = (
     method: ShippingMethod,
@@ -393,12 +406,22 @@ export function CheckoutPage() {
   };
 
   const handlePurchase = async () => {
+    if (submittingRef.current || submitting) return;
+    if (shippingLoading) {
+      showToast('Calculating delivery options, please wait...');
+      return;
+    }
+    if (shippingError) {
+      showToast('Please retry loading delivery options before purchasing.');
+      return;
+    }
     if (!activeAddress) {
       showToast('Please add a delivery address first.');
       setShowAddAddressForm(true);
       return;
     }
 
+    submittingRef.current = true;
     setCheckoutError(null);
     setSubmitting(true);
     try {
@@ -433,7 +456,6 @@ export function CheckoutPage() {
       const payableChildren = order.children.filter((c) =>
         Boolean(c.khqr?.khqr_payload),
       );
-      document.body.style.overflow = 'hidden';
       setCheckoutSessionToken(order.checkout_session_token || null);
       setCreatedOrderId(order.id > 0 ? order.id : null);
       setCreatedOrderNumber(order.order_number || null);
@@ -452,6 +474,7 @@ export function CheckoutPage() {
           : "We couldn't complete your checkout right now. Please try again.";
       setCheckoutError(msg);
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -782,6 +805,20 @@ export function CheckoutPage() {
                 Choose your preferred shipping method for each store.
               </p>
             </div>
+
+            {shippingError && (
+              <div className="bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px] flex flex-wrap items-center justify-between gap-2">
+                <span>{shippingError}</span>
+                <button
+                  type="button"
+                  disabled={shippingLoading}
+                  onClick={() => setShippingRetryNonce((n) => n + 1)}
+                  className="bg-white border border-[#e5322d]/30 hover:bg-[#fff5f5] text-[#e5322d] text-[12px] font-semibold px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
+                >
+                  {shippingLoading ? 'Retrying...' : 'Retry'}
+                </button>
+              </div>
+            )}
 
             {checkoutStores.map((group, idx) => {
               const storeMeta = stores.find((s) => s.id === group.store.id);
@@ -1210,13 +1247,15 @@ export function CheckoutPage() {
           >
             <button
               type="button"
-              disabled={submitting}
+              disabled={submitting || shippingLoading || Boolean(shippingError)}
               onClick={() => void handlePurchase()}
               className="hidden md:block w-full bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[14.5px] font-semibold py-3.5 px-5 rounded-full transition-colors cursor-pointer"
             >
               {submitting
                 ? 'Creating order...'
-                : `Purchase - $${total.toFixed(2)}`}
+                : shippingLoading
+                  ? 'Calculating delivery...'
+                  : `Purchase - $${total.toFixed(2)}`}
             </button>
             <Link
               to={
@@ -1290,7 +1329,7 @@ export function CheckoutPage() {
 
                   <button
                     type="button"
-                    disabled={submitting}
+                    disabled={submitting || shippingLoading || Boolean(shippingError)}
                     onClick={() => void handlePurchase()}
                     className="w-[38%] min-w-[132px] max-w-[220px] shrink-0 bg-[#ff6e20] hover:bg-[#e85d12] active:bg-[#d9530c] disabled:opacity-60 text-white px-4 min-h-[44px] py-1.5 rounded-full flex flex-col items-center justify-center leading-tight whitespace-nowrap transition-colors cursor-pointer"
                   >
@@ -1334,7 +1373,7 @@ export function CheckoutPage() {
 
                   <button
                     type="button"
-                    disabled={submitting}
+                    disabled={submitting || shippingLoading || Boolean(shippingError)}
                     onClick={() => void handlePurchase()}
                     className="w-[44%] min-w-[136px] max-w-[190px] shrink-0 bg-[#ff6e20] hover:bg-[#e85d12] active:bg-[#d9530c] disabled:opacity-60 text-white min-h-[44px] py-2.5 px-4 rounded-full text-[14.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
                   >
@@ -1370,18 +1409,59 @@ export function CheckoutPage() {
                   : 'Payment cancelled. Your items are still in your cart.',
               );
             }
+            setKhqrOpen(false);
+            setKhqrOrders([]);
+            setCheckoutSessionToken(null);
+            setCreatedOrderId(null);
+            setCreatedOrderNumber(null);
           } catch (err) {
+            const billNumbers = khqrOrders
+              .map((o) => o.khqr?.bill_number)
+              .filter((b): b is string => Boolean(b));
+            if (billNumbers.length > 0) {
+              const checks = await Promise.allSettled(
+                billNumbers.map((bill) => checkoutApi.checkBakongStatus(bill)),
+              );
+              const settledAll = checks.every(
+                (r) =>
+                  r.status === 'fulfilled' &&
+                  r.value.data.payment_status === 'successful',
+              );
+              if (settledAll) {
+                const firstFulfilled = checks.find(
+                  (r): r is PromiseFulfilledResult<Awaited<ReturnType<typeof checkoutApi.checkBakongStatus>>> =>
+                    r.status === 'fulfilled',
+                );
+                const targetOrder =
+                  firstFulfilled?.value.data.parent_order_number ||
+                  firstFulfilled?.value.data.order_number ||
+                  createdOrderNumber;
+                clearCheckoutSelection();
+                setKhqrOpen(false);
+                setKhqrOrders([]);
+                setCheckoutSessionToken(null);
+                setCreatedOrderId(null);
+                setCreatedOrderNumber(null);
+                removeCoupon();
+                showToast('Payment already confirmed! Redirecting to your order.');
+                void Promise.all([refreshCart(), refreshOrders()]).finally(
+                  () => {
+                    navigate(
+                      targetOrder
+                        ? `/account/orders?order=${encodeURIComponent(targetOrder)}`
+                        : '/account/orders',
+                    );
+                  },
+                );
+                return;
+              }
+            }
             showToast(
               err instanceof ApiError
                 ? err.message
-                : 'Unable to cancel payment.',
+                : 'Unable to cancel payment. Please try again.',
             );
           }
-          setKhqrOpen(false);
-          setKhqrOrders([]);
-          setCheckoutSessionToken(null);
-          setCreatedOrderId(null);
-          setCreatedOrderNumber(null);
         }}
         onTimeout={(timedOutOrderNumber) => {
           const targetOrder = timedOutOrderNumber || createdOrderNumber;

@@ -1,10 +1,13 @@
+const FORMULA_PREFIX_RE = /^(?:[\t\r]|[\t\r\n ]*[=+\-@])/;
+
 export function exportRowsToCsv(
   filename: string,
   headers: string[],
   rows: (string | number | boolean | null | undefined)[][],
 ) {
   const escapeCell = (val: string | number | boolean | null | undefined) => {
-    const str = val === null || val === undefined ? '' : String(val);
+    const raw = val === null || val === undefined ? '' : String(val);
+    const str = FORMULA_PREFIX_RE.test(raw) ? `'${raw}` : raw;
     return `"${str.replace(/"/g, '""')}"`;
   };
   const csv = [

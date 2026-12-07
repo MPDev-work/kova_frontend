@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import { useConfirmDelete } from '../../context/ConfirmDeleteContext';
@@ -18,6 +18,7 @@ import { formatShortDate } from '../../utils/currency';
 import { exportRowsToCsv } from '../../utils/csv';
 import { runOptimisticMutation } from '../../utils/optimisticSync';
 import {
+  DashboardModal,
   DashboardPageHeader,
   DashboardTableFrame,
   FilterPillTabs,
@@ -46,29 +47,65 @@ export function AdminUsersPage() {
 
   const [tab, setTab] = useState<UserFilterTab>('all');
   const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [debouncedSearch, setDebouncedSearch] = useState(
+    (searchParams.get('search') || '').trim(),
+  );
   const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [perPage, setPerPage] = useState(15);
   const [users, setUsers] = useState<AdminUserItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const busyId: number | null = null;
+  const [busyId, setBusyId] = useState<number | null>(null);
+  const busyIdRef = useRef<number | null>(null);
+  const usersReqIdRef = useRef(0);
 
   const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null);
   const [draftRoles, setDraftRoles] = useState<string[]>([]);
+  const [confirmUserAction, setConfirmUserAction] = useState<
+    | { kind: 'toggle_status'; user: AdminUserItem }
+    | { kind: 'save_roles'; user: AdminUserItem; roles: string[] }
+    | null
+  >(null);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [search]);
 
   const loadUsers = useCallback(async () => {
+    const reqId = ++usersReqIdRef.current;
     try {
-      const res = await adminApi.getUsers({ page: 1 });
+      const res = await adminApi.getUsers({
+        role:
+          tab === 'customer' || tab === 'store_owner' || tab === 'admin'
+            ? tab
+            : undefined,
+        status: tab === 'suspended' ? 'suspended' : undefined,
+        search: debouncedSearch || undefined,
+        page,
+      });
+      if (reqId !== usersReqIdRef.current) return;
       setUsers(res.data);
+      setLastPage(res.last_page);
+      setTotal(res.total);
+      setPerPage(res.per_page || 15);
       setSelectedUser((prev) =>
-        prev ? (res.data.find((u) => u.id === prev.id) ?? null) : null,
+        prev ? (res.data.find((u) => u.id === prev.id) ?? prev) : null,
       );
     } catch (err) {
+      if (reqId !== usersReqIdRef.current) return;
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load users.',
       );
     } finally {
-      setLoading(false);
+      if (reqId === usersReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [showToast]);
+  }, [showToast, tab, debouncedSearch, page]);
 
   useEffect(() => {
     let active = true;
@@ -80,58 +117,24 @@ export function AdminUsersPage() {
     };
   }, [loadUsers]);
 
-  const counts = useMemo(
-    () => ({
-      all: users.length,
-      customer: users.filter((u) => u.roles.some((r) => r.slug === 'customer'))
-        .length,
-      store_owner: users.filter((u) =>
-        u.roles.some((r) => r.slug === 'store_owner'),
-      ).length,
-      admin: users.filter((u) => u.roles.some((r) => r.slug === 'admin'))
-        .length,
-      suspended: users.filter((u) => u.status === 'suspended').length,
-    }),
-    [users],
-  );
-
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return users.filter((u) => {
-      if (tab === 'suspended' && u.status !== 'suspended') return false;
-      if (
-        (tab === 'customer' || tab === 'store_owner' || tab === 'admin') &&
-        !u.roles.some((r) => r.slug === tab)
-      ) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        u.name.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q) ||
-        (u.phone || '').toLowerCase().includes(q)
-      );
-    });
-  }, [users, tab, search]);
-
-  const perPage = 10;
-  const lastPage = Math.max(1, Math.ceil(filtered.length / perPage));
-  const safePage = Math.min(page, lastPage);
-  const paged = filtered.slice((safePage - 1) * perPage, safePage * perPage);
+  const filtered = users;
+  const safePage = Math.min(page, Math.max(1, lastPage));
+  const paged = users;
 
   const openDrawer = (u: AdminUserItem) => {
     setSelectedUser(u);
     setDraftRoles(u.roles.map((r) => r.slug));
   };
 
-  const handleSaveRoles = async () => {
-    if (!selectedUser) return;
-    if (draftRoles.length === 0) {
+  const commitSaveRoles = async (targetUser: AdminUserItem, roles: string[]) => {
+    if (busyIdRef.current !== null) return;
+    if (roles.length === 0) {
       showToast('A user must keep at least one role.');
       return;
     }
-    const targetUser = selectedUser;
-    const nextSlugs = [...draftRoles];
+    busyIdRef.current = targetUser.id;
+    setBusyId(targetUser.id);
+    const nextSlugs = [...roles];
     const prevUsers = users;
     const optimisticRoles = nextSlugs.map((slug, idx) => {
       const existing = targetUser.roles.find((r) => r.slug === slug);
@@ -143,83 +146,117 @@ export function AdminUsersPage() {
         }
       );
     });
-    showToast('User roles updated.');
-    void runOptimisticMutation({
-      label: 'Update user roles',
-      applyOptimistic: () => {
-        setUsers((prev) =>
-          prev.map((u) =>
-            u.id === targetUser.id ? { ...u, roles: optimisticRoles } : u,
-          ),
-        );
-        setSelectedUser((prev) =>
-          prev && prev.id === targetUser.id
-            ? { ...prev, roles: optimisticRoles }
-            : prev,
-        );
-      },
-      commit: () => adminApi.updateUserRoles(targetUser.id, nextSlugs),
-      onSuccess: () => {
-        void loadUsers();
-      },
-      rollback: () => {
-        setUsers(prevUsers);
-        setSelectedUser(targetUser);
-      },
-      offlineRequest: {
-        path: `/admin/users/${targetUser.id}/roles`,
-        method: 'PUT',
-        body: { roles: nextSlugs },
-        dedupeKey: `admin-user-roles-${targetUser.id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void loadUsers();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to save roles.',
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Update user roles',
+        applyOptimistic: () => {
+          setUsers((prev) =>
+            prev.map((u) =>
+              u.id === targetUser.id ? { ...u, roles: optimisticRoles } : u,
+            ),
+          );
+          setSelectedUser((prev) =>
+            prev && prev.id === targetUser.id
+              ? { ...prev, roles: optimisticRoles }
+              : prev,
+          );
+        },
+        commit: () => adminApi.updateUserRoles(targetUser.id, nextSlugs),
+        onSuccess: () => {
+          setConfirmUserAction(null);
+          showToast('User roles updated.');
+          void loadUsers();
+        },
+        rollback: () => {
+          setUsers(prevUsers);
+          setSelectedUser(targetUser);
+        },
+        offlineRequest: {
+          path: `/admin/users/${targetUser.id}/roles`,
+          method: 'PUT',
+          body: { roles: nextSlugs },
+          dedupeKey: `admin-user-roles-${targetUser.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void loadUsers();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to save roles.',
+      });
+      if (res.status === 'queued') {
+        setConfirmUserAction(null);
+      }
+    } finally {
+      busyIdRef.current = null;
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveRoles = () => {
+    if (!selectedUser) return;
+    if (draftRoles.length === 0) {
+      showToast('A user must keep at least one role.');
+      return;
+    }
+    setConfirmUserAction({
+      kind: 'save_roles',
+      user: selectedUser,
+      roles: [...draftRoles],
     });
   };
 
-  const handleToggleStatus = async (u: AdminUserItem) => {
+  const commitToggleStatus = async (u: AdminUserItem) => {
+    if (busyIdRef.current !== null) return;
+    busyIdRef.current = u.id;
+    setBusyId(u.id);
     const next = u.status === 'suspended' ? 'active' : 'suspended';
     const prevUsers = users;
-    showToast(`User status set to ${next}.`);
-    void runOptimisticMutation({
-      label: 'Update user status',
-      applyOptimistic: () => {
-        setUsers((prev) =>
-          prev.map((item) =>
-            item.id === u.id ? { ...item, status: next } : item,
-          ),
-        );
-        setSelectedUser((prev) =>
-          prev && prev.id === u.id ? { ...prev, status: next } : prev,
-        );
-      },
-      commit: () => adminApi.toggleUserStatus(u.id, next),
-      onSuccess: () => {
-        void loadUsers();
-      },
-      rollback: () => {
-        setUsers(prevUsers);
-        setSelectedUser((prev) =>
-          prev && prev.id === u.id ? { ...prev, status: u.status } : prev,
-        );
-      },
-      offlineRequest: {
-        path: `/admin/users/${u.id}/status`,
-        method: 'PATCH',
-        body: { status: next },
-        dedupeKey: `admin-user-status-${u.id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void loadUsers();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to update status.',
-    });
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Update user status',
+        applyOptimistic: () => {
+          setUsers((prev) =>
+            prev.map((item) =>
+              item.id === u.id ? { ...item, status: next } : item,
+            ),
+          );
+          setSelectedUser((prev) =>
+            prev && prev.id === u.id ? { ...prev, status: next } : prev,
+          );
+        },
+        commit: () => adminApi.toggleUserStatus(u.id, next),
+        onSuccess: () => {
+          setConfirmUserAction(null);
+          showToast(`User status set to ${next}.`);
+          void loadUsers();
+        },
+        rollback: () => {
+          setUsers(prevUsers);
+          setSelectedUser((prev) =>
+            prev && prev.id === u.id ? { ...prev, status: u.status } : prev,
+          );
+        },
+        offlineRequest: {
+          path: `/admin/users/${u.id}/toggle-status`,
+          method: 'POST',
+          body: { status: next },
+          dedupeKey: `admin-user-status-${u.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void loadUsers();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to update status.',
+      });
+      if (res.status === 'queued') {
+        setConfirmUserAction(null);
+      }
+    } finally {
+      busyIdRef.current = null;
+      setBusyId(null);
+    }
   };
 
   const handleExport = () => {
@@ -262,7 +299,7 @@ export function AdminUsersPage() {
               }}
               className="bg-[#ffefe6] hover:bg-[#ffe1cf] text-[#ff6e20] text-[12.5px] font-semibold px-4 py-2 rounded-full transition-colors"
             >
-              Suspended ({counts.suspended})
+              View suspended
             </button>
           </>
         }
@@ -277,18 +314,30 @@ export function AdminUsersPage() {
               setPage(1);
             }}
             options={[
-              { id: 'all', label: 'All users', count: counts.all },
-              { id: 'customer', label: 'Customers', count: counts.customer },
+              {
+                id: 'all',
+                label: 'All users',
+                count: tab === 'all' ? total : undefined,
+              },
+              {
+                id: 'customer',
+                label: 'Customers',
+                count: tab === 'customer' ? total : undefined,
+              },
               {
                 id: 'store_owner',
                 label: 'Store owners',
-                count: counts.store_owner,
+                count: tab === 'store_owner' ? total : undefined,
               },
-              { id: 'admin', label: 'Admins', count: counts.admin },
+              {
+                id: 'admin',
+                label: 'Admins',
+                count: tab === 'admin' ? total : undefined,
+              },
               {
                 id: 'suspended',
                 label: 'Suspended',
-                count: counts.suspended,
+                count: tab === 'suspended' ? total : undefined,
               },
             ]}
           />
@@ -330,12 +379,13 @@ export function AdminUsersPage() {
               </thead>
               <tbody>
                 {paged.map((u) => {
-                  const initials = u.name
+                  const initials = (u.name || 'U')
                     .split(' ')
+                    .filter(Boolean)
                     .map((p) => p[0])
                     .join('')
                     .slice(0, 2)
-                    .toUpperCase();
+                    .toUpperCase() || 'U';
                   return (
                     <tr key={u.id}>
                       <td>
@@ -408,7 +458,7 @@ export function AdminUsersPage() {
         <TablePagination
           page={safePage}
           lastPage={lastPage}
-          total={filtered.length}
+          total={total}
           perPage={perPage}
           itemLabel="users"
           onPageChange={setPage}
@@ -427,7 +477,12 @@ export function AdminUsersPage() {
                 <button
                   type="button"
                   disabled={busyId === selectedUser.id}
-                  onClick={() => void handleToggleStatus(selectedUser)}
+                  onClick={() =>
+                    setConfirmUserAction({
+                      kind: 'toggle_status',
+                      user: selectedUser,
+                    })
+                  }
                   className={`text-[12.5px] font-semibold px-4 py-2 rounded-full disabled:opacity-60 ${
                     selectedUser.status === 'suspended'
                       ? 'bg-[#e7f6e7] text-[#029500]'
@@ -442,7 +497,7 @@ export function AdminUsersPage() {
               <button
                 type="button"
                 disabled={busyId === selectedUser.id}
-                onClick={() => void handleSaveRoles()}
+                onClick={handleSaveRoles}
                 className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
               >
                 {busyId === selectedUser.id ? 'Saving...' : 'Save roles'}
@@ -532,6 +587,78 @@ export function AdminUsersPage() {
           </div>
         )}
       </SlideOverDrawer>
+
+      <DashboardModal
+        open={Boolean(confirmUserAction)}
+        onClose={() => setConfirmUserAction(null)}
+        title={
+          confirmUserAction?.kind === 'toggle_status'
+            ? confirmUserAction.user.status === 'suspended'
+              ? `Activate "${confirmUserAction.user.name}"?`
+              : `Suspend "${confirmUserAction.user.name}"?`
+            : confirmUserAction?.kind === 'save_roles'
+              ? confirmUserAction.roles.includes('admin')
+                ? `Grant Root Admin role to "${confirmUserAction.user.name}"?`
+                : `Update roles for "${confirmUserAction.user.name}"?`
+              : 'Confirm action'
+        }
+        subtitle={
+          confirmUserAction?.kind === 'save_roles' &&
+          confirmUserAction.roles.includes('admin')
+            ? 'Root Administrator grants full platform governance across stores, users, Bakong, and settings.'
+            : confirmUserAction?.kind === 'toggle_status' &&
+                confirmUserAction.user.status !== 'suspended'
+              ? 'Suspending blocks this user from signing in or placing orders.'
+              : undefined
+        }
+        widthClass="max-w-[440px]"
+        footer={
+          confirmUserAction && (
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => setConfirmUserAction(null)}
+                className="bg-white border border-[#ececec] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={busyId !== null}
+                onClick={() => {
+                  if (confirmUserAction.kind === 'toggle_status') {
+                    void commitToggleStatus(confirmUserAction.user);
+                  } else {
+                    void commitSaveRoles(
+                      confirmUserAction.user,
+                      confirmUserAction.roles,
+                    );
+                  }
+                }}
+                className={`text-white text-[12.5px] font-semibold px-5 py-2 rounded-full disabled:opacity-60 ${
+                  confirmUserAction.kind === 'toggle_status' &&
+                  confirmUserAction.user.status !== 'suspended'
+                    ? 'bg-[#e5322d] hover:bg-[#c8231e]'
+                    : 'bg-[#ff6e20] hover:bg-[#e85d12]'
+                }`}
+              >
+                {busyId !== null ? 'Processing...' : 'Confirm'}
+              </button>
+            </div>
+          )
+        }
+      >
+        <p className="text-[13.5px] text-[#555555] leading-relaxed">
+          {confirmUserAction?.kind === 'toggle_status'
+            ? confirmUserAction.user.status === 'suspended'
+              ? `Restore account access for ${confirmUserAction.user.email}?`
+              : `Suspend account ${confirmUserAction.user.email}?`
+            : confirmUserAction?.kind === 'save_roles'
+              ? `Assign role(s): ${confirmUserAction.roles.join(', ')} to ${confirmUserAction.user.email}?`
+              : ''}
+        </p>
+      </DashboardModal>
     </div>
   );
 }
@@ -548,7 +675,8 @@ export function AdminCatalogPage() {
 
   const [quickName, setQuickName] = useState('');
   const [quickCommission, setQuickCommission] = useState('');
-  const quickSaving = false;
+  const [quickSaving, setQuickSaving] = useState(false);
+  const quickSavingRef = useRef(false);
 
   const [catDrawerOpen, setCatDrawerOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<AdminCategoryItem | null>(null);
@@ -557,7 +685,8 @@ export function AdminCatalogPage() {
   const [catCommission, setCatCommission] = useState('');
   const [catOrder, setCatOrder] = useState('0');
   const [catActive, setCatActive] = useState(true);
-  const savingCat = false;
+  const [savingCat, setSavingCat] = useState(false);
+  const savingCatRef = useRef(false);
 
   const loadCatalog = useCallback(async () => {
     try {
@@ -584,10 +713,23 @@ export function AdminCatalogPage() {
 
   const handleQuickAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickName.trim()) return;
+    if (quickSavingRef.current) return;
+    if (!quickName.trim()) {
+      showToast('Category name is required.');
+      return;
+    }
+    let parsedCommission: number | null = null;
+    if (quickCommission.trim() !== '') {
+      const c = Number(quickCommission);
+      if (!Number.isFinite(c) || c < 0 || c > 100) {
+        showToast('Commission rate must be between 0% and 100%.');
+        return;
+      }
+      parsedCommission = c;
+    }
     const payload = {
       name: quickName.trim(),
-      commission_rate: quickCommission.trim() ? Number(quickCommission) : null,
+      commission_rate: parsedCommission,
       order: categories.length + 1,
       is_active: true,
     };
@@ -604,33 +746,44 @@ export function AdminCatalogPage() {
       order: payload.order,
       is_active: true,
     };
-    showToast('Category added.');
-    void runOptimisticMutation({
-      label: 'Create category',
-      applyOptimistic: () => {
-        setCategories((prev) => [...prev, optimisticCat]);
+    quickSavingRef.current = true;
+    setQuickSaving(true);
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Create category',
+        applyOptimistic: () => {
+          setCategories((prev) => [...prev, optimisticCat]);
+        },
+        commit: () => adminApi.createCategory(payload),
+        onSuccess: () => {
+          setQuickName('');
+          setQuickCommission('');
+          showToast('Category added.');
+          void Promise.all([loadCatalog(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setCategories(prevCategories);
+        },
+        offlineRequest: {
+          path: '/admin/categories',
+          method: 'POST',
+          body: payload,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadCatalog(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to add category.',
+      });
+      if (res.status === 'queued') {
         setQuickName('');
         setQuickCommission('');
-      },
-      commit: () => adminApi.createCategory(payload),
-      onSuccess: () => {
-        void Promise.all([loadCatalog(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setCategories(prevCategories);
-      },
-      offlineRequest: {
-        path: '/admin/categories',
-        method: 'POST',
-        body: payload,
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadCatalog(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to add category.',
-    });
+      }
+    } finally {
+      quickSavingRef.current = false;
+      setQuickSaving(false);
+    }
   };
 
   const openNewCategory = () => {
@@ -659,13 +812,36 @@ export function AdminCatalogPage() {
 
   const handleSaveCategory = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!catName.trim()) return;
+    if (savingCatRef.current) return;
+    if (!catName.trim()) {
+      showToast('Category name is required.');
+      return;
+    }
+    let parsedCommission: number | null = null;
+    if (catCommission.trim() !== '') {
+      const c = Number(catCommission);
+      if (!Number.isFinite(c) || c < 0 || c > 100) {
+        showToast('Commission rate must be between 0% and 100%.');
+        return;
+      }
+      parsedCommission = c;
+    }
+    const parsedOrder = catOrder.trim() === '' ? 0 : Number(catOrder);
+    if (
+      !Number.isFinite(parsedOrder) ||
+      !Number.isInteger(parsedOrder) ||
+      parsedOrder < 0
+    ) {
+      showToast('Sort order must be a non-negative whole number.');
+      return;
+    }
+
     const editingTarget = editingCat;
     const payload = {
       name: catName.trim(),
       description: catDesc.trim() || null,
-      commission_rate: catCommission.trim() ? Number(catCommission) : null,
-      order: Number(catOrder) || 0,
+      commission_rate: parsedCommission,
+      order: parsedOrder,
       is_active: catActive,
     };
     const prevCategories = categories;
@@ -684,44 +860,54 @@ export function AdminCatalogPage() {
       is_active: payload.is_active,
     };
 
-    showToast(editingTarget ? 'Category updated.' : 'Category created.');
-    void runOptimisticMutation({
-      label: editingTarget ? 'Update category' : 'Create category',
-      applyOptimistic: () => {
-        setCategories((prev) =>
+    savingCatRef.current = true;
+    setSavingCat(true);
+    try {
+      const res = await runOptimisticMutation({
+        label: editingTarget ? 'Update category' : 'Create category',
+        applyOptimistic: () => {
+          setCategories((prev) =>
+            editingTarget
+              ? prev.map((c) => (c.id === editingTarget.id ? optimisticCat : c))
+              : [...prev, optimisticCat],
+          );
+        },
+        commit: () =>
           editingTarget
-            ? prev.map((c) => (c.id === editingTarget.id ? optimisticCat : c))
-            : [...prev, optimisticCat],
-        );
+            ? adminApi.updateCategory(editingTarget.id, payload)
+            : adminApi.createCategory(payload),
+        onSuccess: () => {
+          setCatDrawerOpen(false);
+          showToast(editingTarget ? 'Category updated.' : 'Category created.');
+          void Promise.all([loadCatalog(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setCategories(prevCategories);
+        },
+        offlineRequest: {
+          path: editingTarget
+            ? `/admin/categories/${editingTarget.id}`
+            : '/admin/categories',
+          method: editingTarget ? 'PUT' : 'POST',
+          body: payload,
+          dedupeKey: editingTarget
+            ? `admin-cat-${editingTarget.id}`
+            : undefined,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadCatalog(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to save category.',
+      });
+      if (res.status === 'queued') {
         setCatDrawerOpen(false);
-      },
-      commit: () =>
-        editingTarget
-          ? adminApi.updateCategory(editingTarget.id, payload)
-          : adminApi.createCategory(payload),
-      onSuccess: () => {
-        void Promise.all([loadCatalog(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setCategories(prevCategories);
-      },
-      offlineRequest: {
-        path: editingTarget
-          ? `/admin/categories/${editingTarget.id}`
-          : '/admin/categories',
-        method: editingTarget ? 'PUT' : 'POST',
-        body: payload,
-        dedupeKey: editingTarget
-          ? `admin-cat-${editingTarget.id}`
-          : undefined,
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadCatalog(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to save category.',
-    });
+      }
+    } finally {
+      savingCatRef.current = false;
+      setSavingCat(false);
+    }
   };
 
   const handleDeleteCategory = (c: AdminCategoryItem) => {
@@ -1055,29 +1241,62 @@ export function AdminBakongPage() {
   const { showToast } = useStore();
   const [overview, setOverview] = useState<AdminBakongOverview | null>(null);
   const [accounts, setAccounts] = useState<AdminBakongAccount[]>([]);
+  const [accPage, setAccPage] = useState(1);
+  const [accLastPage, setAccLastPage] = useState(1);
+  const [accTotal, setAccTotal] = useState(0);
+  const [accPerPage, setAccPerPage] = useState(15);
   const [txs, setTxs] = useState<BakongTxItem[]>([]);
+  const [txPage, setTxPage] = useState(1);
+  const [txLastPage, setTxLastPage] = useState(1);
+  const [txTotal, setTxTotal] = useState(0);
+  const [txPerPage, setTxPerPage] = useState(15);
   const [tab, setTab] = useState<BakongTab>('all');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const bakongReqIdRef = useRef(0);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [search]);
 
   const loadBakong = useCallback(async () => {
+    const reqId = ++bakongReqIdRef.current;
     try {
       const [ov, accs, txRes] = await Promise.all([
         adminApi.getBakongOverview(),
-        adminApi.getBakongAccounts(1),
-        adminApi.getBakongTransactions({ page: 1 }),
+        adminApi.getBakongAccounts(accPage),
+        adminApi.getBakongTransactions({
+          payment_status:
+            tab === 'successful' || tab === 'pending' ? tab : undefined,
+          search: tab !== 'merchants' ? debouncedSearch || undefined : undefined,
+          page: txPage,
+        }),
       ]);
+      if (reqId !== bakongReqIdRef.current) return;
       setOverview(ov);
       setAccounts(accs.data);
+      setAccLastPage(accs.last_page);
+      setAccTotal(accs.total);
+      setAccPerPage(accs.per_page || 15);
       setTxs(txRes.data);
+      setTxLastPage(txRes.last_page);
+      setTxTotal(txRes.total);
+      setTxPerPage(txRes.per_page || 15);
     } catch (err) {
+      if (reqId !== bakongReqIdRef.current) return;
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load Bakong data.',
       );
     } finally {
-      setLoading(false);
+      if (reqId === bakongReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [showToast]);
+  }, [showToast, accPage, txPage, tab, debouncedSearch]);
 
   useEffect(() => {
     let active = true;
@@ -1089,29 +1308,12 @@ export function AdminBakongPage() {
     };
   }, [loadBakong]);
 
-  const q = search.trim().toLowerCase();
-
   const filteredTxs = useMemo(() => {
-    return txs.filter((t) => {
-      if (tab === 'successful' && t.payment_status !== 'successful') {
-        return false;
-      }
-      if (tab === 'pending' && t.payment_status !== 'pending') return false;
-      if (
-        tab === 'expired' &&
-        t.payment_status !== 'expired' &&
-        t.payment_status !== 'failed'
-      ) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        t.bill_number.toLowerCase().includes(q) ||
-        (t.store?.name || '').toLowerCase().includes(q) ||
-        (t.child_order?.order_number || '').toLowerCase().includes(q)
-      );
-    });
-  }, [txs, tab, q]);
+    if (tab !== 'expired') return txs;
+    return txs.filter(
+      (t) => t.payment_status === 'expired' || t.payment_status === 'failed',
+    );
+  }, [txs, tab]);
 
   const handleExportLedger = () => {
     exportRowsToCsv(
@@ -1183,9 +1385,19 @@ export function AdminBakongPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <FilterPillTabs<BakongTab>
                 value={tab}
-                onChange={setTab}
+                onChange={(next) => {
+                  setTab(next);
+                  setTxPage(1);
+                }}
                 options={[
-                  { id: 'all', label: 'All transactions', count: txs.length },
+                  {
+                    id: 'all',
+                    label: 'All transactions',
+                    count:
+                      overview.transactions.successful_count +
+                      overview.transactions.pending_count +
+                      overview.transactions.failed_count,
+                  },
                   {
                     id: 'successful',
                     label: 'Successful',
@@ -1204,7 +1416,7 @@ export function AdminBakongPage() {
                   {
                     id: 'merchants',
                     label: 'Connected merchants',
-                    count: accounts.length,
+                    count: accTotal || accounts.length,
                   },
                 ]}
               />
@@ -1219,7 +1431,10 @@ export function AdminBakongPage() {
                     <input
                       type="text"
                       value={search}
-                      onChange={(e) => setSearch(e.target.value)}
+                      onChange={(e) => {
+                        setSearch(e.target.value);
+                        setTxPage(1);
+                      }}
                       placeholder="Search bill # or store..."
                       className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
                     />
@@ -1281,53 +1496,73 @@ export function AdminBakongPage() {
                 No Bakong transactions match this filter.
               </p>
             ) : (
-              <DashboardTableFrame>
-                <table className="kova-data-table">
-                  <thead>
-                    <tr>
-                      <th>Bill #</th>
-                      <th>Order #</th>
-                      <th>Store / Buyer</th>
-                      <th>Amount</th>
-                      <th>Status</th>
-                      <th>Date</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredTxs.map((t) => (
-                      <tr key={t.id}>
-                        <td className="font-mono text-[12px] font-medium text-black">
-                          {t.bill_number}
-                        </td>
-                        <td className="text-[#555555]">
-                          {t.child_order?.order_number
-                            ? `#${t.child_order.order_number}`
-                            : '—'}
-                        </td>
-                        <td>
-                          <p className="font-medium text-black leading-snug">
-                            {t.store?.name || `Store #${t.store_id}`}
-                          </p>
-                          {t.child_order?.customer_name && (
-                            <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
-                              {t.child_order.customer_name}
-                            </p>
-                          )}
-                        </td>
-                        <td className="font-semibold text-[#029500]">
-                          {t.currency} {Number(t.amount).toFixed(2)}
-                        </td>
-                        <td>
-                          <TableStatus label={t.payment_status} />
-                        </td>
-                        <td className="text-[#8a8a8a] whitespace-nowrap">
-                          {formatShortDate(t.created_at)}
-                        </td>
+              <>
+                <DashboardTableFrame>
+                  <table className="kova-data-table">
+                    <thead>
+                      <tr>
+                        <th>Bill #</th>
+                        <th>Order #</th>
+                        <th>Store / Buyer</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Date</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </DashboardTableFrame>
+                    </thead>
+                    <tbody>
+                      {filteredTxs.map((t) => (
+                        <tr key={t.id}>
+                          <td className="font-mono text-[12px] font-medium text-black">
+                            {t.bill_number}
+                          </td>
+                          <td className="text-[#555555]">
+                            {t.child_order?.order_number
+                              ? `#${t.child_order.order_number}`
+                              : '—'}
+                          </td>
+                          <td>
+                            <p className="font-medium text-black leading-snug">
+                              {t.store?.name || `Store #${t.store_id}`}
+                            </p>
+                            {t.child_order?.customer_name && (
+                              <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
+                                {t.child_order.customer_name}
+                              </p>
+                            )}
+                          </td>
+                          <td className="font-semibold text-[#029500]">
+                            {t.currency} {Number(t.amount).toFixed(2)}
+                          </td>
+                          <td>
+                            <TableStatus label={t.payment_status} />
+                          </td>
+                          <td className="text-[#8a8a8a] whitespace-nowrap">
+                            {formatShortDate(t.created_at)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </DashboardTableFrame>
+                <TablePagination
+                  page={Math.min(txPage, Math.max(1, txLastPage))}
+                  lastPage={txLastPage}
+                  total={txTotal}
+                  perPage={txPerPage}
+                  itemLabel="transactions"
+                  onPageChange={setTxPage}
+                />
+              </>
+            )}
+            {tab === 'merchants' && (
+              <TablePagination
+                page={Math.min(accPage, Math.max(1, accLastPage))}
+                lastPage={accLastPage}
+                total={accTotal}
+                perPage={accPerPage}
+                itemLabel="merchants"
+                onPageChange={setAccPage}
+              />
             )}
           </section>
         </>
@@ -1339,6 +1574,10 @@ export function AdminBakongPage() {
 export function AdminDisputesPage() {
   const { showToast } = useStore();
   const [disputes, setDisputes] = useState<AdminDisputeItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [perPage, setPerPage] = useState(15);
   const [filter, setFilter] = useState<'all' | 'open' | 'resolved'>('all');
   const [loading, setLoading] = useState(true);
   const [activeDispute, setActiveDispute] = useState<AdminDisputeItem | null>(
@@ -1348,20 +1587,34 @@ export function AdminDisputesPage() {
     'resolved_customer' | 'resolved_store' | 'closed'
   >('resolved_customer');
   const [resolutionText, setResolutionText] = useState('');
-  const submitting = false;
+  const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
+  const [confirmResolveOpen, setConfirmResolveOpen] = useState(false);
+  const disputesReqIdRef = useRef(0);
 
   const loadDisputes = useCallback(async () => {
+    const reqId = ++disputesReqIdRef.current;
     try {
-      const res = await adminApi.getDisputes();
+      const res = await adminApi.getDisputes({
+        status: filter === 'open' ? 'open' : undefined,
+        page,
+      });
+      if (reqId !== disputesReqIdRef.current) return;
       setDisputes(res.data);
+      setLastPage(res.last_page);
+      setTotal(res.total);
+      setPerPage(res.per_page || 15);
     } catch (err) {
+      if (reqId !== disputesReqIdRef.current) return;
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load disputes.',
       );
     } finally {
-      setLoading(false);
+      if (reqId === disputesReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [showToast]);
+  }, [showToast, filter, page]);
 
   useEffect(() => {
     let active = true;
@@ -1393,53 +1646,76 @@ export function AdminDisputesPage() {
     return true;
   });
 
-  const handleResolve = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!activeDispute || !resolutionText.trim()) return;
+  const commitResolve = async () => {
+    if (!activeDispute || !resolutionText.trim() || submittingRef.current) {
+      return;
+    }
+    submittingRef.current = true;
+    setSubmitting(true);
     const targetDispute = activeDispute;
     const payload = {
       status: resolutionStatus,
       admin_resolution: resolutionText.trim(),
     };
     const prevDisputes = disputes;
-    showToast('Dispute resolution recorded.');
-    void runOptimisticMutation({
-      label: 'Resolve dispute',
-      applyOptimistic: () => {
-        setDisputes((prev) =>
-          prev.map((d) =>
-            d.id === targetDispute.id
-              ? {
-                  ...d,
-                  status: payload.status,
-                  admin_resolution: payload.admin_resolution,
-                }
-              : d,
-          ),
-        );
+    try {
+      const res = await runOptimisticMutation({
+        label: 'Resolve dispute',
+        applyOptimistic: () => {
+          setDisputes((prev) =>
+            prev.map((d) =>
+              d.id === targetDispute.id
+                ? {
+                    ...d,
+                    status: payload.status,
+                    admin_resolution: payload.admin_resolution,
+                  }
+                : d,
+            ),
+          );
+        },
+        commit: () => adminApi.resolveDispute(targetDispute.id, payload),
+        onSuccess: () => {
+          setConfirmResolveOpen(false);
+          setActiveDispute(null);
+          setResolutionText('');
+          showToast('Dispute resolution recorded.');
+          void loadDisputes();
+        },
+        rollback: () => {
+          setDisputes(prevDisputes);
+        },
+        offlineRequest: {
+          path: `/admin/disputes/${targetDispute.id}/resolve`,
+          method: 'POST',
+          body: payload,
+          dedupeKey: `admin-dispute-${targetDispute.id}`,
+        },
+        onReconcileAfterOffline: () => {
+          void loadDisputes();
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to resolve dispute.',
+      });
+      if (res.status === 'queued') {
+        setConfirmResolveOpen(false);
         setActiveDispute(null);
         setResolutionText('');
-      },
-      commit: () => adminApi.resolveDispute(targetDispute.id, payload),
-      onSuccess: () => {
-        void loadDisputes();
-      },
-      rollback: () => {
-        setDisputes(prevDisputes);
-      },
-      offlineRequest: {
-        path: `/admin/disputes/${targetDispute.id}/resolve`,
-        method: 'POST',
-        body: payload,
-        dedupeKey: `admin-dispute-${targetDispute.id}`,
-      },
-      onReconcileAfterOffline: () => {
-        void loadDisputes();
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to resolve dispute.',
-    });
+      }
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  const handleResolve = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activeDispute || !resolutionText.trim() || submittingRef.current) {
+      showToast('Please enter admin resolution notes.');
+      return;
+    }
+    setConfirmResolveOpen(true);
   };
 
   return (
@@ -1485,9 +1761,16 @@ export function AdminDisputesPage() {
       <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
         <FilterPillTabs<'all' | 'open' | 'resolved'>
           value={filter}
-          onChange={setFilter}
+          onChange={(next) => {
+            setFilter(next);
+            setPage(1);
+          }}
           options={[
-            { id: 'all', label: 'All', count: disputes.length },
+            {
+              id: 'all',
+              label: 'All',
+              count: filter === 'all' ? total : undefined,
+            },
             { id: 'open', label: 'Open', count: openCount },
             {
               id: 'resolved',
@@ -1560,6 +1843,15 @@ export function AdminDisputesPage() {
             </table>
           </DashboardTableFrame>
         )}
+
+        <TablePagination
+          page={Math.min(page, Math.max(1, lastPage))}
+          lastPage={lastPage}
+          total={total}
+          perPage={perPage}
+          itemLabel="disputes"
+          onPageChange={setPage}
+        />
       </section>
 
       <SlideOverDrawer
@@ -1648,6 +1940,50 @@ export function AdminDisputesPage() {
           </form>
         )}
       </SlideOverDrawer>
+
+      <DashboardModal
+        open={confirmResolveOpen}
+        onClose={() => setConfirmResolveOpen(false)}
+        title={
+          activeDispute
+            ? `Confirm resolution for #DIS-${activeDispute.id}?`
+            : 'Confirm resolution?'
+        }
+        subtitle="Dispute resolutions finalize refund liability between customer and store."
+        widthClass="max-w-[440px]"
+        footer={
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setConfirmResolveOpen(false)}
+              className="bg-white border border-[#ececec] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void commitResolve()}
+              className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
+            >
+              {submitting ? 'Submitting...' : 'Confirm decision'}
+            </button>
+          </div>
+        }
+      >
+        <p className="text-[13.5px] text-[#555555] leading-relaxed">
+          Record decision{' '}
+          <strong className="text-black">
+            {resolutionStatus.replace(/_/g, ' ')}
+          </strong>{' '}
+          for dispute #DIS-{activeDispute?.id}
+          {activeDispute?.refund?.amount
+            ? ` ($${Number(activeDispute.refund.amount).toFixed(2)})`
+            : ''}
+          ?
+        </p>
+      </DashboardModal>
     </div>
   );
 }
@@ -1755,8 +2091,10 @@ export function AdminSettingsPage() {
   const [draftValues, setDraftValues] = useState<Record<string, string>>({});
   const [activeGroup, setActiveGroup] = useState<string>('all');
   const [loading, setLoading] = useState(true);
-  const savingGroup: string | null = null;
-  const savingKey: string | null = null;
+  const [savingGroup, setSavingGroup] = useState<string | null>(null);
+  const savingGroupRef = useRef<string | null>(null);
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+  const savingKeyRef = useRef<string | null>(null);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [syncingWebhook, setSyncingWebhook] = useState(false);
 
@@ -1828,6 +2166,9 @@ export function AdminSettingsPage() {
     primaryKey: string,
     successMsg?: string,
   ) => {
+    if (savingKeyRef.current !== null) return;
+    savingKeyRef.current = primaryKey;
+    setSavingKey(primaryKey);
     const prevDraft: Record<string, string> = {};
     const prevInit: Record<string, string> = {};
     Object.keys(entries).forEach((k) => {
@@ -1839,41 +2180,59 @@ export function AdminSettingsPage() {
       value,
     }));
 
-    if (successMsg) showToast(successMsg);
-    void runOptimisticMutation({
-      label: `Update setting (${primaryKey})`,
-      applyOptimistic: () => {
-        setDraftValues((prev) => ({ ...prev, ...entries }));
-        setInitialValues((prev) => ({ ...prev, ...entries }));
-      },
-      commit: () => adminApi.updateSettings(payload),
-      onSuccess: () => {
-        void refreshCatalog();
-      },
-      rollback: () => {
-        setDraftValues((prev) => ({ ...prev, ...prevDraft }));
-        setInitialValues((prev) => ({ ...prev, ...prevInit }));
-      },
-      offlineRequest: {
-        path: '/admin/settings',
-        method: 'PUT',
-        body: { settings: payload },
-        dedupeKey: `admin-setting-${primaryKey}`,
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadSettings(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to update setting.',
-    });
+    try {
+      await runOptimisticMutation({
+        label: `Update setting (${primaryKey})`,
+        applyOptimistic: () => {
+          setDraftValues((prev) => ({ ...prev, ...entries }));
+          setInitialValues((prev) => ({ ...prev, ...entries }));
+        },
+        commit: () => adminApi.updateSettings(payload),
+        onSuccess: () => {
+          if (successMsg) showToast(successMsg);
+          void refreshCatalog();
+        },
+        rollback: () => {
+          setDraftValues((prev) => ({ ...prev, ...prevDraft }));
+          setInitialValues((prev) => ({ ...prev, ...prevInit }));
+        },
+        offlineRequest: {
+          path: '/admin/settings',
+          method: 'PUT',
+          body: { settings: payload },
+          dedupeKey: `admin-setting-${primaryKey}`,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadSettings(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to update setting.',
+      });
+    } finally {
+      savingKeyRef.current = null;
+      setSavingKey(null);
+    }
   };
 
   const handleSaveGroup = async (
     groupName: string,
     items: PlatformSettingItem[],
   ) => {
+    if (savingGroupRef.current !== null) return;
     const editableItems = items.filter((item) => !isInstantSettingItem(item));
+    for (const item of editableItems) {
+      if (item.type === 'number') {
+        const raw = (draftValues[item.key] ?? '').trim();
+        if (raw === '' || !Number.isFinite(Number(raw)) || Number(raw) < 0) {
+          showToast(
+            `${item.key.replace(/_/g, ' ')} must be a valid non-negative number.`,
+          );
+          return;
+        }
+      }
+    }
+
     const payload = editableItems.map((item) => ({
       key: item.key,
       value: draftValues[item.key] ?? '',
@@ -1888,36 +2247,43 @@ export function AdminSettingsPage() {
       nextInit[key] = value;
     });
 
-    showToast(
-      groupName === 'bakong'
-        ? 'Bakong settings saved.'
-        : `${groupName.replace(/_/g, ' ')} settings saved.`,
-    );
-    void runOptimisticMutation({
-      label: `Save ${groupName} settings`,
-      applyOptimistic: () => {
-        setInitialValues((prev) => ({ ...prev, ...nextInit }));
-      },
-      commit: () => adminApi.updateSettings(payload),
-      onSuccess: () => {
-        void Promise.all([loadSettings(), refreshCatalog()]);
-      },
-      rollback: () => {
-        setInitialValues((prev) => ({ ...prev, ...prevInit }));
-      },
-      offlineRequest: {
-        path: '/admin/settings',
-        method: 'PUT',
-        body: { settings: payload },
-        dedupeKey: `admin-settings-group-${groupName}`,
-      },
-      onReconcileAfterOffline: () => {
-        void Promise.all([loadSettings(), refreshCatalog()]);
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to save settings.',
-    });
+    savingGroupRef.current = groupName;
+    setSavingGroup(groupName);
+    try {
+      await runOptimisticMutation({
+        label: `Save ${groupName} settings`,
+        applyOptimistic: () => {
+          setInitialValues((prev) => ({ ...prev, ...nextInit }));
+        },
+        commit: () => adminApi.updateSettings(payload),
+        onSuccess: () => {
+          showToast(
+            groupName === 'bakong'
+              ? 'Bakong settings saved.'
+              : `${groupName.replace(/_/g, ' ')} settings saved.`,
+          );
+          void Promise.all([loadSettings(), refreshCatalog()]);
+        },
+        rollback: () => {
+          setInitialValues((prev) => ({ ...prev, ...prevInit }));
+        },
+        offlineRequest: {
+          path: '/admin/settings',
+          method: 'PUT',
+          body: { settings: payload },
+          dedupeKey: `admin-settings-group-${groupName}`,
+        },
+        onReconcileAfterOffline: () => {
+          void Promise.all([loadSettings(), refreshCatalog()]);
+        },
+        onToast: showToast,
+        errorToast: (err) =>
+          err instanceof ApiError ? err.message : 'Unable to save settings.',
+      });
+    } finally {
+      savingGroupRef.current = null;
+      setSavingGroup(null);
+    }
   };
 
   const handleBrandingFileUpload = async (key: string, file: File | null) => {
@@ -2574,29 +2940,43 @@ export function AdminAuditLogsPage() {
   const { showToast } = useStore();
   const [logs, setLogs] = useState<AuditLogItem[]>([]);
   const [actionFilter, setActionFilter] = useState('');
+  const [debouncedAction, setDebouncedAction] = useState('');
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const logsReqIdRef = useRef(0);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setDebouncedAction(actionFilter.trim());
+    }, 250);
+    return () => window.clearTimeout(t);
+  }, [actionFilter]);
 
   const loadLogs = useCallback(async () => {
+    const reqId = ++logsReqIdRef.current;
     try {
       const res = await adminApi.getAuditLogs({
-        action: actionFilter.trim() || undefined,
+        action: debouncedAction || undefined,
         page,
         per_page: 20,
       });
+      if (reqId !== logsReqIdRef.current) return;
       setLogs(res.data);
       setLastPage(res.last_page);
       setTotal(res.total);
     } catch (err) {
+      if (reqId !== logsReqIdRef.current) return;
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load audit logs.',
       );
     } finally {
-      setLoading(false);
+      if (reqId === logsReqIdRef.current) {
+        setLoading(false);
+      }
     }
-  }, [actionFilter, page, showToast]);
+  }, [debouncedAction, page, showToast]);
 
   useEffect(() => {
     let active = true;
@@ -2698,12 +3078,14 @@ export function AdminAuditLogsPage() {
                     log.action.includes('reject') ||
                     log.action.includes('delete');
                   const actorName = log.user?.name || 'System';
-                  const actorInitials = actorName
-                    .split(' ')
-                    .map((p) => p[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase();
+                  const actorInitials =
+                    actorName
+                      .split(' ')
+                      .filter(Boolean)
+                      .map((p) => p[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase() || 'S';
                   return (
                     <tr key={log.id}>
                       <td className="text-[#8a8a8a] whitespace-nowrap">
@@ -2772,7 +3154,7 @@ export function AdminAuditLogsPage() {
         )}
 
         <TablePagination
-          page={page}
+          page={Math.min(page, Math.max(1, lastPage))}
           lastPage={lastPage}
           total={total}
           perPage={20}

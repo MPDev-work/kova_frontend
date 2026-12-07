@@ -5,7 +5,6 @@ export type ImageResizePreset = 'standard' | 'avatar' | 'logo' | 'banner' | 'ful
 
 const SKIP_CANVAS_MIME_TYPES = new Set([
   'image/gif',
-  'image/svg+xml',
   'image/x-icon',
   'image/vnd.microsoft.icon',
 ]);
@@ -19,7 +18,6 @@ const IMAGE_EXTENSIONS = new Set([
   'avif',
   'bmp',
   'ico',
-  'svg',
   'tif',
   'tiff',
   'jfif',
@@ -28,27 +26,65 @@ const IMAGE_EXTENSIONS = new Set([
   'apng',
 ]);
 
+const AUDIO_EXTENSIONS = new Set([
+  'mp3',
+  'wav',
+  'ogg',
+  'webm',
+  'm4a',
+  'aac',
+  'flac',
+  'opus',
+]);
+
 function getExtension(filename: string): string {
   const parts = filename.toLowerCase().split('.');
   return parts.length > 1 ? parts[parts.length - 1] : '';
 }
 
+function getBaseMimeType(mime: string): string {
+  return (mime || '').split(';')[0].trim().toLowerCase();
+}
+
 export function isSupportedImageFile(file: File): boolean {
-  if (file.type && file.type.startsWith('image/')) return true;
+  const baseMime = getBaseMimeType(file.type);
   const ext = getExtension(file.name);
+  if (baseMime === 'image/svg+xml' || ext === 'svg') {
+    return false;
+  }
+  if (baseMime) {
+    return baseMime.startsWith('image/');
+  }
   return IMAGE_EXTENSIONS.has(ext);
+}
+
+export function isSupportedAudioFile(file: File): boolean {
+  const baseMime = getBaseMimeType(file.type);
+  const ext = getExtension(file.name);
+  if (baseMime) {
+    return baseMime.startsWith('audio/');
+  }
+  return AUDIO_EXTENSIONS.has(ext);
 }
 
 export function validateUploadFile(
   file: File,
   kind: 'image' | 'audio' = 'image',
 ): string | null {
+  if (file.size <= 0) {
+    return `"${file.name}" is empty and cannot be uploaded.`;
+  }
+
   if (file.size > MAX_UPLOAD_BYTES) {
     return `"${file.name}" is larger than ${MAX_UPLOAD_LABEL} and was ignored. Please choose a file under ${MAX_UPLOAD_LABEL}.`;
   }
 
   if (kind === 'image' && !isSupportedImageFile(file)) {
     return `"${file.name}" is not a supported image format.`;
+  }
+
+  if (kind === 'audio' && !isSupportedAudioFile(file)) {
+    return `"${file.name}" is not a supported audio format.`;
   }
 
   return null;
@@ -87,16 +123,11 @@ export async function prepareImageForUpload(
     throw new Error(err);
   }
 
-  if (preset === 'banner' || preset === 'full') {
-    return file;
-  }
-
-  const lowerType = (file.type || '').toLowerCase();
+  const lowerType = getBaseMimeType(file.type);
   const ext = getExtension(file.name);
   if (
     SKIP_CANVAS_MIME_TYPES.has(lowerType) ||
     ext === 'gif' ||
-    ext === 'svg' ||
     ext === 'ico'
   ) {
     return file;
@@ -109,6 +140,10 @@ export async function prepareImageForUpload(
     const height = img.naturalHeight || img.height;
 
     if (!width || !height) {
+      throw new Error(`"${file.name}" is not a valid image.`);
+    }
+
+    if (preset === 'banner' || preset === 'full') {
       return file;
     }
 
@@ -161,8 +196,6 @@ export async function prepareImageForUpload(
       type: blob.type,
       lastModified: Date.now(),
     });
-  } catch {
-    return file;
   } finally {
     URL.revokeObjectURL(objectUrl);
   }

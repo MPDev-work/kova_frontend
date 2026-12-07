@@ -328,7 +328,6 @@ export function MyOrdersPage() {
           ? err.message
           : 'Unable to send receipt to seller.',
       );
-      throw err;
     }
   };
 
@@ -985,7 +984,6 @@ export function OrderDetailsPage() {
           ? err.message
           : 'Unable to send receipt to seller.',
       );
-      throw err;
     }
   };
 
@@ -1338,7 +1336,12 @@ export function OrderDetailsPage() {
           showToast('Payment timed out. Your order remains awaiting payment.');
           void refreshOrders();
           if (orderId) {
-            void orderApi.getOrder(orderId).then((fresh) => setOrder(fresh));
+            void orderApi
+              .getOrder(orderId)
+              .then((fresh) => setOrder(fresh))
+              .catch(() => {
+                showToast('Unable to refresh order status right now.');
+              });
           }
         }}
         onAllPaid={() => {
@@ -1347,7 +1350,12 @@ export function OrderDetailsPage() {
           showToast('Payment confirmed! Your order is now processing.');
           void Promise.all([refreshCart(), refreshOrders()]);
           if (orderId) {
-            void orderApi.getOrder(orderId).then((fresh) => setOrder(fresh));
+            void orderApi
+              .getOrder(orderId)
+              .then((fresh) => setOrder(fresh))
+              .catch(() => {
+                showToast('Unable to refresh order status right now.');
+              });
           }
         }}
       />

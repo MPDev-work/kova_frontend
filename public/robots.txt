@@ -13,5 +13,6 @@ Disallow: /forgot-password
 Disallow: /reset-password
 Disallow: /help/contact
 Disallow: /help/tickets
+Disallow: /orders
 
 Sitemap: https://www.kovashops.store/sitemap.xml

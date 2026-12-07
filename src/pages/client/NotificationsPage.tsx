@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { groupNotifications } from '../../components/NotificationModal';
+import { useConfirmDelete } from '../../context/ConfirmDeleteContext';
 import { useStore } from '../../context/StoreContext';
 import { formatShortDate } from '../../utils/currency';
 import { NotificationsSkeleton } from '../../components/Skeleton';
@@ -19,6 +20,7 @@ export function NotificationsPage() {
     orders,
   } = useStore();
   const navigate = useNavigate();
+  const { confirmDelete } = useConfirmDelete();
 
   const groupedNotifications = useMemo(
     () => groupNotifications(notifications),
@@ -26,7 +28,16 @@ export function NotificationsPage() {
   );
 
   const handleClearAll = () => {
-    void clearAllNotifications();
+    confirmDelete({
+      title: 'Clear all notifications?',
+      description:
+        'All notifications will be removed from your inbox. You can undo briefly after confirming.',
+      itemLabel: 'all notifications',
+      confirmLabel: 'Clear all',
+      onCommit: async () => {
+        await clearAllNotifications();
+      },
+    });
   };
 
   const hasAny = groupedNotifications.length > 0 || orders.length > 0;

@@ -528,31 +528,34 @@ export function MessengerWorkspace({
     setSearchParams(next, { replace: true });
   };
 
-  const getPeerProfile = (t: UnifiedTicket) => {
-    const viewingAsStaff =
-      mode !== 'customer' ||
-      Boolean(user && t.user_id && t.user_id !== user.id);
+  const getPeerProfile = useCallback(
+    (t: UnifiedTicket) => {
+      const viewingAsStaff =
+        mode !== 'customer' ||
+        Boolean(user && t.user_id && t.user_id !== user.id);
 
-    if (viewingAsStaff) {
+      if (viewingAsStaff) {
+        return {
+          name: t.user?.name || 'Customer',
+          avatar: t.user?.avatar || null,
+          verified: false,
+          subtitle: t.user?.email || formatShortDate(t.created_at),
+          isStore: false,
+          storeSlug: null as string | null,
+        };
+      }
+
       return {
-        name: t.user?.name || 'Customer',
-        avatar: t.user?.avatar || null,
-        verified: false,
-        subtitle: t.user?.email || formatShortDate(t.created_at),
-        isStore: false,
-        storeSlug: null as string | null,
+        name: t.store?.name || 'Kova Support',
+        avatar: t.store?.logo || null,
+        verified: Boolean(t.store?.is_verified),
+        subtitle: t.store ? 'Store support' : 'Kova Support',
+        isStore: Boolean(t.store),
+        storeSlug: t.store?.slug || null,
       };
-    }
-
-    return {
-      name: t.store?.name || 'Kova Support',
-      avatar: t.store?.logo || null,
-      verified: Boolean(t.store?.is_verified),
-      subtitle: t.store ? 'Store support' : 'Kova Support',
-      isStore: Boolean(t.store),
-      storeSlug: t.store?.slug || null,
-    };
-  };
+    },
+    [mode, user],
+  );
 
   const filteredTickets = useMemo(() => {
     return tickets.filter((t) => {
@@ -576,7 +579,7 @@ export function MessengerWorkspace({
       }
       return true;
     });
-  }, [tickets, filterTab, search, mode, user]);
+  }, [tickets, filterTab, search, mode, getPeerProfile]);
 
   const toggleChatSelection = (id: number) => {
     setSelectedChatIds((prev) =>

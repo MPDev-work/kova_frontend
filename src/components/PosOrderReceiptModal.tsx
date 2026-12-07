@@ -694,12 +694,15 @@ function printPosSlip(model: ReceiptDataModel): void {
 
   const printWin = window.open('', '_blank', 'width=380,height=720');
   if (!printWin) return;
+  printWin.opener = null;
   printWin.document.open();
   printWin.document.write(html);
   printWin.document.close();
   printWin.focus();
   setTimeout(() => {
-    printWin.print();
+    if (!printWin.closed) {
+      printWin.print();
+    }
   }, 250);
 }
 
@@ -1002,6 +1005,7 @@ export function PosOrderReceiptModal({
 }: PosOrderReceiptModalProps) {
   const [exporting, setExporting] = useState(false);
   const [sendingToChat, setSendingToChat] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   if (!order) return null;
 
@@ -1019,9 +1023,16 @@ export function PosOrderReceiptModal({
     (viewerRole === 'customer' ? 'Send to seller' : 'Send to customer');
 
   const handleExportPdf = async () => {
+    setActionError(null);
     setExporting(true);
     try {
       await exportPosReceiptPdf(model);
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to export receipt PDF right now.',
+      );
     } finally {
       setExporting(false);
     }
@@ -1029,10 +1040,17 @@ export function PosOrderReceiptModal({
 
   const handleSendToChat = async () => {
     if (!onSendToChat) return;
+    setActionError(null);
     setSendingToChat(true);
     try {
       const receiptFile = await renderPosReceiptToPngFile(model);
       await onSendToChat(receiptFile);
+    } catch (err) {
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to send receipt to chat right now.',
+      );
     } finally {
       setSendingToChat(false);
     }
@@ -1093,7 +1111,12 @@ export function PosOrderReceiptModal({
         </div>
       }
     >
-      <div className="bg-[#f2f3f5] rounded-[16px] py-6 px-4 flex justify-center">
+      <div className="bg-[#f2f3f5] rounded-[16px] py-6 px-4 flex flex-col items-center gap-3">
+        {actionError && (
+          <div className="w-full bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-3.5 py-2 rounded-[12px] text-[12px] font-medium text-center">
+            {actionError}
+          </div>
+        )}
         <div className="kova-pos-slip w-full max-w-[316px] relative drop-shadow-[0_14px_28px_rgba(0,0,0,0.16)]">
           <div className="kova-pos-paper px-5 pt-6 pb-5 font-mono text-[11.5px] leading-[1.45]">
             <div className="text-center">

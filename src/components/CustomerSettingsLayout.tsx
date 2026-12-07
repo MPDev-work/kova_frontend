@@ -354,7 +354,9 @@ export function CustomerSettingsLayout() {
           type="button"
           onClick={() => {
             setMobileSidebarOpen(false);
-            void signOut().then(() => navigate('/login'));
+            void signOut()
+              .catch(() => {})
+              .finally(() => navigate('/login'));
           }}
           className="w-full h-[42px] bg-[#f7f7f7] hover:bg-[#fdecec] border border-[#ececec] hover:border-[#e5322d]/30 text-[#555555] hover:text-[#e5322d] rounded-full px-4 flex items-center justify-center gap-2 text-[13px] font-semibold transition-colors cursor-pointer"
         >

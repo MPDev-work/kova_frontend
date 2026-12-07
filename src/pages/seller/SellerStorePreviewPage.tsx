@@ -16,6 +16,19 @@ interface StorefrontPreviewModalProps {
   onClose: () => void;
 }
 
+function toSafeHttpUrl(raw?: string | null): string | null {
+  if (!raw || !raw.trim()) return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export function StorefrontPreviewModal({
   open,
   onClose,
@@ -156,11 +169,12 @@ export function StorefrontPreviewModal({
             </h2>
             <div className="flex items-baseline gap-2.5">
               <span className="text-[28px] font-bold text-[#ff6e20]">
-                ${previewProduct.price.toFixed(2)}
+                ${Number(previewProduct.price || 0).toFixed(2)}
               </span>
-              {previewProduct.regular_price > previewProduct.price && (
+              {Number(previewProduct.regular_price || 0) >
+                Number(previewProduct.price || 0) && (
                 <span className="text-[14px] text-[#979797] line-through">
-                  ${previewProduct.regular_price.toFixed(2)}
+                  ${Number(previewProduct.regular_price || 0).toFixed(2)}
                 </span>
               )}
             </div>
@@ -228,18 +242,21 @@ export function StorefrontPreviewModal({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
-                {store.google_maps_url && (
-                  <a
-                    href={store.google_maps_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="View store location on Maps"
-                    aria-label="Open store location on Maps"
-                    className="w-9 h-9 rounded-full bg-white hover:bg-[#ffefe6] border border-[#ececec] hover:border-[#ff6e20]/50 text-[#333333] hover:text-[#ff6e20] flex items-center justify-center transition-colors shrink-0"
-                  >
-                    <FigmaIcon name="map" className="w-4 h-4" />
-                  </a>
-                )}
+                {(() => {
+                  const safeMapsUrl = toSafeHttpUrl(store.google_maps_url);
+                  return safeMapsUrl ? (
+                    <a
+                      href={safeMapsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title="View store location on Maps"
+                      aria-label="Open store location on Maps"
+                      className="w-9 h-9 rounded-full bg-white hover:bg-[#ffefe6] border border-[#ececec] hover:border-[#ff6e20]/50 text-[#333333] hover:text-[#ff6e20] flex items-center justify-center transition-colors shrink-0"
+                    >
+                      <FigmaIcon name="map" className="w-4 h-4" />
+                    </a>
+                  ) : null;
+                })()}
                 <button
                   type="button"
                   onClick={() =>
