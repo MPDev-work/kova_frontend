@@ -26,21 +26,21 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https://api.kovashops.store blob: data:; frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://api.kovashops.store"
+          "value": "default-src 'self'; script-src 'self' https://www.kovashops.store https://kovashops.store; style-src 'self' 'unsafe-inline' https://www.kovashops.store https://kovashops.store https://fonts.googleapis.com; font-src 'self' https://www.kovashops.store https://kovashops.store https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https://www.kovashops.store https://kovashops.store https://api.kovashops.store blob: data:; frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://www.kovashops.store https://kovashops.store https://api.kovashops.store"
         }
       ]
     }
   ],
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [
         {
           "type": "host",
           "value": "kovashops.store"
         }
       ],
-      "destination": "https://www.kovashops.store/:path*",
+      "destination": "https://www.kovashops.store/$1",
       "permanent": true
     }
   ],
