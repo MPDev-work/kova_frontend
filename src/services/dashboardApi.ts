@@ -525,13 +525,16 @@ export const adminApi = {
     });
   },
 
-  async getTickets(params?: {
-    status?: string;
-    scope?: 'all' | 'platform' | 'store';
-    search?: string;
-    page?: number;
-    per_page?: number;
-  }) {
+  async getTickets(
+    params?: {
+      status?: string;
+      scope?: 'all' | 'platform' | 'store';
+      search?: string;
+      page?: number;
+      per_page?: number;
+    },
+    options?: { signal?: AbortSignal },
+  ) {
     const qs = new URLSearchParams();
     if (params?.status) qs.set('status', params.status);
     if (params?.scope && params.scope !== 'all') qs.set('scope', params.scope);
@@ -542,15 +545,21 @@ export const adminApi = {
     const res = await apiRequest<{
       stats: DashboardTicketStats;
       tickets: PaginatedResult<DashboardTicketItem> | DashboardTicketItem[];
-    }>(`/admin/tickets${q}`);
+    }>(`/admin/tickets${q}`, {
+      cache: 'no-store',
+      signal: options?.signal,
+    });
     return {
       stats: res.data.stats,
       tickets: normalizePaginated(res.data.tickets),
     };
   },
 
-  async getTicket(id: number) {
-    const res = await apiRequest<DashboardTicketItem>(`/admin/tickets/${id}`);
+  async getTicket(id: number, options?: { signal?: AbortSignal }) {
+    const res = await apiRequest<DashboardTicketItem>(`/admin/tickets/${id}`, {
+      cache: 'no-store',
+      signal: options?.signal,
+    });
     return res.data;
   },
 
@@ -1544,12 +1553,15 @@ export const storeOwnerApi = {
     };
   },
 
-  async getTickets(params?: {
-    status?: string;
-    search?: string;
-    page?: number;
-    per_page?: number;
-  }) {
+  async getTickets(
+    params?: {
+      status?: string;
+      search?: string;
+      page?: number;
+      per_page?: number;
+    },
+    options?: { signal?: AbortSignal },
+  ) {
     const qs = new URLSearchParams();
     if (params?.status) qs.set('status', params.status);
     if (params?.search) qs.set('search', params.search);
@@ -1559,7 +1571,10 @@ export const storeOwnerApi = {
     const res = await apiRequest<{
       stats: DashboardTicketStats;
       tickets: PaginatedResult<DashboardTicketItem> | DashboardTicketItem[];
-    }>(`/store-owner/tickets${q}`);
+    }>(`/store-owner/tickets${q}`, {
+      cache: 'no-store',
+      signal: options?.signal,
+    });
     return {
       stats: res.data.stats,
       tickets: normalizePaginated(res.data.tickets),
@@ -1577,8 +1592,14 @@ export const storeOwnerApi = {
     return res.data;
   },
 
-  async getTicket(id: number) {
-    const res = await apiRequest<DashboardTicketItem>(`/store-owner/tickets/${id}`);
+  async getTicket(id: number, options?: { signal?: AbortSignal }) {
+    const res = await apiRequest<DashboardTicketItem>(
+      `/store-owner/tickets/${id}`,
+      {
+        cache: 'no-store',
+        signal: options?.signal,
+      },
+    );
     return res.data;
   },
 

@@ -152,6 +152,13 @@ export class ApiError extends Error {
   }
 }
 
+export function isAbortError(err: unknown): boolean {
+  return (
+    (err instanceof DOMException && err.name === 'AbortError') ||
+    (err instanceof Error && err.name === 'AbortError')
+  );
+}
+
 interface RawEnvelope<T> {
   success?: boolean;
   message?: string;
@@ -354,6 +361,9 @@ export async function apiRequest<T>(
   } catch (err) {
     if (timedOut) {
       throw new ApiError('Request timed out. Please try again.', 408);
+    }
+    if (callerSignal?.aborted || isAbortError(err)) {
+      throw err;
     }
     throw new ApiError(
       toFriendlyErrorMessage(err instanceof Error ? err.message : undefined, 0),
@@ -1349,15 +1359,22 @@ export const customerApi = {
     });
   },
 
-  async getTickets() {
+  async getTickets(options?: { signal?: AbortSignal }) {
     const res = await apiRequest<{ data: SupportTicket[] } | SupportTicket[]>(
       '/customer/tickets',
+      {
+        cache: 'no-store',
+        signal: options?.signal,
+      },
     );
     return Array.isArray(res.data) ? res.data : res.data?.data || [];
   },
 
-  async getTicket(id: number) {
-    const res = await apiRequest<SupportTicket>(`/customer/tickets/${id}`);
+  async getTicket(id: number, options?: { signal?: AbortSignal }) {
+    const res = await apiRequest<SupportTicket>(`/customer/tickets/${id}`, {
+      cache: 'no-store',
+      signal: options?.signal,
+    });
     return res.data;
   },
 
@@ -1459,11 +1476,14 @@ export const customerApi = {
     return res.data.secure_url;
   },
 
-  async getNotifications(limit = 30) {
+  async getNotifications(limit = 30, options?: { signal?: AbortSignal }) {
     const res = await apiRequest<{
       unread_count: number;
       notifications: UserNotificationItem[];
-    }>(`/notifications?limit=${limit}`);
+    }>(`/notifications?limit=${limit}`, {
+      cache: 'no-store',
+      signal: options?.signal,
+    });
     return {
       unread_count: Number(res.data?.unread_count || 0),
       notifications: Array.isArray(res.data?.notifications)

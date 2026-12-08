@@ -32,6 +32,12 @@ import {
   setOfflineQueueUserId,
   subscribeSyncReconcile,
 } from '../utils/optimisticSync';
+import {
+  getOpenMessengerTicketIds,
+  isInMessageView,
+  notifyIncomingMessageNotifications,
+  subscribeActiveMessengerChange,
+} from '../utils/messengerSync';
 import type {
   Address,
   AppliedCoupon,
@@ -365,6 +371,9 @@ function loadJsonPref<T>(key: string, fallback: T): T {
 }
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const location = useLocation();
+  const pathnameRef = useRef(location.pathname);
+
   const [bootstrapping, setBootstrapping] = useState(true);
   const [settings, setSettings] = useState<PlatformSettings>({});
   const [categories, setCategories] = useState<Category[]>([]);
@@ -442,7 +451,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }, 3800);
   }, []);
 
-  useEffect(() => registerSyncToastHandler(showToast), [showToast]);
+  useEffect(() => {
+    pathnameRef.current = location.pathname;
+    if (isInMessageView(location.pathname)) {
+      const t = window.setTimeout(() => setToast(null), 0);
+      return () => window.clearTimeout(t);
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    return subscribeActiveMessengerChange((active) => {
+      if (active) {
+        setToast(null);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    return registerSyncToastHandler((msg) => {
+      if (!isInMessageView(pathnameRef.current)) {
+        showToast(msg);
+      }
+    });
+  }, [showToast]);
 
   const refreshNotifications = useCallback(
     async (silent = false) => {
@@ -458,29 +489,69 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const req = (async () => {
         try {
           const res = await customerApi.getNotifications(30);
-          setNotifications(res.notifications);
-          setUnreadNotificationsCount(res.unread_count);
+          const prevLastSeen = lastSeenNotifIdRef.current;
+          const maxId = res.notifications.reduce(
+            (acc, n) => Math.max(acc, n.id),
+            prevLastSeen ?? 0,
+          );
+          const newlyArrivedUnread =
+            prevLastSeen !== null
+              ? res.notifications.filter(
+                  (n) => n.id > prevLastSeen && !n.read_at,
+                )
+              : [];
+          const newMessageNotifs = newlyArrivedUnread.filter(
+            (n) => n.type === 'message' || Boolean(n.data?.ticket_id),
+          );
+
+          lastSeenNotifIdRef.current = maxId;
+
+          const openTicketIds = getOpenMessengerTicketIds();
+          const autoReadIds = new Set<number>();
+          for (const item of res.notifications) {
+            const tid = item.data?.ticket_id;
+            if (
+              !item.read_at &&
+              typeof tid === 'number' &&
+              openTicketIds.has(tid)
+            ) {
+              autoReadIds.add(item.id);
+            }
+          }
+
+          if (autoReadIds.size > 0) {
+            const nowIso = new Date().toISOString();
+            const patched = res.notifications.map((n) =>
+              autoReadIds.has(n.id) ? { ...n, read_at: nowIso } : n,
+            );
+            setNotifications(patched);
+            setUnreadNotificationsCount(
+              Math.max(0, res.unread_count - autoReadIds.size),
+            );
+            autoReadIds.forEach((id) => {
+              void customerApi.markNotificationRead(id).catch(() => {});
+            });
+          } else {
+            setNotifications(res.notifications);
+            setUnreadNotificationsCount(res.unread_count);
+          }
+
+          if (newMessageNotifs.length > 0) {
+            notifyIncomingMessageNotifications(newMessageNotifs);
+          }
 
           const newest = res.notifications[0];
-          if (newest) {
-            if (
-              lastSeenNotifIdRef.current !== null &&
-              newest.id > lastSeenNotifIdRef.current &&
-              !newest.read_at &&
-              silent
-            ) {
-              showToast(
-                newest.body
-                  ? `${newest.title}: ${newest.body}`
-                  : newest.title,
-              );
-            }
-            lastSeenNotifIdRef.current = Math.max(
-              lastSeenNotifIdRef.current ?? 0,
-              newest.id,
+          if (
+            silent &&
+            newest &&
+            newlyArrivedUnread.length > 0 &&
+            !isInMessageView(pathnameRef.current)
+          ) {
+            showToast(
+              newest.body
+                ? `${newest.title}: ${newest.body}`
+                : newest.title,
             );
-          } else if (lastSeenNotifIdRef.current === null) {
-            lastSeenNotifIdRef.current = 0;
           }
         } catch {
         } finally {
@@ -809,6 +880,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const activeUserId = user?.id ?? null;
 
+  const lastFocusNotifCheckRef = useRef(0);
+
   useEffect(() => {
     if (!activeUserId) {
       lastSeenNotifIdRef.current = null;
@@ -817,6 +890,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const initTimer = window.setTimeout(() => {
       void refreshNotifications(false);
     }, 0);
+    const onFocusOrVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      const now = Date.now();
+      if (now - lastFocusNotifCheckRef.current < 2000) return;
+      lastFocusNotifCheckRef.current = now;
+      void refreshNotifications(true);
+    };
+    window.addEventListener('focus', onFocusOrVisible);
+    document.addEventListener('visibilitychange', onFocusOrVisible);
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void refreshNotifications(true);
@@ -824,6 +906,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }, 8000);
     return () => {
       window.clearTimeout(initTimer);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
       window.clearInterval(interval);
     };
   }, [activeUserId, refreshNotifications]);
@@ -890,7 +974,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     isCustomerAccount,
   ]);
 
-  const location = useLocation();
   const isAuthRoute =
     location.pathname === '/login' ||
     location.pathname === '/register' ||
@@ -2191,7 +2274,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const createTicket: StoreContextValue['createTicket'] = async (payload) => {
     const created = await customerApi.createTicket(payload);
     await refreshTickets();
-    showToast('Message sent.');
+    if (!isInMessageView(pathnameRef.current)) {
+      showToast('Message sent.');
+    }
     return created;
   };
 
@@ -2203,7 +2288,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   ) => {
     await customerApi.replyTicket(ticketId, message, attachments, metadata);
     await refreshTickets();
-    showToast('Reply sent.');
   };
 
   const updateNotifPrefs = (patch: Partial<NotificationPrefs>) => {

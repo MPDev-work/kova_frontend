@@ -2,9 +2,14 @@ import {
   Suspense,
   lazy,
   useEffect,
+  useState,
   type ComponentType,
   type ReactNode,
 } from 'react';
+import {
+  isInMessageView,
+  subscribeActiveMessengerChange,
+} from './utils/messengerSync';
 import { FigmaIcon } from './components/FigmaIcon';
 import {
   BrowserRouter,
@@ -448,7 +453,20 @@ function RoleNavigationGate() {
 
 function GlobalToast() {
   const { toast } = useStore();
-  if (!toast) return null;
+  const location = useLocation();
+  const [hasActiveMessenger, setHasActiveMessenger] = useState(() =>
+    isInMessageView(),
+  );
+
+  useEffect(() => {
+    return subscribeActiveMessengerChange((active) => {
+      setHasActiveMessenger(active);
+    });
+  }, []);
+
+  if (!toast || hasActiveMessenger || isInMessageView(location.pathname)) {
+    return null;
+  }
   return (
     <div
       key={toast}

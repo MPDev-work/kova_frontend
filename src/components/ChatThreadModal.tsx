@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ChatMessageBody,
@@ -8,9 +8,15 @@ import { DashboardModal } from './DashboardPrimitives';
 import { FigmaIcon } from './FigmaIcon';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useStore } from '../context/StoreContext';
-import { ApiError, customerApi } from '../services/api';
+import { ApiError, customerApi, isAbortError } from '../services/api';
 import { formatShortDate } from '../utils/currency';
 import { validateUploadFile } from '../utils/mediaUpload';
+import {
+  broadcastMessengerSync,
+  extractReplyPayload,
+  mergeTicketState,
+  registerActiveMessengerView,
+} from '../utils/messengerSync';
 import type { SupportTicket } from '../types/marketplace';
 
 interface ChatThreadModalProps {
@@ -24,13 +30,14 @@ export function ChatThreadModal({
   onClose,
   onMessageSent,
 }: ChatThreadModalProps) {
-  const { user, replyTicket, refreshNotifications, showToast } = useStore();
+  const { user, refreshTickets, refreshNotifications } = useStore();
   const [ticket, setTicket] = useState<SupportTicket | null>(null);
   const [loading, setLoading] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [replyAttachments, setReplyAttachments] = useState<string[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [inlineError, setInlineError] = useState<string | null>(null);
+  const sending = false;
   const threadEndRef = useRef<HTMLDivElement>(null);
   const prevThreadMetaRef = useRef<{ id: number | null; count: number }>({
     id: null,
@@ -39,51 +46,187 @@ export function ChatThreadModal({
   const forceScrollBottomRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const ticketIdRef = useRef<number | null>(ticketId);
+  const ticketRef = useRef<SupportTicket | null>(ticket);
+  const lastActivityMsRef = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
+  const silentInFlightRef = useRef(false);
+  const silentQueuedRef = useRef(false);
+  const reschedulePollRef = useRef<() => void>(() => {});
+  const viewId = useId();
+
+  useEffect(() => {
+    ticketIdRef.current = ticketId;
+  }, [ticketId]);
+
+  useEffect(() => {
+    ticketRef.current = ticket;
+  }, [ticket]);
+
+  const fetchModalThread = useCallback(async (id: number, silent = false) => {
+    if (silent && silentInFlightRef.current) {
+      silentQueuedRef.current = true;
+      return;
+    }
+
+    const currentSilent = silent;
+    for (;;) {
+      if (!currentSilent) {
+        abortRef.current?.abort();
+      }
+      const controller = new AbortController();
+      if (!currentSilent) {
+        abortRef.current = controller;
+        setLoading(true);
+      } else {
+        silentInFlightRef.current = true;
+      }
+
+      try {
+        const data = await customerApi.getTicket(id, {
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted || ticketIdRef.current !== id) return;
+        const prev = ticketRef.current;
+        const prevCount = prev?.messages?.length ?? 0;
+        const merged = mergeTicketState(prev, data);
+        if (merged !== prev) {
+          ticketRef.current = merged;
+          setTicket(merged);
+          if ((merged.messages?.length ?? 0) > prevCount) {
+            lastActivityMsRef.current = Date.now();
+          }
+        }
+      } catch (err) {
+        if (controller.signal.aborted || isAbortError(err)) return;
+        if (!currentSilent && ticketIdRef.current === id) {
+          setTicket(null);
+        }
+      } finally {
+        if (!currentSilent) {
+          if (abortRef.current === controller) abortRef.current = null;
+          if (ticketIdRef.current === id) setLoading(false);
+        } else {
+          silentInFlightRef.current = false;
+        }
+      }
+
+      if (
+        currentSilent &&
+        silentQueuedRef.current &&
+        ticketIdRef.current === id
+      ) {
+        silentQueuedRef.current = false;
+        continue;
+      }
+      break;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!ticketId) return;
+    return registerActiveMessengerView({
+      id: `ctm_${viewId}`,
+      mode: 'customer',
+      getActiveTicketId: () => ticketIdRef.current,
+      onSyncSignal: (detail) => {
+        const currentId = ticketIdRef.current;
+        if (
+          currentId &&
+          (!detail.ticketIds || detail.ticketIds.includes(currentId))
+        ) {
+          lastActivityMsRef.current = Date.now();
+          void fetchModalThread(currentId, true);
+          reschedulePollRef.current();
+        }
+      },
+    });
+  }, [ticketId, viewId, fetchModalThread]);
 
   useEffect(() => {
     if (!ticketId) {
+      abortRef.current?.abort();
       prevThreadMetaRef.current = { id: null, count: 0 };
-      return;
+      const resetTimer = window.setTimeout(() => {
+        setTicket(null);
+        setInlineError(null);
+      }, 0);
+      return () => window.clearTimeout(resetTimer);
     }
-    let active = true;
+
+    lastActivityMsRef.current = Date.now();
     const initTimer = window.setTimeout(() => {
-      setLoading(true);
       setReplyText('');
       setReplyAttachments([]);
+      setInlineError(null);
       if (replyTextareaRef.current) {
         replyTextareaRef.current.style.height = 'auto';
       }
-      customerApi
-        .getTicket(ticketId)
-        .then((data) => {
-          if (active) setTicket(data);
-        })
-        .catch(() => {
-          if (active) setTicket(null);
-        })
-        .finally(() => {
-          if (active) setLoading(false);
-        });
+      void fetchModalThread(ticketId, false);
     }, 0);
 
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void customerApi
-          .getTicket(ticketId)
-          .then((data) => {
-            if (active) setTicket(data);
-          })
-          .catch(() => {
-          });
+    let cancelled = false;
+    let pollTimer: number | null = null;
+
+    const getDelayMs = () => {
+      const focused =
+        typeof document !== 'undefined' && typeof document.hasFocus === 'function'
+          ? document.hasFocus()
+          : true;
+      const recentlyActive = Date.now() - lastActivityMsRef.current < 30_000;
+      if (focused && recentlyActive) return 1500;
+      if (focused) return 2500;
+      return 4000;
+    };
+
+    const scheduleNext = () => {
+      if (cancelled) return;
+      if (pollTimer !== null) {
+        window.clearTimeout(pollTimer);
+        pollTimer = null;
       }
-    }, 5000);
+      if (document.visibilityState !== 'visible') return;
+      pollTimer = window.setTimeout(() => {
+        if (cancelled || document.visibilityState !== 'visible') return;
+        void fetchModalThread(ticketId, true);
+        scheduleNext();
+      }, getDelayMs());
+    };
+
+    const triggerImmediateSync = () => {
+      if (cancelled || document.visibilityState !== 'visible') return;
+      lastActivityMsRef.current = Date.now();
+      void fetchModalThread(ticketId, true);
+      scheduleNext();
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        triggerImmediateSync();
+      } else if (pollTimer !== null) {
+        window.clearTimeout(pollTimer);
+        pollTimer = null;
+      }
+    };
+
+    reschedulePollRef.current = scheduleNext;
+    scheduleNext();
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', triggerImmediateSync);
+    window.addEventListener('online', triggerImmediateSync);
 
     return () => {
-      active = false;
+      cancelled = true;
+      reschedulePollRef.current = () => {};
       window.clearTimeout(initTimer);
-      window.clearInterval(interval);
+      if (pollTimer !== null) window.clearTimeout(pollTimer);
+      abortRef.current?.abort();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', triggerImmediateSync);
+      window.removeEventListener('online', triggerImmediateSync);
     };
-  }, [ticketId]);
+  }, [ticketId, fetchModalThread]);
 
   const activeTicketId = ticket?.id ?? null;
   const activeMessageCount = ticket?.messages?.length ?? 0;
@@ -126,16 +269,17 @@ export function ChatThreadModal({
     if (!files || files.length === 0) return;
     const remaining = 6 - replyAttachments.length;
     if (remaining <= 0) {
-      showToast('You can attach up to 6 images per message.');
+      setInlineError('You can attach up to 6 images per message.');
       return;
     }
     setUploadingImage(true);
+    setInlineError(null);
     try {
       const validFiles: File[] = [];
       for (const file of Array.from(files)) {
         const error = validateUploadFile(file, 'image');
         if (error) {
-          showToast(error);
+          setInlineError(error);
           continue;
         }
         validFiles.push(file);
@@ -143,14 +287,12 @@ export function ChatThreadModal({
       }
       if (validFiles.length === 0) return;
 
-      const uploadedUrls: string[] = [];
-      for (const file of validFiles) {
-        const url = await customerApi.uploadChatImage(file);
-        uploadedUrls.push(url);
-      }
+      const uploadedUrls = await Promise.all(
+        validFiles.map((file) => customerApi.uploadChatImage(file)),
+      );
       setReplyAttachments((prev) => [...prev, ...uploadedUrls]);
     } catch (err) {
-      showToast(
+      setInlineError(
         err instanceof ApiError ? err.message : 'Unable to upload image.',
       );
     } finally {
@@ -161,26 +303,118 @@ export function ChatThreadModal({
 
   const handleSendReply = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!ticket || (!replyText.trim() && replyAttachments.length === 0)) return;
-    setSending(true);
+    const textToSend = replyText.trim();
+    const attachmentsToSend = [...replyAttachments];
+    if (!ticket || (!textToSend && attachmentsToSend.length === 0)) return;
+
+    const targetTicketId = ticket.id;
+    const isStaffReply = Boolean(
+      user && ticket.user_id && ticket.user_id !== user.id,
+    );
+    const tempMsgId = -(Date.now() * 1000 + Math.floor(Math.random() * 1000));
+    const optimisticMsg = {
+      id: tempMsgId,
+      message: textToSend,
+      attachments: attachmentsToSend.length > 0 ? attachmentsToSend : null,
+      metadata: null,
+      is_admin_reply: isStaffReply,
+      created_at: new Date().toISOString(),
+      user: user
+        ? { id: user.id, name: user.name, avatar: user.avatar }
+        : undefined,
+    };
+
+    setInlineError(null);
+    lastActivityMsRef.current = Date.now();
+    forceScrollBottomRef.current = true;
+    setReplyText('');
+    setReplyAttachments([]);
+    if (replyTextareaRef.current) {
+      replyTextareaRef.current.style.height = 'auto';
+    }
+
+    setTicket((prev) => {
+      if (!prev || prev.id !== targetTicketId) return prev;
+      const next: SupportTicket = {
+        ...prev,
+        messages: [...(prev.messages || []), optimisticMsg],
+        latest_message: optimisticMsg,
+        updated_at: optimisticMsg.created_at,
+      };
+      ticketRef.current = next;
+      return next;
+    });
+
     try {
-      forceScrollBottomRef.current = true;
-      await replyTicket(ticket.id, replyText.trim(), replyAttachments);
-      setReplyText('');
-      setReplyAttachments([]);
-      if (replyTextareaRef.current) {
-        replyTextareaRef.current.style.height = 'auto';
+      const rawRes = await customerApi.replyTicket(
+        targetTicketId,
+        textToSend,
+        attachmentsToSend,
+      );
+      const parsed = extractReplyPayload(rawRes.data ?? rawRes);
+      const confirmedSet = new Set([tempMsgId]);
+
+      if (parsed.ticket) {
+        const merged = mergeTicketState(
+          ticketRef.current,
+          parsed.ticket,
+          confirmedSet,
+        );
+        if (ticketIdRef.current === targetTicketId) {
+          ticketRef.current = merged;
+          setTicket(merged);
+        }
+      } else if (parsed.message) {
+        const confirmedMsg = parsed.message;
+        setTicket((prev) => {
+          if (!prev || prev.id !== targetTicketId) return prev;
+          const prevMsgs = prev.messages || [];
+          const hasTemp = prevMsgs.some((m) => m.id === tempMsgId);
+          const withoutDup = prevMsgs.filter((m) => m.id !== confirmedMsg.id);
+          const nextMsgs = hasTemp
+            ? withoutDup.map((m) => (m.id === tempMsgId ? confirmedMsg : m))
+            : [...withoutDup, confirmedMsg];
+          const next: SupportTicket = {
+            ...prev,
+            messages: nextMsgs,
+            latest_message: confirmedMsg,
+            updated_at: confirmedMsg.created_at,
+          };
+          ticketRef.current = next;
+          return next;
+        });
+      } else {
+        const fresh = await customerApi.getTicket(targetTicketId);
+        const merged = mergeTicketState(ticketRef.current, fresh, confirmedSet);
+        if (ticketIdRef.current === targetTicketId) {
+          ticketRef.current = merged;
+          setTicket(merged);
+        }
       }
-      const fresh = await customerApi.getTicket(ticket.id);
-      setTicket(fresh);
+
+      broadcastMessengerSync([targetTicketId]);
+      reschedulePollRef.current();
+      void refreshTickets();
       void refreshNotifications(false);
       onMessageSent?.();
     } catch (err) {
-      showToast(
+      setTicket((prev) => {
+        if (!prev || prev.id !== targetTicketId) return prev;
+        const remaining = (prev.messages || []).filter(
+          (m) => m.id !== tempMsgId,
+        );
+        const next: SupportTicket = {
+          ...prev,
+          messages: remaining,
+        };
+        ticketRef.current = next;
+        return next;
+      });
+      if (textToSend) setReplyText(textToSend);
+      if (attachmentsToSend.length > 0) setReplyAttachments(attachmentsToSend);
+      setInlineError(
         err instanceof ApiError ? err.message : 'Unable to send reply.',
       );
-    } finally {
-      setSending(false);
     }
   };
 
@@ -233,13 +467,16 @@ export function ChatThreadModal({
                 type="button"
                 onClick={async () => {
                   try {
+                    setInlineError(null);
                     await customerApi.bulkTicketAction('unblock', [ticket.id]);
                     const fresh = await customerApi.getTicket(ticket.id);
-                    setTicket(fresh);
-                    showToast('Conversation unblocked.');
+                    const merged = mergeTicketState(ticketRef.current, fresh);
+                    ticketRef.current = merged;
+                    setTicket(merged);
+                    broadcastMessengerSync([ticket.id]);
                     onMessageSent?.();
                   } catch (err) {
-                    showToast(
+                    setInlineError(
                       err instanceof ApiError
                         ? err.message
                         : 'Unable to unblock conversation.',
@@ -257,6 +494,22 @@ export function ChatThreadModal({
             onSubmit={handleSendReply}
             className="w-full flex flex-col gap-2"
           >
+            {inlineError && (
+              <div
+                role="alert"
+                className="bg-[#fff4ed] border border-[#ff6e20]/30 text-[#b44406] rounded-[12px] px-3 py-2 text-[12px] font-medium flex items-center justify-between gap-2"
+              >
+                <span className="min-w-0 break-words">{inlineError}</span>
+                <button
+                  type="button"
+                  onClick={() => setInlineError(null)}
+                  aria-label="Dismiss alert"
+                  className="w-5 h-5 rounded-full hover:bg-[#ff6e20]/15 flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  <FigmaIcon name="x" className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
             <PendingAttachmentsBar
               attachments={replyAttachments}
               onRemove={(idx) =>
@@ -288,6 +541,7 @@ export function ChatThreadModal({
                 rows={1}
                 value={replyText}
                 onChange={(e) => {
+                  lastActivityMsRef.current = Date.now();
                   setReplyText(e.target.value);
                   e.target.style.height = 'auto';
                   e.target.style.height = `${Math.min(e.target.scrollHeight, 132)}px`;

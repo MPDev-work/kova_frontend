@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCheck, Loader2, Maximize2, Minimize2 } from 'lucide-react';
 import {
@@ -12,7 +19,7 @@ import { FigmaIcon, ICON_STROKE_WIDTH } from './FigmaIcon';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useStore } from '../context/StoreContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
-import { ApiError, customerApi } from '../services/api';
+import { ApiError, customerApi, isAbortError } from '../services/api';
 import {
   adminApi,
   storeOwnerApi,
@@ -20,10 +27,18 @@ import {
 } from '../services/dashboardApi';
 import { formatChatTimestamp, formatShortDate } from '../utils/currency';
 import { runOptimisticMutation } from '../utils/optimisticSync';
+import {
+  broadcastMessengerSync,
+  extractReplyPayload,
+  mergeTicketList,
+  mergeTicketState,
+  registerActiveMessengerView,
+} from '../utils/messengerSync';
 import type {
   ChatContextCard,
   ChatMessageMetadata,
   SupportTicket,
+  SupportTicketMessage,
 } from '../types/marketplace';
 
 type WorkspaceMode = 'customer' | 'seller' | 'admin';
@@ -100,13 +115,35 @@ export function MessengerWorkspace({
 }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user, refreshNotifications, showToast } = useStore();
+  const { user, refreshNotifications } = useStore();
   const { confirmDelete } = useConfirmDelete();
 
   const [tickets, setTickets] = useState<UnifiedTicket[]>([]);
   const [loadingList, setLoadingList] = useState(true);
   const [filterTab, setFilterTab] = useState<FilterTab>('all');
   const [search, setSearch] = useState('');
+  const [inlineFeedback, setInlineFeedback] = useState<string | null>(null);
+  const inlineFeedbackTimerRef = useRef<number | null>(null);
+
+  const showInlineFeedback = useCallback((msg: string) => {
+    const cleaned = (msg || '').trim();
+    if (!cleaned) return;
+    setInlineFeedback(cleaned);
+    if (inlineFeedbackTimerRef.current !== null) {
+      window.clearTimeout(inlineFeedbackTimerRef.current);
+    }
+    inlineFeedbackTimerRef.current = window.setTimeout(() => {
+      setInlineFeedback((prev) => (prev === cleaned ? null : prev));
+    }, 4500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (inlineFeedbackTimerRef.current !== null) {
+        window.clearTimeout(inlineFeedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   const [drawerSelectedId, setDrawerSelectedId] = useState<number | null>(
     drawerMode ? initialChatId : null,
@@ -128,6 +165,18 @@ export function MessengerWorkspace({
   const selectedIdRef = useRef<number | null>(selectedId);
   const activeTicketRef = useRef<UnifiedTicket | null>(activeTicket);
   const activeThreadReqRef = useRef(0);
+  const workspaceViewId = useId();
+  const lastActivityMsRef = useRef(0);
+  const listAbortRef = useRef<AbortController | null>(null);
+  const threadAbortRef = useRef<AbortController | null>(null);
+  const listInFlightRef = useRef(false);
+  const listQueuedRef = useRef(false);
+  const silentThreadInFlightRef = useRef(false);
+  const silentThreadQueuedIdRef = useRef<number | null>(null);
+  const pendingTempIdsByTicketRef = useRef<Map<number, Set<number>>>(
+    new Map(),
+  );
+  const reschedulePollRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     selectedIdRef.current = selectedId;
@@ -196,83 +245,229 @@ export function MessengerWorkspace({
 
   const fetchList = useCallback(
     async (silent = false) => {
-      if (!silent) setLoadingList(true);
-      try {
-        if (mode === 'admin') {
-          const res = await adminApi.getTickets({ per_page: 50 });
-          setTickets(res.tickets.data);
-        } else if (mode === 'seller') {
-          const res = await storeOwnerApi.getTickets({ per_page: 50 });
-          setTickets(res.tickets.data);
-        } else {
-          const list = await customerApi.getTickets();
-          setTickets(list);
+      if (silent && listInFlightRef.current) {
+        listQueuedRef.current = true;
+        return;
+      }
+
+      let currentSilent = silent;
+      for (;;) {
+        if (!currentSilent) {
+          listAbortRef.current?.abort();
+          setLoadingList(true);
         }
-      } catch (err) {
-        if (!silent) {
-          showToast(
-            err instanceof ApiError
-              ? err.message
-              : 'Unable to load conversations.',
-          );
+        const controller = new AbortController();
+        listAbortRef.current = controller;
+        listInFlightRef.current = true;
+        try {
+          let nextList: UnifiedTicket[];
+          if (mode === 'admin') {
+            const res = await adminApi.getTickets(
+              { per_page: 50 },
+              { signal: controller.signal },
+            );
+            nextList = res.tickets.data;
+          } else if (mode === 'seller') {
+            const res = await storeOwnerApi.getTickets(
+              { per_page: 50 },
+              { signal: controller.signal },
+            );
+            nextList = res.tickets.data;
+          } else {
+            nextList = await customerApi.getTickets({
+              signal: controller.signal,
+            });
+          }
+          if (controller.signal.aborted) return;
+          const pendingTicketIds = new Set<number>();
+          pendingTempIdsByTicketRef.current.forEach((set, tid) => {
+            if (set.size > 0) pendingTicketIds.add(tid);
+          });
+          setTickets((prev) => mergeTicketList(prev, nextList, pendingTicketIds));
+        } catch (err) {
+          if (controller.signal.aborted || isAbortError(err)) return;
+          if (!currentSilent) {
+            showInlineFeedback(
+              err instanceof ApiError
+                ? err.message
+                : 'Unable to load conversations.',
+            );
+          }
+        } finally {
+          if (listAbortRef.current === controller) {
+            listAbortRef.current = null;
+          }
+          listInFlightRef.current = false;
+          if (!currentSilent) setLoadingList(false);
         }
-      } finally {
-        if (!silent) setLoadingList(false);
+
+        if (listQueuedRef.current) {
+          listQueuedRef.current = false;
+          currentSilent = true;
+          continue;
+        }
+        break;
       }
     },
-    [mode, showToast],
+    [mode, showInlineFeedback],
   );
+
+  const syncThreadIntoList = useCallback((updatedTicket: UnifiedTicket) => {
+    setTickets((prev) => {
+      const idx = prev.findIndex((item) => item.id === updatedTicket.id);
+      const latestMsg =
+        updatedTicket.messages && updatedTicket.messages.length > 0
+          ? updatedTicket.messages[updatedTicket.messages.length - 1]
+          : updatedTicket.latest_message;
+      const updatedStamp =
+        latestMsg?.created_at ||
+        updatedTicket.updated_at ||
+        updatedTicket.created_at;
+
+      if (idx === -1) {
+        return [
+          {
+            ...updatedTicket,
+            is_unread: false,
+            latest_message: latestMsg ?? updatedTicket.latest_message,
+            updated_at: updatedStamp,
+          },
+          ...prev,
+        ];
+      }
+
+      const existing = prev[idx];
+      const mergedItem: UnifiedTicket = {
+        ...existing,
+        is_unread: false,
+        status: updatedTicket.status,
+        is_blocked: updatedTicket.is_blocked,
+        blocked_by_me: updatedTicket.blocked_by_me,
+        peer_is_online: updatedTicket.peer_is_online,
+        peer_last_active_at: updatedTicket.peer_last_active_at,
+        latest_message: latestMsg ?? existing.latest_message,
+        updated_at: updatedStamp,
+        messages_count:
+          updatedTicket.messages?.length ??
+          updatedTicket.messages_count ??
+          existing.messages_count,
+      };
+
+      const prevTopTime = new Date(
+        prev[0].latest_message?.created_at ||
+          prev[0].updated_at ||
+          prev[0].created_at,
+      ).getTime();
+      const nextTime = new Date(updatedStamp).getTime();
+      if (
+        idx > 0 &&
+        Number.isFinite(nextTime) &&
+        Number.isFinite(prevTopTime) &&
+        nextTime >= prevTopTime
+      ) {
+        return [mergedItem, ...prev.slice(0, idx), ...prev.slice(idx + 1)];
+      }
+      return prev.map((item, i) => (i === idx ? mergedItem : item));
+    });
+  }, []);
 
   const fetchThread = useCallback(
     async (id: number, silent = false) => {
-      const reqSeq = silent
-        ? activeThreadReqRef.current
-        : ++activeThreadReqRef.current;
-      if (!silent) setLoadingThread(true);
-      try {
-        const data =
-          mode === 'admin'
-            ? await adminApi.getTicket(id)
-            : mode === 'seller'
-              ? await storeOwnerApi.getTicket(id)
-              : await customerApi.getTicket(id);
-        if (selectedIdRef.current !== id) return;
-        if (!silent && reqSeq !== activeThreadReqRef.current) return;
-        setActiveTicket(data);
-        setTickets((prev) =>
-          prev.map((item) =>
-            item.id === data.id
-              ? {
-                  ...item,
-                  is_unread: false,
-                  is_blocked: data.is_blocked,
-                  blocked_by_me: data.blocked_by_me,
-                  peer_is_online: data.peer_is_online,
-                  peer_last_active_at: data.peer_last_active_at,
-                }
-              : item,
-          ),
-        );
-        if (!silent) {
-          void refreshNotifications(false);
+      if (silent && silentThreadInFlightRef.current) {
+        silentThreadQueuedIdRef.current = id;
+        return;
+      }
+
+      let targetId = id;
+      let currentSilent = silent;
+
+      for (;;) {
+        const reqSeq = currentSilent
+          ? activeThreadReqRef.current
+          : ++activeThreadReqRef.current;
+
+        if (!currentSilent) {
+          threadAbortRef.current?.abort();
         }
-      } catch (err) {
-        if (selectedIdRef.current !== id) return;
-        if (!silent && reqSeq === activeThreadReqRef.current) {
-          showToast(
-            err instanceof ApiError
-              ? err.message
-              : 'Unable to load conversation.',
-          );
-          setActiveTicket(null);
+        const controller = new AbortController();
+        if (!currentSilent) {
+          threadAbortRef.current = controller;
+          setLoadingThread(true);
+        } else {
+          silentThreadInFlightRef.current = true;
         }
-      } finally {
-        if (!silent && reqSeq === activeThreadReqRef.current) {
-          setLoadingThread(false);
+
+        try {
+          const data =
+            mode === 'admin'
+              ? await adminApi.getTicket(targetId, {
+                  signal: controller.signal,
+                })
+              : mode === 'seller'
+                ? await storeOwnerApi.getTicket(targetId, {
+                    signal: controller.signal,
+                  })
+                : await customerApi.getTicket(targetId, {
+                    signal: controller.signal,
+                  });
+          if (
+            controller.signal.aborted ||
+            selectedIdRef.current !== targetId
+          ) {
+            return;
+          }
+          if (!currentSilent && reqSeq !== activeThreadReqRef.current) return;
+
+          const prevTicket = activeTicketRef.current;
+          const prevCount = prevTicket?.messages?.length ?? 0;
+          const merged = mergeTicketState(prevTicket, data as UnifiedTicket);
+          const nextCount = merged.messages?.length ?? 0;
+          if (merged !== prevTicket) {
+            activeTicketRef.current = merged;
+            setActiveTicket(merged);
+            if (nextCount > prevCount) {
+              lastActivityMsRef.current = Date.now();
+            }
+          }
+          syncThreadIntoList(merged);
+          if (!currentSilent || nextCount > prevCount) {
+            void refreshNotifications(false);
+          }
+        } catch (err) {
+          if (controller.signal.aborted || isAbortError(err)) return;
+          if (selectedIdRef.current !== targetId) return;
+          if (!currentSilent && reqSeq === activeThreadReqRef.current) {
+            showInlineFeedback(
+              err instanceof ApiError
+                ? err.message
+                : 'Unable to load conversation.',
+            );
+            setActiveTicket(null);
+          }
+        } finally {
+          if (!currentSilent) {
+            if (threadAbortRef.current === controller) {
+              threadAbortRef.current = null;
+            }
+            if (reqSeq === activeThreadReqRef.current) {
+              setLoadingThread(false);
+            }
+          } else {
+            silentThreadInFlightRef.current = false;
+          }
         }
+
+        const queuedId = silentThreadQueuedIdRef.current;
+        silentThreadQueuedIdRef.current = null;
+        if (currentSilent && queuedId && queuedId === selectedIdRef.current) {
+          targetId = queuedId;
+          currentSilent = true;
+          continue;
+        }
+        break;
       }
     },
-    [mode, showToast, refreshNotifications],
+    [mode, showInlineFeedback, refreshNotifications, syncThreadIntoList],
   );
 
   useEffect(() => {
@@ -302,11 +497,47 @@ export function MessengerWorkspace({
     };
   }, [menuOpen, chatMenuOpen]);
 
+  const fetchListRef = useRef(fetchList);
+  const fetchThreadRef = useRef(fetchThread);
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      void fetchList(false);
-    }, 0);
-    return () => window.clearTimeout(t);
+    fetchListRef.current = fetchList;
+  }, [fetchList]);
+  useEffect(() => {
+    fetchThreadRef.current = fetchThread;
+  }, [fetchThread]);
+
+  useEffect(() => {
+    return registerActiveMessengerView({
+      id: `mw_${workspaceViewId}`,
+      mode,
+      getActiveTicketId: () => selectedIdRef.current,
+      onSyncSignal: (detail) => {
+        lastActivityMsRef.current = Date.now();
+        const currentId = selectedIdRef.current;
+        if (
+          currentId &&
+          (!detail.ticketIds || detail.ticketIds.includes(currentId))
+        ) {
+          void fetchThreadRef.current(currentId, true);
+        }
+        void fetchListRef.current(true);
+        reschedulePollRef.current();
+      },
+    });
+  }, [mode, workspaceViewId]);
+
+  useEffect(() => {
+    lastActivityMsRef.current = Date.now();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (active) {
+        void fetchList(false);
+      }
+    });
+    return () => {
+      active = false;
+      listAbortRef.current?.abort();
+    };
   }, [fetchList]);
 
   const startDirectConversation = useCallback(
@@ -346,7 +577,7 @@ export function MessengerWorkspace({
         }, 60);
       } catch (err) {
         handledStartKeyRef.current = null;
-        showToast(
+        showInlineFeedback(
           err instanceof ApiError
             ? err.message
             : 'Unable to start conversation.',
@@ -357,7 +588,7 @@ export function MessengerWorkspace({
         }
       }
     },
-    [mode, drawerMode, setSearchParams, showToast, fetchList],
+    [mode, drawerMode, setSearchParams, showInlineFeedback, fetchList],
   );
 
   const shouldStartParam =
@@ -404,6 +635,7 @@ export function MessengerWorkspace({
 
   useEffect(() => {
     if (!selectedId) {
+      threadAbortRef.current?.abort();
       lastInitializedChatIdRef.current = null;
       const t = window.setTimeout(() => {
         setActiveTicket(null);
@@ -411,6 +643,7 @@ export function MessengerWorkspace({
       }, 0);
       return () => window.clearTimeout(t);
     }
+    lastActivityMsRef.current = Date.now();
     const alreadyLoaded = activeTicketRef.current?.id === selectedId;
     const switchedToNewChat = lastInitializedChatIdRef.current !== selectedId;
     lastInitializedChatIdRef.current = selectedId;
@@ -422,21 +655,96 @@ export function MessengerWorkspace({
           replyTextareaRef.current.style.height = 'auto';
         }
       }
-      void fetchThread(selectedId, alreadyLoaded);
+      void fetchThreadRef.current(selectedId, alreadyLoaded);
     }, 0);
-
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void fetchThread(selectedId, true);
-        void fetchList(true);
-      }
-    }, 5000);
 
     return () => {
       window.clearTimeout(initTimer);
-      window.clearInterval(interval);
     };
-  }, [selectedId, fetchThread, fetchList]);
+  }, [selectedId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let pollTimer: number | null = null;
+    let tickCount = 0;
+
+    const getPollDelayMs = () => {
+      const hasChat = selectedIdRef.current !== null;
+      const focused =
+        typeof document !== 'undefined' && typeof document.hasFocus === 'function'
+          ? document.hasFocus()
+          : true;
+      const recentlyActive = Date.now() - lastActivityMsRef.current < 30_000;
+      if (hasChat && focused && recentlyActive) return 1500;
+      if (hasChat && focused) return 2500;
+      if (!hasChat && focused) return 3000;
+      return 4000;
+    };
+
+    const scheduleNext = () => {
+      if (cancelled) return;
+      if (pollTimer !== null) {
+        window.clearTimeout(pollTimer);
+        pollTimer = null;
+      }
+      if (document.visibilityState !== 'visible') return;
+      pollTimer = window.setTimeout(runPollTick, getPollDelayMs());
+    };
+
+    const runPollTick = () => {
+      if (cancelled || document.visibilityState !== 'visible') return;
+      tickCount += 1;
+      const currentId = selectedIdRef.current;
+      if (currentId) {
+        void fetchThreadRef.current(currentId, true);
+        if (tickCount % 2 === 0) {
+          void fetchListRef.current(true);
+        }
+      } else {
+        void fetchListRef.current(true);
+      }
+      scheduleNext();
+    };
+
+    const triggerImmediateSync = () => {
+      if (cancelled || document.visibilityState !== 'visible') return;
+      lastActivityMsRef.current = Date.now();
+      const currentId = selectedIdRef.current;
+      if (currentId) {
+        void fetchThreadRef.current(currentId, true);
+      }
+      void fetchListRef.current(true);
+      scheduleNext();
+    };
+
+    reschedulePollRef.current = scheduleNext;
+    scheduleNext();
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        triggerImmediateSync();
+      } else if (pollTimer !== null) {
+        window.clearTimeout(pollTimer);
+        pollTimer = null;
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', triggerImmediateSync);
+    window.addEventListener('online', triggerImmediateSync);
+
+    return () => {
+      cancelled = true;
+      reschedulePollRef.current = () => {};
+      if (pollTimer !== null) {
+        window.clearTimeout(pollTimer);
+      }
+      threadAbortRef.current?.abort();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', triggerImmediateSync);
+      window.removeEventListener('online', triggerImmediateSync);
+    };
+  }, []);
 
   const activeTicketId = activeTicket?.id ?? null;
   const activeMessageCount = activeTicket?.messages?.length ?? 0;
@@ -487,6 +795,7 @@ export function MessengerWorkspace({
 
   const selectChat = (id: number | null) => {
     if (id !== selectedId) {
+      setInlineFeedback(null);
       cancelVoiceRecording();
       dragDepthRef.current = 0;
       setIsDraggingFiles(false);
@@ -622,12 +931,13 @@ export function MessengerWorkspace({
     if (ids.length === 0) return;
     setBulkBusy(true);
     try {
-      const res =
+      await Promise.all([
         mode === 'admin'
-          ? await adminApi.bulkTicketAction(action, ids)
+          ? adminApi.bulkTicketAction(action, ids)
           : mode === 'seller'
-            ? await storeOwnerApi.bulkTicketAction(action, ids)
-            : await customerApi.bulkTicketAction(action, ids);
+            ? storeOwnerApi.bulkTicketAction(action, ids)
+            : customerApi.bulkTicketAction(action, ids),
+      ]);
 
       if (action === 'delete') {
         setTickets((prev) => prev.filter((t) => !ids.includes(t.id)));
@@ -659,12 +969,12 @@ export function MessengerWorkspace({
         }
       }
 
-      showToast(res.message || 'Conversations updated.');
       exitSelectionMode();
+      broadcastMessengerSync(ids);
       void fetchList(true);
       void refreshNotifications(false);
     } catch (err) {
-      showToast(
+      showInlineFeedback(
         err instanceof ApiError
           ? err.message
           : 'Unable to update selected conversations.',
@@ -709,7 +1019,6 @@ export function MessengerWorkspace({
   const handleMarkAllAsRead = async () => {
     setMenuOpen(false);
     const prevTickets = tickets;
-    showToast('All conversations marked as read.');
     void runOptimisticMutation({
       label: 'Mark all conversations read',
       applyOptimistic: () => {
@@ -722,6 +1031,7 @@ export function MessengerWorkspace({
             ? storeOwnerApi.markAllTicketsRead()
             : customerApi.markAllTicketsRead(),
       onSuccess: () => {
+        broadcastMessengerSync();
         void refreshNotifications(false);
       },
       rollback: () => {
@@ -737,7 +1047,7 @@ export function MessengerWorkspace({
         method: 'POST',
         dedupeKey: `mark-all-read-${mode}`,
       },
-      onToast: showToast,
+      onToast: showInlineFeedback,
       errorToast: (err) =>
         err instanceof ApiError
           ? err.message
@@ -752,7 +1062,7 @@ export function MessengerWorkspace({
     for (const file of fileArray) {
       const err = validateUploadFile(file, 'image');
       if (err) {
-        showToast(err);
+        showInlineFeedback(err);
         continue;
       }
       validFiles.push(file);
@@ -764,18 +1074,16 @@ export function MessengerWorkspace({
 
     const remaining = 6 - replyAttachments.length;
     if (remaining <= 0) {
-      showToast('You can attach up to 6 images per message.');
+      showInlineFeedback('You can attach up to 6 images per message.');
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
     setUploadingImage(true);
     try {
       const selected = validFiles.slice(0, remaining);
-      const uploadedUrls: string[] = [];
-      for (const file of selected) {
-        const url = await customerApi.uploadChatImage(file, 'standard');
-        uploadedUrls.push(url);
-      }
+      const uploadedUrls = await Promise.all(
+        selected.map((file) => customerApi.uploadChatImage(file, 'standard')),
+      );
       setReplyAttachments((prev) => {
         const next = [...prev, ...uploadedUrls];
         replyAttachmentsRef.current = next;
@@ -785,7 +1093,7 @@ export function MessengerWorkspace({
         replyTextareaRef.current?.focus();
       }, 40);
     } catch (err) {
-      showToast(
+      showInlineFeedback(
         err instanceof ApiError
           ? err.message
           : err instanceof Error
@@ -868,7 +1176,7 @@ export function MessengerWorkspace({
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === 'undefined'
     ) {
-      showToast('Voice recording is not supported in this browser.');
+      showInlineFeedback('Voice recording is not supported in this browser.');
       return;
     }
 
@@ -896,16 +1204,16 @@ export function MessengerWorkspace({
       setIsRecording(false);
       const errName = err instanceof DOMException ? err.name : '';
       if (errName === 'NotFoundError' || errName === 'DevicesNotFoundError') {
-        showToast('No microphone was detected on this device.');
+        showInlineFeedback('No microphone was detected on this device.');
       } else if (
         errName === 'NotReadableError' ||
         errName === 'TrackStartError'
       ) {
-        showToast(
+        showInlineFeedback(
           'Your microphone is busy or unavailable in another app. Close other mic apps and try again.',
         );
       } else {
-        showToast(
+        showInlineFeedback(
           'Microphone permission is blocked. Allow microphone access in your browser settings.',
         );
       }
@@ -916,7 +1224,9 @@ export function MessengerWorkspace({
       const audioTracks = stream.getAudioTracks();
       if (audioTracks.length === 0 || audioTracks[0].readyState === 'ended') {
         stream.getTracks().forEach((t) => t.stop());
-        showToast('Microphone audio track is unavailable. Check your mic input device.');
+        showInlineFeedback(
+          'Microphone audio track is unavailable. Check your mic input device.',
+        );
         return;
       }
 
@@ -954,7 +1264,9 @@ export function MessengerWorkspace({
 
       if (!recorder) {
         stream.getTracks().forEach((t) => t.stop());
-        showToast('Voice recording format is not supported on this device.');
+        showInlineFeedback(
+          'Voice recording format is not supported on this device.',
+        );
         return;
       }
 
@@ -975,7 +1287,9 @@ export function MessengerWorkspace({
         cleanupRecordingResources();
         setIsRecording(false);
         setRecordingSeconds(0);
-        showToast('Voice recording stopped unexpectedly. Please try again.');
+        showInlineFeedback(
+          'Voice recording stopped unexpectedly. Please try again.',
+        );
       };
 
       recorder.onstop = async () => {
@@ -1011,7 +1325,7 @@ export function MessengerWorkspace({
 
         const sizeErr = validateUploadFile(audioFile, 'audio');
         if (sizeErr) {
-          showToast(sizeErr);
+          showInlineFeedback(sizeErr);
           return;
         }
 
@@ -1020,6 +1334,7 @@ export function MessengerWorkspace({
           const audioUrl = await customerApi.uploadChatAudio(audioFile);
           forceScrollBottomRef.current = true;
           setShowScrollBottom(false);
+          lastActivityMsRef.current = Date.now();
 
           const attachedCard = pendingContextCardRef.current;
           const attachedImages = [...replyAttachmentsRef.current];
@@ -1042,9 +1357,15 @@ export function MessengerWorkspace({
               attachmentsArg,
               voiceMeta,
             );
+            const merged = mergeTicketState(
+              activeTicketRef.current,
+              res.ticket as UnifiedTicket,
+            );
             if (selectedIdRef.current === targetTicketId) {
-              setActiveTicket(res.ticket);
+              activeTicketRef.current = merged;
+              setActiveTicket(merged);
             }
+            syncThreadIntoList(merged);
           } else if (mode === 'seller') {
             const res = await storeOwnerApi.replyTicket(
               targetTicketId,
@@ -1052,19 +1373,63 @@ export function MessengerWorkspace({
               attachmentsArg,
               voiceMeta,
             );
+            const merged = mergeTicketState(
+              activeTicketRef.current,
+              res.ticket as UnifiedTicket,
+            );
             if (selectedIdRef.current === targetTicketId) {
-              setActiveTicket(res.ticket);
+              activeTicketRef.current = merged;
+              setActiveTicket(merged);
             }
+            syncThreadIntoList(merged);
           } else {
-            await customerApi.replyTicket(
+            const rawRes = await customerApi.replyTicket(
               targetTicketId,
               attachedText,
               attachmentsArg,
               voiceMeta,
             );
-            const fresh = await customerApi.getTicket(targetTicketId);
-            if (selectedIdRef.current === targetTicketId) {
-              setActiveTicket(fresh);
+            const parsed = extractReplyPayload(rawRes.data ?? rawRes);
+            if (parsed.ticket) {
+              const merged = mergeTicketState(
+                activeTicketRef.current,
+                parsed.ticket as UnifiedTicket,
+              );
+              if (selectedIdRef.current === targetTicketId) {
+                activeTicketRef.current = merged;
+                setActiveTicket(merged);
+              }
+              syncThreadIntoList(merged);
+            } else if (parsed.message) {
+              setActiveTicket((prev) => {
+                if (!prev || prev.id !== targetTicketId) return prev;
+                const existing = prev.messages ?? [];
+                const nextMessages = existing.some(
+                  (m) => m.id === parsed.message!.id,
+                )
+                  ? existing
+                  : [...existing, parsed.message!];
+                const nextTicket = {
+                  ...prev,
+                  messages: nextMessages,
+                  latest_message: parsed.message!,
+                  updated_at: parsed.message!.created_at,
+                } as UnifiedTicket;
+                activeTicketRef.current = nextTicket;
+                syncThreadIntoList(nextTicket);
+                return nextTicket;
+              });
+            } else {
+              const fresh = await customerApi.getTicket(targetTicketId);
+              const merged = mergeTicketState(
+                activeTicketRef.current,
+                fresh as UnifiedTicket,
+              );
+              if (selectedIdRef.current === targetTicketId) {
+                activeTicketRef.current = merged;
+                setActiveTicket(merged);
+              }
+              syncThreadIntoList(merged);
             }
           }
 
@@ -1084,10 +1449,12 @@ export function MessengerWorkspace({
             }
           }
 
+          broadcastMessengerSync([targetTicketId]);
+          reschedulePollRef.current();
           void fetchList(true);
           void refreshNotifications(false);
         } catch (err) {
-          showToast(
+          showInlineFeedback(
             err instanceof ApiError
               ? err.message
               : 'Unable to send voice message.',
@@ -1117,7 +1484,9 @@ export function MessengerWorkspace({
       stream.getTracks().forEach((t) => t.stop());
       cleanupRecordingResources();
       setIsRecording(false);
-      showToast('Unable to start voice recording. Check your microphone input device.');
+      showInlineFeedback(
+        'Unable to start voice recording. Check your microphone input device.',
+      );
     }
   };
 
@@ -1186,7 +1555,7 @@ export function MessengerWorkspace({
     const metadataPayload = cardToSend
       ? { context_card: cardToSend }
       : undefined;
-    const tempMsgId = -Date.now();
+    const tempMsgId = -(Date.now() * 1000 + Math.floor(Math.random() * 1000));
     const optimisticMsg = {
       id: tempMsgId,
       ticket_id: targetTicketId,
@@ -1208,9 +1577,35 @@ export function MessengerWorkspace({
           ? `/store-owner/tickets/${targetTicketId}/reply`
           : `/customer/tickets/${targetTicketId}/reply`;
 
-    void runOptimisticMutation({
+    const addPendingTempId = () => {
+      let set = pendingTempIdsByTicketRef.current.get(targetTicketId);
+      if (!set) {
+        set = new Set();
+        pendingTempIdsByTicketRef.current.set(targetTicketId, set);
+      }
+      set.add(tempMsgId);
+    };
+
+    const removePendingTempId = () => {
+      const set = pendingTempIdsByTicketRef.current.get(targetTicketId);
+      if (!set) return;
+      set.delete(tempMsgId);
+      if (set.size === 0) {
+        pendingTempIdsByTicketRef.current.delete(targetTicketId);
+      }
+    };
+
+    type CommitReplyResult = {
+      ticket: UnifiedTicket | null;
+      message: SupportTicketMessage | null;
+    };
+
+    void runOptimisticMutation<CommitReplyResult>({
       label: 'Send message',
       applyOptimistic: () => {
+        lastActivityMsRef.current = Date.now();
+        setInlineFeedback(null);
+        addPendingTempId();
         forceScrollBottomRef.current = true;
         setShowScrollBottom(false);
         replyTextRef.current = '';
@@ -1222,26 +1617,18 @@ export function MessengerWorkspace({
         if (replyTextareaRef.current) {
           replyTextareaRef.current.style.height = 'auto';
         }
-        setActiveTicket((prev) =>
-          prev && prev.id === targetTicketId
-            ? ({
-                ...prev,
-                messages: [...(prev.messages || []), optimisticMsg],
-                latest_message: optimisticMsg,
-              } as UnifiedTicket)
-            : prev,
-        );
-        setTickets((prev) =>
-          prev.map((t) =>
-            t.id === targetTicketId
-              ? ({
-                  ...t,
-                  latest_message: optimisticMsg,
-                  updated_at: optimisticMsg.created_at,
-                } as UnifiedTicket)
-              : t,
-          ),
-        );
+        setActiveTicket((prev) => {
+          if (!prev || prev.id !== targetTicketId) return prev;
+          const next = {
+            ...prev,
+            messages: [...(prev.messages || []), optimisticMsg],
+            latest_message: optimisticMsg,
+            updated_at: optimisticMsg.created_at,
+          } as UnifiedTicket;
+          activeTicketRef.current = next;
+          syncThreadIntoList(next);
+          return next;
+        });
       },
       commit: async () => {
         if (mode === 'admin') {
@@ -1251,7 +1638,7 @@ export function MessengerWorkspace({
             attachmentsToSend,
             metadataPayload,
           );
-          return res.ticket;
+          return { ticket: res.ticket, message: res.message };
         }
         if (mode === 'seller') {
           const res = await storeOwnerApi.replyTicket(
@@ -1260,34 +1647,88 @@ export function MessengerWorkspace({
             attachmentsToSend,
             metadataPayload,
           );
-          return res.ticket;
+          return { ticket: res.ticket, message: res.message };
         }
-        await customerApi.replyTicket(
+        const rawRes = await customerApi.replyTicket(
           targetTicketId,
           textToSend,
           attachmentsToSend,
           metadataPayload,
         );
-        return customerApi.getTicket(targetTicketId);
-      },
-      onSuccess: (freshTicket) => {
-        if (selectedIdRef.current === targetTicketId) {
-          setActiveTicket(freshTicket);
+        const parsed = extractReplyPayload(rawRes.data ?? rawRes);
+        if (parsed.ticket) {
+          return { ticket: parsed.ticket, message: parsed.message };
         }
-        void fetchList(true);
+        if (parsed.message) {
+          return { ticket: null, message: parsed.message };
+        }
+        const fresh = await customerApi.getTicket(targetTicketId);
+        return { ticket: fresh, message: null };
+      },
+      onSuccess: (result) => {
+        removePendingTempId();
+        lastActivityMsRef.current = Date.now();
+        const confirmedSet = new Set([tempMsgId]);
+        if (result.ticket) {
+          const merged = mergeTicketState(
+            activeTicketRef.current,
+            result.ticket,
+            confirmedSet,
+          );
+          if (selectedIdRef.current === targetTicketId) {
+            activeTicketRef.current = merged;
+            setActiveTicket(merged);
+          }
+          syncThreadIntoList(merged);
+        } else if (result.message) {
+          const confirmedMsg = result.message;
+          setActiveTicket((prev) => {
+            if (!prev || prev.id !== targetTicketId) return prev;
+            const prevMsgs = prev.messages || [];
+            const hasTemp = prevMsgs.some((m) => m.id === tempMsgId);
+            const withoutDup = prevMsgs.filter(
+              (m) => m.id !== confirmedMsg.id,
+            );
+            const replaced = hasTemp
+              ? withoutDup.map((m) => (m.id === tempMsgId ? confirmedMsg : m))
+              : [...withoutDup, confirmedMsg];
+            const nextTicket = {
+              ...prev,
+              messages: replaced,
+              latest_message: confirmedMsg,
+              updated_at: confirmedMsg.created_at,
+            } as UnifiedTicket;
+            activeTicketRef.current = nextTicket;
+            syncThreadIntoList(nextTicket);
+            return nextTicket;
+          });
+        }
+        broadcastMessengerSync([targetTicketId]);
+        reschedulePollRef.current();
         void refreshNotifications(false);
       },
       rollback: () => {
-        setActiveTicket((prev) =>
-          prev && prev.id === targetTicketId
-            ? ({
-                ...prev,
-                messages: (prev.messages || []).filter(
-                  (m) => m.id !== tempMsgId,
-                ),
-              } as UnifiedTicket)
-            : prev,
-        );
+        removePendingTempId();
+        setActiveTicket((prev) => {
+          if (!prev || prev.id !== targetTicketId) return prev;
+          const remaining = (prev.messages || []).filter(
+            (m) => m.id !== tempMsgId,
+          );
+          const nextLatest =
+            remaining.length > 0
+              ? remaining[remaining.length - 1]
+              : prev.latest_message?.id === tempMsgId
+                ? null
+                : prev.latest_message;
+          const next = {
+            ...prev,
+            messages: remaining,
+            latest_message: nextLatest,
+          } as UnifiedTicket;
+          activeTicketRef.current = next;
+          syncThreadIntoList(next);
+          return next;
+        });
         if (!replyTextRef.current && textToSend) {
           replyTextRef.current = textToSend;
           setReplyText(textToSend);
@@ -1315,12 +1756,13 @@ export function MessengerWorkspace({
         },
       },
       onReconcileAfterOffline: () => {
+        removePendingTempId();
         if (selectedIdRef.current === targetTicketId) {
           void fetchThread(targetTicketId, true);
         }
         void fetchList(true);
       },
-      onToast: showToast,
+      onToast: showInlineFeedback,
       errorToast: (err) =>
         err instanceof ApiError ? err.message : 'Unable to send message.',
     });
@@ -2281,23 +2723,43 @@ export function MessengerWorkspace({
                 onSubmit={handleSendReply}
                 className="bg-white border-t border-[#ececec] px-3 sm:px-4 pt-2.5 sm:pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col gap-2 shrink-0"
               >
-                <PendingContextCardBar
+                <div className="flex flex-col gap-2">
+                  {inlineFeedback && (
+                    <div
+                      role="alert"
+                      className="bg-[#fff4ed] border border-[#ff6e20]/30 text-[#b44406] rounded-[12px] px-3 py-2 text-[12px] font-medium flex items-center justify-between gap-2"
+                    >
+                      <span className="min-w-0 break-words">
+                        {inlineFeedback}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setInlineFeedback(null)}
+                        aria-label="Dismiss alert"
+                        className="w-5 h-5 rounded-full hover:bg-[#ff6e20]/15 flex items-center justify-center shrink-0 cursor-pointer"
+                      >
+                        <FigmaIcon name="x" className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                  <PendingContextCardBar
                   card={pendingContextCard}
                   onRemove={() => {
                     pendingContextCardRef.current = null;
                     setPendingContextCard(null);
                   }}
                 />
-                <PendingAttachmentsBar
-                  attachments={replyAttachments}
-                  onRemove={(idx) =>
-                    setReplyAttachments((prev) => {
-                      const next = prev.filter((_, i) => i !== idx);
-                      replyAttachmentsRef.current = next;
-                      return next;
-                    })
-                  }
-                />
+                  <PendingAttachmentsBar
+                    attachments={replyAttachments}
+                    onRemove={(idx) =>
+                      setReplyAttachments((prev) => {
+                        const next = prev.filter((_, i) => i !== idx);
+                        replyAttachmentsRef.current = next;
+                        return next;
+                      })
+                    }
+                  />
+                </div>
 
                 {isRecording ? (
                   <div className="flex items-center justify-between gap-2.5 bg-[#fff6f1] border border-[#ff6e20]/40 rounded-full px-2.5 py-1.5">
@@ -2378,6 +2840,7 @@ export function MessengerWorkspace({
                       rows={1}
                       value={replyText}
                       onChange={(e) => {
+                        lastActivityMsRef.current = Date.now();
                         setReplyText(e.target.value);
                         e.target.style.height = 'auto';
                         e.target.style.height = `${Math.min(e.target.scrollHeight, 140)}px`;
