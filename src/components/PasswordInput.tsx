@@ -43,6 +43,7 @@ export interface PasswordInputProps
   containerClassName?: string;
   inputClassName?: string;
   mono?: boolean;
+  variant?: 'default' | 'seller';
 }
 
 export function PasswordInput({
@@ -53,12 +54,14 @@ export function PasswordInput({
   containerClassName = '',
   inputClassName = '',
   mono = false,
+  variant = 'default',
   className,
   ...rest
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
   const hasError = Boolean(error && error.trim());
   const shaking = useShakeAnimation(hasError, shakeKey);
+  const isSeller = variant === 'seller';
 
   return (
     <div className={`flex flex-col gap-1.5 ${containerClassName}`}>
@@ -72,7 +75,11 @@ export function PasswordInput({
               {error}
             </span>
           ) : label ? (
-            <span className="text-[12px] font-semibold text-black">
+            <span
+              className={`text-[12px] font-semibold ${
+                isSeller ? 'text-[#111111]' : 'text-black'
+              }`}
+            >
               {label}
             </span>
           ) : (
@@ -87,20 +94,32 @@ export function PasswordInput({
           {...rest}
           type={visible ? 'text' : 'password'}
           aria-invalid={hasError || undefined}
-          className={`w-full h-[42px] border rounded-full pl-4 pr-11 text-[13.5px] outline-none transition-colors ${
-            mono ? 'font-mono text-[13px]' : ''
-          } ${
-            hasError
-              ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
-              : 'border-[#ececec] focus:border-[#ff6e20]'
-          } ${inputClassName} ${className || ''}`}
+          className={
+            isSeller
+              ? `w-full h-[40px] border rounded-[10px] pl-3.5 pr-10 text-[13px] bg-white text-[#111111] outline-none transition-colors ${
+                  mono ? 'font-mono text-[13px]' : ''
+                } ${
+                  hasError
+                    ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                    : 'border-[#EAEAEA] focus:border-[#ff6e20]'
+                } ${inputClassName} ${className || ''}`
+              : `w-full h-[42px] border rounded-full pl-4 pr-11 text-[13.5px] outline-none transition-colors ${
+                  mono ? 'font-mono text-[13px]' : ''
+                } ${
+                  hasError
+                    ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                    : 'border-[#ececec] focus:border-[#ff6e20]'
+                } ${inputClassName} ${className || ''}`
+          }
         />
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? 'Hide password' : 'Show password'}
           title={visible ? 'Hide password' : 'Show password'}
-          className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#767676] hover:text-black transition-colors cursor-pointer"
+          className={`absolute ${
+            isSeller ? 'right-2.5 rounded-[8px]' : 'right-3 rounded-full'
+          } top-1/2 -translate-y-1/2 p-1 text-[#767676] hover:text-black transition-colors cursor-pointer`}
         >
           {visible ? (
             <FigmaIcon name="eye-off" className="w-4 h-4" />

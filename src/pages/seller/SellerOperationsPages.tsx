@@ -21,21 +21,25 @@ import { validateUploadFile } from '../../utils/mediaUpload';
 import { runOptimisticMutation } from '../../utils/optimisticSync';
 import {
   DashboardModal,
-  DashboardPageHeader,
-  DashboardTableFrame,
-  FilterPillTabs,
-  KpiGrid,
   SlideOverDrawer,
-  StatusPill,
   TableBadgePill,
   TableMeter,
-  TablePagination,
-  TableStatus,
 } from '../../components/DashboardPrimitives';
+import {
+  SellerCard,
+  SellerCustomerAvatar,
+  SellerPagination,
+  SellerPrimaryButton,
+  SellerStatsStrip,
+  SellerStatusBadge,
+  SellerTableFrame,
+  SellerToolbar,
+  SellerToolbarButton,
+} from '../../components/SellerUiPrimitives';
 import { FigmaIcon, ICON_STROKE_WIDTH } from '../../components/FigmaIcon';
 import {
-  DashboardKpiSkeleton,
-  DashboardTableSkeleton,
+  SellerStatsStripSkeleton,
+  SellerTableSkeleton,
 } from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
@@ -51,6 +55,40 @@ type OrderStatusTab =
   | 'delivered'
   | 'completed'
   | 'cancelled';
+
+const TOOLBAR_SELECT_CLASS =
+  'kova-seller-select h-[34px] rounded-[10px] border border-[#ececec] bg-white px-2.5 text-[12.5px] font-medium text-[#111111] outline-none focus:border-[#ff6e20] cursor-pointer w-full sm:w-auto';
+
+const FIELD_INPUT_CLASS =
+  'h-[40px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] bg-white text-black outline-none transition-colors';
+
+const FIELD_TEXTAREA_CLASS =
+  'border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] p-3 text-[13px] bg-white text-black outline-none transition-colors';
+
+const PER_PAGE_OPTIONS = [10, 20, 50];
+
+function paginateWithFallback<T>(
+  items: T[],
+  page: number,
+  perPage: number,
+  serverTotal: number,
+  serverLastPage: number,
+) {
+  const safePerPage = Math.max(1, perPage);
+  const isClientSliced = serverLastPage <= 1 && items.length > safePerPage;
+  const total = isClientSliced
+    ? items.length
+    : Math.max(serverTotal, items.length);
+  const lastPage = isClientSliced
+    ? Math.max(1, Math.ceil(items.length / safePerPage))
+    : Math.max(1, serverLastPage, Math.ceil(total / safePerPage));
+  const safePage = Math.max(1, Math.min(page, lastPage));
+  const paged = isClientSliced
+    ? items.slice((safePage - 1) * safePerPage, safePage * safePerPage)
+    : items;
+
+  return { paged, safePage, lastPage, total };
+}
 
 function toSafeHttpUrl(raw?: string | null): string | null {
   if (!raw || !raw.trim()) return null;
@@ -78,7 +116,7 @@ export function SellerOrdersPage() {
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [perPage, setPerPage] = useState(15);
+  const [perPage, setPerPage] = useState(10);
   const [orders, setOrders] = useState<SellerOrderItem[]>([]);
   const [dashSummary, setDashSummary] = useState<SellerDashboardData | null>(
     null,
@@ -119,6 +157,7 @@ export function SellerOrdersPage() {
           status: statusFilter || undefined,
           search: debouncedSearch || undefined,
           page,
+          per_page: perPage,
         }),
         storeOwnerApi.getDashboard({ range: 'all' }).catch(() => null),
       ]);
@@ -126,7 +165,6 @@ export function SellerOrdersPage() {
       setOrders(res.data);
       setLastPage(res.last_page);
       setTotal(res.total);
-      setPerPage(res.per_page || 15);
       if (dashRes) setDashSummary(dashRes);
       setSelectedOrder((prev) =>
         prev ? (res.data.find((o) => o.id === prev.id) ?? prev) : null,
@@ -141,7 +179,7 @@ export function SellerOrdersPage() {
         setLoading(false);
       }
     }
-  }, [showToast, statusFilter, debouncedSearch, page]);
+  }, [showToast, statusFilter, debouncedSearch, page, perPage]);
 
   useEffect(() => {
     let active = true;
@@ -188,9 +226,12 @@ export function SellerOrdersPage() {
     [dashSummary, orders, total],
   );
 
-  const filtered = orders;
-  const safePage = Math.min(page, Math.max(1, lastPage));
-  const paged = orders;
+  const {
+    paged,
+    safePage,
+    lastPage: effectiveLastPage,
+    total: effectiveTotal,
+  } = paginateWithFallback(orders, page, perPage, total, lastPage);
 
   const openOrderDrawer = useCallback((ord: SellerOrderItem) => {
     setSelectedOrder(ord);
@@ -423,7 +464,7 @@ export function SellerOrdersPage() {
         'Tracking #',
         'Date',
       ],
-      filtered.map((o) => [
+      orders.map((o) => [
         o.order_number,
         o.customer_name,
         o.customer_phone || '',
@@ -440,123 +481,127 @@ export function SellerOrdersPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Orders"
-        subtitle="Process incoming customer orders, verify payments, and update courier tracking."
-        actions={
-          <button
-            type="button"
-            onClick={handleExport}
-            className="bg-white border border-[#ececec] hover:border-[#cccccc] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors"
-          >
-            Export CSV
-          </button>
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <select
+              aria-label="Filter orders by status"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as OrderStatusTab);
+                setPage(1);
+              }}
+              className={TOOLBAR_SELECT_CLASS}
+            >
+              <option value="">All orders ({counts.all})</option>
+              <option value="pending">Pending ({counts.pending})</option>
+              <option value="processing">
+                Processing ({counts.processing})
+              </option>
+              <option value="shipped">Shipped ({counts.shipped})</option>
+              <option value="delivered">Delivered ({counts.delivered})</option>
+              <option value="completed">Completed ({counts.completed})</option>
+              <option value="cancelled">Cancelled ({counts.cancelled})</option>
+            </select>
+
+            <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
+              <FigmaIcon
+                name="search"
+                className="w-3.5 h-3.5 text-[#979797] shrink-0"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search order # or buyer..."
+                className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
+              />
+            </div>
+          </div>
+        }
+        right={
+          <SellerToolbarButton onClick={handleExport}>
+            <FigmaIcon name="download" className="w-3.5 h-3.5" />
+            <span>Export</span>
+          </SellerToolbarButton>
         }
       />
 
-      <KpiGrid
-        items={[
-          {
-            label: 'New & pending',
-            value: String(counts.pending),
-            sub: 'Awaiting seller confirmation',
-            badge: counts.pending > 0 ? 'Action needed' : 'Clear',
-            tone: counts.pending > 0 ? 'orange' : 'green',
-          },
-          {
-            label: 'Ready / Processing',
-            value: String(counts.processing),
-            sub: 'Being packed for courier',
-            badge: 'Packing',
-            tone: 'orange',
-          },
-          {
-            label: 'In transit',
-            value: String(counts.shipped),
-            sub: 'Dispatched with courier',
-            badge: 'On schedule',
-            tone: 'green',
-          },
-          {
-            label: 'Delivered / Cancelled',
-            value: `${counts.delivered + counts.completed} / ${counts.cancelled}`,
-            sub: 'Completed vs cancelled',
-            badge: 'History',
-            tone: 'neutral',
-          },
-        ]}
-      />
-
-      <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <FilterPillTabs<OrderStatusTab>
-            value={statusFilter}
-            onChange={(next) => {
-              setStatusFilter(next);
-              setPage(1);
-            }}
-            options={[
-              { id: '', label: 'All', count: counts.all },
-              { id: 'pending', label: 'Pending', count: counts.pending },
+      {loading ? (
+        <>
+          <SellerStatsStripSkeleton count={4} />
+          <SellerTableSkeleton rows={6} />
+        </>
+      ) : (
+        <>
+          <SellerStatsStrip
+            items={[
               {
-                id: 'processing',
-                label: 'Processing',
-                count: counts.processing,
+                label: 'Total Orders',
+                value: String(counts.all),
+                sub: 'All recorded orders',
+                badge:
+                  counts.cancelled > 0
+                    ? `${counts.cancelled} cancelled`
+                    : 'Active',
+                badgeTone: 'neutral',
               },
-              { id: 'shipped', label: 'Shipped', count: counts.shipped },
-              { id: 'delivered', label: 'Delivered', count: counts.delivered },
-              { id: 'completed', label: 'Completed', count: counts.completed },
-              { id: 'cancelled', label: 'Cancelled', count: counts.cancelled },
+              {
+                label: 'Pending',
+                value: String(counts.pending),
+                sub: 'Awaiting seller confirmation',
+                badge: counts.pending > 0 ? 'Action needed' : 'Clear',
+                badgeTone: counts.pending > 0 ? 'orange' : 'green',
+              },
+              {
+                label: 'Processing / Shipped',
+                value: String(counts.processing + counts.shipped),
+                sub: `${counts.processing} packing · ${counts.shipped} in transit`,
+                badge:
+                  counts.processing + counts.shipped > 0
+                    ? 'In progress'
+                    : 'Idle',
+                badgeTone:
+                  counts.processing + counts.shipped > 0 ? 'blue' : 'neutral',
+              },
+              {
+                label: 'Completed',
+                value: String(counts.delivered + counts.completed),
+                sub: 'Delivered & completed',
+                badge: 'Fulfilled',
+                badgeTone: 'green',
+              },
             ]}
           />
 
-          <div className="flex items-center gap-2 bg-[#f7f7f7] border border-[#ececec] focus-within:border-[#ff6e20] focus-within:bg-white rounded-full px-3.5 h-[36px] w-full sm:w-[230px]">
-            <FigmaIcon name="search" className="w-3.5 h-3.5 text-[#979797]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search order # or buyer..."
-              className="flex-1 bg-transparent text-[12px] text-black placeholder:text-[#979797] outline-none min-w-0"
-            />
-          </div>
-        </div>
-
-        {loading ? (
-          <DashboardTableSkeleton rows={6} embedded />
-        ) : paged.length === 0 ? (
-          <p className="py-14 text-center bg-[#f7f7f7] text-[13.5px] text-[#767676] rounded-[14px]">
-            No orders match this filter.
-          </p>
-        ) : (
-          <DashboardTableFrame>
-            <table className="kova-data-table">
-              <thead>
-                <tr>
-                  <th>Order #</th>
-                  <th>Customer</th>
-                  <th>Date</th>
-                  <th>Items</th>
-                  <th>Total</th>
-                  <th>Payment</th>
-                  <th>Fulfillment</th>
-                  <th>Delivery</th>
-                  <th className="text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paged.map((ord) => {
-                  const initials = (ord.customer_name || 'C')
-                    .split(' ')
-                    .map((p) => p[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase();
-                  return (
+          {paged.length === 0 ? (
+            <SellerCard className="py-12 text-center">
+              <p className="text-[13.5px] text-[#767676]">
+                No orders match this filter.
+              </p>
+            </SellerCard>
+          ) : (
+            <SellerTableFrame>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order #</th>
+                    <th>Customer</th>
+                    <th>Date</th>
+                    <th>Items</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Fulfillment</th>
+                    <th>Delivery</th>
+                    <th className="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paged.map((ord) => (
                     <tr
                       key={ord.id}
                       onClick={() => openOrderDrawer(ord)}
@@ -567,9 +612,15 @@ export function SellerOrdersPage() {
                       </td>
                       <td>
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-8 h-8 rounded-full bg-[#ffefe6] text-[#ff6e20] text-[11px] font-bold flex items-center justify-center shrink-0">
-                            {initials}
-                          </span>
+                          <SellerCustomerAvatar
+                            name={ord.customer_name}
+                            avatar={
+                              ord.customer_avatar ??
+                              ord.user?.avatar ??
+                              ord.customer?.avatar ??
+                              ord.parent?.user?.avatar
+                            }
+                          />
                           <div className="min-w-0">
                             <p className="font-medium text-black leading-snug truncate max-w-[165px]">
                               {ord.customer_name}
@@ -581,67 +632,72 @@ export function SellerOrdersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="text-[#8a8a8a] whitespace-nowrap">
-                        {formatShortDate(ord.created_at)}
-                      </td>
-                      <td className="text-[#555555] whitespace-nowrap">
-                        <TableBadgePill
-                          label={`${ord.items?.length ?? 0} item${
-                            (ord.items?.length ?? 0) === 1 ? '' : 's'
-                          }`}
-                          tone="neutral"
-                          className="!normal-case"
-                        />
-                      </td>
-                      <td className="whitespace-nowrap">
-                        <p className="font-semibold text-[#ff6e20]">
-                          ${Number(ord.total_amount).toFixed(2)}
-                        </p>
-                      </td>
-                      <td>
-                        <TableStatus label={ord.payment_status} />
-                      </td>
-                      <td>
-                        <TableStatus label={ord.status} />
-                      </td>
-                      <td className="text-[#555555]">
-                        {ord.shipping_carrier ||
-                          ord.shipping_method_name ||
-                          'Standard'}
-                      </td>
-                      <td className="text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openOrderDrawer(ord);
-                          }}
-                          className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
-                        >
-                          {ord.status === 'pending'
-                            ? 'Review'
-                            : ord.status === 'processing'
-                              ? 'Ship'
-                              : 'Details'}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </DashboardTableFrame>
-        )}
+                        <td className="text-[#8a8a8a] whitespace-nowrap">
+                          {formatShortDate(ord.created_at)}
+                        </td>
+                        <td className="text-[#555555] whitespace-nowrap">
+                          <TableBadgePill
+                            label={`${ord.items?.length ?? 0} item${
+                              (ord.items?.length ?? 0) === 1 ? '' : 's'
+                            }`}
+                            tone="neutral"
+                            className="!normal-case"
+                          />
+                        </td>
+                        <td className="whitespace-nowrap">
+                          <p className="font-semibold text-[#ff6e20] tabular-nums">
+                            ${Number(ord.total_amount).toFixed(2)}
+                          </p>
+                        </td>
+                        <td>
+                          <SellerStatusBadge label={ord.payment_status} />
+                        </td>
+                        <td>
+                          <SellerStatusBadge label={ord.status} />
+                        </td>
+                        <td className="text-[#555555]">
+                          {ord.shipping_carrier ||
+                            ord.shipping_method_name ||
+                            'Standard'}
+                        </td>
+                        <td className="text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openOrderDrawer(ord);
+                            }}
+                            className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer rounded-[8px] px-2 py-1"
+                          >
+                            {ord.status === 'pending'
+                              ? 'Review'
+                              : ord.status === 'processing'
+                                ? 'Ship'
+                                : 'Details'}
+                          </button>
+                        </td>
+                      </tr>
+                  ))}
+                </tbody>
+              </table>
+            </SellerTableFrame>
+          )}
+        </>
+      )}
 
-        <TablePagination
-          page={safePage}
-          lastPage={lastPage}
-          total={total}
-          perPage={perPage}
-          itemLabel="orders"
-          onPageChange={setPage}
-        />
-      </section>
+      <SellerPagination
+        page={safePage}
+        lastPage={effectiveLastPage}
+        total={effectiveTotal}
+        perPage={perPage}
+        perPageOptions={PER_PAGE_OPTIONS}
+        onPerPageChange={(next) => {
+          setPerPage(next);
+          setPage(1);
+        }}
+        itemLabel="orders"
+        onPageChange={setPage}
+      />
 
       <SlideOverDrawer
         open={Boolean(selectedOrder)}
@@ -655,35 +711,29 @@ export function SellerOrdersPage() {
         widthClass="max-w-[640px]"
         footer={
           <>
-            <button
-              type="button"
-              onClick={() => setReceiptOpen(true)}
-              className="inline-flex items-center gap-1.5 bg-white border border-[#ececec] hover:border-[#ff6e20] hover:text-[#ff6e20] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors cursor-pointer"
-            >
+            <SellerToolbarButton onClick={() => setReceiptOpen(true)}>
               <Receipt
                 className="w-3.5 h-3.5"
                 strokeWidth={ICON_STROKE_WIDTH}
               />
-              Generate receipt
-            </button>
+              <span>Generate receipt</span>
+            </SellerToolbarButton>
             {selectedOrder &&
               selectedOrder.status !== 'cancelled' &&
               selectedOrder.status !== 'completed' && (
-                <button
+                <SellerPrimaryButton
                   type="submit"
                   form="seller-order-fulfillment-form"
                   disabled={updating}
-                  className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full transition-colors cursor-pointer"
                 >
                   {updating ? 'Updating...' : 'Update order status'}
-                </button>
+                </SellerPrimaryButton>
               )}
           </>
         }
       >
         {selectedOrder && (
-          <div className="flex flex-col gap-5">
-
+          <div className="flex flex-col gap-4">
             <OrderStatusStepper
               status={selectedOrder.status}
               paymentStatus={selectedOrder.payment_status}
@@ -691,8 +741,8 @@ export function SellerOrdersPage() {
               compact
             />
 
-            <div className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-3">
-              <h3 className="text-[14px] font-bold text-black">
+            <SellerCard padding="md" className="flex flex-col gap-3">
+              <h3 className="text-[13.5px] font-semibold text-black">
                 Ordered products
               </h3>
               {selectedOrder.items && selectedOrder.items.length > 0 ? (
@@ -712,7 +762,7 @@ export function SellerOrdersPage() {
                           {it.product_sku ? ` · ${it.product_sku}` : ''}
                         </p>
                       </div>
-                      <span className="font-bold text-[#ff6e20] shrink-0">
+                      <span className="font-bold text-[#ff6e20] shrink-0 tabular-nums">
                         ${Number(it.total).toFixed(2)}
                       </span>
                     </div>
@@ -723,56 +773,76 @@ export function SellerOrdersPage() {
                   No line items loaded.
                 </p>
               )}
-            </div>
+            </SellerCard>
 
-            <div className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-2 text-[12.5px]">
-              <h3 className="text-[14px] font-bold text-black pb-1">
+            <SellerCard
+              padding="sm"
+              className="flex flex-col gap-2 text-[12.5px]"
+            >
+              <h3 className="text-[13.5px] font-semibold text-black pb-0.5">
                 Payment breakdown
               </h3>
               <div className="flex justify-between text-[#555555]">
                 <span>Subtotal</span>
-                <span className="font-semibold text-black">
+                <span className="font-semibold text-black tabular-nums">
                   ${Number(selectedOrder.subtotal_amount).toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between text-[#555555]">
                 <span>Shipping fee</span>
-                <span className="font-semibold text-black">
+                <span className="font-semibold text-black tabular-nums">
                   ${Number(selectedOrder.shipping_amount).toFixed(2)}
                 </span>
               </div>
               {Number(selectedOrder.discount_amount) > 0 && (
                 <div className="flex justify-between text-[#e5322d]">
                   <span>Voucher discount</span>
-                  <span>
+                  <span className="tabular-nums">
                     -${Number(selectedOrder.discount_amount).toFixed(2)}
                   </span>
                 </div>
               )}
-              <div className="mt-2 bg-[#e7f6e7] px-3.5 py-2.5 flex items-center justify-between rounded-[14px]">
+              <div className="mt-1.5 bg-[#e7f6e7] px-3.5 py-2.5 flex items-center justify-between rounded-[10px]">
                 <span className="font-semibold text-[#029500]">
                   Customer paid total
                 </span>
-                <span className="font-bold text-[#029500]">
+                <span className="font-bold text-[#029500] tabular-nums">
                   ${Number(selectedOrder.total_amount).toFixed(2)}
                 </span>
               </div>
-            </div>
+            </SellerCard>
 
-            <div className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-1.5 text-[12.5px]">
-              <h3 className="text-[14px] font-bold text-black pb-0.5">
+            <SellerCard
+              padding="md"
+              className="flex flex-col gap-1.5 text-[12.5px]"
+            >
+              <h3 className="text-[13.5px] font-semibold text-black pb-0.5">
                 Customer &amp; shipping address
               </h3>
-              <p className="font-semibold text-black">
-                {selectedOrder.customer_name}
-              </p>
-              <p className="text-[#767676]">
-                {[selectedOrder.customer_phone, selectedOrder.customer_email]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
+              <div className="flex items-center gap-2.5">
+                <SellerCustomerAvatar
+                  size="md"
+                  name={selectedOrder.customer_name}
+                  avatar={
+                    selectedOrder.customer_avatar ??
+                    selectedOrder.user?.avatar ??
+                    selectedOrder.customer?.avatar ??
+                    selectedOrder.parent?.user?.avatar
+                  }
+                />
+                <div className="min-w-0">
+                  <p className="font-semibold text-black truncate">
+                    {selectedOrder.customer_name}
+                  </p>
+                  <p className="text-[#767676] truncate">
+                    {[selectedOrder.customer_phone, selectedOrder.customer_email]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                </div>
+              </div>
               {selectedOrder.shipping_address && (
-                <p className="text-[#333333] pt-1">
+                <p className="text-[#555555] pt-1">
                   {[
                     selectedOrder.shipping_address.address_line_1,
                     selectedOrder.shipping_address.commune,
@@ -783,11 +853,11 @@ export function SellerOrdersPage() {
                     .join(', ')}
                 </p>
               )}
-            </div>
+            </SellerCard>
 
             {selectedOrder.status === 'cancelled' ||
             selectedOrder.status === 'completed' ? (
-              <div className="border border-[#ececec] bg-[#fafafa] rounded-[16px] p-4 text-[13px] text-[#555555]">
+              <div className="border border-[#ececec] bg-[#f7f7f7] rounded-[14px] p-4 text-[13px] text-[#555555]">
                 This order is{' '}
                 <strong className="text-black capitalize">
                   {selectedOrder.status}
@@ -798,9 +868,9 @@ export function SellerOrdersPage() {
               <form
                 id="seller-order-fulfillment-form"
                 onSubmit={handleUpdateOrder}
-                className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-3.5"
+                className="kova-seller-card border border-[#ececec] bg-white rounded-[14px] p-4 sm:p-5 flex flex-col gap-3.5"
               >
-                <h3 className="text-[14px] font-bold text-black">
+                <h3 className="text-[13.5px] font-semibold text-black">
                   Update fulfillment &amp; tracking
                 </h3>
                 <label className="flex flex-col gap-1.5">
@@ -819,7 +889,7 @@ export function SellerOrdersPage() {
                           | 'cancelled',
                       )
                     }
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+                    className={FIELD_INPUT_CLASS}
                   >
                     <option value="processing">Processing (Confirmed)</option>
                     <option value="shipped">Shipped (Handed to courier)</option>
@@ -839,7 +909,7 @@ export function SellerOrdersPage() {
                       value={carrier}
                       onChange={(e) => setCarrier(e.target.value)}
                       placeholder="J&T Express, Virak Buntham..."
-                      className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+                      className={FIELD_INPUT_CLASS}
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
@@ -851,7 +921,7 @@ export function SellerOrdersPage() {
                       value={tracking}
                       onChange={(e) => setTracking(e.target.value)}
                       placeholder="e.g. JT-KH-88412"
-                      className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] font-mono outline-none"
+                      className={`${FIELD_INPUT_CLASS} font-mono`}
                     />
                   </label>
                 </div>
@@ -865,7 +935,7 @@ export function SellerOrdersPage() {
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Optional packing or rider note..."
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+                    className={FIELD_INPUT_CLASS}
                   />
                 </label>
               </form>
@@ -885,20 +955,12 @@ export function SellerOrdersPage() {
         subtitle="Cancelling an order is irreversible and notifies the customer."
         widthClass="max-w-[440px]"
         footer={
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              disabled={updating}
-              onClick={() => setConfirmCancelOpen(false)}
-              className="bg-white border border-[#ececec] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
-            >
-              Keep order
-            </button>
+          <div className="flex items-center justify-end">
             <button
               type="button"
               disabled={updating}
               onClick={() => void commitOrderUpdate()}
-              className="bg-[#e5322d] hover:bg-[#c8231e] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
+              className="bg-[#e5322d] hover:bg-[#c8231e] disabled:opacity-60 text-white text-[12.5px] font-semibold px-4 h-[34px] rounded-[10px] cursor-pointer"
             >
               {updating ? 'Cancelling...' : 'Confirm cancel'}
             </button>
@@ -930,7 +992,7 @@ export function SellerOrdersPage() {
   );
 }
 
-export function SellerShippingPage() {
+function useSellerShippingMethods() {
   const { showToast } = useStore();
   const { confirmDelete } = useConfirmDelete();
   const [methods, setMethods] = useState<SellerShippingMethod[]>([]);
@@ -1130,6 +1192,60 @@ export function SellerShippingPage() {
     });
   };
 
+  return {
+    methods,
+    orders,
+    loading,
+    drawerOpen,
+    setDrawerOpen,
+    editing,
+    name,
+    setName,
+    calcType,
+    setCalcType,
+    baseCost,
+    setBaseCost,
+    freeThreshold,
+    setFreeThreshold,
+    estDays,
+    setEstDays,
+    saving,
+    openNewDrawer,
+    openEditDrawer,
+    handleSave,
+    handleDelete,
+  };
+}
+
+function SellerShippingPanel({
+  shipping,
+}: {
+  shipping: ReturnType<typeof useSellerShippingMethods>;
+}) {
+  const {
+    methods,
+    orders,
+    loading,
+    drawerOpen,
+    setDrawerOpen,
+    editing,
+    name,
+    setName,
+    calcType,
+    setCalcType,
+    baseCost,
+    setBaseCost,
+    freeThreshold,
+    setFreeThreshold,
+    estDays,
+    setEstDays,
+    saving,
+    openNewDrawer,
+    openEditDrawer,
+    handleSave,
+    handleDelete,
+  } = shipping;
+
   const pendingShip = orders.filter(
     (o) => o.status === 'pending' || o.status === 'processing',
   ).length;
@@ -1142,199 +1258,212 @@ export function SellerShippingPage() {
     .slice(0, 10);
 
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Shipping & logistics"
-        subtitle="Configure Cambodian courier options, base delivery rates, and monitor active order shipments."
-        actions={
-          <button
-            type="button"
-            onClick={openNewDrawer}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors"
-          >
-            Add shipping method
-          </button>
-        }
-      />
+    <div className="flex flex-col gap-4">
+      {loading ? (
+        <>
+          <SellerStatsStripSkeleton count={4} />
+          <SellerTableSkeleton rows={4} />
+        </>
+      ) : (
+        <>
+          <SellerStatsStrip
+            items={[
+              {
+                label: 'Active Methods',
+                value: String(methods.filter((m) => m.is_active).length),
+                sub: 'Shown at buyer checkout',
+                badge: 'Configured',
+                badgeTone: 'green',
+              },
+              {
+                label: 'Pending Dispatch',
+                value: String(pendingShip),
+                sub: 'Orders waiting to ship',
+                badge: pendingShip > 0 ? 'Today' : 'Clear',
+                badgeTone: pendingShip > 0 ? 'orange' : 'green',
+              },
+              {
+                label: 'In Transit',
+                value: String(inTransit),
+                sub: 'Phnom Penh & provinces',
+                badge: inTransit > 0 ? 'Active' : undefined,
+                badgeTone: 'blue',
+              },
+              {
+                label: 'Delivered',
+                value: String(delivered),
+                sub: 'Completed deliveries',
+                badge: 'Completed',
+                badgeTone: 'neutral',
+              },
+            ]}
+          />
 
-      <KpiGrid
-        items={[
-          {
-            label: 'Active methods',
-            value: String(methods.filter((m) => m.is_active).length),
-            sub: 'Shown at buyer checkout',
-            badge: 'Configured',
-            tone: 'green',
-          },
-          {
-            label: 'Pending dispatch',
-            value: String(pendingShip),
-            sub: 'Orders waiting to ship',
-            badge: pendingShip > 0 ? 'Today' : 'Clear',
-            tone: pendingShip > 0 ? 'orange' : 'green',
-          },
-          {
-            label: 'In transit',
-            value: String(inTransit),
-            sub: 'Phnom Penh & provinces',
-            tone: 'green',
-          },
-          {
-            label: 'Delivered',
-            value: String(delivered),
-            sub: 'Completed deliveries',
-            badge: 'Completed',
-            tone: 'neutral',
-          },
-        ]}
-      />
+          <div className="flex flex-col gap-2.5">
+            <div>
+              <h2 className="text-[14.5px] font-semibold text-black">
+                Configured delivery methods
+              </h2>
+              <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                Active Cambodia shipping options available to buyers at checkout
+              </p>
+            </div>
 
-      <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <div>
-          <h2 className="text-[15.5px] font-bold text-black">
-            Configured delivery methods
-          </h2>
-          <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-            Active Cambodia shipping options available to buyers at checkout
-          </p>
-        </div>
-
-        {loading ? (
-          <DashboardKpiSkeleton count={4} />
-        ) : methods.length === 0 ? (
-          <div className="py-10 text-center bg-[#f7f7f7] flex flex-col items-center gap-3 rounded-[14px]">
-            <p className="text-[13.5px] text-[#767676]">
-              No shipping methods configured yet.
-            </p>
-            <button
-              type="button"
-              onClick={openNewDrawer}
-              className="bg-[#ff6e20] text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
-            >
-              Add your first carrier
-            </button>
+            {methods.length === 0 ? (
+              <SellerCard className="py-10 text-center flex flex-col items-center gap-3">
+                <p className="text-[13.5px] text-[#767676]">
+                  No shipping methods configured yet.
+                </p>
+                <SellerPrimaryButton onClick={openNewDrawer}>
+                  <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+                  <span>Add Method</span>
+                </SellerPrimaryButton>
+              </SellerCard>
+            ) : (
+              <SellerTableFrame>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Carrier / Method</th>
+                      <th>Calculation</th>
+                      <th>Base Cost</th>
+                      <th>Free Over</th>
+                      <th>Est. Delivery</th>
+                      <th>Status</th>
+                      <th className="text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {methods.map((m) => (
+                      <tr key={m.id}>
+                        <td className="font-semibold text-black">{m.name}</td>
+                        <td>
+                          <TableBadgePill
+                            label={m.calculation_type.replace('_', ' ')}
+                            tone="neutral"
+                          />
+                        </td>
+                        <td className="font-semibold text-[#ff6e20] tabular-nums whitespace-nowrap">
+                          {m.calculation_type === 'free'
+                            ? 'Free'
+                            : `$${Number(m.base_cost).toFixed(2)}`}
+                        </td>
+                        <td className="text-[#555555] tabular-nums whitespace-nowrap">
+                          {m.free_shipping_threshold
+                            ? `$${Number(m.free_shipping_threshold).toFixed(0)}`
+                            : '—'}
+                        </td>
+                        <td className="text-[#767676]">
+                          {m.estimated_delivery_days || 'Standard delivery'}
+                        </td>
+                        <td>
+                          <SellerStatusBadge
+                            label={m.is_active ? 'Active' : 'Paused'}
+                          />
+                        </td>
+                        <td className="text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditDrawer(m)}
+                              title="Edit shipping method"
+                              aria-label={`Edit ${m.name}`}
+                              className="w-7 h-7 rounded-[8px] bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                            >
+                              <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDelete(m.id)}
+                              title="Delete shipping method"
+                              aria-label={`Delete ${m.name}`}
+                              className="w-7 h-7 rounded-[8px] bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                            >
+                              <FigmaIcon name="trash" className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </SellerTableFrame>
+            )}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-            {methods.map((m) => (
-              <div
-                key={m.id}
-                className="border border-[#ececec] rounded-[16px] p-4 flex flex-col justify-between gap-3"
+
+          <div className="flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[14.5px] font-semibold text-black">
+                Active shipments
+              </h2>
+              <Link
+                to="/seller/orders"
+                className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[14px] font-bold text-black">{m.name}</p>
-                    <StatusPill
-                      label={m.is_active ? 'Active' : 'Paused'}
-                      tone={m.is_active ? 'green' : 'neutral'}
-                    />
-                  </div>
-                  <p className="text-[11.5px] text-[#767676] mt-1">
-                    {m.estimated_delivery_days || 'Standard delivery'}
-                    {m.free_shipping_threshold
-                      ? ` · Free over $${Number(m.free_shipping_threshold).toFixed(0)}`
-                      : ''}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between pt-2 border-t border-[#f1f1f1]">
-                  <span className="text-[12.5px] font-bold text-[#ff6e20]">
-                    {m.calculation_type === 'free'
-                      ? 'Free delivery'
-                      : `From $${Number(m.base_cost).toFixed(2)}`}
-                  </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => openEditDrawer(m)}
-                      title="Edit shipping method"
-                      aria-label={`Edit ${m.name}`}
-                      className="w-8 h-8 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                    >
-                      <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDelete(m.id)}
-                      title="Delete shipping method"
-                      aria-label={`Delete ${m.name}`}
-                      className="w-8 h-8 rounded-full bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                    >
-                      <FigmaIcon name="trash" className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))}
+                Manage orders
+              </Link>
+            </div>
+
+            {activeShipments.length === 0 ? (
+              <SellerCard className="py-10 text-center">
+                <p className="text-[13px] text-[#767676]">
+                  No active shipments yet. Dispatched orders will appear here.
+                </p>
+              </SellerCard>
+            ) : (
+              <SellerTableFrame>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Tracking #</th>
+                      <th>Order #</th>
+                      <th>Recipient</th>
+                      <th>Provider</th>
+                      <th>Status</th>
+                      <th className="text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {activeShipments.map((ord) => (
+                      <tr key={ord.id}>
+                        <td className="font-mono text-[12px] font-medium text-black">
+                          {ord.tracking_number || 'Pending label'}
+                        </td>
+                        <td className="text-[#555555]">#{ord.order_number}</td>
+                        <td>
+                          <p className="font-medium text-black leading-snug">
+                            {ord.customer_name}
+                          </p>
+                          <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
+                            {ord.shipping_address?.province ||
+                              ord.customer_phone}
+                          </p>
+                        </td>
+                        <td className="text-[#555555]">
+                          {ord.shipping_carrier ||
+                            ord.shipping_method_name ||
+                            '—'}
+                        </td>
+                        <td>
+                          <SellerStatusBadge label={ord.status} />
+                        </td>
+                        <td className="text-right">
+                          <Link
+                            to={`/seller/orders?search=${encodeURIComponent(ord.order_number)}`}
+                            className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
+                          >
+                            Update
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </SellerTableFrame>
+            )}
           </div>
-        )}
-      </section>
-
-      <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[15.5px] font-bold text-black">
-            Active shipments
-          </h2>
-          <Link
-            to="/seller/orders"
-            className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
-          >
-            Manage orders
-          </Link>
-        </div>
-
-        {activeShipments.length === 0 ? (
-          <p className="py-10 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[14px]">
-            No active shipments yet. Dispatched orders will appear here.
-          </p>
-        ) : (
-          <DashboardTableFrame>
-            <table className="kova-data-table">
-              <thead>
-                <tr>
-                  <th>Tracking #</th>
-                  <th>Order #</th>
-                  <th>Recipient</th>
-                  <th>Provider</th>
-                  <th>Status</th>
-                  <th className="text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activeShipments.map((ord) => (
-                  <tr key={ord.id}>
-                    <td className="font-mono text-[12px] font-medium text-black">
-                      {ord.tracking_number || 'Pending label'}
-                    </td>
-                    <td className="text-[#555555]">#{ord.order_number}</td>
-                    <td>
-                      <p className="font-medium text-black leading-snug">
-                        {ord.customer_name}
-                      </p>
-                      <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
-                        {ord.shipping_address?.province || ord.customer_phone}
-                      </p>
-                    </td>
-                    <td className="text-[#555555]">
-                      {ord.shipping_carrier || ord.shipping_method_name || '—'}
-                    </td>
-                    <td>
-                      <TableStatus label={ord.status} />
-                    </td>
-                    <td className="text-right">
-                      <Link
-                        to={`/seller/orders?search=${encodeURIComponent(ord.order_number)}`}
-                        className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
-                      >
-                        Update
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </DashboardTableFrame>
-        )}
-      </section>
+        </>
+      )}
 
       <SlideOverDrawer
         open={drawerOpen}
@@ -1344,14 +1473,13 @@ export function SellerShippingPage() {
         }
         subtitle="Set delivery cost and free-shipping threshold for Cambodia buyers."
         footer={
-          <button
+          <SellerPrimaryButton
             type="submit"
             form="seller-shipping-form"
             disabled={saving}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
           >
             {saving ? 'Saving...' : editing ? 'Save method' : 'Create method'}
-          </button>
+          </SellerPrimaryButton>
         }
       >
         <form
@@ -1369,7 +1497,7 @@ export function SellerShippingPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. J&T Express Cambodia"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+              className={FIELD_INPUT_CLASS}
             />
           </label>
           <label className="flex flex-col gap-1.5">
@@ -1387,7 +1515,7 @@ export function SellerShippingPage() {
                     | 'distance_based',
                 )
               }
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+              className={FIELD_INPUT_CLASS}
             >
               <option value="fixed">Fixed rate</option>
               <option value="free">Free delivery</option>
@@ -1407,7 +1535,7 @@ export function SellerShippingPage() {
                 disabled={calcType === 'free'}
                 value={calcType === 'free' ? '0' : baseCost}
                 onChange={(e) => setBaseCost(e.target.value)}
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none disabled:bg-[#f7f7f7]"
+                className={`${FIELD_INPUT_CLASS} disabled:bg-[#f7f7f7]`}
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -1422,7 +1550,7 @@ export function SellerShippingPage() {
                 value={calcType === 'free' ? '' : freeThreshold}
                 onChange={(e) => setFreeThreshold(e.target.value)}
                 placeholder={calcType === 'free' ? 'Always free' : 'Optional'}
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none disabled:bg-[#f7f7f7]"
+                className={`${FIELD_INPUT_CLASS} disabled:bg-[#f7f7f7]`}
               />
             </label>
           </div>
@@ -1435,11 +1563,29 @@ export function SellerShippingPage() {
               value={estDays}
               onChange={(e) => setEstDays(e.target.value)}
               placeholder="e.g. Same-day Phnom Penh · 1-3 days provinces"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+              className={FIELD_INPUT_CLASS}
             />
           </label>
         </form>
       </SlideOverDrawer>
+    </div>
+  );
+}
+
+export function SellerShippingPage() {
+  const shipping = useSellerShippingMethods();
+
+  return (
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        right={
+          <SellerPrimaryButton onClick={shipping.openNewDrawer}>
+            <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+            <span>Add Method</span>
+          </SellerPrimaryButton>
+        }
+      />
+      <SellerShippingPanel shipping={shipping} />
     </div>
   );
 }
@@ -1486,8 +1632,9 @@ export function SellerPromotionsPage() {
   const [promoPage, setPromoPage] = useState(1);
   const [promoLastPage, setPromoLastPage] = useState(1);
   const [promoTotal, setPromoTotal] = useState(0);
-  const [promoPerPage, setPromoPerPage] = useState(15);
+  const [promoPerPage, setPromoPerPage] = useState(10);
   const [tab, setTab] = useState<PromoFilterTab>('all');
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -1566,12 +1713,11 @@ export function SellerPromotionsPage() {
   const loadPromos = useCallback(async () => {
     const reqId = ++promoReqIdRef.current;
     try {
-      const res = await storeOwnerApi.getPromotions(promoPage);
+      const res = await storeOwnerApi.getPromotions(promoPage, promoPerPage);
       if (reqId !== promoReqIdRef.current) return;
       setPromos(res.data);
       setPromoLastPage(res.last_page);
       setPromoTotal(res.total);
-      setPromoPerPage(res.per_page || 15);
     } catch (err) {
       if (reqId !== promoReqIdRef.current) return;
       showToast(
@@ -1582,7 +1728,7 @@ export function SellerPromotionsPage() {
         setLoading(false);
       }
     }
-  }, [showToast, promoPage]);
+  }, [showToast, promoPage, promoPerPage]);
 
   useEffect(() => {
     let active = true;
@@ -1834,241 +1980,281 @@ export function SellerPromotionsPage() {
   };
 
   const activeCount = promos.filter((p) => p.is_active).length;
+  const percentageCount = promos.filter(
+    (p) => p.discount_type === 'percentage',
+  ).length;
+  const fixedCount = promos.filter(
+    (p) => p.discount_type === 'fixed_amount',
+  ).length;
   const totalUses = promos.reduce((s, p) => s + (p.used_count ?? 0), 0);
+  const queryLower = search.trim().toLowerCase();
+  const isLocallyFiltered = tab !== 'all' || queryLower !== '';
   const filtered = promos.filter((p) => {
-    if (tab === 'active') return p.is_active;
-    if (tab === 'percentage' || tab === 'fixed_amount') {
-      return p.discount_type === tab;
+    if (tab === 'active' && !p.is_active) return false;
+    if (
+      (tab === 'percentage' || tab === 'fixed_amount') &&
+      p.discount_type !== tab
+    ) {
+      return false;
     }
-    return true;
+    if (!queryLower) return true;
+    return (
+      p.code.toLowerCase().includes(queryLower) ||
+      (p.name || '').toLowerCase().includes(queryLower)
+    );
   });
 
+  const {
+    paged: pagedPromos,
+    safePage: safePromoPage,
+    lastPage: effectivePromoLastPage,
+    total: effectivePromoTotal,
+  } = paginateWithFallback(
+    filtered,
+    promoPage,
+    promoPerPage,
+    isLocallyFiltered ? filtered.length : promoTotal,
+    isLocallyFiltered ? 1 : promoLastPage,
+  );
+
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Discounts & promotions"
-        subtitle="Manage store coupon codes with percentage or fixed-price discounts."
-        actions={
-          <button
-            type="button"
-            onClick={openCreateDrawer}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors"
-          >
-            Create discount
-          </button>
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <select
+              aria-label="Filter promotions"
+              value={tab}
+              onChange={(e) => {
+                setTab(e.target.value as PromoFilterTab);
+                setPromoPage(1);
+              }}
+              className={TOOLBAR_SELECT_CLASS}
+            >
+              <option value="all">All ({promos.length})</option>
+              <option value="active">Active ({activeCount})</option>
+              <option value="percentage">Percentage ({percentageCount})</option>
+              <option value="fixed_amount">Fixed price ({fixedCount})</option>
+            </select>
+
+            <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
+              <FigmaIcon
+                name="search"
+                className="w-3.5 h-3.5 text-[#979797] shrink-0"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPromoPage(1);
+                }}
+                placeholder="Search code or campaign..."
+                className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
+              />
+            </div>
+          </div>
+        }
+        right={
+          <SellerPrimaryButton onClick={openCreateDrawer}>
+            <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+            <span>Create Promotion</span>
+          </SellerPrimaryButton>
         }
       />
 
-      <KpiGrid
-        items={[
-          {
-            label: 'Active promotions',
-            value: String(activeCount),
-            sub: `${promos.length} total vouchers created`,
-            tone: 'green',
-          },
-          {
-            label: 'Total redemptions',
-            value: String(totalUses),
-            sub: 'Applied by buyers at checkout',
-            badge: 'Claims',
-            tone: 'orange',
-          },
-          {
-            label: 'Percentage vouchers',
-            value: String(
-              promos.filter((p) => p.discount_type === 'percentage').length,
-            ),
-            sub: 'Percent-off campaigns',
-            badge: 'Percent',
-            tone: 'neutral',
-          },
-          {
-            label: 'Fixed price vouchers',
-            value: String(
-              promos.filter((p) => p.discount_type === 'fixed_amount').length,
-            ),
-            sub: 'Flat USD savings',
-            badge: 'Fixed',
-            tone: 'neutral',
-          },
-        ]}
-      />
+      {loading ? (
+        <>
+          <SellerStatsStripSkeleton count={4} />
+          <SellerTableSkeleton rows={5} />
+        </>
+      ) : (
+        <>
+          <SellerStatsStrip
+            items={[
+              {
+                label: 'Active Promotions',
+                value: String(activeCount),
+                sub: `${promoTotal || promos.length} total vouchers`,
+                badge: activeCount > 0 ? 'Live' : 'None',
+                badgeTone: activeCount > 0 ? 'green' : 'neutral',
+              },
+              {
+                label: 'Total Redemptions',
+                value: String(totalUses),
+                sub: 'Applied by buyers at checkout',
+                badge: 'Claims',
+                badgeTone: 'orange',
+              },
+              {
+                label: 'Percentage Vouchers',
+                value: String(percentageCount),
+                sub: 'Percent-off campaigns',
+                badge: 'Percent',
+                badgeTone: 'neutral',
+              },
+              {
+                label: 'Fixed Price Vouchers',
+                value: String(fixedCount),
+                sub: 'Flat USD savings',
+                badge: 'Fixed',
+                badgeTone: 'neutral',
+              },
+            ]}
+          />
 
-      <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <FilterPillTabs<PromoFilterTab>
-          value={tab}
-          onChange={setTab}
-          options={[
-            { id: 'all', label: 'All', count: promos.length },
-            { id: 'active', label: 'Active', count: activeCount },
-            {
-              id: 'percentage',
-              label: 'Percentage',
-              count: promos.filter((p) => p.discount_type === 'percentage')
-                .length,
-            },
-            {
-              id: 'fixed_amount',
-              label: 'Fixed price',
-              count: promos.filter((p) => p.discount_type === 'fixed_amount')
-                .length,
-            },
-          ]}
-        />
-
-        {loading ? (
-          <DashboardTableSkeleton rows={5} embedded />
-        ) : filtered.length === 0 ? (
-          <div className="py-12 text-center bg-[#f7f7f7] flex flex-col items-center gap-3 rounded-[14px]">
-            <p className="text-[13.5px] text-[#767676]">
-              No store vouchers found for this filter.
-            </p>
-            <button
-              type="button"
-              onClick={openCreateDrawer}
-              className="bg-[#ff6e20] text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
-            >
-              Create first voucher
-            </button>
-          </div>
-        ) : (
-          <DashboardTableFrame>
-            <table className="kova-data-table">
-              <thead>
-                <tr>
-                  <th>Discount &amp; Code</th>
-                  <th>Type</th>
-                  <th>Value</th>
-                  <th>Schedule</th>
-                  <th>Usage</th>
-                  <th>Min spend</th>
-                  <th>Status</th>
-                  <th className="text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((pr) => {
-                  const used = pr.used_count ?? 0;
-                  const limit = pr.usage_limit;
-                  const usagePct =
-                    limit && limit > 0
-                      ? Math.min(100, Math.round((used / limit) * 100))
-                      : Math.min(100, used * 10);
-                  return (
-                    <tr key={pr.id}>
-                      <td>
-                        {pr.name?.trim() && (
-                          <p className="font-medium text-black leading-snug">
-                            {pr.name.trim()}
+          {pagedPromos.length === 0 ? (
+            <SellerCard className="py-12 text-center flex flex-col items-center gap-3">
+              <p className="text-[13.5px] text-[#767676]">
+                No store vouchers found for this filter.
+              </p>
+              <SellerPrimaryButton onClick={openCreateDrawer}>
+                <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+                <span>Create Promotion</span>
+              </SellerPrimaryButton>
+            </SellerCard>
+          ) : (
+            <SellerTableFrame>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Discount &amp; Code</th>
+                    <th>Type</th>
+                    <th>Value</th>
+                    <th>Schedule</th>
+                    <th>Usage</th>
+                    <th>Min spend</th>
+                    <th>Status</th>
+                    <th className="text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pagedPromos.map((pr) => {
+                    const used = pr.used_count ?? 0;
+                    const limit = pr.usage_limit;
+                    const usagePct =
+                      limit && limit > 0
+                        ? Math.min(100, Math.round((used / limit) * 100))
+                        : Math.min(100, used * 10);
+                    return (
+                      <tr key={pr.id}>
+                        <td>
+                          {pr.name?.trim() && (
+                            <p className="font-medium text-black leading-snug">
+                              {pr.name.trim()}
+                            </p>
+                          )}
+                          <p className="text-[11.5px] font-mono text-[#ff6e20] font-semibold leading-tight mt-0.5">
+                            Code: {pr.code}
                           </p>
-                        )}
-                        <p className="text-[11.5px] font-mono text-[#ff6e20] font-semibold leading-tight mt-0.5">
-                          Code: {pr.code}
-                        </p>
-                      </td>
-                      <td>
-                        <TableBadgePill
-                          label={
-                            pr.discount_type === 'percentage'
-                              ? 'Percentage'
-                              : pr.discount_type === 'fixed_amount'
-                                ? 'Fixed price'
-                                : pr.discount_type.replace('_', ' ')
-                          }
-                          tone={
-                            pr.discount_type === 'percentage'
-                              ? 'orange'
-                              : pr.discount_type === 'free_shipping'
-                                ? 'green'
-                                : 'neutral'
-                          }
-                        />
-                      </td>
-                      <td className="font-semibold text-black whitespace-nowrap">
-                        {pr.discount_type === 'percentage'
-                          ? `${pr.discount_value}% off`
-                          : pr.discount_type === 'fixed_amount'
-                            ? `-$${Number(pr.discount_value).toFixed(2)}`
-                            : 'Free shipping'}
-                      </td>
-                      <td className="text-[12px] text-[#555555] whitespace-nowrap">
-                        {pr.start_date || pr.end_date ? (
-                          <div className="flex flex-col">
-                            <span>
-                              Start: {formatPromoDateTime(pr.start_date)}
-                            </span>
-                            <span className="text-[#8a8a8a]">
-                              End: {formatPromoDateTime(pr.end_date)}
-                            </span>
+                        </td>
+                        <td>
+                          <TableBadgePill
+                            label={
+                              pr.discount_type === 'percentage'
+                                ? 'Percentage'
+                                : pr.discount_type === 'fixed_amount'
+                                  ? 'Fixed price'
+                                  : pr.discount_type.replace('_', ' ')
+                            }
+                            tone={
+                              pr.discount_type === 'percentage'
+                                ? 'orange'
+                                : pr.discount_type === 'free_shipping'
+                                  ? 'green'
+                                  : 'neutral'
+                            }
+                          />
+                        </td>
+                        <td className="font-semibold text-black whitespace-nowrap tabular-nums">
+                          {pr.discount_type === 'percentage'
+                            ? `${pr.discount_value}% off`
+                            : pr.discount_type === 'fixed_amount'
+                              ? `-$${Number(pr.discount_value).toFixed(2)}`
+                              : 'Free shipping'}
+                        </td>
+                        <td className="text-[12px] text-[#555555] whitespace-nowrap">
+                          {pr.start_date || pr.end_date ? (
+                            <div className="flex flex-col">
+                              <span>
+                                Start: {formatPromoDateTime(pr.start_date)}
+                              </span>
+                              <span className="text-[#8a8a8a]">
+                                End: {formatPromoDateTime(pr.end_date)}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-[#8a8a8a]">Always active</span>
+                          )}
+                        </td>
+                        <td className="whitespace-nowrap">
+                          <TableMeter
+                            percent={usagePct}
+                            label={`${used} / ${limit ?? '∞'}`}
+                            tone={
+                              !pr.is_active
+                                ? 'muted'
+                                : limit && used >= limit
+                                  ? 'red'
+                                  : 'default'
+                            }
+                          />
+                        </td>
+                        <td className="text-[#8a8a8a] whitespace-nowrap tabular-nums">
+                          {pr.min_order_amount
+                            ? `$${Number(pr.min_order_amount).toFixed(2)}`
+                            : 'No minimum'}
+                        </td>
+                        <td>
+                          <SellerStatusBadge
+                            label={pr.is_active ? 'Active' : 'Paused'}
+                          />
+                        </td>
+                        <td className="text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditDrawer(pr)}
+                              title="Edit promotion"
+                              aria-label={`Edit ${pr.code}`}
+                              className="w-7 h-7 rounded-[8px] bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                            >
+                              <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDelete(pr.id)}
+                              title="Delete promotion"
+                              aria-label={`Delete ${pr.code}`}
+                              className="w-7 h-7 rounded-[8px] bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                            >
+                              <FigmaIcon name="trash" className="w-3.5 h-3.5" />
+                            </button>
                           </div>
-                        ) : (
-                          <span className="text-[#8a8a8a]">Always active</span>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap">
-                        <TableMeter
-                          percent={usagePct}
-                          label={`${used} / ${limit ?? '∞'}`}
-                          tone={
-                            !pr.is_active
-                              ? 'muted'
-                              : limit && used >= limit
-                                ? 'red'
-                                : 'default'
-                          }
-                        />
-                      </td>
-                      <td className="text-[#8a8a8a] whitespace-nowrap">
-                        {pr.min_order_amount
-                          ? `$${Number(pr.min_order_amount).toFixed(2)}`
-                          : 'No minimum'}
-                      </td>
-                      <td>
-                        <TableStatus
-                          label={pr.is_active ? 'Active' : 'Paused'}
-                          tone={pr.is_active ? 'green' : 'neutral'}
-                        />
-                      </td>
-                      <td className="text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => openEditDrawer(pr)}
-                            title="Edit promotion"
-                            aria-label={`Edit ${pr.code}`}
-                            className="w-8 h-8 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                          >
-                            <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleDelete(pr.id)}
-                            title="Delete promotion"
-                            aria-label={`Delete ${pr.code}`}
-                            className="w-8 h-8 rounded-full bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                          >
-                            <FigmaIcon name="trash" className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </DashboardTableFrame>
-        )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </SellerTableFrame>
+          )}
+        </>
+      )}
 
-        <TablePagination
-          page={Math.min(promoPage, Math.max(1, promoLastPage))}
-          lastPage={promoLastPage}
-          total={promoTotal}
-          perPage={promoPerPage}
-          itemLabel="vouchers"
-          onPageChange={setPromoPage}
-        />
-      </section>
+      <SellerPagination
+        page={safePromoPage}
+        lastPage={effectivePromoLastPage}
+        total={effectivePromoTotal}
+        perPage={promoPerPage}
+        perPageOptions={PER_PAGE_OPTIONS}
+        onPerPageChange={(next) => {
+          setPromoPerPage(next);
+          setPromoPage(1);
+        }}
+        itemLabel="vouchers"
+        onPageChange={setPromoPage}
+      />
 
       <SlideOverDrawer
         open={drawerOpen}
@@ -2091,7 +2277,7 @@ export function SellerPromotionsPage() {
                 type="button"
                 disabled={togglingPause}
                 onClick={() => void handleToggleActive(editingPromo)}
-                className={`mr-auto border text-[12.5px] font-semibold px-4 py-2 rounded-full transition-colors disabled:opacity-60 ${
+                className={`mr-auto border text-[12.5px] font-semibold px-3.5 h-[34px] rounded-[10px] transition-colors disabled:opacity-60 cursor-pointer ${
                   editingPromo.is_active
                     ? 'bg-[#fff7ed] border-[#ff6e20]/30 text-[#ff6e20] hover:bg-[#ffefe6]'
                     : 'bg-[#ecfdf3] border-[#029500]/30 text-[#029500] hover:bg-[#dcfce7]'
@@ -2104,11 +2290,10 @@ export function SellerPromotionsPage() {
                     : 'Activate'}
               </button>
             )}
-            <button
+            <SellerPrimaryButton
               type="submit"
               form="seller-promo-form"
               disabled={saving}
-              className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
             >
               {saving
                 ? editingPromo
@@ -2117,7 +2302,7 @@ export function SellerPromotionsPage() {
                 : editingPromo
                   ? 'Save changes'
                   : 'Create voucher'}
-            </button>
+            </SellerPrimaryButton>
           </>
         }
       >
@@ -2137,7 +2322,7 @@ export function SellerPromotionsPage() {
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
               placeholder="e.g. KOVA10"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] font-mono uppercase outline-none"
+              className={`${FIELD_INPUT_CLASS} font-mono uppercase`}
             />
           </label>
           <label className="flex flex-col gap-1.5">
@@ -2150,7 +2335,7 @@ export function SellerPromotionsPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Leave empty or e.g. 10% Weekend Audio Drop"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+              className={FIELD_INPUT_CLASS}
             />
           </label>
           <label className="flex flex-col gap-1.5">
@@ -2162,7 +2347,7 @@ export function SellerPromotionsPage() {
               onChange={(e) =>
                 setDiscountType(e.target.value as 'percentage' | 'fixed_amount')
               }
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+              className={FIELD_INPUT_CLASS}
             >
               <option value="percentage">Percentage (%)</option>
               <option value="fixed_amount">Fixed price (USD)</option>
@@ -2183,7 +2368,7 @@ export function SellerPromotionsPage() {
                 max={discountType === 'percentage' ? 100 : undefined}
                 value={discountValue}
                 onChange={(e) => setDiscountValue(e.target.value)}
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+                className={FIELD_INPUT_CLASS}
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -2196,7 +2381,7 @@ export function SellerPromotionsPage() {
                 min={0}
                 value={minOrder}
                 onChange={(e) => setMinOrder(e.target.value)}
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+                className={FIELD_INPUT_CLASS}
               />
             </label>
           </div>
@@ -2221,7 +2406,7 @@ export function SellerPromotionsPage() {
                     }
                   }
                 }}
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+                className={FIELD_INPUT_CLASS}
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -2234,7 +2419,7 @@ export function SellerPromotionsPage() {
                 min={startDate || todayMinDateTime}
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+                className={FIELD_INPUT_CLASS}
               />
             </label>
           </div>
@@ -2248,7 +2433,7 @@ export function SellerPromotionsPage() {
               value={usageLimit}
               onChange={(e) => setUsageLimit(e.target.value)}
               placeholder="Leave empty for unlimited"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+              className={FIELD_INPUT_CLASS}
             />
           </label>
         </form>
@@ -2270,7 +2455,7 @@ export function SellerBakongPage() {
   const [txPage, setTxPage] = useState(1);
   const [txLastPage, setTxLastPage] = useState(1);
   const [txTotal, setTxTotal] = useState(0);
-  const [txPerPage, setTxPerPage] = useState(15);
+  const [txPerPage, setTxPerPage] = useState(10);
   const [txFilter, setTxFilter] = useState<
     'all' | 'successful' | 'pending' | 'expired'
   >('all');
@@ -2300,6 +2485,7 @@ export function SellerBakongPage() {
               ? txFilter
               : undefined,
           page: txPage,
+          per_page: txPerPage,
         }),
       ]);
       if (reqId !== bakongReqIdRef.current) return;
@@ -2308,7 +2494,6 @@ export function SellerBakongPage() {
       setTxs(txRes.transactions.data);
       setTxLastPage(txRes.transactions.last_page);
       setTxTotal(txRes.transactions.total);
-      setTxPerPage(txRes.transactions.per_page || 15);
       if (st.account) {
         setAccountId(st.account.bakong_account_id);
         setMerchantName(st.account.merchant_name);
@@ -2324,7 +2509,7 @@ export function SellerBakongPage() {
         setLoading(false);
       }
     }
-  }, [showToast, txFilter, txPage]);
+  }, [showToast, txFilter, txPage, txPerPage]);
 
   useEffect(() => {
     let active = true;
@@ -2445,27 +2630,69 @@ export function SellerBakongPage() {
     return t.payment_status === txFilter;
   });
 
+  const isExpiredClientFilter = txFilter === 'expired';
+  const {
+    paged: pagedTxs,
+    safePage: safeTxPage,
+    lastPage: effectiveTxLastPage,
+    total: effectiveTxTotal,
+  } = paginateWithFallback(
+    filteredTxs,
+    txPage,
+    txPerPage,
+    isExpiredClientFilter ? filteredTxs.length : txTotal,
+    isExpiredClientFilter ? 1 : txLastPage,
+  );
+
+  const allTxCount =
+    (txStats?.successful_count ?? 0) +
+      (txStats?.pending_count ?? 0) +
+      (txStats?.failed_count ?? 0) || txs.length;
+
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Bakong KHQR & payment settings"
-        subtitle="Connect your NBC Bakong merchant credentials to accept direct KHQR payments across Cambodia."
-        actions={
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <select
+              aria-label="Filter KHQR transactions"
+              value={txFilter}
+              onChange={(e) => {
+                setTxFilter(
+                  e.target.value as 'all' | 'successful' | 'pending' | 'expired',
+                );
+                setTxPage(1);
+              }}
+              className={TOOLBAR_SELECT_CLASS}
+            >
+              <option value="all">All transactions ({allTxCount})</option>
+              <option value="successful">
+                Successful ({txStats?.successful_count ?? 0})
+              </option>
+              <option value="pending">
+                Pending ({txStats?.pending_count ?? 0})
+              </option>
+              <option value="expired">
+                Expired / Failed ({txStats?.failed_count ?? 0})
+              </option>
+            </select>
+          </div>
+        }
+        right={
           status && (
             <>
-              <StatusPill
+              <SellerStatusBadge
                 label={status.connection_status}
-                tone={status.is_connected ? 'green' : 'orange'}
+                tone={status.is_connected ? 'green' : 'amber'}
               />
               {status.is_connected && (
-                <button
-                  type="button"
+                <SellerToolbarButton
                   disabled={checkingHealth}
                   onClick={() => void handleHealthCheck()}
-                  className="bg-white border border-[#ececec] hover:border-[#cccccc] disabled:opacity-60 text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
                 >
-                  {checkingHealth ? 'Checking...' : 'Check health'}
-                </button>
+                  <FigmaIcon name="refresh-cw" className="w-3.5 h-3.5" />
+                  <span>{checkingHealth ? 'Checking...' : 'Check health'}</span>
+                </SellerToolbarButton>
               )}
             </>
           )
@@ -2474,118 +2701,120 @@ export function SellerBakongPage() {
 
       {loading ? (
         <>
-          <DashboardKpiSkeleton count={4} />
-          <DashboardTableSkeleton rows={4} />
+          <SellerStatsStripSkeleton count={4} />
+          <SellerTableSkeleton rows={4} />
         </>
       ) : (
         <>
           {txStats && (
-            <KpiGrid
+            <SellerStatsStrip
               items={[
                 {
-                  label: 'KHQR paid volume',
-                  value: `$${txStats.total_volume.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                  label: 'KHQR Paid Volume',
+                  value: `$${txStats.total_volume.toLocaleString('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}`,
                   sub: 'Direct Bakong receipts',
                   badge: 'Settled',
-                  tone: 'green',
+                  badgeTone: 'green',
                 },
                 {
-                  label: 'Successful payments',
+                  label: 'Successful Payments',
                   value: String(txStats.successful_count),
                   sub: 'Verified via NBC Bakong',
                   badge: 'Paid',
-                  tone: 'green',
+                  badgeTone: 'green',
                 },
                 {
-                  label: 'Pending scans',
+                  label: 'Pending Scans',
                   value: String(txStats.pending_count),
                   sub: 'Awaiting buyer payment',
-                  tone: 'orange',
+                  badge: txStats.pending_count > 0 ? 'Waiting' : 'Clear',
+                  badgeTone: txStats.pending_count > 0 ? 'orange' : 'neutral',
                 },
                 {
                   label: 'Expired / Failed',
                   value: String(txStats.failed_count),
                   sub: 'Timed-out QR invoices',
                   badge: txStats.failed_count > 0 ? 'Review' : 'Clean',
-                  tone: txStats.failed_count > 0 ? 'red' : 'neutral',
+                  badgeTone: txStats.failed_count > 0 ? 'red' : 'neutral',
                 },
               ]}
             />
           )}
 
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-5 items-start">
-            <form
-              onSubmit={handleConnect}
-              className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-[15.5px] font-bold text-black">
-                    {status?.is_connected
-                      ? 'Bakong merchant credentials'
-                      : 'Connect Bakong merchant account'}
-                  </h2>
-                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                    Enter your Bakong receiving details. Kova manages the
-                    platform Bakong API token centrally.
-                  </p>
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-4 items-start">
+            <SellerCard padding="md">
+              <form
+                onSubmit={handleConnect}
+                className="flex flex-col gap-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-[15px] font-semibold text-black">
+                      {status?.is_connected
+                        ? 'Bakong merchant credentials'
+                        : 'Connect Bakong merchant account'}
+                    </h2>
+                    <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                      Enter your Bakong receiving details. Kova manages the
+                      platform Bakong API token centrally.
+                    </p>
+                  </div>
+                  <SellerPrimaryButton type="submit" disabled={saving}>
+                    {saving ? 'Saving...' : 'Save configuration'}
+                  </SellerPrimaryButton>
                 </div>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full transition-colors"
-                >
-                  {saving ? 'Saving...' : 'Save configuration'}
-                </button>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="flex flex-col gap-1.5 sm:col-span-2">
-                  <span className="text-[12px] font-semibold text-black">
-                    Bakong Account ID
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={accountId}
-                    onChange={(e) => setAccountId(e.target.value)}
-                    placeholder="yourstore@aclb"
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] font-mono outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-black">
-                    Merchant display name
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={merchantName}
-                    onChange={(e) => setMerchantName(e.target.value)}
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-black">
-                    Merchant city
-                  </span>
-                  <input
-                    type="text"
-                    value={merchantCity}
-                    onChange={(e) => setMerchantCity(e.target.value)}
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
-                  />
-                </label>
-              </div>
-            </form>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <label className="flex flex-col gap-1.5 sm:col-span-2">
+                    <span className="text-[12px] font-semibold text-black">
+                      Bakong Account ID
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={accountId}
+                      onChange={(e) => setAccountId(e.target.value)}
+                      placeholder="yourstore@aclb"
+                      className={`${FIELD_INPUT_CLASS} font-mono`}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold text-black">
+                      Merchant display name
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={merchantName}
+                      onChange={(e) => setMerchantName(e.target.value)}
+                      className={FIELD_INPUT_CLASS}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold text-black">
+                      Merchant city
+                    </span>
+                    <input
+                      type="text"
+                      value={merchantCity}
+                      onChange={(e) => setMerchantCity(e.target.value)}
+                      className={FIELD_INPUT_CLASS}
+                    />
+                  </label>
+                </div>
+              </form>
+            </SellerCard>
 
-            <aside className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-              <div className="flex items-center justify-between">
-                <h2 className="text-[15.5px] font-bold text-black">
+            <SellerCard padding="md" className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-[15px] font-semibold text-black">
                   Connection status
                 </h2>
                 {status && (
-                  <StatusPill
+                  <SellerStatusBadge
                     label={status.is_enabled ? 'Checkout Active' : 'Disabled'}
                     tone={status.is_enabled ? 'green' : 'neutral'}
                   />
@@ -2593,19 +2822,19 @@ export function SellerBakongPage() {
               </div>
 
               <dl className="flex flex-col divide-y divide-[#f1f1f1] text-[12.5px]">
-                <div className="flex items-center justify-between py-2.5">
+                <div className="flex items-center justify-between py-2.5 gap-2">
                   <dt className="text-[#767676]">Bakong ID</dt>
-                  <dd className="font-mono font-semibold text-black">
+                  <dd className="font-mono font-semibold text-black truncate">
                     {status?.account?.bakong_account_id || 'Not connected'}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-2.5">
+                <div className="flex items-center justify-between py-2.5 gap-2">
                   <dt className="text-[#767676]">Merchant</dt>
-                  <dd className="font-semibold text-black">
+                  <dd className="font-semibold text-black truncate">
                     {status?.account?.merchant_name || '—'}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-2.5">
+                <div className="flex items-center justify-between py-2.5 gap-2">
                   <dt className="text-[#767676]">Platform API token</dt>
                   <dd
                     className={`font-semibold ${
@@ -2619,7 +2848,7 @@ export function SellerBakongPage() {
                       : 'Pending admin setup'}
                   </dd>
                 </div>
-                <div className="flex items-center justify-between py-2.5">
+                <div className="flex items-center justify-between py-2.5 gap-2">
                   <dt className="text-[#767676]">Last checked</dt>
                   <dd className="text-[#555555]">
                     {status?.account?.last_checked_at
@@ -2631,77 +2860,43 @@ export function SellerBakongPage() {
 
               {status?.is_connected && (
                 <div className="flex flex-wrap gap-2 pt-2 border-t border-[#f1f1f1]">
-                  <button
-                    type="button"
+                  <SellerToolbarButton
                     disabled={toggling || disconnecting}
                     onClick={() => void handleToggle()}
-                    className="bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] disabled:opacity-60 text-[12px] font-semibold text-black px-3.5 py-2 rounded-full transition-colors"
                   >
                     {toggling
                       ? 'Updating...'
                       : status.is_enabled
                         ? 'Pause KHQR'
                         : 'Enable KHQR'}
-                  </button>
+                  </SellerToolbarButton>
                   <button
                     type="button"
                     disabled={disconnecting || toggling}
                     onClick={() => setConfirmDisconnectOpen(true)}
-                    className="bg-[#fdecec] hover:bg-[#fad8d8] disabled:opacity-60 text-[12px] font-semibold text-[#e5322d] px-3.5 py-2 rounded-full transition-colors"
+                    className="bg-[#fdecec] hover:bg-[#fad8d8] disabled:opacity-60 text-[12.5px] font-semibold text-[#e5322d] px-3.5 h-[34px] rounded-[10px] transition-colors cursor-pointer"
                   >
                     {disconnecting ? 'Disconnecting...' : 'Disconnect'}
                   </button>
                 </div>
               )}
-            </aside>
+            </SellerCard>
           </div>
 
-          <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-[15.5px] font-bold text-black">
-                Store KHQR transactions
-              </h2>
-              <FilterPillTabs<'all' | 'successful' | 'pending' | 'expired'>
-                value={txFilter}
-                onChange={(next) => {
-                  setTxFilter(next);
-                  setTxPage(1);
-                }}
-                options={[
-                  {
-                    id: 'all',
-                    label: 'All',
-                    count:
-                      (txStats?.successful_count ?? 0) +
-                        (txStats?.pending_count ?? 0) +
-                        (txStats?.failed_count ?? 0) || txs.length,
-                  },
-                  {
-                    id: 'successful',
-                    label: 'Successful',
-                    count: txStats?.successful_count ?? 0,
-                  },
-                  {
-                    id: 'pending',
-                    label: 'Pending',
-                    count: txStats?.pending_count ?? 0,
-                  },
-                  {
-                    id: 'expired',
-                    label: 'Expired / Failed',
-                    count: txStats?.failed_count ?? 0,
-                  },
-                ]}
-              />
-            </div>
+          <div className="flex flex-col gap-2.5">
+            <h2 className="text-[14.5px] font-semibold text-black">
+              Store KHQR transactions
+            </h2>
 
-            {filteredTxs.length === 0 ? (
-              <p className="py-10 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[14px]">
-                No KHQR transactions found for this filter.
-              </p>
+            {pagedTxs.length === 0 ? (
+              <SellerCard className="py-10 text-center">
+                <p className="text-[13px] text-[#767676]">
+                  No KHQR transactions found for this filter.
+                </p>
+              </SellerCard>
             ) : (
-              <DashboardTableFrame>
-                <table className="kova-data-table">
+              <SellerTableFrame>
+                <table>
                   <thead>
                     <tr>
                       <th>Bill #</th>
@@ -2712,7 +2907,7 @@ export function SellerBakongPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredTxs.map((t) => (
+                    {pagedTxs.map((t) => (
                       <tr key={t.id}>
                         <td className="font-mono text-[12px] font-medium text-black">
                           {t.bill_number}
@@ -2722,11 +2917,18 @@ export function SellerBakongPage() {
                             ? `#${t.child_order.order_number}`
                             : '—'}
                         </td>
-                        <td className="font-semibold text-[#ff6e20]">
+                        <td className="font-semibold text-[#ff6e20] tabular-nums">
                           {t.currency} {Number(t.amount).toFixed(2)}
                         </td>
                         <td>
-                          <TableStatus label={t.payment_status} />
+                          <SellerStatusBadge
+                            label={t.payment_status}
+                            tone={
+                              t.payment_status === 'successful'
+                                ? 'green'
+                                : undefined
+                            }
+                          />
                         </td>
                         <td className="text-[#8a8a8a] whitespace-nowrap">
                           {formatShortDate(t.created_at)}
@@ -2735,18 +2937,23 @@ export function SellerBakongPage() {
                     ))}
                   </tbody>
                 </table>
-              </DashboardTableFrame>
+              </SellerTableFrame>
             )}
 
-            <TablePagination
-              page={Math.min(txPage, Math.max(1, txLastPage))}
-              lastPage={txLastPage}
-              total={txTotal}
+            <SellerPagination
+              page={safeTxPage}
+              lastPage={effectiveTxLastPage}
+              total={effectiveTxTotal}
               perPage={txPerPage}
+              perPageOptions={PER_PAGE_OPTIONS}
+              onPerPageChange={(next) => {
+                setTxPerPage(next);
+                setTxPage(1);
+              }}
               itemLabel="transactions"
               onPageChange={setTxPage}
             />
-          </section>
+          </div>
         </>
       )}
 
@@ -2757,20 +2964,12 @@ export function SellerBakongPage() {
         subtitle="Buyers will not be able to pay with Bakong KHQR for your store until you reconnect."
         widthClass="max-w-[440px]"
         footer={
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              disabled={disconnecting}
-              onClick={() => setConfirmDisconnectOpen(false)}
-              className="bg-white border border-[#ececec] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
-            >
-              Cancel
-            </button>
+          <div className="flex items-center justify-end">
             <button
               type="button"
               disabled={disconnecting}
               onClick={() => void handleDisconnect()}
-              className="bg-[#e5322d] hover:bg-[#c8231e] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
+              className="bg-[#e5322d] hover:bg-[#c8231e] disabled:opacity-60 text-white text-[12.5px] font-semibold px-4 h-[34px] rounded-[10px] cursor-pointer"
             >
               {disconnecting ? 'Disconnecting...' : 'Disconnect Bakong'}
             </button>
@@ -2797,7 +2996,7 @@ export function SellerPayoutsPage() {
   const [payoutPage, setPayoutPage] = useState(1);
   const [payoutLastPage, setPayoutLastPage] = useState(1);
   const [payoutTotal, setPayoutTotal] = useState(0);
-  const [payoutPerPage, setPayoutPerPage] = useState(15);
+  const [payoutPerPage, setPayoutPerPage] = useState(10);
   const [loading, setLoading] = useState(true);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -2812,7 +3011,7 @@ export function SellerPayoutsPage() {
     try {
       const [d, p, b] = await Promise.allSettled([
         storeOwnerApi.getDashboard(),
-        storeOwnerApi.getPayouts(payoutPage),
+        storeOwnerApi.getPayouts(payoutPage, payoutPerPage),
         storeOwnerApi.getBakongStatus(),
       ]);
       if (reqId !== payoutReqIdRef.current) return;
@@ -2821,7 +3020,6 @@ export function SellerPayoutsPage() {
         setPayouts(p.value.data);
         setPayoutLastPage(p.value.last_page);
         setPayoutTotal(p.value.total);
-        setPayoutPerPage(p.value.per_page || 15);
       }
       if (b.status === 'fulfilled') setBakong(b.value);
       if (
@@ -2841,7 +3039,7 @@ export function SellerPayoutsPage() {
         setLoading(false);
       }
     }
-  }, [showToast, payoutPage]);
+  }, [showToast, payoutPage, payoutPerPage]);
 
   useEffect(() => {
     let active = true;
@@ -2854,6 +3052,19 @@ export function SellerPayoutsPage() {
   }, [loadPayouts]);
 
   const avail = dash?.financials.available_balance ?? 0;
+
+  const {
+    paged: pagedPayouts,
+    safePage: safePayoutPage,
+    lastPage: effectivePayoutLastPage,
+    total: effectivePayoutTotal,
+  } = paginateWithFallback(
+    payouts,
+    payoutPage,
+    payoutPerPage,
+    payoutTotal,
+    payoutLastPage,
+  );
 
   const handleRequest = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -2897,70 +3108,67 @@ export function SellerPayoutsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Payouts & bank accounts"
-        subtitle="Track net earnings settlements to your Cambodian bank or Bakong account and request withdrawals."
-        actions={
-          <button
-            type="button"
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        right={
+          <SellerPrimaryButton
             onClick={() => {
               setAmount(avail >= 10 ? avail.toFixed(2) : '');
               setDrawerOpen(true);
             }}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors"
           >
-            Withdraw ${avail.toFixed(2)}
-          </button>
+            <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+            <span>Request Payout</span>
+          </SellerPrimaryButton>
         }
       />
 
       {loading || !dash ? (
         <>
-          <DashboardKpiSkeleton count={4} />
-          <DashboardTableSkeleton rows={4} />
+          <SellerStatsStripSkeleton count={4} />
+          <SellerTableSkeleton rows={4} />
         </>
       ) : (
         <>
-          <KpiGrid
+          <SellerStatsStrip
             items={[
               {
-                label: 'Available balance',
+                label: 'Available Balance',
                 value: `$${dash.financials.available_balance.toFixed(2)}`,
-                sub: 'Available for withdrawal',
-                badge: 'Ready',
-                tone: 'green',
+                sub: `Net earnings: $${dash.financials.net_earnings.toFixed(2)}`,
+                badge: avail >= 10 ? 'Ready' : 'Below min',
+                badgeTone: avail >= 10 ? 'green' : 'neutral',
               },
               {
-                label: 'Net earnings',
-                value: `$${dash.financials.net_earnings.toFixed(2)}`,
-                sub: `After $${dash.financials.platform_commission.toFixed(2)} platform fees`,
-                badge: 'Lifetime',
-                tone: 'neutral',
-              },
-              {
-                label: 'Pending payouts',
+                label: 'Pending Payouts',
                 value: `$${dash.financials.pending_payouts.toFixed(2)}`,
                 sub: 'Processing settlement',
                 badge:
                   dash.financials.pending_payouts > 0 ? 'In progress' : 'None',
-                tone:
+                badgeTone:
                   dash.financials.pending_payouts > 0 ? 'orange' : 'neutral',
               },
               {
-                label: 'Paid payouts',
+                label: 'Total Paid Out',
                 value: `$${dash.financials.paid_payouts.toFixed(2)}`,
-                sub: 'Transferred to your account',
+                sub: `Platform fees: $${dash.financials.platform_commission.toFixed(2)}`,
                 badge: 'Settled',
-                tone: 'green',
+                badgeTone: 'green',
+              },
+              {
+                label: 'Min Withdrawal',
+                value: '$10.00',
+                sub: 'Bakong or Cambodia bank',
+                badge: 'Policy',
+                badgeTone: 'neutral',
               },
             ]}
           />
 
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-5 items-start">
-            <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-4 items-start">
+            <div className="flex flex-col gap-2.5 min-w-0">
               <div>
-                <h2 className="text-[15.5px] font-bold text-black">
+                <h2 className="text-[14.5px] font-semibold text-black">
                   Payout history
                 </h2>
                 <p className="text-[12px] text-[#8a8a8a] mt-0.5">
@@ -2968,13 +3176,15 @@ export function SellerPayoutsPage() {
                 </p>
               </div>
 
-              {payouts.length === 0 ? (
-                <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[14px]">
-                  No payout requests submitted yet.
-                </p>
+              {pagedPayouts.length === 0 ? (
+                <SellerCard className="py-12 text-center">
+                  <p className="text-[13px] text-[#767676]">
+                    No payout requests submitted yet.
+                  </p>
+                </SellerCard>
               ) : (
-                <DashboardTableFrame>
-                  <table className="kova-data-table">
+                <SellerTableFrame>
+                  <table>
                     <thead>
                       <tr>
                         <th>Payout ID</th>
@@ -2985,7 +3195,7 @@ export function SellerPayoutsPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {payouts.map((po) => (
+                      {pagedPayouts.map((po) => (
                         <tr key={po.id}>
                           <td className="font-mono text-[12px] font-medium text-black">
                             {po.payout_reference}
@@ -2998,7 +3208,7 @@ export function SellerPayoutsPage() {
                           </td>
                           <td>
                             <p
-                              className={`font-semibold ${
+                              className={`font-semibold tabular-nums ${
                                 po.status === 'paid'
                                   ? 'text-[#029500]'
                                   : 'text-[#ff6e20]'
@@ -3008,7 +3218,7 @@ export function SellerPayoutsPage() {
                             </p>
                           </td>
                           <td>
-                            <TableStatus label={po.status} />
+                            <SellerStatusBadge label={po.status} />
                           </td>
                           <td className="text-[#8a8a8a] whitespace-nowrap">
                             {formatShortDate(po.created_at)}
@@ -3017,22 +3227,27 @@ export function SellerPayoutsPage() {
                       ))}
                     </tbody>
                   </table>
-                </DashboardTableFrame>
+                </SellerTableFrame>
               )}
 
-              <TablePagination
-                page={Math.min(payoutPage, Math.max(1, payoutLastPage))}
-                lastPage={payoutLastPage}
-                total={payoutTotal}
+              <SellerPagination
+                page={safePayoutPage}
+                lastPage={effectivePayoutLastPage}
+                total={effectivePayoutTotal}
                 perPage={payoutPerPage}
+                perPageOptions={PER_PAGE_OPTIONS}
+                onPerPageChange={(next) => {
+                  setPayoutPerPage(next);
+                  setPayoutPage(1);
+                }}
                 itemLabel="payouts"
                 onPageChange={setPayoutPage}
               />
-            </section>
+            </div>
 
-            <aside className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
+            <SellerCard padding="sm" className="flex flex-col gap-3">
               <div>
-                <h2 className="text-[15.5px] font-bold text-black">
+                <h2 className="text-[15px] font-semibold text-black">
                   Linked payout accounts
                 </h2>
                 <p className="text-[12px] text-[#8a8a8a] mt-0.5">
@@ -3041,38 +3256,38 @@ export function SellerPayoutsPage() {
               </div>
 
               <div
-                className={`rounded-[14px] p-4 border flex items-start justify-between gap-2 ${
+                className={`rounded-[10px] p-3.5 border flex items-start justify-between gap-2 ${
                   bakong?.is_connected
                     ? 'border-[#ff6e20]/70 bg-[#fff9f5]'
-                    : 'border-[#ececec] bg-[#fafafa]'
+                    : 'border-[#ececec] bg-[#f7f7f7]'
                 }`}
               >
                 <div className="min-w-0">
-                  <p className="text-[13.5px] font-bold text-black">
+                  <p className="text-[13px] font-semibold text-black">
                     Bakong Wallet KHQR
                   </p>
                   <p className="text-[11.5px] font-mono text-[#767676] truncate mt-0.5">
                     {bakong?.account?.bakong_account_id || 'Not connected yet'}
                   </p>
                 </div>
-                <StatusPill
+                <SellerStatusBadge
                   label={bakong?.is_connected ? 'Primary' : 'Setup'}
-                  tone={bakong?.is_connected ? 'orange' : 'neutral'}
+                  tone={bakong?.is_connected ? 'amber' : 'neutral'}
                 />
               </div>
 
-              <div className="p-2.5 border border-[#ececec] bg-[#fafafa] flex items-start justify-between gap-2 rounded-[14px]">
+              <div className="p-3.5 border border-[#ececec] bg-[#f7f7f7] flex items-start justify-between gap-2 rounded-[10px]">
                 <div>
-                  <p className="text-[13.5px] font-bold text-black">
+                  <p className="text-[13px] font-semibold text-black">
                     Cambodia Bank Transfer
                   </p>
                   <p className="text-[11.5px] text-[#767676] mt-0.5">
                     ABA / ACLEDA / Wing USD settlement
                   </p>
                 </div>
-                <StatusPill label="Available" tone="green" />
+                <SellerStatusBadge label="Available" tone="green" />
               </div>
-            </aside>
+            </SellerCard>
           </div>
         </>
       )}
@@ -3083,14 +3298,13 @@ export function SellerPayoutsPage() {
         title="Request payout withdrawal"
         subtitle={`Available balance: $${avail.toFixed(2)} (min $10.00)`}
         footer={
-          <button
+          <SellerPrimaryButton
             type="submit"
             form="seller-payout-form"
             disabled={submitting}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
           >
             {submitting ? 'Submitting...' : 'Submit withdrawal'}
-          </button>
+          </SellerPrimaryButton>
         }
       >
         <form
@@ -3098,11 +3312,11 @@ export function SellerPayoutsPage() {
           onSubmit={handleRequest}
           className="flex flex-col gap-4"
         >
-          <div className="bg-[#f7f7f7] p-2.5 flex items-center justify-between rounded-[14px]">
+          <div className="bg-[#f7f7f7] border border-[#ececec] p-3 flex items-center justify-between rounded-[10px]">
             <span className="text-[12.5px] text-[#767676]">
               Withdrawable balance
             </span>
-            <span className="text-[18px] font-bold text-[#029500]">
+            <span className="text-[18px] font-bold text-[#029500] tabular-nums">
               ${avail.toFixed(2)}
             </span>
           </div>
@@ -3120,7 +3334,7 @@ export function SellerPayoutsPage() {
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder={avail >= 10 ? '10.00' : 'Insufficient balance'}
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+              className={FIELD_INPUT_CLASS}
             />
           </label>
 
@@ -3133,7 +3347,7 @@ export function SellerPayoutsPage() {
               onChange={(e) =>
                 setMethod(e.target.value as 'bakong' | 'bank_transfer')
               }
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+              className={FIELD_INPUT_CLASS}
             >
               <option value="bakong">Bakong Account</option>
               <option value="bank_transfer">Cambodia Bank Transfer</option>
@@ -3147,6 +3361,12 @@ export function SellerPayoutsPage() {
 
 export function SellerStorefrontPage() {
   const { showToast, refreshUser, refreshCatalog } = useStore();
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState<'profile' | 'shipping'>(() =>
+    searchParams.get('tab') === 'shipping' ? 'shipping' : 'profile',
+  );
+  const shipping = useSellerShippingMethods();
+
   const [profile, setProfile] = useState<SellerStoreProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -3358,7 +3578,12 @@ export function SellerStorefrontPage() {
   };
 
   if (loading || !profile) {
-    return <DashboardTableSkeleton rows={6} />;
+    return (
+      <div className="flex flex-col gap-4">
+        <SellerStatsStripSkeleton count={4} />
+        <SellerTableSkeleton rows={6} />
+      </div>
+    );
   }
 
   const savedLocParts =
@@ -3397,413 +3622,436 @@ export function SellerStorefrontPage() {
     policies.trim() !== (profile.policies || '').trim();
 
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Storefront profile"
-        subtitle="Manage your public store identity, logo, cover banner, contact info, and buyer policies."
-        actions={
-          <button
-            type="button"
-            onClick={() => setPreviewOpen(true)}
-            className="bg-white border border-[#ececec] hover:border-[#cccccc] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors"
-          >
-            Preview live store
-          </button>
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <>
+            <SellerToolbarButton
+              active={activeTab === 'profile'}
+              onClick={() => setActiveTab('profile')}
+            >
+              <FigmaIcon name="user" className="w-3.5 h-3.5" />
+              <span>Store Profile</span>
+            </SellerToolbarButton>
+            <SellerToolbarButton
+              active={activeTab === 'shipping'}
+              onClick={() => setActiveTab('shipping')}
+            >
+              <FigmaIcon name="truck" className="w-3.5 h-3.5" />
+              <span>Shipping Methods ({shipping.methods.length})</span>
+            </SellerToolbarButton>
+          </>
+        }
+        right={
+          <>
+            <SellerToolbarButton onClick={() => setPreviewOpen(true)}>
+              <FigmaIcon name="external-link" className="w-3.5 h-3.5" />
+              <span>Preview live store</span>
+            </SellerToolbarButton>
+            {activeTab === 'shipping' && (
+              <SellerPrimaryButton onClick={shipping.openNewDrawer}>
+                <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+                <span>Add Method</span>
+              </SellerPrimaryButton>
+            )}
+          </>
         }
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-5 items-start">
-        <div className="flex flex-col gap-4">
-          <form
-            onSubmit={handleSaveIdentity}
-            className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]"
-          >
-            <h2 className="text-[15.5px] font-bold text-black">
-              Store identity &amp; URL
-            </h2>
+      {activeTab === 'shipping' ? (
+        <SellerShippingPanel shipping={shipping} />
+      ) : (
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-4 items-start">
+          <div className="flex flex-col gap-4">
+            <SellerCard padding="md">
+              <form
+                onSubmit={handleSaveIdentity}
+                className="flex flex-col gap-4"
+              >
+                <h2 className="text-[15px] font-semibold text-black">
+                  Store identity &amp; URL
+                </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[12px] font-semibold text-black">
-                  Store name
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
-                />
-              </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold text-black">
+                      Store name
+                    </span>
+                    <input
+                      type="text"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      className={FIELD_INPUT_CLASS}
+                    />
+                  </label>
 
-              <div className="flex flex-col gap-1.5">
-                <span className="text-[12px] font-semibold text-black">
-                  Store URL
-                </span>
-                <div className="border border-[#ececec] bg-[#f7f7f7] px-3.5 py-2.5 text-[13px] text-[#767676] truncate rounded-[14px]">
-                  www.kovashops.store/store/{profile.slug}
-                </div>
-              </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold text-black">
+                      Store URL
+                    </span>
+                    <div className="h-[40px] border border-[#ececec] bg-[#f7f7f7] px-3.5 flex items-center text-[12.5px] text-[#767676] truncate rounded-[10px]">
+                      www.kovashops.store/store/{profile.slug}
+                    </div>
+                  </div>
 
-              <label className="flex flex-col gap-1.5 sm:col-span-2">
-                <span className="text-[12px] font-semibold text-black">
-                  Store description
-                </span>
-                <textarea
-                  rows={3}
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Tell buyers what you specialize in and your warranty promise..."
-                  className="border border-[#ececec] focus:border-[#ff6e20] rounded-[12px] p-3.5 text-[13.5px] outline-none"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[12px] font-semibold text-black">
-                  Support phone
-                </span>
-                <input
-                  type="text"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
-                />
-              </label>
-
-              <label className="flex flex-col gap-1.5">
-                <span className="text-[12px] font-semibold text-black">
-                  Support email
-                </span>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
-                />
-              </label>
-
-              <div className="sm:col-span-2 pt-2 border-t border-[#f1f1f1] flex flex-col gap-3">
-                <div>
-                  <h3 className="text-[13px] font-bold text-black">
-                    Store pickup address
-                  </h3>
-                  <p className="text-[11.5px] text-[#8a8a8a] mt-0.5">
-                    Select your store location and optionally add a Google Maps
-                    link for customers.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <CambodiaLocationSelector
-                    province={province}
-                    district={district}
-                    commune={commune}
-                    required={false}
-                    onChange={(loc) => {
-                      setProvince(loc.province);
-                      setDistrict(loc.district);
-                      setCommune(loc.commune);
-                    }}
-                  />
+                  <label className="flex flex-col gap-1.5 sm:col-span-2">
+                    <span className="text-[12px] font-semibold text-black">
+                      Store description
+                    </span>
+                    <textarea
+                      rows={3}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="Tell buyers what you specialize in and your warranty promise..."
+                      className={FIELD_TEXTAREA_CLASS}
+                    />
+                  </label>
 
                   <label className="flex flex-col gap-1.5">
                     <span className="text-[12px] font-semibold text-black">
-                      Google Maps link (optional)
+                      Support phone
                     </span>
                     <input
-                      type="url"
-                      value={googleMapsUrl}
-                      onChange={(e) => setGoogleMapsUrl(e.target.value)}
-                      placeholder="https://maps.google.com/..."
-                      className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                      type="text"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      className={FIELD_INPUT_CLASS}
                     />
                   </label>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold text-black">
+                      Support email
+                    </span>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className={FIELD_INPUT_CLASS}
+                    />
+                  </label>
+
+                  <div className="sm:col-span-2 pt-3 border-t border-[#f1f1f1] flex flex-col gap-3">
+                    <div>
+                      <h3 className="text-[13px] font-semibold text-black">
+                        Store pickup address
+                      </h3>
+                      <p className="text-[11.5px] text-[#8a8a8a] mt-0.5">
+                        Select your store location and optionally add a Google
+                        Maps link for customers.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <CambodiaLocationSelector
+                        province={province}
+                        district={district}
+                        commune={commune}
+                        required={false}
+                        onChange={(loc) => {
+                          setProvince(loc.province);
+                          setDistrict(loc.district);
+                          setCommune(loc.commune);
+                        }}
+                      />
+
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-[12px] font-semibold text-black">
+                          Google Maps link (optional)
+                        </span>
+                        <input
+                          type="url"
+                          value={googleMapsUrl}
+                          onChange={(e) => setGoogleMapsUrl(e.target.value)}
+                          placeholder="https://maps.google.com/..."
+                          className={FIELD_INPUT_CLASS}
+                        />
+                      </label>
+                    </div>
+
+                    {(() => {
+                      const locationPreview = [
+                        commune.trim(),
+                        district.trim(),
+                        province.trim(),
+                      ]
+                        .filter(Boolean)
+                        .join(', ');
+                      const safePreviewUrl = toSafeHttpUrl(googleMapsUrl);
+                      if (!locationPreview && !safePreviewUrl) return null;
+                      return (
+                        <div className="bg-[#f7f7f7] border border-[#ececec] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 rounded-[10px]">
+                          <div className="flex items-center gap-2 min-w-0 text-[12.5px] text-[#555555]">
+                            <FigmaIcon
+                              name="map-pin"
+                              className="w-4 h-4 text-[#ff6e20] shrink-0"
+                            />
+                            <span className="truncate">
+                              <strong className="text-black">
+                                Location preview:
+                              </strong>{' '}
+                              {locationPreview || 'No area selected yet'}
+                            </span>
+                          </div>
+                          {safePreviewUrl && (
+                            <a
+                              href={safePreviewUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[12px] font-semibold text-[#ff6e20] hover:underline shrink-0"
+                            >
+                              Open Google Maps
+                            </a>
+                          )}
+                        </div>
+                      );
+                    })()}
+                  </div>
                 </div>
 
-                {(() => {
-                  const locationPreview = [
-                    commune.trim(),
-                    district.trim(),
-                    province.trim(),
-                  ]
-                    .filter(Boolean)
-                    .join(', ');
-                  const safePreviewUrl = toSafeHttpUrl(googleMapsUrl);
-                  if (!locationPreview && !safePreviewUrl) return null;
-                  return (
-                    <div className="bg-[#f7f7f7] border border-[#ececec] px-4 py-3 flex flex-wrap items-center justify-between gap-2 rounded-[14px]">
-                      <div className="flex items-center gap-2 min-w-0 text-[13px] text-[#555555]">
-                        <FigmaIcon
-                          name="map-pin"
-                          className="w-4 h-4 text-[#ff6e20] shrink-0"
-                        />
-                        <span className="truncate">
-                          <strong className="text-black">
-                            Location preview:
-                          </strong>{' '}
-                          {locationPreview || 'No area selected yet'}
-                        </span>
-                      </div>
-                      {safePreviewUrl && (
-                        <a
-                          href={safePreviewUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[12px] font-semibold text-[#ff6e20] hover:underline shrink-0"
-                        >
-                          Open Google Maps
-                        </a>
-                      )}
-                    </div>
-                  );
-                })()}
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end pt-3 border-t border-[#f1f1f1]">
-              <button
-                type="submit"
-                disabled={!isIdentityDirty || savingSection === 'identity'}
-                className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors ${
-                  isIdentityDirty
-                    ? 'bg-[#ff6e20] hover:bg-[#e85d12] text-white cursor-pointer disabled:opacity-60'
-                    : 'bg-[#e7f6e7] text-[#029500] cursor-default'
-                }`}
-              >
-                {savingSection === 'identity' ? (
-                  <span>Saving...</span>
-                ) : isIdentityDirty ? (
-                  <span>Save</span>
-                ) : (
-                  <>
-                    <FigmaIcon name="check" className="w-3.5 h-3.5" />
-                    <span>Saved</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-
-          <form
-            onSubmit={handleSavePolicies}
-            className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]"
-          >
-            <div>
-              <h2 className="text-[15.5px] font-bold text-black">
-                Store announcements &amp; policies
-              </h2>
-              <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                Displayed on your public storefront and product pages
-              </p>
-            </div>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-semibold text-black">
-                Storefront announcement banner
-              </span>
-              <input
-                type="text"
-                value={announcements}
-                onChange={(e) => setAnnouncements(e.target.value)}
-                placeholder="e.g. Same-day delivery inside Phnom Penh for orders before 2:00 PM"
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12px] font-semibold text-black">
-                Return &amp; warranty policy
-              </span>
-              <textarea
-                rows={3}
-                value={policies}
-                onChange={(e) => setPolicies(e.target.value)}
-                placeholder="7-day hassle-free returns for unopened items. 12-month warranty..."
-                className="border border-[#ececec] focus:border-[#ff6e20] rounded-[12px] p-3.5 text-[13.5px] outline-none"
-              />
-            </label>
-
-            <div className="flex items-center justify-end pt-3 border-t border-[#f1f1f1]">
-              <button
-                type="submit"
-                disabled={!isPoliciesDirty || savingSection === 'policies'}
-                className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors ${
-                  isPoliciesDirty
-                    ? 'bg-[#ff6e20] hover:bg-[#e85d12] text-white cursor-pointer disabled:opacity-60'
-                    : 'bg-[#e7f6e7] text-[#029500] cursor-default'
-                }`}
-              >
-                {savingSection === 'policies' ? (
-                  <span>Saving...</span>
-                ) : isPoliciesDirty ? (
-                  <span>Save</span>
-                ) : (
-                  <>
-                    <FigmaIcon name="check" className="w-3.5 h-3.5" />
-                    <span>Saved</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-            <h2 className="text-[15.5px] font-bold text-black">
-              Logo &amp; banner
-            </h2>
-
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'copy';
-                if (!draggingBanner) setDraggingBanner(true);
-              }}
-              onDragLeave={() => setDraggingBanner(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDraggingBanner(false);
-                if (uploading) return;
-                const file = e.dataTransfer.files?.[0];
-                if (file) void uploadBrandingFile('banner', file);
-              }}
-              className={`flex flex-col gap-2 rounded-[16px] transition-all ${
-                draggingBanner
-                  ? 'ring-2 ring-[#ff6e20] bg-[#ffefe6]/50 p-1.5 -m-1.5'
-                  : ''
-              }`}
-            >
-              {profile.banner ? (
-                <div className="relative">
-                  <img
-                    src={profile.banner}
-                    alt="Store cover banner"
-                    className="w-full h-[128px] rounded-[14px] object-cover border border-[#ececec]"
-                  />
-                  {draggingBanner && (
-                    <div className="absolute inset-0 rounded-[14px] bg-[#ff6e20]/20 border-2 border-dashed border-[#ff6e20] flex items-center justify-center text-[12px] font-bold text-[#ff6e20] bg-white/80">
-                      Drop cover banner here
-                    </div>
+                <div className="flex items-center justify-end pt-3 border-t border-[#f1f1f1]">
+                  {isIdentityDirty ? (
+                    <SellerPrimaryButton
+                      type="submit"
+                      disabled={savingSection === 'identity'}
+                    >
+                      {savingSection === 'identity' ? 'Saving...' : 'Save'}
+                    </SellerPrimaryButton>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled
+                      className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold px-3.5 h-[34px] rounded-[10px] bg-[#e7f6e7] text-[#029500] cursor-default"
+                    >
+                      <FigmaIcon name="check" className="w-3.5 h-3.5" />
+                      <span>Saved</span>
+                    </button>
                   )}
                 </div>
-              ) : (
-                <div className="w-full h-[128px] bg-[#f7f7f7] border border-dashed border-[#dcdcdc] flex flex-col items-center justify-center gap-1 text-[#8a8a8a] rounded-[14px]">
-                  <FigmaIcon name="upload" className="w-5 h-5 text-[#979797]" />
-                  <span className="text-[12px] font-medium">
-                    {draggingBanner
-                      ? 'Drop cover banner here'
-                      : 'Drag & drop or upload cover banner'}
-                  </span>
-                </div>
-              )}
-              <p className="text-[11px] text-[#8a8a8a]">
-                Max 20MB · Drag &amp; drop supported
-              </p>
-              <label className="inline-flex items-center justify-center bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-semibold text-black px-4 py-2 rounded-full cursor-pointer transition-colors w-full">
-                {uploading ? 'Uploading...' : 'Upload cover banner'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  disabled={uploading}
-                  onChange={(e) => void handleBrandingUpload('banner', e)}
-                  className="hidden"
-                />
-              </label>
-            </div>
+              </form>
+            </SellerCard>
 
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'copy';
-                if (!draggingLogo) setDraggingLogo(true);
-              }}
-              onDragLeave={() => setDraggingLogo(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setDraggingLogo(false);
-                if (uploading) return;
-                const file = e.dataTransfer.files?.[0];
-                if (file) void uploadBrandingFile('logo', file);
-              }}
-              className={`flex items-center gap-3.5 pt-2.5 border-t border-[#f1f1f1] rounded-[14px] transition-all ${
-                draggingLogo
-                  ? 'ring-2 ring-[#ff6e20] bg-[#ffefe6]/60 p-2 -mx-1'
-                  : ''
-              }`}
-            >
-              {profile.logo ? (
-                <img
-                  src={profile.logo}
-                  alt={profile.name}
-                  className="w-14 h-14 rounded-[14px] object-cover border border-[#ececec] shrink-0"
-                />
-              ) : (
-                <span className="w-14 h-14 rounded-[14px] bg-[#ff6e20] text-white text-[16px] font-bold flex items-center justify-center shrink-0">
-                  {profile.name.slice(0, 2).toUpperCase()}
-                </span>
-              )}
-              <div className="flex flex-col gap-1.5 min-w-0">
-                <p className="text-[12.5px] font-bold text-black">
-                  Store logo
-                </p>
+            <SellerCard padding="md">
+              <form
+                onSubmit={handleSavePolicies}
+                className="flex flex-col gap-3.5"
+              >
+                <div>
+                  <h2 className="text-[15px] font-semibold text-black">
+                    Store announcements &amp; policies
+                  </h2>
+                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                    Displayed on your public storefront and product pages
+                  </p>
+                </div>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-[12px] font-semibold text-black">
+                    Storefront announcement banner
+                  </span>
+                  <input
+                    type="text"
+                    value={announcements}
+                    onChange={(e) => setAnnouncements(e.target.value)}
+                    placeholder="e.g. Same-day delivery inside Phnom Penh for orders before 2:00 PM"
+                    className={FIELD_INPUT_CLASS}
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-[12px] font-semibold text-black">
+                    Return &amp; warranty policy
+                  </span>
+                  <textarea
+                    rows={3}
+                    value={policies}
+                    onChange={(e) => setPolicies(e.target.value)}
+                    placeholder="7-day hassle-free returns for unopened items. 12-month warranty..."
+                    className={FIELD_TEXTAREA_CLASS}
+                  />
+                </label>
+
+                <div className="flex items-center justify-end pt-3 border-t border-[#f1f1f1]">
+                  {isPoliciesDirty ? (
+                    <SellerPrimaryButton
+                      type="submit"
+                      disabled={savingSection === 'policies'}
+                    >
+                      {savingSection === 'policies' ? 'Saving...' : 'Save'}
+                    </SellerPrimaryButton>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled
+                      className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold px-3.5 h-[34px] rounded-[10px] bg-[#e7f6e7] text-[#029500] cursor-default"
+                    >
+                      <FigmaIcon name="check" className="w-3.5 h-3.5" />
+                      <span>Saved</span>
+                    </button>
+                  )}
+                </div>
+              </form>
+            </SellerCard>
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <SellerCard padding="sm" className="flex flex-col gap-3.5">
+              <h2 className="text-[15px] font-semibold text-black">
+                Logo &amp; banner
+              </h2>
+
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'copy';
+                  if (!draggingBanner) setDraggingBanner(true);
+                }}
+                onDragLeave={() => setDraggingBanner(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDraggingBanner(false);
+                  if (uploading) return;
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) void uploadBrandingFile('banner', file);
+                }}
+                className={`flex flex-col gap-2 rounded-[10px] transition-all ${
+                  draggingBanner
+                    ? 'ring-2 ring-[#ff6e20] bg-[#ffefe6]/50 p-1.5 -m-1.5'
+                    : ''
+                }`}
+              >
+                {profile.banner ? (
+                  <div className="relative">
+                    <img
+                      src={profile.banner}
+                      alt="Store cover banner"
+                      className="w-full h-[128px] rounded-[10px] object-cover border border-[#ececec]"
+                    />
+                    {draggingBanner && (
+                      <div className="absolute inset-0 rounded-[10px] bg-[#ff6e20]/20 border-2 border-dashed border-[#ff6e20] flex items-center justify-center text-[12px] font-bold text-[#ff6e20] bg-white/80">
+                        Drop cover banner here
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="w-full h-[128px] bg-[#f7f7f7] border border-dashed border-[#dcdcdc] flex flex-col items-center justify-center gap-1 text-[#8a8a8a] rounded-[10px]">
+                    <FigmaIcon name="upload" className="w-5 h-5 text-[#979797]" />
+                    <span className="text-[12px] font-medium">
+                      {draggingBanner
+                        ? 'Drop cover banner here'
+                        : 'Drag & drop or upload cover banner'}
+                    </span>
+                  </div>
+                )}
                 <p className="text-[11px] text-[#8a8a8a]">
-                  {draggingLogo
-                    ? 'Drop logo image here'
-                    : 'Drag & drop or click · Max 20MB'}
+                  Max 20MB · Drag &amp; drop supported
                 </p>
-                <label className="inline-flex items-center justify-center bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-semibold text-black px-3.5 py-1.5 rounded-full cursor-pointer transition-colors w-fit">
-                  {uploading ? 'Uploading...' : 'Upload new logo'}
+                <label className="kova-seller-toolbar-btn inline-flex items-center justify-center bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-medium text-black px-3.5 h-[34px] rounded-[10px] cursor-pointer transition-colors w-full">
+                  {uploading ? 'Uploading...' : 'Upload cover banner'}
                   <input
                     type="file"
                     accept="image/*"
                     disabled={uploading}
-                    onChange={(e) => void handleBrandingUpload('logo', e)}
+                    onChange={(e) => void handleBrandingUpload('banner', e)}
                     className="hidden"
                   />
                 </label>
               </div>
-            </div>
-          </section>
 
-          <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3 rounded-[24px]">
-            <h2 className="text-[15.5px] font-bold text-black">
-              Store verification &amp; status
-            </h2>
-            <dl className="flex flex-col divide-y divide-[#f1f1f1] text-[12.5px]">
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-[#767676]">Store status</dt>
-                <dd className="font-semibold text-[#029500] inline-flex items-center gap-1 capitalize">
-                  <span>
-                    {profile.is_verified ? 'Live & Verified' : profile.status}
-                  </span>
-                  {profile.is_verified && <VerifiedBadge size="xs" />}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-[#767676]">Commission rate</dt>
-                <dd className="font-semibold text-black">
-                  {profile.commission_rate !== null &&
-                  profile.commission_rate !== undefined
-                    ? `${profile.commission_rate}%`
-                    : 'Platform default'}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-[#767676]">Bakong KHQR</dt>
-                <dd>
-                  <StatusPill
-                    label={
-                      profile.bakong_account?.connection_status ||
-                      'Not configured'
-                    }
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'copy';
+                  if (!draggingLogo) setDraggingLogo(true);
+                }}
+                onDragLeave={() => setDraggingLogo(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDraggingLogo(false);
+                  if (uploading) return;
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) void uploadBrandingFile('logo', file);
+                }}
+                className={`flex items-center gap-3.5 pt-3 border-t border-[#f1f1f1] rounded-[10px] transition-all ${
+                  draggingLogo
+                    ? 'ring-2 ring-[#ff6e20] bg-[#ffefe6]/60 p-2 -mx-1'
+                    : ''
+                }`}
+              >
+                {profile.logo ? (
+                  <img
+                    src={profile.logo}
+                    alt={profile.name}
+                    className="w-14 h-14 rounded-[10px] object-cover border border-[#ececec] shrink-0"
                   />
-                </dd>
+                ) : (
+                  <span className="w-14 h-14 rounded-[10px] bg-[#ff6e20] text-white text-[16px] font-bold flex items-center justify-center shrink-0">
+                    {profile.name.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
+                <div className="flex flex-col gap-1.5 min-w-0">
+                  <p className="text-[12.5px] font-semibold text-black">
+                    Store logo
+                  </p>
+                  <p className="text-[11px] text-[#8a8a8a]">
+                    {draggingLogo
+                      ? 'Drop logo image here'
+                      : 'Drag & drop or click · Max 20MB'}
+                  </p>
+                  <label className="kova-seller-toolbar-btn inline-flex items-center justify-center bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-medium text-black px-3 h-[30px] rounded-[8px] cursor-pointer transition-colors w-fit">
+                    {uploading ? 'Uploading...' : 'Upload new logo'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={uploading}
+                      onChange={(e) => void handleBrandingUpload('logo', e)}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
               </div>
-            </dl>
-          </section>
+            </SellerCard>
+
+            <SellerCard padding="md" className="flex flex-col gap-3">
+              <h2 className="text-[15px] font-semibold text-black">
+                Store verification &amp; status
+              </h2>
+              <dl className="flex flex-col divide-y divide-[#f1f1f1] text-[12.5px]">
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-[#767676]">Store status</dt>
+                  <dd className="font-semibold text-[#029500] inline-flex items-center gap-1 capitalize">
+                    <span>
+                      {profile.is_verified ? 'Live & Verified' : profile.status}
+                    </span>
+                    {profile.is_verified && <VerifiedBadge size="xs" />}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-[#767676]">Commission rate</dt>
+                  <dd className="font-semibold text-black">
+                    {profile.commission_rate !== null &&
+                    profile.commission_rate !== undefined
+                      ? `${profile.commission_rate}%`
+                      : 'Platform default'}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-[#767676]">Bakong KHQR</dt>
+                  <dd>
+                    <SellerStatusBadge
+                      label={
+                        profile.bakong_account?.connection_status ||
+                        'Not configured'
+                      }
+                    />
+                  </dd>
+                </div>
+              </dl>
+            </SellerCard>
+          </div>
         </div>
-      </div>
+      )}
 
       <StorefrontPreviewModal
         open={previewOpen}

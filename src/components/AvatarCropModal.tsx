@@ -8,6 +8,7 @@ export interface AvatarCropModalProps {
   open: boolean;
   file: File | null;
   uploading?: boolean;
+  variant?: 'default' | 'seller';
   onCancel: () => void;
   onConfirm: (croppedFile: File) => void | Promise<void>;
 }
@@ -20,6 +21,7 @@ export function AvatarCropModal({
   open,
   file,
   uploading = false,
+  variant = 'default',
   onCancel,
   onConfirm,
 }: AvatarCropModalProps) {
@@ -32,6 +34,7 @@ export function AvatarCropModal({
       key={`${file.name}-${file.size}-${file.lastModified}`}
       file={file}
       uploading={uploading}
+      variant={variant}
       onCancel={onCancel}
       onConfirm={onConfirm}
     />
@@ -41,11 +44,13 @@ export function AvatarCropModal({
 function AvatarCropModalDialog({
   file,
   uploading,
+  variant = 'default',
   onCancel,
   onConfirm,
 }: {
   file: File;
   uploading: boolean;
+  variant?: 'default' | 'seller';
   onCancel: () => void;
   onConfirm: (croppedFile: File) => void | Promise<void>;
 }) {
@@ -252,6 +257,7 @@ function AvatarCropModalDialog({
   };
 
   const busy = uploading || processing;
+  const isSeller = variant === 'seller';
   const dispW = naturalSize ? naturalSize.w * baseScale * zoom : viewportSize;
   const dispH = naturalSize ? naturalSize.h * baseScale * zoom : viewportSize;
 
@@ -267,11 +273,19 @@ function AvatarCropModalDialog({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[400px] bg-white border border-[#ececec] rounded-[24px] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-3.5"
+        className={
+          isSeller
+            ? 'w-full max-w-[420px] kova-seller-card bg-white border border-[#EAEAEA] rounded-[14px] p-4 sm:p-5 shadow-2xl flex flex-col gap-4'
+            : 'w-full max-w-[400px] bg-white border border-[#ececec] rounded-[24px] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-3.5'
+        }
       >
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-[16px] font-bold text-black leading-tight">
+            <h2
+              className={`text-[16px] font-bold leading-tight ${
+                isSeller ? 'text-[#111111]' : 'text-black'
+              }`}
+            >
               Adjust profile photo
             </h2>
             <p className="text-[12px] text-[#8a8a8a] mt-0.5 inline-flex items-center gap-1">
@@ -284,7 +298,11 @@ function AvatarCropModalDialog({
             disabled={busy}
             onClick={onCancel}
             aria-label="Close cropper"
-            className="w-8 h-8 rounded-full bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center transition-colors shrink-0 disabled:opacity-50"
+            className={
+              isSeller
+                ? 'w-8 h-8 rounded-[8px] kova-seller-toolbar-btn border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] flex items-center justify-center transition-colors shrink-0 disabled:opacity-40 cursor-pointer'
+                : 'w-8 h-8 rounded-full bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center transition-colors shrink-0 disabled:opacity-50'
+            }
           >
             <FigmaIcon name="x" className="w-4 h-4" />
           </button>
@@ -297,7 +315,9 @@ function AvatarCropModalDialog({
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
           onWheel={handleWheel}
-          className="relative w-[260px] h-[260px] sm:w-[300px] sm:h-[300px] mx-auto overflow-hidden rounded-[10px] bg-[#141414] select-none touch-none cursor-grab active:cursor-grabbing border border-[#ececec]"
+          className={`relative w-[260px] h-[260px] sm:w-[300px] sm:h-[300px] mx-auto overflow-hidden rounded-[10px] bg-[#141414] select-none touch-none cursor-grab active:cursor-grabbing border ${
+            isSeller ? 'border-[#EAEAEA]' : 'border-[#ececec]'
+          }`}
         >
           {imageUrl && (
             <img
@@ -345,7 +365,11 @@ function AvatarCropModalDialog({
             disabled={busy || zoom <= MIN_ZOOM}
             onClick={() => handleZoomChange(zoom - 0.2)}
             aria-label="Zoom out"
-            className="w-8 h-8 rounded-full bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center transition-colors shrink-0 disabled:opacity-40"
+            className={
+              isSeller
+                ? 'w-8 h-8 rounded-[8px] kova-seller-toolbar-btn border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] flex items-center justify-center transition-colors shrink-0 disabled:opacity-40 cursor-pointer'
+                : 'w-8 h-8 rounded-full bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center transition-colors shrink-0 disabled:opacity-40'
+            }
           >
             <FigmaIcon name="zoom-out" className="w-4 h-4" />
           </button>
@@ -365,47 +389,82 @@ function AvatarCropModalDialog({
             disabled={busy || zoom >= MAX_ZOOM}
             onClick={() => handleZoomChange(zoom + 0.2)}
             aria-label="Zoom in"
-            className="w-8 h-8 rounded-full bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center transition-colors shrink-0 disabled:opacity-40"
+            className={
+              isSeller
+                ? 'w-8 h-8 rounded-[8px] kova-seller-toolbar-btn border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] flex items-center justify-center transition-colors shrink-0 disabled:opacity-40 cursor-pointer'
+                : 'w-8 h-8 rounded-full bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center transition-colors shrink-0 disabled:opacity-40'
+            }
           >
             <FigmaIcon name="zoom-in" className="w-4 h-4" />
           </button>
         </div>
 
         {cropError && (
-          <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] border border-[#e5322d]/25 px-3 py-2 rounded-[12px] text-center">
+          <p
+            className={`text-[12px] font-medium text-[#e5322d] bg-[#fdecec] border border-[#e5322d]/25 px-3 py-2 text-center ${
+              isSeller ? 'rounded-[10px]' : 'rounded-[12px]'
+            }`}
+          >
             {cropError}
           </p>
         )}
 
-        <div className="flex items-center justify-center gap-4 pt-1">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={onCancel}
-            aria-label="Cancel avatar upload"
-            title="Cancel"
-            className="w-12 h-12 rounded-full bg-[#f7f7f7] hover:bg-[#fff0f0] border border-[#ececec] hover:border-[#e5322d]/40 text-[#555555] hover:text-[#e5322d] flex items-center justify-center transition-colors disabled:opacity-50"
-          >
-            <FigmaIcon name="x" className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            disabled={busy || !naturalSize}
-            onClick={() => void handleConfirm()}
-            aria-label="Confirm and upload avatar"
-            title="Save avatar"
-            className="w-12 h-12 rounded-full bg-[#ff6e20] hover:bg-[#e85d12] text-white flex items-center justify-center transition-colors disabled:opacity-50"
-          >
-            {busy ? (
-              <Loader2
-                className="w-5 h-5 animate-spin"
-                strokeWidth={ICON_STROKE_WIDTH}
-              />
-            ) : (
-              <FigmaIcon name="check" className="w-5 h-5" />
-            )}
-          </button>
-        </div>
+        {isSeller ? (
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EFEFEF]">
+            <button
+              type="button"
+              disabled={busy || !naturalSize}
+              onClick={() => void handleConfirm()}
+              aria-label="Confirm and upload avatar"
+              className="h-[36px] px-4 rounded-[10px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              {busy ? (
+                <>
+                  <Loader2
+                    className="w-4 h-4 animate-spin"
+                    strokeWidth={ICON_STROKE_WIDTH}
+                  />
+                  <span>Saving...</span>
+                </>
+              ) : (
+                <>
+                  <FigmaIcon name="check" className="w-4 h-4" />
+                  <span>Save photo</span>
+                </>
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center gap-4 pt-1">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onCancel}
+              aria-label="Cancel avatar upload"
+              title="Cancel"
+              className="w-12 h-12 rounded-full bg-[#f7f7f7] hover:bg-[#fff0f0] border border-[#ececec] hover:border-[#e5322d]/40 text-[#555555] hover:text-[#e5322d] flex items-center justify-center transition-colors disabled:opacity-50"
+            >
+              <FigmaIcon name="x" className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              disabled={busy || !naturalSize}
+              onClick={() => void handleConfirm()}
+              aria-label="Confirm and upload avatar"
+              title="Save avatar"
+              className="w-12 h-12 rounded-full bg-[#ff6e20] hover:bg-[#e85d12] text-white flex items-center justify-center transition-colors disabled:opacity-50"
+            >
+              {busy ? (
+                <Loader2
+                  className="w-5 h-5 animate-spin"
+                  strokeWidth={ICON_STROKE_WIDTH}
+                />
+              ) : (
+                <FigmaIcon name="check" className="w-5 h-5" />
+              )}
+            </button>
+          </div>
+        )}
       </div>
     </div>,
     document.body,

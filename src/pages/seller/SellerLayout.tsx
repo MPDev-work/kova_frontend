@@ -7,6 +7,7 @@ import {
   useNavigate,
 } from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
+import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { useDashboardTheme } from '../../utils/useDashboardTheme';
 import {
   storeOwnerApi,
@@ -17,10 +18,11 @@ import { FigmaIcon, type FigmaIconName } from '../../components/FigmaIcon';
 import { KovaLogo } from '../../components/KovaLogo';
 import { NotificationModal } from '../../components/NotificationModal';
 import {
-  CustomerSettingsSkeleton,
-  DashboardPageSkeleton,
+  SellerPageSkeleton,
+  SellerShellSkeleton,
 } from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { StorefrontPreviewModal } from './SellerStorePreviewPage';
 
 interface SellerNavItem {
   label: string;
@@ -31,53 +33,72 @@ interface SellerNavItem {
   exact?: boolean;
 }
 
-function getSellerBreadcrumbs(storeName: string, pathname: string): string[] {
+interface SellerNavSection {
+  title: string;
+  items: SellerNavItem[];
+}
+
+interface SellerHeaderMeta {
+  title: string;
+  crumb?: string;
+  parentTo?: string;
+}
+
+function getSellerHeaderMeta(pathname: string): SellerHeaderMeta {
   if (pathname === '/seller' || pathname === '/seller/') {
-    return [storeName, 'Overview'];
+    return { title: 'Overview' };
   }
   if (pathname.startsWith('/seller/products/new')) {
-    return [storeName, 'Products', 'Add product'];
+    return {
+      title: 'Product',
+      crumb: 'Add product',
+      parentTo: '/seller/products',
+    };
   }
   if (pathname.includes('/seller/products/') && pathname.endsWith('/edit')) {
-    return [storeName, 'Products', 'Edit product'];
+    return {
+      title: 'Product',
+      crumb: 'Edit product',
+      parentTo: '/seller/products',
+    };
   }
   if (pathname.startsWith('/seller/products')) {
-    return [storeName, 'Products', 'All products'];
+    return { title: 'Product' };
   }
   if (pathname.startsWith('/seller/inventory')) {
-    return [storeName, 'Inventory'];
+    return { title: 'Inventory' };
   }
   if (pathname.startsWith('/seller/orders')) {
-    return [storeName, 'Orders'];
+    return { title: 'Orders' };
   }
   if (pathname.startsWith('/seller/reviews')) {
-    return [storeName, 'Customer Reviews'];
+    return { title: 'Reviews' };
   }
   if (pathname.startsWith('/seller/followers')) {
-    return [storeName, 'Followers'];
+    return { title: 'Followers' };
   }
   if (pathname.startsWith('/seller/messages')) {
-    return [storeName, 'Customer Messages'];
+    return { title: 'Messages' };
   }
   if (pathname.startsWith('/seller/promotions')) {
-    return [storeName, 'Discounts & Promotions'];
+    return { title: 'Discounts' };
   }
   if (pathname.startsWith('/seller/bakong')) {
-    return [storeName, 'Payments', 'Bakong KHQR'];
+    return { title: 'Bakong KHQR' };
   }
   if (pathname.startsWith('/seller/payouts')) {
-    return [storeName, 'Finance', 'Payouts & Banks'];
+    return { title: 'Finance & Payouts' };
   }
   if (pathname.startsWith('/seller/storefront')) {
-    return [storeName, 'Storefront', 'Profile & Policies'];
+    return { title: 'Storefront' };
   }
   if (pathname.startsWith('/seller/preview')) {
-    return [storeName, 'Storefront Preview'];
+    return { title: 'Store Preview' };
   }
   if (pathname.startsWith('/seller/settings')) {
-    return [storeName, 'Account Settings'];
+    return { title: 'Settings' };
   }
-  return [storeName, 'Seller Center'];
+  return { title: 'Seller Center' };
 }
 
 export function SellerLayout() {
@@ -97,6 +118,7 @@ export function SellerLayout() {
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
   const [notifModalOpen, setNotifModalOpen] = useState(false);
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
   const { isDark, toggleTheme } = useDashboardTheme('seller');
   const [storeProfile, setStoreProfile] = useState<SellerStoreProfile | null>(
     null,
@@ -104,6 +126,8 @@ export function SellerLayout() {
   const [summary, setSummary] = useState<SellerDashboardData | null>(null);
   const [openMessagesCount, setOpenMessagesCount] = useState(0);
   const [followersCount, setFollowersCount] = useState(0);
+
+  useBodyScrollLock(mobileSidebarOpen);
 
   const isStoreOwner = Boolean(
     user?.roles?.includes('store_owner') || user?.store,
@@ -120,7 +144,10 @@ export function SellerLayout() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        searchInputRef.current?.focus();
+        setSidebarOpen(true);
+        requestAnimationFrame(() => {
+          searchInputRef.current?.focus();
+        });
       } else if (e.key === 'Escape') {
         setMobileSidebarOpen(false);
       }
@@ -154,13 +181,13 @@ export function SellerLayout() {
   }, [isStoreOwner, isApproved]);
 
   if (bootstrapping) {
-    return <CustomerSettingsSkeleton />;
+    return <SellerShellSkeleton />;
   }
 
   if (!isSignedIn || !user) {
     return (
       <div className="min-h-screen w-full bg-[#f7f7f7] flex items-center justify-center p-4">
-        <div className="bg-white border border-[#ececec] p-8 max-w-[440px] w-full text-center flex flex-col items-center gap-2.5 sm:gap-3 rounded-[24px]">
+        <div className="bg-white border border-[#ececec] p-6 sm:p-8 max-w-[440px] w-full text-center flex flex-col items-center gap-2.5 sm:gap-3 rounded-[14px]">
           <KovaLogo size="sm" />
           <h1 className="text-[22px] font-bold text-black">
             Sign in to your Seller Center
@@ -172,13 +199,13 @@ export function SellerLayout() {
           <div className="flex flex-wrap gap-2.5 pt-1">
             <Link
               to="/login"
-              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-full"
+              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-[10px] transition-colors"
             >
               Sign in
             </Link>
             <Link
               to="/become-a-seller"
-              className="bg-white border border-[#ececec] hover:border-black text-black text-[13.5px] font-semibold px-6 py-2.5 rounded-full"
+              className="bg-white border border-[#ececec] hover:border-black text-black text-[13.5px] font-semibold px-6 py-2.5 rounded-[10px] transition-colors"
             >
               Become a seller
             </Link>
@@ -191,7 +218,7 @@ export function SellerLayout() {
   if (!isStoreOwner) {
     return (
       <div className="min-h-screen w-full bg-[#f7f7f7] flex items-center justify-center p-4">
-        <div className="bg-white border border-[#ececec] p-8 max-w-[460px] w-full text-center flex flex-col items-center gap-2.5 sm:gap-3 rounded-[24px]">
+        <div className="bg-white border border-[#ececec] p-6 sm:p-8 max-w-[460px] w-full text-center flex flex-col items-center gap-2.5 sm:gap-3 rounded-[14px]">
           <KovaLogo size="sm" />
           <h1 className="text-[22px] font-bold text-black">
             Open your store on Kova
@@ -203,13 +230,13 @@ export function SellerLayout() {
           <div className="flex flex-wrap gap-2.5 pt-1">
             <Link
               to="/become-a-seller"
-              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-full"
+              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-[10px] transition-colors"
             >
               Apply for a store
             </Link>
             <Link
               to="/"
-              className="bg-white border border-[#ececec] hover:border-black text-black text-[13.5px] font-semibold px-6 py-2.5 rounded-full"
+              className="bg-white border border-[#ececec] hover:border-black text-black text-[13.5px] font-semibold px-6 py-2.5 rounded-[10px] transition-colors"
             >
               Back to marketplace
             </Link>
@@ -226,10 +253,10 @@ export function SellerLayout() {
     }
     return (
       <div className="min-h-screen w-full bg-[#f7f7f7] flex items-center justify-center p-4">
-        <div className="bg-white border border-[#ececec] p-8 max-w-[500px] w-full text-center flex flex-col items-center gap-2.5 sm:gap-3 rounded-[24px]">
+        <div className="bg-white border border-[#ececec] p-6 sm:p-8 max-w-[500px] w-full text-center flex flex-col items-center gap-2.5 sm:gap-3 rounded-[14px]">
           <KovaLogo size="sm" />
           <span
-            className={`text-[11px] font-bold px-3.5 py-1 rounded-full capitalize ${
+            className={`text-[11px] font-bold px-3.5 py-1 rounded-[8px] capitalize ${
               storeStatus === 'suspended'
                 ? 'bg-[#fdecec] text-[#e5322d]'
                 : 'bg-[#ffefe6] text-[#ff6e20]'
@@ -249,7 +276,7 @@ export function SellerLayout() {
             {storeStatus !== 'suspended' && (
               <Link
                 to="/"
-                className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-full"
+                className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-[10px] transition-colors"
               >
                 Continue shopping
               </Link>
@@ -257,14 +284,14 @@ export function SellerLayout() {
             <button
               type="button"
               onClick={() => void refreshUser()}
-              className="bg-white border border-[#ececec] hover:border-black text-black text-[13.5px] font-semibold px-6 py-2.5 rounded-full transition-colors"
+              className="bg-white border border-[#ececec] hover:border-black text-black text-[13.5px] font-semibold px-6 py-2.5 rounded-[10px] transition-colors cursor-pointer"
             >
               Refresh status
             </button>
             <button
               type="button"
               onClick={() => void signOut().then(() => navigate('/login'))}
-              className="bg-white border border-[#ececec] hover:border-[#e5322d] hover:text-[#e5322d] text-black text-[13.5px] font-semibold px-6 py-2.5 rounded-full transition-colors"
+              className="bg-white border border-[#ececec] hover:border-[#e5322d] hover:text-[#e5322d] text-black text-[13.5px] font-semibold px-6 py-2.5 rounded-[10px] transition-colors cursor-pointer"
             >
               Sign out
             </button>
@@ -300,78 +327,68 @@ export function SellerLayout() {
     .slice(0, 2)
     .toUpperCase();
 
-  const navItems: SellerNavItem[] = [
-    { label: 'Overview', to: '/seller', icon: 'home', exact: true },
+  const navSections: SellerNavSection[] = [
     {
-      label: 'Products',
-      to: '/seller/products',
-      icon: 'package',
-      badge: summary?.inventory.total_products,
-      badgeTone: 'neutral',
+      title: 'MAIN MENU',
+      items: [
+        { label: 'Overview', to: '/seller', icon: 'home', exact: true },
+        {
+          label: 'Products',
+          to: '/seller/products',
+          icon: 'package',
+          badge: summary?.inventory.total_products,
+          badgeTone: 'neutral',
+        },
+        {
+          label: 'Orders',
+          to: '/seller/orders',
+          icon: 'shopping-bag',
+          badge:
+            summary && summary.orders.pending > 0
+              ? summary.orders.pending
+              : undefined,
+          badgeTone: 'orange',
+        },
+        {
+          label: 'Inventory',
+          to: '/seller/inventory',
+          icon: 'sliders',
+          badge:
+            summary && summary.inventory.low_stock_count > 0
+              ? `${summary.inventory.low_stock_count} low`
+              : undefined,
+          badgeTone: 'red',
+        },
+        {
+          label: 'Messages',
+          to: '/seller/messages',
+          icon: 'mail',
+          badge: openMessagesCount > 0 ? openMessagesCount : undefined,
+          badgeTone: 'neutral',
+        },
+      ],
     },
     {
-      label: 'Inventory',
-      to: '/seller/inventory',
-      icon: 'sliders',
-      badge:
-        summary && summary.inventory.low_stock_count > 0
-          ? `${summary.inventory.low_stock_count} low`
-          : undefined,
-      badgeTone: 'red',
+      title: 'STORE & GROWTH',
+      items: [
+        { label: 'Reviews', to: '/seller/reviews', icon: 'star' },
+        {
+          label: 'Followers',
+          to: '/seller/followers',
+          icon: 'heart',
+          badge: followersCount > 0 ? followersCount : undefined,
+          badgeTone: 'neutral',
+        },
+        { label: 'Discounts', to: '/seller/promotions', icon: 'tag' },
+        { label: 'Storefront', to: '/seller/storefront', icon: 'user' },
+      ],
     },
     {
-      label: 'Orders',
-      to: '/seller/orders',
-      icon: 'shopping-bag',
-      badge:
-        summary && summary.orders.pending > 0
-          ? summary.orders.pending
-          : undefined,
-      badgeTone: 'orange',
-    },
-    {
-      label: 'Reviews',
-      to: '/seller/reviews',
-      icon: 'star',
-    },
-    {
-      label: 'Followers',
-      to: '/seller/followers',
-      icon: 'heart',
-      badge: followersCount > 0 ? followersCount : undefined,
-      badgeTone: 'orange',
-    },
-    {
-      label: 'Messages',
-      to: '/seller/messages',
-      icon: 'mail',
-      badge: openMessagesCount > 0 ? openMessagesCount : undefined,
-      badgeTone: 'orange',
-    },
-    {
-      label: 'Storefront',
-      to: '/seller/storefront',
-      icon: 'user',
-    },
-    {
-      label: 'Discounts',
-      to: '/seller/promotions',
-      icon: 'tag',
-    },
-    {
-      label: 'Finance & Payouts',
-      to: '/seller/payouts',
-      icon: 'shield',
-    },
-    {
-      label: 'Bakong KHQR',
-      to: '/seller/bakong',
-      icon: 'zap',
-    },
-    {
-      label: 'Account Settings',
-      to: '/seller/settings',
-      icon: 'lock',
+      title: 'FINANCE',
+      items: [
+        { label: 'Bakong KHQR', to: '/seller/bakong', icon: 'zap' },
+        { label: 'Payouts', to: '/seller/payouts', icon: 'shield' },
+      ],
     },
   ];
 
@@ -389,134 +406,219 @@ export function SellerLayout() {
     } else {
       navigate(`/seller/products?search=${encodeURIComponent(q)}`);
     }
+    setMobileSidebarOpen(false);
   };
 
-  const crumbs = getSellerBreadcrumbs(storeName, location.pathname);
+  const headerMeta = getSellerHeaderMeta(location.pathname);
   const bellCount =
     unreadNotificationsCount > 0 ? unreadNotificationsCount : openMessagesCount;
   const isFullBleedPage = location.pathname.startsWith('/seller/messages');
   const isMobileActiveChat =
     isFullBleedPage && Boolean(new URLSearchParams(location.search).get('chat'));
 
+  const renderNavLink = (item: SellerNavItem, isMobile: boolean) => {
+    const active = isNavActive(item);
+    return (
+      <Link
+        key={item.to}
+        to={item.to}
+        onClick={() => {
+          if (isMobile) setMobileSidebarOpen(false);
+        }}
+        className={`relative flex items-center justify-between gap-2 px-2.5 h-[34px] rounded-[10px] text-[13px] transition-all ${
+          active
+            ? 'kova-seller-nav-active bg-white border border-[#E6E6E8] shadow-[0_1px_2px_rgba(0,0,0,0.04)] font-semibold text-[#111111]'
+            : 'kova-seller-nav-link border border-transparent text-[#52525B] font-medium hover:bg-[#EFEFF1] hover:text-[#111111]'
+        }`}
+      >
+        {active && (
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-[16px] rounded-r-full bg-[#FF6E20]"
+          />
+        )}
+        <span className="flex items-center gap-2.5 min-w-0">
+          <FigmaIcon
+            name={item.icon}
+            className={`w-[15px] h-[15px] shrink-0 ${
+              active ? 'text-[#111111]' : 'text-[#71717A]'
+            }`}
+          />
+          <span className="truncate">{item.label}</span>
+        </span>
+        {item.badge !== undefined && (
+          <span
+            className={`kova-seller-nav-badge text-[10.5px] font-semibold px-[7px] py-[1px] rounded-[6px] leading-[1.35] shrink-0 tabular-nums ${
+              item.badgeTone === 'red'
+                ? 'kova-seller-nav-badge-red bg-[#FEE2E2] text-[#DC2626]'
+                : item.badgeTone === 'orange'
+                  ? 'kova-seller-nav-badge-orange bg-[#FFEFE6] text-[#DF540C]'
+                  : 'kova-seller-nav-badge-neutral bg-[#EFEFF2] text-[#52525B]'
+            }`}
+          >
+            {item.badge}
+          </span>
+        )}
+      </Link>
+    );
+  };
+
   const renderSidebarBody = (isMobile: boolean) => (
-    <>
-      <div className="flex flex-col gap-3.5 overflow-y-auto no-scrollbar">
-        <div className="flex items-center justify-between gap-2 px-1.5 pt-0.5">
-          <KovaLogo size="sm" to="/seller" />
-          {isMobile && (
+    <div className="flex flex-col h-full gap-3 min-h-0 overflow-y-auto no-scrollbar">
+      <div className="flex flex-col gap-3">
+        <div className="kova-seller-store-card rounded-[12px] border border-[#EAEAEA] bg-white px-2.5 py-2 flex items-center justify-between gap-2">
+          <Link
+            to="/seller/storefront"
+            onClick={() => {
+              if (isMobile) setMobileSidebarOpen(false);
+            }}
+            className="flex items-center gap-2.5 min-w-0 flex-1"
+          >
+            {storeLogo ? (
+              <img
+                src={storeLogo}
+                alt={storeName}
+                className="w-8 h-8 rounded-[8px] object-cover shrink-0 border border-[#EAEAEA] bg-white"
+              />
+            ) : (
+              <span className="kova-seller-store-avatar w-8 h-8 rounded-[8px] bg-[#18181B] text-white text-[11.5px] font-bold flex items-center justify-center shrink-0">
+                {initials}
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1 min-w-0">
+                <p className="text-[13px] font-semibold text-[#111111] truncate leading-tight">
+                  {storeName}
+                </p>
+                {storeVerified && <VerifiedBadge size="xs" />}
+              </div>
+              <p className="text-[11px] text-[#71717A] truncate leading-tight mt-0.5">
+                {storeVerified ? `Official · ${storeCity}` : storeCity}
+              </p>
+            </div>
+          </Link>
+
+          {isMobile ? (
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(false)}
               aria-label="Close sidebar"
-              className="w-8 h-8 rounded-[10px] bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#767676] flex items-center justify-center transition-colors shrink-0"
+              className="w-7 h-7 rounded-[8px] text-[#71717A] hover:text-[#111111] hover:bg-[#F4F4F5] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
             >
               <FigmaIcon name="x" className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(false)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className="w-7 h-7 rounded-[8px] text-[#71717A] hover:text-[#111111] hover:bg-[#F4F4F5] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                className="w-3.5 h-3.5"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11.5 11.5L8 8L11.5 4.5M7 11.5L3.5 8L7 4.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
           )}
         </div>
 
-        <Link
-          to="/seller/storefront"
-          onClick={() => {
-            if (isMobile) setMobileSidebarOpen(false);
-          }}
-          className="bg-[#f7f7f7] border border-[#ececec] hover:border-[#ff6e20]/50 transition-colors rounded-[14px] p-2.5 flex items-center gap-2.5"
+        <form
+          onSubmit={handleQuickSearch}
+          className="kova-seller-search-box h-[34px] rounded-[9px] bg-white border border-[#E6E6E8] focus-within:border-[#FF6E20] px-2.5 flex items-center gap-2 transition-colors shrink-0"
         >
-          {storeLogo ? (
-            <img
-              src={storeLogo}
-              alt={storeName}
-              className="w-9 h-9 rounded-[10px] object-cover shrink-0 border border-[#ececec] bg-white"
-            />
-          ) : (
-            <span className="w-9 h-9 rounded-[10px] bg-[#ff6e20] text-white text-[12px] font-bold flex items-center justify-center shrink-0">
-              {initials}
-            </span>
-          )}
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1">
-              <p className="text-[13px] font-bold text-black truncate">
-                {storeName}
-              </p>
-              {storeVerified && <VerifiedBadge size="xs" />}
-            </div>
-            <p className="text-[11px] text-[#767676] truncate">
-              {storeVerified ? `Official · ${storeCity}` : storeCity}
-            </p>
-          </div>
-        </Link>
+          <FigmaIcon
+            name="search"
+            className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0"
+          />
+          <input
+            ref={isMobile ? undefined : searchInputRef}
+            type="text"
+            value={quickQuery}
+            onChange={(e) => setQuickQuery(e.target.value)}
+            placeholder="Search"
+            aria-label="Quick search products or orders"
+            className="flex-1 bg-transparent text-[12.5px] text-[#111111] placeholder:text-[#9CA3AF] outline-none min-w-0"
+          />
+          <kbd className="kova-seller-search-kbd hidden sm:inline-flex items-center bg-[#F4F4F5] border border-[#E4E4E7] rounded-[5px] px-1.5 py-[1px] text-[10px] font-medium text-[#71717A] shrink-0">
+            Ctrl K
+          </kbd>
+        </form>
 
-        <nav className="flex flex-col gap-0.5 pt-0.5">
-          {navItems.map((item) => {
-            const active = isNavActive(item);
-            return (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => {
-                  if (isMobile) setMobileSidebarOpen(false);
-                }}
-                className={`flex items-center justify-between px-2.5 py-[8.5px] rounded-[11px] text-[13px] transition-colors ${
-                  active
-                    ? 'bg-[#ffefe6] text-[#ff6e20] font-semibold'
-                    : 'text-[#1c1c1c] font-medium hover:bg-[#f7f7f7]'
-                }`}
-              >
-                <span className="flex items-center gap-2.5 min-w-0">
-                  <FigmaIcon
-                    name={item.icon}
-                    className={`w-[15px] h-[15px] ${
-                      active ? 'text-[#ff6e20]' : 'text-[#6e6e6e]'
-                    }`}
-                  />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {item.badge !== undefined && (
-                  <span
-                    className={`text-[10px] font-bold px-[7px] py-[1px] rounded-full ${
-                      item.badgeTone === 'red'
-                        ? 'bg-[#fdecec] text-[#e5322d]'
-                        : item.badgeTone === 'orange'
-                          ? 'bg-[#ffefe6] text-[#ff6e20]'
-                          : 'bg-[#f4f4f4] text-[#767676]'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
+        <nav
+          aria-label="Seller navigation"
+          className="flex flex-col gap-2.5 pb-1"
+        >
+          {navSections.map((section, idx) => (
+            <div
+              key={section.title}
+              className={
+                idx > 0
+                  ? 'kova-seller-nav-divider pt-2.5 border-t border-[#EAEAEA]'
+                  : ''
+              }
+            >
+              <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                {section.title}
+              </p>
+              <div className="flex flex-col gap-0.5">
+                {section.items.map((item) => renderNavLink(item, isMobile))}
+              </div>
+            </div>
+          ))}
         </nav>
       </div>
 
-      <div className="pt-3">
+      <div className="kova-seller-nav-divider mt-auto pt-2.5 border-t border-[#EAEAEA] flex flex-col gap-0.5 shrink-0">
+        {renderNavLink(
+          { label: 'Settings', to: '/seller/settings', icon: 'lock' },
+          isMobile,
+        )}
+
         <button
           type="button"
           onClick={() => {
             setMobileSidebarOpen(false);
             void signOut().then(() => navigate('/login'));
           }}
-          className="w-full h-[42px] bg-[#f7f7f7] hover:bg-[#fdecec] border border-[#ececec] hover:border-[#e5322d]/30 text-[#555555] hover:text-[#e5322d] rounded-full px-4 flex items-center justify-center gap-2 text-[13px] font-semibold transition-colors cursor-pointer"
+          className="kova-seller-logout-btn flex items-center gap-2.5 px-2.5 h-[34px] rounded-[10px] text-[13px] font-medium text-[#52525B] hover:bg-[#FDECEC] hover:text-[#DC2626] transition-colors cursor-pointer w-full text-left"
         >
-          <FigmaIcon name="log-out" className="w-4 h-4 shrink-0" />
-          <span>Log out</span>
+          <FigmaIcon name="log-out" className="w-[15px] h-[15px] shrink-0" />
+          <span className="truncate">Log out</span>
         </button>
       </div>
-    </>
+    </div>
   );
 
   return (
     <div
-      className={`w-full overflow-x-clip bg-[#f7f7f7] text-black flex ${
+      className={`kova-seller-shell w-full overflow-x-clip bg-[#F7F7F8] text-[#111111] flex ${
         isFullBleedPage
           ? 'fixed inset-0 h-full overflow-hidden'
           : 'relative min-h-screen'
       }`}
     >
+      {mobileSidebarOpen && (
+        <div
+          role="presentation"
+          onClick={() => setMobileSidebarOpen(false)}
+          className="lg:hidden fixed inset-0 z-30 bg-black/25 backdrop-blur-[1px] touch-none cursor-pointer"
+        />
+      )}
+
       <aside
         aria-hidden={!mobileSidebarOpen}
-        className={`lg:hidden fixed inset-y-0 left-0 z-40 w-[240px] px-[14px] py-[16px] flex flex-col justify-between bg-white border-r border-[#ececec] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`kova-seller-sidebar-mobile lg:hidden fixed inset-y-0 left-0 z-40 w-[248px] px-3 py-3 bg-[#F7F7F8] border-r border-[#EAEAEA] overscroll-contain transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           mobileSidebarOpen
             ? 'translate-x-0'
             : '-translate-x-full pointer-events-none'
@@ -526,101 +628,81 @@ export function SellerLayout() {
       </aside>
 
       <aside
-        className={`${
+        className={`kova-seller-sidebar hidden lg:flex flex-col sticky top-0 h-screen shrink-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           sidebarOpen
-            ? 'w-[252px] px-[14px]'
-            : 'w-0 px-0 overflow-hidden border-r-0'
-        } hidden lg:flex flex-col justify-between bg-white border-r border-[#ececec] py-[16px] sticky top-0 h-screen shrink-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`}
+            ? 'w-[240px] px-3 py-3 opacity-100'
+            : 'w-0 px-0 py-3 overflow-hidden opacity-0 pointer-events-none'
+        }`}
       >
-        {renderSidebarBody(false)}
+        <div className="w-[216px] h-full">{renderSidebarBody(false)}</div>
       </aside>
 
       <div
-        className={`relative flex-1 min-w-0 flex flex-col ${
-          isFullBleedPage ? 'h-full overflow-hidden' : 'min-h-screen'
-        } transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          mobileSidebarOpen
-            ? 'translate-x-[240px] lg:translate-x-0'
-            : 'translate-x-0'
-        }`}
+        className={`kova-seller-workspace relative flex-1 min-w-0 w-full flex flex-col bg-white border-0 lg:border-l border-[#EAEAEA] ${
+          isFullBleedPage ? 'h-full min-h-0 overflow-hidden' : 'min-h-screen'
+        } overflow-x-clip`}
       >
-        {mobileSidebarOpen && (
-          <div
-            role="presentation"
-            onClick={() => setMobileSidebarOpen(false)}
-            className="lg:hidden absolute inset-0 z-40 bg-black/20 cursor-pointer"
-          />
-        )}
-
         <header
-          className={`${
+          className={`kova-seller-workspace-header ${
             isMobileActiveChat ? 'hidden lg:flex' : 'flex'
-          } h-[68px] bg-white border-b border-[#ececec] px-4 lg:px-7 items-center justify-between gap-3 sticky top-0 z-30 shrink-0`}
+          } h-[60px] bg-white border-b border-[#EFEFEF] px-4 lg:px-6 items-center justify-between gap-3 sticky top-0 z-30 shrink-0`}
         >
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen((v) => !v)}
               aria-label="Toggle navigation sidebar"
               aria-expanded={mobileSidebarOpen}
-              className="lg:hidden inline-flex items-center justify-center bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#767676] w-9 h-9 rounded-[10px] transition-colors shrink-0 cursor-pointer"
+              className="kova-seller-icon-btn lg:hidden w-8 h-8 rounded-[8px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
             >
               <FigmaIcon name="sidebar" className="w-4 h-4" />
             </button>
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((v) => !v)}
-              aria-label="Toggle sidebar"
-              className="hidden lg:inline-flex items-center justify-center bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#767676] w-9 h-9 rounded-[10px] transition-colors shrink-0 cursor-pointer"
-            >
-              <FigmaIcon name="sidebar" className="w-4 h-4" />
-            </button>
-            <div className="lg:hidden">
-              <KovaLogo size="sm" to="/seller" />
-            </div>
-            <nav
-              aria-label="Breadcrumb"
-              className="hidden sm:flex items-center gap-1.5 text-[13px] font-medium text-[#767676] truncate"
-            >
-              {crumbs.map((c, idx) => (
-                <span
-                  key={c}
-                  className="inline-flex items-center gap-1.5 truncate"
+
+            {!sidebarOpen && (
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Expand sidebar"
+                title="Expand sidebar"
+                className="kova-seller-icon-btn hidden lg:inline-flex w-8 h-8 rounded-[8px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                <FigmaIcon name="sidebar" className="w-4 h-4" />
+              </button>
+            )}
+
+            <div className="flex items-baseline gap-2 min-w-0">
+              {headerMeta.parentTo ? (
+                <Link
+                  to={headerMeta.parentTo}
+                  className="text-[20px] font-semibold tracking-[-0.02em] text-[#111111] hover:text-[#FF6E20] transition-colors truncate"
                 >
-                  {idx > 0 && <span className="text-[#c5c5c5]">/</span>}
-                  <span
-                    className={
-                      idx === crumbs.length - 1
-                        ? 'text-black font-semibold truncate'
-                        : 'truncate'
-                    }
-                  >
-                    {c}
-                  </span>
+                  {headerMeta.title}
+                </Link>
+              ) : (
+                <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-[#111111] truncate">
+                  {headerMeta.title}
+                </h1>
+              )}
+              {headerMeta.crumb && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-medium text-[#71717A] truncate">
+                  <span className="text-[#D4D4D8]">/</span>
+                  <span className="truncate">{headerMeta.crumb}</span>
                 </span>
-              ))}
-            </nav>
+              )}
+            </div>
           </div>
 
-          <form
-            onSubmit={handleQuickSearch}
-            className="hidden md:flex items-center gap-2.5 h-[38px] w-[260px] xl:w-[330px] bg-[#f7f7f7] border border-[#ececec] focus-within:border-[#ff6e20] focus-within:bg-white rounded-full px-3.5 transition-colors"
-          >
-            <FigmaIcon name="search" className="w-3.5 h-3.5 text-[#979797]" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={quickQuery}
-              onChange={(e) => setQuickQuery(e.target.value)}
-              placeholder="Search orders, products, SKU..."
-              className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
-            />
-            <kbd className="hidden xl:inline-flex items-center bg-white border border-[#e5e5e5] rounded-[6px] px-1.5 py-0.5 text-[10px] font-semibold text-[#8a8a8a]">
-              Ctrl K
-            </kbd>
-          </form>
-
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPreviewModalOpen(true)}
+              title="Store Preview"
+              aria-label="Store Preview"
+              className="kova-seller-icon-btn w-8 h-8 rounded-[8px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] hover:text-[#111111] inline-flex items-center justify-center transition-colors cursor-pointer"
+            >
+              <FigmaIcon name="external-link" className="w-4 h-4" />
+            </button>
+
             <button
               type="button"
               onClick={toggleTheme}
@@ -628,10 +710,10 @@ export function SellerLayout() {
                 isDark ? 'Switch to light mode' : 'Switch to dark mode'
               }
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex items-center justify-center bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] border border-[#ececec] text-black w-9 h-9 rounded-full transition-colors cursor-pointer"
+              className="kova-seller-icon-btn w-8 h-8 rounded-[8px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] hover:text-[#111111] inline-flex items-center justify-center transition-colors cursor-pointer"
             >
               {isDark ? (
-                <FigmaIcon name="sun" className="w-4 h-4 text-[#ff6e20]" />
+                <FigmaIcon name="sun" className="w-4 h-4 text-[#FF6E20]" />
               ) : (
                 <FigmaIcon name="moon" className="w-4 h-4" />
               )}
@@ -641,11 +723,12 @@ export function SellerLayout() {
               type="button"
               onClick={() => setNotifModalOpen(true)}
               aria-label="Notifications"
-              className="inline-flex items-center justify-center bg-[#f7f7f7] hover:bg-[#ffefe6] border border-[#ececec] text-black h-9 px-2.5 rounded-full gap-1.5 transition-colors"
+              title="Notifications"
+              className="kova-seller-icon-btn relative h-8 min-w-8 px-2 rounded-[8px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] hover:text-[#111111] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <FigmaIcon name="bell" className="w-4 h-4 text-black" />
+              <FigmaIcon name="bell" className="w-4 h-4" />
               {bellCount > 0 && (
-                <span className="bg-[#ff6e20] text-white text-[10px] font-bold px-1.5 py-[1px] rounded-full leading-tight">
+                <span className="bg-[#FF6E20] text-white text-[10px] font-bold px-1.5 py-[1px] rounded-[6px] leading-tight tabular-nums">
                   {bellCount}
                 </span>
               )}
@@ -653,27 +736,23 @@ export function SellerLayout() {
 
             <Link
               to="/seller/settings"
-              className="hidden sm:flex items-center gap-2 bg-[#fff6f1] hover:bg-[#ffefe6] border border-[#fde1d2] rounded-full pl-1.5 pr-3.5 py-1 transition-colors"
+              title={`${user.name} · Account Settings`}
+              className="kova-seller-icon-btn h-8 rounded-[8px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] pl-1 pr-1 sm:pr-2.5 inline-flex items-center gap-2 transition-colors"
             >
               {user.avatar ? (
                 <img
                   src={user.avatar}
                   alt={user.name}
-                  className="w-7 h-7 rounded-full object-cover"
+                  className="w-6 h-6 rounded-[6px] object-cover shrink-0"
                 />
               ) : (
-                <span className="w-7 h-7 rounded-full bg-[#ff6e20] text-white text-[10.5px] font-bold flex items-center justify-center">
+                <span className="w-6 h-6 rounded-[6px] bg-[#FF6E20] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
                   {ownerInitials}
                 </span>
               )}
-              <div className="leading-tight">
-                <p className="text-[12px] font-semibold text-black max-w-[110px] truncate">
-                  {user.name}
-                </p>
-                <p className="text-[10px] font-semibold text-[#ff6e20]">
-                  Owner
-                </p>
-              </div>
+              <span className="hidden sm:inline text-[12.5px] font-medium text-[#111111] max-w-[104px] truncate">
+                {user.name}
+              </span>
             </Link>
           </div>
         </header>
@@ -682,17 +761,23 @@ export function SellerLayout() {
           className={
             isFullBleedPage
               ? 'flex-1 min-h-0 min-w-0 w-full h-full p-0 overflow-hidden flex flex-col'
-              : 'flex-1 min-w-0 w-full max-w-[1320px] mx-auto px-2.5 lg:px-7 py-4 lg:py-6 overflow-x-clip'
+              : 'flex-1 min-w-0 w-full px-2.5 sm:px-4 lg:px-6 py-4 lg:py-5 flex flex-col overflow-x-clip'
           }
         >
-          <Suspense fallback={<DashboardPageSkeleton />}>
+          <Suspense fallback={<SellerPageSkeleton />}>
             <Outlet />
           </Suspense>
         </main>
       </div>
+
       <NotificationModal
         open={notifModalOpen}
         onClose={() => setNotifModalOpen(false)}
+      />
+
+      <StorefrontPreviewModal
+        open={previewModalOpen}
+        onClose={() => setPreviewModalOpen(false)}
       />
     </div>
   );

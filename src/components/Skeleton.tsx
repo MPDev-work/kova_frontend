@@ -1055,3 +1055,227 @@ export function AuthPageSkeleton() {
     </div>
   );
 }
+
+export function SellerStatsStripSkeleton({ count = 4 }: { count?: number }) {
+  const gridColsClass =
+    count === 1
+      ? 'grid-cols-1'
+      : count === 2
+        ? 'grid-cols-1 sm:grid-cols-2'
+        : count === 3
+          ? 'grid-cols-1 sm:grid-cols-3'
+          : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4';
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`kova-seller-stats-strip rounded-[14px] border border-[#EAEAEA] bg-white grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x divide-[#EFEFEF] overflow-hidden`}
+    >
+      {Array.from({ length: count }).map((_, idx) => (
+        <div key={idx} className="p-4 sm:p-5 flex flex-col gap-2 min-w-0">
+          <Skeleton className="h-3.5 w-24 max-w-full rounded-[6px]" />
+          <Skeleton className="h-7 w-28 max-w-full rounded-[8px]" />
+          <div className="flex items-center gap-1.5">
+            <Skeleton className="h-3 w-20 rounded-[6px]" />
+            <Skeleton className="h-5 w-14 rounded-[8px] shrink-0" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function SellerTableSkeleton({ rows = 6 }: { rows?: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="kova-seller-table-frame rounded-[14px] border border-[#EAEAEA] bg-white overflow-hidden min-w-0"
+    >
+      <div className="px-4 py-3 border-b border-[#EAEAEA] bg-[#FAFAFB] flex items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Skeleton className="w-4 h-4 rounded-[5px] shrink-0" />
+          <Skeleton className="h-3 w-24 rounded-[6px]" />
+        </div>
+        <Skeleton className="h-3 w-16 rounded-[6px] hidden sm:block" />
+        <Skeleton className="h-3 w-16 rounded-[6px] hidden md:block" />
+        <Skeleton className="h-3 w-14 rounded-[6px]" />
+        <Skeleton className="h-3 w-16 rounded-[6px] hidden sm:block" />
+      </div>
+      {Array.from({ length: rows }).map((_, idx) => (
+        <div
+          key={idx}
+          className="h-[46px] px-4 flex items-center justify-between gap-3 border-b border-[#F1F1F4] last:border-b-0 min-w-0"
+        >
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <Skeleton className="w-4 h-4 rounded-[5px] shrink-0" />
+            <Skeleton className="w-7 h-7 rounded-[8px] shrink-0" />
+            <Skeleton className="h-3.5 w-32 sm:w-44 max-w-full rounded-[6px]" />
+          </div>
+          <Skeleton className="h-3.5 w-14 rounded-[6px] hidden sm:block shrink-0" />
+          <Skeleton className="h-3.5 w-20 rounded-[6px] hidden md:block shrink-0" />
+          <Skeleton className="h-5 w-16 rounded-[8px] shrink-0" />
+          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+            <Skeleton className="w-7 h-7 rounded-[8px]" />
+            <Skeleton className="w-7 h-7 rounded-[8px]" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function SellerOverviewSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Skeleton className="h-[34px] w-48 rounded-[10px]" />
+          <Skeleton className="h-[34px] w-24 rounded-[10px]" />
+        </div>
+        <Skeleton className="h-[34px] w-36 rounded-[10px]" />
+      </div>
+
+      <SellerStatsStripSkeleton count={4} />
+
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4 items-start">
+        <div className="kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col gap-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-3.5 w-36 rounded-[6px]" />
+              <div className="flex items-center gap-2">
+                <Skeleton className="h-8 w-32 rounded-[8px]" />
+                <Skeleton className="h-5 w-20 rounded-[8px]" />
+              </div>
+            </div>
+            <Skeleton className="h-[34px] w-48 rounded-[10px]" />
+          </div>
+
+          <div className="flex items-end gap-2 sm:gap-2.5 h-[196px] sm:h-[216px]">
+            {[38, 66, 84, 62, 40, 28, 44, 56, 68, 48, 92, 74].map(
+              (pct, idx) => (
+                <div
+                  key={idx}
+                  className="flex-1 h-full flex flex-col items-center justify-end gap-2"
+                >
+                  <div className="w-full max-w-[40px] flex-1 rounded-[10px] bg-[#F0F0F2] dark:bg-white/[0.06] flex items-end overflow-hidden">
+                    <div
+                      style={{ height: `${pct}%` }}
+                      className="w-full rounded-[10px] overflow-hidden"
+                    >
+                      <Skeleton className="w-full h-full rounded-[10px]" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-2.5 w-6 rounded-[4px]" />
+                </div>
+              ),
+            )}
+          </div>
+        </div>
+
+        <div className="kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <Skeleton className="h-4 w-40 rounded-[6px]" />
+            <Skeleton className="h-3 w-28 rounded-[6px]" />
+          </div>
+          {Array.from({ length: 3 }).map((_, idx) => (
+            <div key={idx} className="flex flex-col gap-1.5">
+              <div className="flex justify-between">
+                <Skeleton className="h-3 w-24 rounded-[6px]" />
+                <Skeleton className="h-3 w-20 rounded-[6px]" />
+              </div>
+              <Skeleton className="h-2 w-full rounded-[6px]" />
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2 pt-2">
+            <Skeleton className="h-6 w-20 rounded-[8px]" />
+            <Skeleton className="h-6 w-20 rounded-[8px]" />
+            <Skeleton className="h-6 w-24 rounded-[8px]" />
+          </div>
+        </div>
+      </div>
+
+      <SellerTableSkeleton rows={5} />
+    </div>
+  );
+}
+
+export function SellerPageSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4 min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <Skeleton className="h-[34px] w-44 rounded-[10px]" />
+          <Skeleton className="h-[34px] w-28 rounded-[10px]" />
+        </div>
+        <div className="flex items-center gap-2">
+          <Skeleton className="h-[34px] w-24 rounded-[10px]" />
+          <Skeleton className="h-[34px] w-32 rounded-[10px]" />
+        </div>
+      </div>
+      <SellerStatsStripSkeleton count={4} />
+      <SellerTableSkeleton rows={6} />
+    </div>
+  );
+}
+
+export function SellerShellSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="kova-seller-shell min-h-screen w-full bg-[#F7F7F8] flex overflow-x-hidden"
+    >
+      <aside className="hidden lg:flex w-[240px] px-3 py-3 flex-col justify-between shrink-0 h-screen sticky top-0">
+        <div className="flex flex-col gap-3">
+          <div className="kova-seller-store-card rounded-[12px] border border-[#EAEAEA] bg-white px-2.5 py-2 flex items-center gap-2.5">
+            <Skeleton className="w-8 h-8 rounded-[8px] shrink-0" />
+            <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-24 max-w-full rounded-[6px]" />
+              <Skeleton className="h-2.5 w-20 max-w-full rounded-[6px]" />
+            </div>
+          </div>
+
+          <Skeleton className="h-[34px] w-full rounded-[9px]" />
+
+          {[5, 4, 2].map((count, groupIdx) => (
+            <div key={groupIdx} className="flex flex-col gap-1.5 pt-1">
+              <Skeleton className="h-2.5 w-20 rounded-[4px] mx-2" />
+              {Array.from({ length: count }).map((_, itemIdx) => (
+                <div
+                  key={itemIdx}
+                  className="flex items-center gap-2.5 px-2.5 h-[34px]"
+                >
+                  <Skeleton className="w-4 h-4 rounded-[5px] shrink-0" />
+                  <Skeleton className="h-3 w-28 rounded-[6px]" />
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-col gap-1.5 pt-2 border-t border-[#EAEAEA]">
+          <Skeleton className="h-[34px] w-full rounded-[10px]" />
+          <Skeleton className="h-[34px] w-full rounded-[10px]" />
+        </div>
+      </aside>
+
+      <div className="kova-seller-workspace flex-1 min-w-0 w-full min-h-screen bg-white lg:border-l border-[#EAEAEA] flex flex-col">
+        <header className="kova-seller-workspace-header h-[60px] bg-white border-b border-[#EFEFEF] px-4 lg:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Skeleton className="lg:hidden w-8 h-8 rounded-[9px] shrink-0" />
+            <Skeleton className="h-6 w-32 rounded-[8px]" />
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Skeleton className="w-8 h-8 rounded-[9px]" />
+            <Skeleton className="w-8 h-8 rounded-[9px]" />
+            <Skeleton className="w-8 h-8 rounded-[9px]" />
+            <Skeleton className="h-8 w-28 rounded-[9px]" />
+          </div>
+        </header>
+
+        <main className="flex-1 min-w-0 w-full px-2.5 sm:px-4 lg:px-6 py-4 lg:py-5">
+          <SellerPageSkeleton />
+        </main>
+      </div>
+    </div>
+  );
+}

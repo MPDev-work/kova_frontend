@@ -14,7 +14,19 @@ export interface PaginatedResult<T> {
   total: number;
 }
 
-function normalizePaginated<T>(raw: PaginatedResult<T> | T[]): PaginatedResult<T> {
+type RawPaginated<T> =
+  | PaginatedResult<T>
+  | {
+      data?: T[];
+      meta?: Partial<PaginatedResult<T>>;
+      current_page?: number;
+      last_page?: number;
+      per_page?: number;
+      total?: number;
+    }
+  | T[];
+
+function normalizePaginated<T>(raw: RawPaginated<T>): PaginatedResult<T> {
   if (Array.isArray(raw)) {
     return {
       data: raw,
@@ -24,12 +36,34 @@ function normalizePaginated<T>(raw: PaginatedResult<T> | T[]): PaginatedResult<T
       total: raw.length,
     };
   }
+  const data = Array.isArray(raw?.data) ? raw.data : [];
+  const meta =
+    raw && typeof raw === 'object' && 'meta' in raw ? raw.meta : undefined;
+  const currentPage = Math.max(
+    1,
+    Number(raw?.current_page ?? meta?.current_page ?? 1) || 1,
+  );
+  const perPage = Math.max(
+    1,
+    Number(raw?.per_page ?? meta?.per_page ?? (data.length || 15)) || 15,
+  );
+  const total = Math.max(
+    0,
+    Number(raw?.total ?? meta?.total ?? data.length) || 0,
+  );
+  const rawLastPage = Number(raw?.last_page ?? meta?.last_page ?? 0);
+  const lastPage =
+    rawLastPage >= 1
+      ? rawLastPage
+      : total > 0
+        ? Math.max(1, Math.ceil(total / perPage))
+        : 1;
   return {
-    data: Array.isArray(raw?.data) ? raw.data : [],
-    current_page: Number(raw?.current_page ?? 1),
-    last_page: Number(raw?.last_page ?? 1),
-    per_page: Number(raw?.per_page ?? 15),
-    total: Number(raw?.total ?? 0),
+    data,
+    current_page: currentPage,
+    last_page: lastPage,
+    per_page: perPage,
+    total,
   };
 }
 
@@ -738,6 +772,24 @@ export interface SellerDashboardData {
     order_number: string;
     child_order_number?: string;
     customer_name: string;
+    customer_avatar?: string | null;
+    user?: {
+      id?: number;
+      name?: string;
+      email?: string | null;
+      avatar?: string | null;
+    } | null;
+    customer?: {
+      id?: number;
+      name?: string;
+      email?: string | null;
+      avatar?: string | null;
+    } | null;
+    parent?: {
+      user?: {
+        avatar?: string | null;
+      } | null;
+    } | null;
     total_amount: number | string;
     currency: string;
     payment_status: string;
@@ -847,6 +899,24 @@ export interface SellerOrderItem {
   customer_name: string;
   customer_email?: string;
   customer_phone?: string;
+  customer_avatar?: string | null;
+  user?: {
+    id?: number;
+    name?: string;
+    email?: string | null;
+    avatar?: string | null;
+  } | null;
+  customer?: {
+    id?: number;
+    name?: string;
+    email?: string | null;
+    avatar?: string | null;
+  } | null;
+  parent?: {
+    user?: {
+      avatar?: string | null;
+    } | null;
+  } | null;
   shipping_address?: {
     full_name?: string;
     phone?: string;
@@ -1048,7 +1118,22 @@ export const storeOwnerApi = {
     if (params?.end_date) qs.set('end_date', params.end_date);
     const q = qs.toString() ? `?${qs.toString()}` : '';
     const res = await apiRequest<SellerDashboardData>(`/store-owner/dashboard${q}`);
-    return res.data;
+    const data = res.data;
+    if (Array.isArray(data.recent_orders)) {
+      return {
+        ...data,
+        recent_orders: data.recent_orders.map((ord) => ({
+          ...ord,
+          customer_avatar:
+            ord.customer_avatar ||
+            ord.user?.avatar ||
+            ord.customer?.avatar ||
+            ord.parent?.user?.avatar ||
+            null,
+        })),
+      };
+    }
+    return data;
   },
 
   async getProfile() {
@@ -1173,9 +1258,12 @@ export const storeOwnerApi = {
     return apiRequest<null>(`/store-owner/products/${id}`, { method: 'DELETE' });
   },
 
-  async getInventoryMovements(page = 1) {
-    const res = await apiRequest<PaginatedResult<InventoryMovementItem> | InventoryMovementItem[]>(
-      `/store-owner/inventory/movements?page=${page}`,
+  async getInventoryMovements(page = 1, perPage?: number) {
+    const qs = new URLSearchParams();
+    qs.set('page', String(page));
+    if (perPage) qs.set('per_page', String(perPage));
+    const res = await apiRequest<RawPaginated<InventoryMovementItem>>(
+      `/store-owner/inventory/movements?${qs.toString()}`,
     );
     return normalizePaginated(res.data);
   },
@@ -1195,14 +1283,15 @@ export const storeOwnerApi = {
     );
   },
 
-  async getOrders(params?: { status?: string; payment_status?: string; search?: string; page?: number }) {
+  async getOrders(params?: { status?: string; payment_status?: string; search?: string; page?: number; per_page?: number }) {
     const qs = new URLSearchParams();
     if (params?.status) qs.set('status', params.status);
     if (params?.payment_status) qs.set('payment_status', params.payment_status);
     if (params?.search) qs.set('search', params.search);
     if (params?.page) qs.set('page', String(params.page));
+    if (params?.per_page) qs.set('per_page', String(params.per_page));
     const q = qs.toString() ? `?${qs.toString()}` : '';
-    const res = await apiRequest<PaginatedResult<SellerOrderItem> | SellerOrderItem[]>(
+    const res = await apiRequest<RawPaginated<SellerOrderItem>>(
       `/store-owner/orders${q}`,
     );
     const paged = normalizePaginated(res.data);
@@ -1210,6 +1299,12 @@ export const storeOwnerApi = {
       ...paged,
       data: paged.data.map((o) => ({
         ...o,
+        customer_avatar:
+          o.customer_avatar ||
+          o.user?.avatar ||
+          o.customer?.avatar ||
+          o.parent?.user?.avatar ||
+          null,
         order_number:
           o.parent_order_number || o.order_number.replace(/-S\d+$/, ''),
       })),
@@ -1273,9 +1368,12 @@ export const storeOwnerApi = {
     return apiRequest<null>(`/store-owner/shipping/${id}`, { method: 'DELETE' });
   },
 
-  async getPromotions(page = 1) {
-    const res = await apiRequest<PaginatedResult<SellerPromotionItem> | SellerPromotionItem[]>(
-      `/store-owner/promotions?page=${page}`,
+  async getPromotions(page = 1, perPage?: number) {
+    const qs = new URLSearchParams();
+    qs.set('page', String(page));
+    if (perPage) qs.set('per_page', String(perPage));
+    const res = await apiRequest<RawPaginated<SellerPromotionItem>>(
+      `/store-owner/promotions?${qs.toString()}`,
     );
     return normalizePaginated(res.data);
   },
@@ -1361,11 +1459,12 @@ export const storeOwnerApi = {
     );
   },
 
-  async getBakongTransactions(params?: { payment_status?: string; search?: string; page?: number }) {
+  async getBakongTransactions(params?: { payment_status?: string; search?: string; page?: number; per_page?: number }) {
     const qs = new URLSearchParams();
     if (params?.payment_status) qs.set('payment_status', params.payment_status);
     if (params?.search) qs.set('search', params.search);
     if (params?.page) qs.set('page', String(params.page));
+    if (params?.per_page) qs.set('per_page', String(params.per_page));
     const q = qs.toString() ? `?${qs.toString()}` : '';
     const res = await apiRequest<{
       stats: {
@@ -1374,7 +1473,7 @@ export const storeOwnerApi = {
         pending_count: number;
         failed_count: number;
       };
-      transactions: PaginatedResult<BakongTxItem> | BakongTxItem[];
+      transactions: RawPaginated<BakongTxItem>;
     }>(`/store-owner/bakong/transactions${q}`);
     return {
       stats: res.data.stats,
@@ -1382,9 +1481,12 @@ export const storeOwnerApi = {
     };
   },
 
-  async getPayouts(page = 1) {
-    const res = await apiRequest<PaginatedResult<SellerPayoutItem> | SellerPayoutItem[]>(
-      `/store-owner/payouts?page=${page}`,
+  async getPayouts(page = 1, perPage?: number) {
+    const qs = new URLSearchParams();
+    qs.set('page', String(page));
+    if (perPage) qs.set('per_page', String(perPage));
+    const res = await apiRequest<RawPaginated<SellerPayoutItem>>(
+      `/store-owner/payouts?${qs.toString()}`,
     );
     return normalizePaginated(res.data);
   },

@@ -1,0 +1,931 @@
+import {
+  useState,
+  type ButtonHTMLAttributes,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
+
+export type SellerStatBadgeTone =
+  | 'green'
+  | 'orange'
+  | 'red'
+  | 'blue'
+  | 'neutral';
+
+export interface SellerStatItem {
+  label: string;
+  value: string;
+  sub?: string;
+  badge?: string;
+  badgeTone?: SellerStatBadgeTone;
+  tooltip?: string;
+}
+
+export interface SellerStatsStripProps {
+  items: SellerStatItem[];
+  className?: string;
+}
+
+const STAT_BADGE_CLASSES: Record<SellerStatBadgeTone, string> = {
+  green: 'kova-seller-stat-badge-green bg-[#EAF7EE] text-[#15803D]',
+  orange: 'kova-seller-stat-badge-orange bg-[#FFEFE6] text-[#DF540C]',
+  red: 'kova-seller-stat-badge-red bg-[#FDECEC] text-[#DC2626]',
+  blue: 'kova-seller-stat-badge-blue bg-[#EAF3FF] text-[#1D4ED8]',
+  neutral: 'kova-seller-stat-badge-neutral bg-[#F4F4F5] text-[#52525B]',
+};
+
+export function SellerStatsStrip({
+  items,
+  className = '',
+}: SellerStatsStripProps) {
+  if (items.length === 0) return null;
+
+  const gridColsClass =
+    items.length === 1
+      ? 'grid-cols-1'
+      : items.length === 2
+        ? 'grid-cols-1 sm:grid-cols-2'
+        : items.length === 3
+          ? 'grid-cols-1 sm:grid-cols-3'
+          : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-4';
+
+  return (
+    <section
+      aria-label="Key statistics"
+      className={`kova-seller-stats-strip rounded-[14px] border border-[#EAEAEA] bg-white grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x divide-[#EFEFEF] overflow-hidden ${className}`}
+    >
+      {items.map((item) => {
+        const badgeTone = item.badgeTone ?? 'neutral';
+        return (
+          <div
+            key={item.label}
+            className="p-4 sm:p-5 flex flex-col justify-between gap-1.5 min-w-0"
+          >
+            <div className="flex items-center gap-1.5 min-w-0">
+              <p className="text-[12.5px] font-medium text-[#71717A] truncate">
+                {item.label}
+              </p>
+              {item.tooltip && (
+                <span
+                  title={item.tooltip}
+                  aria-label={item.tooltip}
+                  className="inline-flex items-center justify-center text-[#A1A1AA] hover:text-[#52525B] shrink-0 cursor-help"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    className="w-3.5 h-3.5"
+                    aria-hidden="true"
+                  >
+                    <circle
+                      cx="8"
+                      cy="8"
+                      r="6.25"
+                      stroke="currentColor"
+                      strokeWidth="1.25"
+                    />
+                    <path
+                      d="M8 7.25V11"
+                      stroke="currentColor"
+                      strokeWidth="1.35"
+                      strokeLinecap="round"
+                    />
+                    <circle cx="8" cy="5.1" r="0.75" fill="currentColor" />
+                  </svg>
+                </span>
+              )}
+            </div>
+
+            <p className="text-[24px] font-semibold text-[#111111] tracking-[-0.025em] leading-[1.15] truncate tabular-nums">
+              {item.value}
+            </p>
+
+            {(item.sub || item.badge) && (
+              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+                {item.sub && (
+                  <span className="text-[11.5px] text-[#8E8E93] truncate">
+                    {item.sub}
+                  </span>
+                )}
+                {item.badge && (
+                  <span
+                    className={`inline-flex items-center rounded-[8px] px-2 py-[2px] text-[11px] font-semibold leading-[1.35] whitespace-nowrap ${STAT_BADGE_CLASSES[badgeTone]}`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+export interface SellerRevenueBarPoint {
+  label: string;
+  primary: number;
+  secondary?: number;
+}
+
+export interface SellerRevenueBarChartProps {
+  title?: string;
+  headlineValue: string;
+  subBadge?: string;
+  subBadgeTone?: SellerStatBadgeTone;
+  subtitle?: string;
+  headerRight?: ReactNode;
+  points: SellerRevenueBarPoint[];
+  emptyHint?: string;
+  className?: string;
+}
+
+function computeNiceChartMax(maxVal: number): number {
+  if (!Number.isFinite(maxVal) || maxVal <= 0) return 10;
+  const magnitude = 10 ** Math.floor(Math.log10(maxVal));
+  const normalized = maxVal / magnitude;
+  const candidates = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
+  const target = normalized * 1.08;
+  const chosen = candidates.find((c) => c >= target) ?? 10;
+  return chosen * magnitude;
+}
+
+function formatAxisTick(value: number): string {
+  if (value <= 0) return '$0';
+  if (value >= 1000) {
+    const k = value / 1000;
+    return `$${Number.isInteger(k) ? k.toFixed(0) : k.toFixed(1)}K`;
+  }
+  if (value >= 10) {
+    return `$${Math.round(value)}`;
+  }
+  return `$${value.toFixed(2)}`;
+}
+
+function formatTooltipCurrency(value: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number.isFinite(value) ? value : 0);
+}
+
+export function SellerRevenueBarChart({
+  title = 'Revenue & sales performance',
+  headlineValue,
+  subBadge,
+  subBadgeTone = 'green',
+  subtitle,
+  headerRight,
+  points,
+  emptyHint = 'No sales recorded for this period yet.',
+  className = '',
+}: SellerRevenueBarChartProps) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  const safePoints = points.map((p) => ({
+    label: p.label,
+    primary: Number.isFinite(p.primary) ? Math.max(0, p.primary) : 0,
+    secondary:
+      p.secondary !== undefined && Number.isFinite(p.secondary)
+        ? Math.max(0, p.secondary)
+        : undefined,
+  }));
+
+  const maxPrimary = safePoints.reduce(
+    (acc, pt) => Math.max(acc, pt.primary),
+    0,
+  );
+  const yMax = computeNiceChartMax(maxPrimary);
+  const yTicks = [yMax, yMax * (2 / 3), yMax / 3, 0];
+  const labelStep =
+    safePoints.length > 12 ? Math.ceil(safePoints.length / 8) : 1;
+
+  return (
+    <section
+      aria-label={title}
+      className={`kova-seller-card kova-seller-bar-chart rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col gap-5 min-w-0 ${className}`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium text-[#71717A] truncate">
+            {title}
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5 mt-1">
+            <p className="text-[26px] sm:text-[30px] font-bold text-[#111111] tracking-[-0.03em] leading-[1.1] tabular-nums">
+              {headlineValue}
+            </p>
+            {subBadge && (
+              <span
+                className={`inline-flex items-center rounded-[8px] px-2 py-[3px] text-[11.5px] font-semibold leading-[1.3] whitespace-nowrap ${STAT_BADGE_CLASSES[subBadgeTone]}`}
+              >
+                {subBadge}
+              </span>
+            )}
+          </div>
+          {subtitle && (
+            <p className="text-[12px] text-[#8E8E93] mt-1 truncate">
+              {subtitle}
+            </p>
+          )}
+        </div>
+
+        {headerRight && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
+            {headerRight}
+          </div>
+        )}
+      </div>
+
+      {safePoints.length === 0 ? (
+        <div className="kova-seller-bar-empty h-[210px] rounded-[10px] border border-dashed border-[#E6E6E8] bg-[#FAFAFB] flex items-center justify-center px-4 text-center">
+          <p className="text-[12.5px] font-medium text-[#8E8E93]">
+            {emptyHint}
+          </p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2 min-w-0">
+          <div className="flex items-stretch gap-2 sm:gap-3 min-w-0">
+            <div className="flex flex-col justify-between text-right text-[11px] font-medium text-[#8E8E93] tabular-nums select-none shrink-0 h-[196px] sm:h-[216px] py-0.5">
+              {yTicks.map((tick, idx) => (
+                <span key={idx} className="leading-none">
+                  {formatAxisTick(tick)}
+                </span>
+              ))}
+            </div>
+
+            <div className="flex-1 min-w-0 flex flex-col">
+              <div className="relative h-[196px] sm:h-[216px] flex items-end gap-1.5 sm:gap-2.5 min-w-0">
+                {safePoints.map((pt, idx) => {
+                  const rawPct =
+                    maxPrimary > 0 ? (pt.primary / yMax) * 100 : 0;
+                  const barHeightPct =
+                    pt.primary > 0 ? Math.max(6, Math.min(100, rawPct)) : 0;
+                  const isActive = activeIndex === idx;
+                  const tooltipPosClass =
+                    idx <= 1
+                      ? 'left-0'
+                      : idx >= safePoints.length - 2
+                        ? 'right-0'
+                        : 'left-1/2 -translate-x-1/2';
+
+                  return (
+                    <div
+                      key={`${pt.label}-${idx}`}
+                      className="relative flex-1 min-w-0 h-full flex flex-col items-center justify-end"
+                    >
+                      {isActive && (
+                        <div
+                          role="status"
+                          className={`kova-seller-bar-tooltip absolute bottom-full mb-2 z-20 ${tooltipPosClass} pointer-events-none whitespace-nowrap rounded-[10px] border border-[#E6E6E8] bg-[#18181B] text-white px-2.5 py-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.16)]`}
+                        >
+                          <p className="text-[11px] font-semibold text-white/80 leading-tight">
+                            {pt.label}
+                          </p>
+                          <p className="text-[12px] font-bold tabular-nums leading-tight mt-0.5">
+                            Gross {formatTooltipCurrency(pt.primary)}
+                          </p>
+                          {pt.secondary !== undefined && (
+                            <p className="text-[11px] font-medium text-[#FF9C66] tabular-nums leading-tight mt-0.5">
+                              Net {formatTooltipCurrency(pt.secondary)}
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        onMouseLeave={() =>
+                          setActiveIndex((cur) => (cur === idx ? null : cur))
+                        }
+                        onFocus={() => setActiveIndex(idx)}
+                        onBlur={() =>
+                          setActiveIndex((cur) => (cur === idx ? null : cur))
+                        }
+                        aria-label={`${pt.label}: ${formatTooltipCurrency(pt.primary)}`}
+                        className="kova-seller-bar-track w-full max-w-[40px] h-full rounded-[10px] bg-[#F0F0F2] overflow-hidden flex items-end justify-center p-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6E20]"
+                      >
+                        {barHeightPct > 0 && (
+                          <span
+                            aria-hidden="true"
+                            style={{ height: `${barHeightPct}%` }}
+                            className={`kova-seller-bar-fill w-full rounded-[10px] transition-all duration-300 ${
+                              isActive ? 'brightness-105 ring-2 ring-[#FF6E20]/30' : ''
+                            }`}
+                          />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-1.5 sm:gap-2.5 pt-2 min-w-0">
+                {safePoints.map((pt, idx) => {
+                  const showLabel =
+                    labelStep === 1 ||
+                    idx === 0 ||
+                    idx === safePoints.length - 1 ||
+                    idx % labelStep === 0;
+                  return (
+                    <div
+                      key={`x-${pt.label}-${idx}`}
+                      className="flex-1 min-w-0 text-center"
+                    >
+                      <span
+                        className={`block text-[11px] font-medium truncate ${
+                          activeIndex === idx
+                            ? 'text-[#111111] font-semibold'
+                            : 'text-[#8E8E93]'
+                        }`}
+                      >
+                        {showLabel ? pt.label : ''}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {maxPrimary === 0 && (
+            <p className="text-[11.5px] text-[#8E8E93] text-center pt-1">
+              {emptyHint}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export interface SellerToolbarProps {
+  left?: ReactNode;
+  right?: ReactNode;
+  className?: string;
+}
+
+export function SellerToolbar({
+  left,
+  right,
+  className = '',
+}: SellerToolbarProps) {
+  return (
+    <div
+      className={`flex flex-wrap items-center justify-between gap-2.5 ${className}`}
+    >
+      {left ? (
+        <div className="flex flex-wrap items-center gap-2 min-w-0">{left}</div>
+      ) : (
+        <div />
+      )}
+      {right && (
+        <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
+          {right}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export interface SellerToolbarButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement> {
+  active?: boolean;
+  children: ReactNode;
+}
+
+export function SellerToolbarButton({
+  active = false,
+  className = '',
+  type = 'button',
+  children,
+  ...rest
+}: SellerToolbarButtonProps) {
+  return (
+    <button
+      type={type}
+      className={`kova-seller-toolbar-btn h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] px-3 text-[12.5px] font-medium text-[#27272A] inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+        active ? 'is-active border-[#FF6E20] bg-[#FFF6F1] text-[#FF6E20]' : ''
+      } ${className}`}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+export interface SellerPrimaryButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement> {
+  children: ReactNode;
+}
+
+export function SellerPrimaryButton({
+  className = '',
+  type = 'button',
+  children,
+  ...rest
+}: SellerPrimaryButtonProps) {
+  return (
+    <button
+      type={type}
+      className={`kova-seller-primary-btn h-[34px] rounded-[10px] bg-[#18181B] hover:bg-[#27272A] text-white px-3.5 text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${className}`}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+export type SellerStatusBadgeTone =
+  | 'indigo'
+  | 'red'
+  | 'amber'
+  | 'green'
+  | 'neutral';
+
+export interface SellerStatusBadgeProps {
+  label: string;
+  tone?: SellerStatusBadgeTone;
+  className?: string;
+}
+
+function inferSellerBadgeTone(label: string): SellerStatusBadgeTone {
+  const normalized = label.trim().toLowerCase().replace(/_/g, ' ');
+  if (
+    [
+      'in stock',
+      'published',
+      'active',
+      'paid',
+      'completed',
+      'verified',
+      'approved',
+      'resolved',
+      'resolved customer',
+      'resolved store',
+    ].includes(normalized)
+  ) {
+    return 'indigo';
+  }
+  if (
+    [
+      'out of stock',
+      'cancelled',
+      'canceled',
+      'failed',
+      'suspended',
+      'rejected',
+      'disconnected',
+      'refunded',
+      'escalated',
+      'urgent',
+      'expired',
+    ].includes(normalized)
+  ) {
+    return 'red';
+  }
+  if (
+    [
+      'restock',
+      'low stock',
+      'pending',
+      'draft',
+      'processing',
+      'shipped',
+      'requested',
+      'scheduled',
+      'open',
+      'under review',
+      'in review',
+      'paused',
+    ].includes(normalized)
+  ) {
+    return 'amber';
+  }
+  if (
+    ['live', 'connected', 'delivered', 'healthy', 'success'].includes(normalized)
+  ) {
+    return 'green';
+  }
+  return 'neutral';
+}
+
+const STATUS_BADGE_CLASSES: Record<SellerStatusBadgeTone, string> = {
+  indigo: 'kova-seller-badge-indigo bg-[#EEF2FF] text-[#4338CA]',
+  red: 'kova-seller-badge-red bg-[#FEE2E2] text-[#DC2626]',
+  amber: 'kova-seller-badge-amber bg-[#FEF3C7] text-[#B45309]',
+  green: 'kova-seller-badge-green bg-[#DCFCE7] text-[#15803D]',
+  neutral: 'kova-seller-badge-neutral bg-[#F4F4F5] text-[#52525B]',
+};
+
+export function SellerStatusBadge({
+  label,
+  tone,
+  className = '',
+}: SellerStatusBadgeProps) {
+  const resolved = tone ?? inferSellerBadgeTone(label);
+  const formatted = label.replace(/_/g, ' ');
+  return (
+    <span
+      className={`kova-seller-badge inline-flex items-center rounded-[8px] px-2 py-[2px] text-[11.5px] font-medium leading-[1.35] whitespace-nowrap capitalize ${STATUS_BADGE_CLASSES[resolved]} ${className}`}
+    >
+      {formatted}
+    </span>
+  );
+}
+
+export interface SellerTableFrameProps {
+  children: ReactNode;
+  className?: string;
+}
+
+export function SellerTableFrame({
+  children,
+  className = '',
+}: SellerTableFrameProps) {
+  return (
+    <div
+      className={`kova-seller-table-frame rounded-[14px] border border-[#EAEAEA] bg-white overflow-hidden min-w-0 ${className}`}
+    >
+      <div className="overflow-x-auto">{children}</div>
+    </div>
+  );
+}
+
+export interface SellerFloatingBarProps {
+  count: number;
+  onClear: () => void;
+  children: ReactNode;
+  label?: string;
+  className?: string;
+}
+
+export function SellerFloatingBar({
+  count,
+  onClear,
+  children,
+  label = 'Selected',
+  className = '',
+}: SellerFloatingBarProps) {
+  if (count <= 0) return null;
+
+  return (
+    <div
+      role="region"
+      aria-label={`${count} ${label}`}
+      className={`kova-seller-floating-bar sticky bottom-4 mx-auto w-fit max-w-full bg-white border border-[#E5E5E7] shadow-[0_12px_32px_rgba(0,0,0,0.10)] rounded-[14px] p-2.5 pl-4 flex flex-wrap items-center gap-2 z-20 ${className}`}
+    >
+      <span className="text-[12.5px] font-semibold text-[#111111] px-1 tabular-nums whitespace-nowrap">
+        {count} {label}
+      </span>
+      <span
+        aria-hidden="true"
+        className="h-4 w-px bg-[#E5E5E7] shrink-0"
+      />
+      <div className="flex flex-wrap items-center gap-1.5">{children}</div>
+      <button
+        type="button"
+        onClick={onClear}
+        aria-label="Clear selection"
+        title="Clear selection"
+        className="w-8 h-8 rounded-[10px] text-[#71717A] hover:text-[#111111] hover:bg-[#F4F4F5] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+      >
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          className="w-3.5 h-3.5"
+          aria-hidden="true"
+        >
+          <path
+            d="M4 4L12 12M12 4L4 12"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+export interface SellerPaginationProps {
+  page: number;
+  lastPage: number;
+  total: number;
+  perPage: number;
+  onPageChange: (nextPage: number) => void;
+  perPageOptions?: number[];
+  onPerPageChange?: (nextPerPage: number) => void;
+  itemLabel?: string;
+  className?: string;
+}
+
+export function SellerPagination({
+  page,
+  lastPage,
+  total,
+  perPage,
+  onPageChange,
+  perPageOptions,
+  onPerPageChange,
+  itemLabel = 'items',
+  className = '',
+}: SellerPaginationProps) {
+  const [jumpValue, setJumpValue] = useState('');
+
+  if (total <= 0) return null;
+
+  const safePerPage = Math.max(1, perPage);
+  const computedLastPage = Math.max(
+    1,
+    lastPage,
+    Math.ceil(total / safePerPage),
+  );
+  const safePage = Math.max(1, Math.min(page, computedLastPage));
+  const start = Math.min((safePage - 1) * safePerPage + 1, total);
+  const end = Math.min(safePage * safePerPage, total);
+
+  const visiblePages: number[] = [];
+  for (let p = 1; p <= computedLastPage; p++) {
+    if (
+      p === 1 ||
+      p === computedLastPage ||
+      Math.abs(p - safePage) <= 1 ||
+      (safePage <= 2 && p <= 3) ||
+      (safePage >= computedLastPage - 1 && p >= computedLastPage - 2)
+    ) {
+      visiblePages.push(p);
+    }
+  }
+
+  const handleGoToPage = (e: FormEvent) => {
+    e.preventDefault();
+    const parsed = Number.parseInt(jumpValue.trim(), 10);
+    if (Number.isNaN(parsed)) return;
+    const clamped = Math.max(1, Math.min(computedLastPage, parsed));
+    onPageChange(clamped);
+    setJumpValue('');
+  };
+
+  return (
+    <div
+      className={`kova-seller-pagination pt-1 flex flex-wrap items-center justify-between gap-3 text-[12px] text-[#71717A] ${className}`}
+    >
+      <div className="flex flex-wrap items-center gap-2.5">
+        <span className="tabular-nums">
+          Showing {start}–{end} of {total} {itemLabel}
+        </span>
+        {perPageOptions && perPageOptions.length > 0 && onPerPageChange && (
+          <div className="flex items-center gap-1.5">
+            <span className="whitespace-nowrap text-[#8E8E93]">
+              · Per page
+            </span>
+            <select
+              aria-label="Showing per page"
+              value={perPage}
+              onChange={(e) => onPerPageChange(Number(e.target.value))}
+              className="kova-seller-select h-[30px] rounded-[8px] border border-[#E5E5E7] bg-white px-2 text-[12px] font-medium text-[#111111] outline-none focus:border-[#FF6E20] cursor-pointer"
+            >
+              {perPageOptions.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          disabled={safePage <= 1}
+          onClick={() => onPageChange(1)}
+          aria-label="First page"
+          className="kova-seller-page-nav w-7 h-7 rounded-[8px] border border-[#E5E5E7] bg-white hover:bg-[#F7F7F8] text-[#52525B] inline-flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            className="w-3.5 h-3.5"
+            aria-hidden="true"
+          >
+            <path
+              d="M11.5 11.5L8 8L11.5 4.5M7 11.5L3.5 8L7 4.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+        <button
+          type="button"
+          disabled={safePage <= 1}
+          onClick={() => onPageChange(Math.max(1, safePage - 1))}
+          aria-label="Previous page"
+          className="kova-seller-page-nav w-7 h-7 rounded-[8px] border border-[#E5E5E7] bg-white hover:bg-[#F7F7F8] text-[#52525B] inline-flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            className="w-3.5 h-3.5"
+            aria-hidden="true"
+          >
+            <path
+              d="M9.75 11.5L6.25 8L9.75 4.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+
+        <div className="flex items-center gap-1 px-0.5">
+          {visiblePages.map((p, idx) => {
+            const prev = visiblePages[idx - 1];
+            const showEllipsis = prev !== undefined && p - prev > 1;
+            const isActive = p === safePage;
+            return (
+              <span key={p} className="inline-flex items-center gap-1">
+                {showEllipsis && (
+                  <span className="px-1 text-[#A1A1AA] select-none">…</span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onPageChange(p)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`min-w-7 h-7 px-1.5 rounded-[8px] text-[12px] tabular-nums inline-flex items-center justify-center transition-colors cursor-pointer ${
+                    isActive
+                      ? 'kova-seller-pagination-active bg-[#FF6E20] text-white font-semibold border border-[#FF6E20]'
+                      : 'kova-seller-page-btn text-[#52525B] hover:bg-[#F4F4F5] font-medium border border-transparent'
+                  }`}
+                >
+                  {p}
+                </button>
+              </span>
+            );
+          })}
+        </div>
+
+        <button
+          type="button"
+          disabled={safePage >= computedLastPage}
+          onClick={() => onPageChange(Math.min(computedLastPage, safePage + 1))}
+          aria-label="Next page"
+          className="kova-seller-page-nav w-7 h-7 rounded-[8px] border border-[#E5E5E7] bg-white hover:bg-[#F7F7F8] text-[#52525B] inline-flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            className="w-3.5 h-3.5"
+            aria-hidden="true"
+          >
+            <path
+              d="M6.25 4.5L9.75 8L6.25 11.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+        <button
+          type="button"
+          disabled={safePage >= computedLastPage}
+          onClick={() => onPageChange(computedLastPage)}
+          aria-label="Last page"
+          className="kova-seller-page-nav w-7 h-7 rounded-[8px] border border-[#E5E5E7] bg-white hover:bg-[#F7F7F8] text-[#52525B] inline-flex items-center justify-center transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+        >
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            className="w-3.5 h-3.5"
+            aria-hidden="true"
+          >
+            <path
+              d="M4.5 4.5L8 8L4.5 11.5M9 4.5L12.5 8L9 11.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <form onSubmit={handleGoToPage} className="flex items-center gap-1.5">
+        <span className="whitespace-nowrap">Go to page</span>
+        <input
+          type="number"
+          min={1}
+          max={computedLastPage}
+          value={jumpValue}
+          onChange={(e) => setJumpValue(e.target.value)}
+          aria-label="Go to page number"
+          className="kova-seller-jump-input w-[46px] h-[30px] rounded-[8px] border border-[#E5E5E7] bg-white px-1.5 text-center text-[12px] text-[#111111] outline-none focus:border-[#FF6E20] tabular-nums"
+        />
+        <button
+          type="submit"
+          className="h-[30px] px-2 rounded-[8px] text-[12px] font-semibold text-[#111111] hover:text-[#FF6E20] hover:bg-[#F7F7F8] inline-flex items-center gap-0.5 cursor-pointer transition-colors whitespace-nowrap"
+        >
+          <span>Go</span>
+          <svg
+            viewBox="0 0 16 16"
+            fill="none"
+            className="w-3 h-3"
+            aria-hidden="true"
+          >
+            <path
+              d="M6.25 4.5L9.75 8L6.25 11.5"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+      </form>
+    </div>
+  );
+}
+
+export interface SellerCardProps {
+  children: ReactNode;
+  className?: string;
+  padding?: 'none' | 'compact' | 'sm' | 'md' | 'lg';
+}
+
+const CARD_PADDING: Record<NonNullable<SellerCardProps['padding']>, string> = {
+  none: '',
+  compact: 'p-2.5',
+  sm: 'p-3.5',
+  md: 'p-4 sm:p-5',
+  lg: 'p-5 sm:p-6',
+};
+
+export function SellerCard({
+  children,
+  className = '',
+  padding = 'md',
+}: SellerCardProps) {
+  return (
+    <div
+      className={`kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white ${CARD_PADDING[padding]} ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+export interface SellerCustomerAvatarProps {
+  name?: string | null;
+  avatar?: string | null;
+  size?: 'sm' | 'md';
+  className?: string;
+}
+
+export function SellerCustomerAvatar({
+  name,
+  avatar,
+  size = 'sm',
+  className = '',
+}: SellerCustomerAvatarProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const src = typeof avatar === 'string' && avatar.trim() ? avatar.trim() : null;
+  const displayName = (name || 'Customer').trim() || 'Customer';
+  const initials = displayName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  const sizeClass =
+    size === 'md'
+      ? 'w-9 h-9 rounded-[10px] text-[12px]'
+      : 'w-7 h-7 rounded-[8px] text-[10.5px]';
+
+  if (src && failedUrl !== src) {
+    return (
+      <img
+        src={src}
+        alt={displayName}
+        onError={() => setFailedUrl(src)}
+        className={`${sizeClass} object-cover border border-[#EAEAEA] bg-white shrink-0 ${className}`}
+      />
+    );
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className={`${sizeClass} bg-[#ffefe6] text-[#ff6e20] font-bold flex items-center justify-center shrink-0 ${className}`}
+    >
+      {initials || 'C'}
+    </span>
+  );
+}

@@ -1,10 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import {
+  Link,
+  Navigate,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router-dom';
 import { useStore } from '../../context/StoreContext';
 import { useConfirmDelete } from '../../context/ConfirmDeleteContext';
 import { ApiError } from '../../services/api';
 import {
   storeOwnerApi,
+  type DashboardDateRangeParams,
   type InventoryMovementItem,
   type SellerDashboardData,
   type SellerProductItem,
@@ -15,31 +22,36 @@ import { validateUploadFile } from '../../utils/mediaUpload';
 import { runOptimisticMutation } from '../../utils/optimisticSync';
 import {
   DashboardModal,
-  DashboardPageHeader,
-  DashboardTableFrame,
-  FilterPillTabs,
-  KpiGrid,
   ProgressBreakdownCard,
-  StatusPill,
-  TableBadgePill,
   TableCheckbox,
-  TableMeter,
-  TablePagination,
-  TableStatus,
-  TrendAreaChart,
   type BreakdownBarItem,
-  type KpiCardItem,
-  type TrendSeriesPoint,
 } from '../../components/DashboardPrimitives';
+import {
+  SellerCard,
+  SellerCustomerAvatar,
+  SellerFloatingBar,
+  SellerPagination,
+  SellerPrimaryButton,
+  SellerRevenueBarChart,
+  SellerStatsStrip,
+  SellerStatusBadge,
+  SellerTableFrame,
+  SellerToolbar,
+  SellerToolbarButton,
+  type SellerRevenueBarPoint,
+  type SellerStatItem,
+  type SellerStatusBadgeTone,
+} from '../../components/SellerUiPrimitives';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import {
-  DashboardKpiSkeleton,
-  DashboardTableSkeleton,
+  SellerOverviewSkeleton,
+  SellerStatsStripSkeleton,
+  SellerTableSkeleton,
 } from '../../components/Skeleton';
 
-type SellerRange = 'today' | '7d' | '30d' | 'all' | 'custom';
+type SellerRange = '7d' | '30d' | '90d' | 'all' | 'custom';
 
 function toLocalIsoDate(date: Date): string {
   const y = date.getFullYear();
@@ -52,6 +64,13 @@ function getDefaultCustomRange(): { start: string; end: string } {
   const end = new Date();
   const start = new Date();
   start.setDate(end.getDate() - 13);
+  return { start: toLocalIsoDate(start), end: toLocalIsoDate(end) };
+}
+
+function getNinetyDayWindow(): { start: string; end: string } {
+  const end = new Date();
+  const start = new Date();
+  start.setDate(end.getDate() - 89);
   return { start: toLocalIsoDate(start), end: toLocalIsoDate(end) };
 }
 
@@ -68,13 +87,6 @@ function formatCompactRangeLabel(startIso: string, endIso: string): string {
     : `${fmt(startIso)} – ${fmt(endIso)}`;
 }
 
-function getTimeGreeting(): string {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
-}
-
 async function fetchAllSellerProducts(): Promise<SellerProductItem[]> {
   const first = await storeOwnerApi.getProducts({ page: 1, per_page: 100 });
   if (first.last_page <= 1) return first.data;
@@ -86,7 +98,27 @@ async function fetchAllSellerProducts(): Promise<SellerProductItem[]> {
   return [first.data, ...rest.map((r) => r.data)].flat();
 }
 
+function getProductStockBadge(p: SellerProductItem): {
+  label: string;
+  tone: SellerStatusBadgeTone;
+} {
+  if (p.status === 'archived') {
+    return { label: 'Archived', tone: 'neutral' };
+  }
+  if (p.status === 'draft') {
+    return { label: 'Draft', tone: 'amber' };
+  }
+  if (p.stock_quantity === 0) {
+    return { label: 'Out of Stock', tone: 'red' };
+  }
+  if (p.stock_quantity <= (p.low_stock_threshold ?? 5)) {
+    return { label: 'Restock', tone: 'amber' };
+  }
+  return { label: 'In Stock', tone: 'indigo' };
+}
+
 export function SellerOverviewPage() {
+  const navigate = useNavigate();
   const { user, showToast } = useStore();
   const defaultCustom = useMemo(() => getDefaultCustomRange(), []);
   const [range, setRange] = useState<SellerRange>('30d');
@@ -100,6 +132,7 @@ export function SellerOverviewPage() {
   const [productsLoadFailed, setProductsLoadFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const dashReqIdRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -120,25 +153,39 @@ export function SellerOverviewPage() {
   }, []);
 
   const loadDashboard = useCallback(async () => {
+    const reqId = ++dashReqIdRef.current;
     setRefreshing(true);
     try {
-      const params =
-        range === 'custom'
-          ? {
-              range: 'custom' as const,
-              start_date: appliedCustom.start,
-              end_date: appliedCustom.end,
-            }
-          : { range };
+      let params: DashboardDateRangeParams;
+      if (range === '90d') {
+        const win = getNinetyDayWindow();
+        params = {
+          range: 'custom',
+          start_date: win.start,
+          end_date: win.end,
+        };
+      } else if (range === 'custom') {
+        params = {
+          range: 'custom',
+          start_date: appliedCustom.start,
+          end_date: appliedCustom.end,
+        };
+      } else {
+        params = { range };
+      }
       const dash = await storeOwnerApi.getDashboard(params);
+      if (reqId !== dashReqIdRef.current) return;
       setData(dash);
     } catch (err) {
+      if (reqId !== dashReqIdRef.current) return;
       showToast(
         err instanceof ApiError ? err.message : 'Unable to load store metrics.',
       );
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (reqId === dashReqIdRef.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [range, appliedCustom.start, appliedCustom.end, showToast]);
 
@@ -186,7 +233,7 @@ export function SellerOverviewPage() {
     setShowCustomPicker(false);
   };
 
-  const trendPoints: TrendSeriesPoint[] = useMemo(() => {
+  const trendPoints: SellerRevenueBarPoint[] = useMemo(() => {
     if (!data?.trend || data.trend.length === 0) return [];
     return data.trend.map((pt) => ({
       label: pt.label,
@@ -229,48 +276,26 @@ export function SellerOverviewPage() {
     [products],
   );
 
-  const firstName = user?.name?.split(' ')[0] || 'Seller';
   const todayIso = toLocalIsoDate(new Date());
 
   if (loading || !data) {
-    return (
-      <div className="flex flex-col gap-5">
-        <DashboardPageHeader
-          title={`${getTimeGreeting()}, ${firstName}`}
-          subtitle="Loading live store performance across Cambodia..."
-        />
-        <DashboardKpiSkeleton count={8} />
-        <DashboardTableSkeleton rows={5} />
-      </div>
-    );
+    return <SellerOverviewSkeleton />;
   }
 
   const f = data.financials;
   const o = data.orders;
   const inv = data.inventory;
-  const isFiltered = range !== 'all';
   const activePeriodLabel =
-    data.range?.label ||
-    (range === 'today'
-      ? 'Today'
-      : range === '7d'
-        ? 'Last 7 days'
-        : range === '30d'
-          ? 'Last 30 days'
-          : range === 'custom'
-            ? formatCompactRangeLabel(appliedCustom.start, appliedCustom.end)
-            : 'All time');
-
-  const subtitleSuffix =
-    range === 'today'
-      ? 'today.'
-      : range === '7d'
-        ? 'over the last 7 days.'
-        : range === '30d'
-          ? 'over the last 30 days.'
-          : range === 'custom'
-            ? `for ${activePeriodLabel}.`
-            : 'across all time.';
+    range === '90d'
+      ? 'Last 90 days'
+      : data.range?.label ||
+        (range === '7d'
+          ? 'Last 7 days'
+          : range === '30d'
+            ? 'Last 30 days'
+            : range === 'custom'
+              ? formatCompactRangeLabel(appliedCustom.start, appliedCustom.end)
+              : 'All time');
 
   const avgOrder = o.total > 0 ? f.gross_sales / o.total : 0;
   const publishedCount =
@@ -282,228 +307,226 @@ export function SellerOverviewPage() {
   const lifetimeWithdrawable =
     f.lifetime_available_balance ?? f.available_balance;
 
-  const kpis: KpiCardItem[] = [
+  const statItems: SellerStatItem[] = [
     {
-      label: 'Total revenue',
-      value: `$${f.gross_sales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      sub: activePeriodLabel,
-      badge: 'Gross',
-      tone: 'green',
+      label: 'Revenue',
+      value: `$${f.gross_sales.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`,
+      sub: `Net $${f.net_earnings.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`,
+      badge: activePeriodLabel,
+      badgeTone: 'green',
+      tooltip: `Gross order revenue after $${f.platform_commission.toFixed(2)} platform fee`,
     },
     {
-      label: 'Net revenue',
-      value: `$${f.net_earnings.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      sub: `After $${f.platform_commission.toFixed(2)} platform fee`,
-      badge: 'Net',
-      tone: 'green',
-    },
-    {
-      label: 'Total orders',
+      label: 'Orders',
       value: String(o.total),
-      sub: `${o.pending} pending · ${o.completed} delivered`,
+      sub: `${o.completed} delivered · ${o.processing} processing`,
       badge: o.pending > 0 ? `${o.pending} pending` : 'Up to date',
-      tone: o.pending > 0 ? 'orange' : 'green',
+      badgeTone: o.pending > 0 ? 'orange' : 'green',
+      tooltip: `Orders recorded for ${user?.store?.name || 'your store'}`,
     },
     {
-      label: 'Average order value',
-      value: `$${avgOrder.toFixed(2)}`,
-      sub: 'USD per order',
-      badge: 'AOV',
-      tone: 'green',
-    },
-    {
-      label: isFiltered ? 'Period net balance' : 'Available balance',
-      value: `$${f.available_balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      sub: isFiltered
-        ? `$${lifetimeWithdrawable.toFixed(2)} total withdrawable`
-        : `$${f.pending_payouts.toFixed(2)} pending withdrawal`,
-      badge: isFiltered ? activePeriodLabel : 'Withdrawable',
-      tone: 'orange',
-    },
-    {
-      label: isFiltered ? 'New catalog SKUs' : 'Catalog SKUs',
-      value: String(isFiltered ? (inv.new_products ?? 0) : inv.total_products),
-      sub: isFiltered
-        ? `${inv.total_products} total · ${publishedCount} published`
-        : `${publishedCount} published listings`,
-      badge: isFiltered ? 'Added' : 'Active',
-      tone: 'green',
-    },
-    {
-      label: 'Paid payouts',
-      value: `$${f.paid_payouts.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-      sub: isFiltered
-        ? `Settled in ${activePeriodLabel.toLowerCase()}`
-        : 'Settled to bank / Bakong',
-      badge: 'Settled',
-      tone: 'green',
-    },
-    {
-      label: 'Low stock alerts',
-      value: String(inv.low_stock_count),
-      sub: `${outOfStockCount} out of stock · ${inv.low_stock_count} low`,
+      label: 'Products',
+      value: String(inv.total_products),
+      sub: `${publishedCount} published · ${outOfStockCount} out of stock`,
       badge:
         inv.low_stock_count > 0
-          ? `${inv.low_stock_count} ${inv.low_stock_count === 1 ? 'alert' : 'alerts'}`
+          ? `${inv.low_stock_count} low stock`
           : 'Healthy',
-      tone: inv.low_stock_count > 0 ? 'red' : 'green',
+      badgeTone: inv.low_stock_count > 0 ? 'red' : 'green',
+      tooltip: 'Total SKUs in your store catalog',
+    },
+    {
+      label: 'Avg Order Value',
+      value: `$${avgOrder.toFixed(2)}`,
+      sub: `Available $${lifetimeWithdrawable.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`,
+      badge:
+        f.pending_payouts > 0
+          ? `$${f.pending_payouts.toFixed(2)} pending`
+          : 'USD / order',
+      badgeTone: f.pending_payouts > 0 ? 'orange' : 'neutral',
+      tooltip: 'Average gross revenue per order in selected range',
     },
   ];
 
   const recentOrders = data.recent_orders ?? [];
   const topProducts = data.top_products ?? [];
 
+  const rangeSwitcher = (
+    <div
+      role="group"
+      aria-label="Dashboard date range"
+      className="inline-flex flex-wrap items-center gap-1.5"
+    >
+      {(
+        [
+          { id: '7d', label: '7d', aria: 'Last 7 days' },
+          { id: '30d', label: '30d', aria: 'Last 30 days' },
+          { id: '90d', label: '90d', aria: 'Last 90 days' },
+          { id: 'all', label: 'All', aria: 'All time' },
+        ] as {
+          id: Exclude<SellerRange, 'custom'>;
+          label: string;
+          aria: string;
+        }[]
+      ).map((t) => (
+        <SellerToolbarButton
+          key={t.id}
+          active={range === t.id}
+          aria-label={t.aria}
+          aria-pressed={range === t.id}
+          onClick={() => handleSelectPreset(t.id)}
+        >
+          {t.label}
+        </SellerToolbarButton>
+      ))}
+      <SellerToolbarButton
+        active={range === 'custom' || showCustomPicker}
+        onClick={handleToggleCustom}
+      >
+        <FigmaIcon name="calendar" className="w-3.5 h-3.5 shrink-0" />
+        <span>
+          {range === 'custom'
+            ? formatCompactRangeLabel(appliedCustom.start, appliedCustom.end)
+            : 'Custom'}
+        </span>
+      </SellerToolbarButton>
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title={`${getTimeGreeting()}, ${firstName}`}
-        subtitle={`Here is how ${user?.store?.name || 'your store'} is performing across Cambodia ${subtitleSuffix}`}
-        actions={
-          <>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {(
-                [
-                  { id: 'today', label: 'Today' },
-                  { id: '7d', label: 'Last 7 days' },
-                  { id: '30d', label: 'Last 30 days' },
-                  { id: 'all', label: 'All time' },
-                ] as { id: Exclude<SellerRange, 'custom'>; label: string }[]
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => handleSelectPreset(t.id)}
-                  className={`px-3.5 py-[7px] rounded-full text-[12px] font-semibold transition-colors ${
-                    range === t.id
-                      ? 'bg-[#ff6e20] text-white border border-[#ff6e20]'
-                      : 'bg-white border border-[#ececec] text-[#555555] hover:border-[#cccccc] hover:text-black'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={handleToggleCustom}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-[7px] rounded-full text-[12px] font-semibold transition-colors ${
-                  range === 'custom' || showCustomPicker
-                    ? 'bg-[#ff6e20] text-white border border-[#ff6e20]'
-                    : 'bg-white border border-[#ececec] text-[#555555] hover:border-[#cccccc] hover:text-black'
-                }`}
-              >
-                <FigmaIcon name="calendar" className="w-3.5 h-3.5 shrink-0" />
-                {range === 'custom'
-                  ? formatCompactRangeLabel(
-                      appliedCustom.start,
-                      appliedCustom.end,
-                    )
-                  : 'Custom'}
-              </button>
-            </div>
-            <Link
-              to="/seller/products?add=1"
-              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors"
-            >
-              Add product
-            </Link>
-          </>
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#767676]">
+            <span className="font-semibold text-[#111111]">
+              {user?.store?.name || 'Your store'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{activePeriodLabel}</span>
+          </div>
+        }
+        right={
+          <SellerPrimaryButton
+            onClick={() => navigate('/seller/products?add=1')}
+          >
+            <FigmaIcon name="plus" className="w-3.5 h-3.5 shrink-0" />
+            <span>Add New Product</span>
+          </SellerPrimaryButton>
         }
       />
 
-      {showCustomPicker && (
-        <div className="bg-white border border-[#ececec] p-2.5 lg:px-4 flex flex-wrap items-center justify-between gap-2.5 rounded-[24px] lg:rounded-full">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[12.5px] font-semibold text-black">
-              Custom date range
-            </span>
-            <label className="inline-flex items-center gap-2 text-[12px] text-[#767676]">
-              <span>From</span>
-              <input
-                type="date"
-                value={customStart}
-                max={todayIso}
-                onChange={(e) => {
-                  setCustomStart(e.target.value);
-                  if (customDateError) setCustomDateError(null);
-                }}
-                className="h-[38px] rounded-full px-3.5 bg-[#f7f7f7] border border-[#e5e5e5] text-[12.5px] text-black focus:outline-none focus:border-[#ff6e20]"
-              />
-            </label>
-            <label className="inline-flex items-center gap-2 text-[12px] text-[#767676]">
-              <span>To</span>
-              <input
-                type="date"
-                value={customEnd}
-                max={todayIso}
-                onChange={(e) => {
-                  setCustomEnd(e.target.value);
-                  if (customDateError) setCustomDateError(null);
-                }}
-                className="h-[38px] rounded-full px-3.5 bg-[#f7f7f7] border border-[#e5e5e5] text-[12.5px] text-black focus:outline-none focus:border-[#ff6e20]"
-              />
-            </label>
-          </div>
-          {customDateError && (
-            <p role="alert" className="w-full text-[12px] font-medium text-[#e5322d]">
-              {customDateError}
-            </p>
-          )}
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowCustomPicker(false)}
-              className="px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white border border-[#ececec] text-[#555555] hover:border-[#cccccc] hover:text-black transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
-              onClick={handleApplyCustom}
-              className="px-4 py-1.5 rounded-full text-[12px] font-semibold bg-[#ff6e20] hover:bg-[#e85d12] text-white transition-colors"
-            >
-              Apply range
-            </button>
-          </div>
-        </div>
-      )}
-
       <div
-        className={`flex flex-col gap-5 transition-opacity duration-200 ${
+        className={`flex flex-col gap-4 transition-opacity duration-200 ${
           refreshing ? 'opacity-65' : 'opacity-100'
         }`}
       >
-        <KpiGrid items={kpis} />
+        <SellerStatsStrip items={statItems} />
 
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4">
-          <TrendAreaChart
-            title="Revenue & sales performance"
-            subtitle={`Gross order revenue vs net seller earnings (${activePeriodLabel})`}
-            badge={refreshing ? 'Updating...' : activePeriodLabel}
-            badgeTone={refreshing ? 'orange' : 'green'}
-            primaryLabel="Gross sales"
-            secondaryLabel="Net earnings"
-            secondaryDashed
-            points={trendPoints}
-            emptyHint={`No settled sales recorded for ${activePeriodLabel.toLowerCase()}.`}
-          />
+          <div className="flex flex-col gap-3 min-w-0">
+            <SellerRevenueBarChart
+              title="Revenue & sales performance"
+              headlineValue={`$${f.gross_sales.toLocaleString('en-US', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })}`}
+              subBadge={
+                refreshing
+                  ? 'Updating...'
+                  : `Net $${f.net_earnings.toLocaleString('en-US', {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}`
+              }
+              subBadgeTone={refreshing ? 'orange' : 'green'}
+              subtitle={`Gross order revenue vs net earnings (${activePeriodLabel})`}
+              headerRight={rangeSwitcher}
+              points={trendPoints}
+              emptyHint={`No settled sales recorded for ${activePeriodLabel.toLowerCase()}.`}
+            />
 
-          <ProgressBreakdownCard
-            title="Order statistics & categories"
-            subtitle={`${o.total} orders · ${activePeriodLabel}`}
-            items={categoryBreakdown}
-            footerPills={[
-              { label: `${o.completed} Completed`, tone: 'green' },
-              { label: `${o.pending} Pending`, tone: 'orange' },
-              { label: `${o.processing} Processing`, tone: 'neutral' },
-            ]}
-          />
+            <DashboardModal
+              open={showCustomPicker}
+              onClose={() => setShowCustomPicker(false)}
+              title="Custom date range"
+              subtitle="Filter revenue, orders, and product performance by date"
+              widthClass="max-w-[440px]"
+              footer={
+                <SellerPrimaryButton onClick={handleApplyCustom}>
+                  Apply range
+                </SellerPrimaryButton>
+              }
+            >
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#111111]">
+                  <span>From</span>
+                  <input
+                    type="date"
+                    value={customStart}
+                    max={todayIso}
+                    onChange={(e) => {
+                      setCustomStart(e.target.value);
+                      if (customDateError) setCustomDateError(null);
+                    }}
+                    className="kova-seller-select h-[38px] rounded-[10px] px-3 bg-white border border-[#ececec] text-[12.5px] font-normal text-[#111111] focus:outline-none focus:border-[#ff6e20]"
+                  />
+                </label>
+                <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#111111]">
+                  <span>To</span>
+                  <input
+                    type="date"
+                    value={customEnd}
+                    max={todayIso}
+                    onChange={(e) => {
+                      setCustomEnd(e.target.value);
+                      if (customDateError) setCustomDateError(null);
+                    }}
+                    className="kova-seller-select h-[38px] rounded-[10px] px-3 bg-white border border-[#ececec] text-[12.5px] font-normal text-[#111111] focus:outline-none focus:border-[#ff6e20]"
+                  />
+                </label>
+              </div>
+              {customDateError && (
+                <p
+                  role="alert"
+                  className="mt-3 text-[12px] font-medium text-[#e5322d]"
+                >
+                  {customDateError}
+                </p>
+              )}
+            </DashboardModal>
+          </div>
+
+          <SellerCard
+            padding="none"
+            className="overflow-hidden [&>section]:border-0 [&>section]:rounded-none [&>section]:bg-transparent"
+          >
+            <ProgressBreakdownCard
+              title="Order statistics & categories"
+              subtitle={`${o.total} orders · ${activePeriodLabel}`}
+              items={categoryBreakdown}
+              footerPills={[
+                { label: `${o.completed} Completed`, tone: 'green' },
+                { label: `${o.pending} Pending`, tone: 'orange' },
+                { label: `${o.processing} Processing`, tone: 'neutral' },
+              ]}
+            />
+          </SellerCard>
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4 items-start">
-          <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-            <div className="flex items-center justify-between gap-2">
+          <SellerCard padding="sm" className="flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2 px-0.5">
               <div>
-                <h2 className="text-[15.5px] font-bold text-black">
+                <h2 className="text-[15px] font-semibold text-[#111111]">
                   Recent orders
                 </h2>
                 <p className="text-[12px] text-[#8a8a8a] mt-0.5">
@@ -519,18 +542,18 @@ export function SellerOverviewPage() {
             </div>
 
             {recentOrders.length === 0 ? (
-              <div className="py-12 text-center bg-[#f7f7f7] rounded-[14px]">
-                <p className="text-[14px] font-semibold text-black">
+              <div className="py-10 text-center bg-[#f7f7f7] rounded-[10px]">
+                <p className="text-[13.5px] font-semibold text-[#111111]">
                   No orders in {activePeriodLabel.toLowerCase()}
                 </p>
-                <p className="text-[12.5px] text-[#767676] mt-1">
-                  Try widening your date range or switch to All time to inspect
-                  older orders.
+                <p className="text-[12px] text-[#767676] mt-1">
+                  Try widening your date range or switch to All to inspect older
+                  orders.
                 </p>
               </div>
             ) : (
-              <DashboardTableFrame radiusClass="rounded-[10px]">
-                <table className="kova-data-table">
+              <SellerTableFrame className="!rounded-[10px]">
+                <table>
                   <thead>
                     <tr>
                       <th>Order</th>
@@ -544,44 +567,63 @@ export function SellerOverviewPage() {
                     {recentOrders.map((ord) => (
                       <tr key={ord.id}>
                         <td>
-                          <p className="font-medium text-black leading-snug">
+                          <p className="font-medium text-[#111111] leading-snug">
                             #{ord.order_number}
                           </p>
                           <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
                             {formatShortDate(ord.created_at)}
                           </p>
                         </td>
-                        <td className="font-medium text-black">
-                          {ord.customer_name}
+                        <td>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <SellerCustomerAvatar
+                              name={ord.customer_name}
+                              avatar={
+                                ord.customer_avatar ??
+                                ord.user?.avatar ??
+                                ord.customer?.avatar ??
+                                ord.parent?.user?.avatar
+                              }
+                            />
+                            <span className="font-medium text-[#111111] truncate max-w-[140px]">
+                              {ord.customer_name}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="whitespace-nowrap font-semibold text-[#111111] tabular-nums">
+                          ${Number(ord.total_amount).toFixed(2)}
                         </td>
                         <td>
-                          <p className="font-semibold text-[#ff6e20]">
-                            ${Number(ord.total_amount).toFixed(2)}
-                          </p>
+                          <SellerStatusBadge label={ord.payment_status} />
                         </td>
                         <td>
-                          <TableStatus label={ord.payment_status} />
-                        </td>
-                        <td>
-                          <TableStatus label={ord.status} />
+                          <SellerStatusBadge label={ord.status} />
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </DashboardTableFrame>
+              </SellerTableFrame>
             )}
-          </section>
+          </SellerCard>
 
           <div className="flex flex-col gap-4">
-            <section className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3.5 rounded-[24px]">
-              <div>
-                <h2 className="text-[15.5px] font-bold text-black">
-                  Top-selling products
-                </h2>
-                <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                  Highest revenue items · {activePeriodLabel}
-                </p>
+            <SellerCard padding="sm" className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[#111111]">
+                    Top-selling products
+                  </h2>
+                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                    Highest revenue items · {activePeriodLabel}
+                  </p>
+                </div>
+                <Link
+                  to="/seller/products"
+                  className="text-[12px] font-semibold text-[#ff6e20] hover:underline"
+                >
+                  Catalog
+                </Link>
               </div>
               {topProducts.length === 0 ? (
                 <p className="text-[12.5px] text-[#767676] py-6 text-center bg-[#f7f7f7] rounded-[10px]">
@@ -589,54 +631,62 @@ export function SellerOverviewPage() {
                   {activePeriodLabel.toLowerCase()}.
                 </p>
               ) : (
-                <div className="flex flex-col divide-y divide-[#f1f1f1]">
-                  {topProducts.map((tp) => {
-                    const matched = products.find(
-                      (p) => p.id === tp.product_id,
-                    );
-                    return (
-                      <div
-                        key={tp.product_id}
-                        className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          {matched?.primary_image?.image_url ? (
-                            <img
-                              src={matched.primary_image.image_url}
-                              alt={tp.product_name}
-                              className="w-10 h-10 rounded-[10px] object-cover border border-[#ececec] shrink-0"
-                            />
-                          ) : (
-                            <span className="w-10 h-10 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[10px]">
-                              <FigmaIcon
-                                name="package"
-                                className="w-4 h-4 text-[#979797]"
-                              />
-                            </span>
-                          )}
-                          <div className="min-w-0">
-                            <p className="text-[13px] font-semibold text-black truncate">
-                              {tp.product_name}
-                            </p>
-                            <p className="text-[11px] text-[#8a8a8a]">
-                              {tp.total_sold} sold
-                            </p>
-                          </div>
-                        </div>
-                        <span className="text-[13px] font-bold text-[#ff6e20] shrink-0">
-                          ${Number(tp.revenue).toFixed(2)}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
+                <SellerTableFrame className="!rounded-[10px]">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th>Sold</th>
+                        <th className="text-right">Revenue</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {topProducts.map((tp) => {
+                        const matched = products.find(
+                          (p) => p.id === tp.product_id,
+                        );
+                        return (
+                          <tr key={tp.product_id}>
+                            <td className="min-w-0">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                {matched?.primary_image?.image_url ? (
+                                  <img
+                                    src={matched.primary_image.image_url}
+                                    alt={tp.product_name}
+                                    className="w-8 h-8 rounded-[8px] object-cover border border-[#ececec] shrink-0"
+                                  />
+                                ) : (
+                                  <span className="w-8 h-8 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[8px]">
+                                    <FigmaIcon
+                                      name="package"
+                                      className="w-3.5 h-3.5 text-[#979797]"
+                                    />
+                                  </span>
+                                )}
+                                <span className="text-[12.5px] font-medium text-[#111111] truncate max-w-[140px]">
+                                  {tp.product_name}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="text-[12px] text-[#767676] whitespace-nowrap tabular-nums">
+                              {tp.total_sold}
+                            </td>
+                            <td className="text-right font-semibold text-[#111111] whitespace-nowrap tabular-nums">
+                              ${Number(tp.revenue).toFixed(2)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </SellerTableFrame>
               )}
-            </section>
+            </SellerCard>
 
-            <section className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3.5 rounded-[24px]">
-              <div className="flex items-center justify-between gap-2">
+            <SellerCard padding="sm" className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-2 px-0.5">
                 <div>
-                  <h2 className="text-[15.5px] font-bold text-black">
+                  <h2 className="text-[15px] font-semibold text-[#111111]">
                     Inventory alerts
                   </h2>
                   <p className="text-[12px] text-[#8a8a8a] mt-0.5">
@@ -644,7 +694,7 @@ export function SellerOverviewPage() {
                   </p>
                 </div>
                 {inv.low_stock_count > 0 && (
-                  <StatusPill
+                  <SellerStatusBadge
                     label={`${inv.low_stock_count} low stock`}
                     tone="red"
                   />
@@ -652,7 +702,8 @@ export function SellerOverviewPage() {
               </div>
               {productsLoadFailed ? (
                 <p className="text-[12.5px] text-[#e5322d] py-5 px-3 text-center bg-[#fdecec] font-semibold rounded-[10px]">
-                  Unable to load low-stock SKU details. Visit Inventory to inspect.
+                  Unable to load low-stock SKU details. Visit Inventory to
+                  inspect.
                 </p>
               ) : lowStockProducts.length === 0 ? (
                 <p className="text-[12.5px] text-[#029500] py-5 text-center bg-[#e7f6e7] font-semibold rounded-[10px]">
@@ -667,26 +718,26 @@ export function SellerOverviewPage() {
                       className="flex items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0 hover:opacity-80 transition-opacity"
                     >
                       <div className="min-w-0">
-                        <p className="text-[13px] font-semibold text-black truncate">
+                        <p className="text-[13px] font-medium text-[#111111] truncate">
                           {p.name}
                         </p>
                         <p className="text-[11px] text-[#8a8a8a] font-mono">
                           {p.sku}
                         </p>
                       </div>
-                      <StatusPill
+                      <SellerStatusBadge
                         label={
                           p.stock_quantity === 0
-                            ? 'Out of stock'
+                            ? 'Out of Stock'
                             : `${p.stock_quantity} left`
                         }
-                        tone="red"
+                        tone={p.stock_quantity === 0 ? 'red' : 'amber'}
                       />
                     </Link>
                   ))}
                 </div>
               )}
-            </section>
+            </SellerCard>
           </div>
         </div>
       </div>
@@ -701,15 +752,28 @@ type ProductFilterTab =
   | 'out_of_stock'
   | 'archived';
 
+type ProductSort =
+  | 'newest'
+  | 'name_asc'
+  | 'price_asc'
+  | 'price_desc'
+  | 'stock_asc';
+
 export function SellerProductsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, categories, showToast, refreshCatalog } = useStore();
   const { confirmDelete } = useConfirmDelete();
 
+  const urlSearchParam = searchParams.get('search') || '';
   const [tab, setTab] = useState<ProductFilterTab>('all');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [search, setSearch] = useState(searchParams.get('search') || '');
+  const [search, setSearch] = useState(urlSearchParam);
+  const [sortBy, setSortBy] = useState<ProductSort>('newest');
+  const [filterOpen, setFilterOpen] = useState<boolean>(() =>
+    Boolean(urlSearchParam),
+  );
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
   const [viewMode, setViewMode] = useState<'table' | 'grid'>(() => {
     try {
       const saved = window.localStorage.getItem('kova_seller_products_view');
@@ -718,6 +782,16 @@ export function SellerProductsPage() {
       return 'table';
     }
   });
+
+  const [prevUrlSearch, setPrevUrlSearch] = useState(urlSearchParam);
+  if (urlSearchParam !== prevUrlSearch) {
+    setPrevUrlSearch(urlSearchParam);
+    setSearch(urlSearchParam);
+    if (urlSearchParam) {
+      setFilterOpen(true);
+      setPage(1);
+    }
+  }
 
   const [products, setProducts] = useState<SellerProductItem[]>([]);
   const productsRef = useRef<SellerProductItem[]>([]);
@@ -767,6 +841,7 @@ export function SellerProductsPage() {
     try {
       window.localStorage.setItem('kova_seller_products_view', mode);
     } catch {
+      // Ignore storage errors
     }
   };
 
@@ -885,6 +960,11 @@ export function SellerProductsPage() {
       published: products.filter((p) => p.status === 'published').length,
       draft: products.filter((p) => p.status === 'draft').length,
       out_of_stock: products.filter((p) => p.stock_quantity === 0).length,
+      low_stock: products.filter(
+        (p) =>
+          p.stock_quantity > 0 &&
+          p.stock_quantity <= (p.low_stock_threshold ?? 5),
+      ).length,
       archived: products.filter((p) => p.status === 'archived').length,
     }),
     [products],
@@ -892,7 +972,7 @@ export function SellerProductsPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return products.filter((p) => {
+    const list = products.filter((p) => {
       if (tab === 'published' && p.status !== 'published') return false;
       if (tab === 'draft' && p.status !== 'draft') return false;
       if (tab === 'out_of_stock' && p.stock_quantity !== 0) return false;
@@ -905,11 +985,37 @@ export function SellerProductsPage() {
         p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
       );
     });
-  }, [products, tab, categoryFilter, search]);
 
-  const perPage = viewMode === 'grid' ? 12 : 10;
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      if (sortBy === 'name_asc') {
+        return a.name.localeCompare(b.name);
+      }
+      if (sortBy === 'price_asc') {
+        return (
+          Number(a.discount_price || a.regular_price) -
+          Number(b.discount_price || b.regular_price)
+        );
+      }
+      if (sortBy === 'price_desc') {
+        return (
+          Number(b.discount_price || b.regular_price) -
+          Number(a.discount_price || a.regular_price)
+        );
+      }
+      if (sortBy === 'stock_asc') {
+        return a.stock_quantity - b.stock_quantity;
+      }
+      const timeDiff =
+        new Date(b.created_at || 0).getTime() -
+        new Date(a.created_at || 0).getTime();
+      return timeDiff !== 0 ? timeDiff : b.id - a.id;
+    });
+    return sorted;
+  }, [products, tab, categoryFilter, search, sortBy]);
+
   const lastPage = Math.max(1, Math.ceil(filtered.length / perPage));
-  const safePage = Math.min(page, lastPage);
+  const safePage = Math.max(1, Math.min(page, lastPage));
   const paged = filtered.slice((safePage - 1) * perPage, safePage * perPage);
 
   const allOnPageSelected =
@@ -1048,53 +1154,209 @@ export function SellerProductsPage() {
     showToast('Products catalog CSV exported.');
   };
 
+  const activeFilterCount =
+    (tab !== 'all' ? 1 : 0) +
+    (categoryFilter ? 1 : 0) +
+    (search.trim() ? 1 : 0);
+
+  const statsItems: SellerStatItem[] = [
+    {
+      label: 'Total Products',
+      value: String(counts.all),
+      sub: `${counts.draft} draft · ${counts.archived} archived`,
+      badge: `${counts.published} published`,
+      badgeTone: 'green',
+      tooltip: 'Total catalog products in your store',
+    },
+    {
+      label: 'Published',
+      value: String(counts.published),
+      sub: 'Live on storefront',
+      badge: counts.published > 0 ? 'Active' : 'None',
+      badgeTone: counts.published > 0 ? 'green' : 'neutral',
+      tooltip: 'Products currently published to buyers',
+    },
+    {
+      label: 'Low Stock',
+      value: String(counts.low_stock),
+      sub: '1–5 units remaining',
+      badge: counts.low_stock > 0 ? 'Restock' : 'Healthy',
+      badgeTone: 'orange',
+      tooltip: 'Products at or below their low stock threshold (<= 5)',
+    },
+    {
+      label: 'Out of Stock',
+      value: String(counts.out_of_stock),
+      sub: '0 units available',
+      badge: counts.out_of_stock > 0 ? 'Restock' : 'None',
+      badgeTone: 'red',
+      tooltip: 'Products with stock quantity equal to 0',
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Products"
-        subtitle="Manage your catalog, pricing, SKU inventory, and product statuses."
-        actions={
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
           <>
-            <button
-              type="button"
-              onClick={handleExport}
-              className="bg-white border border-[#ececec] hover:border-[#cccccc] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors"
+            <div
+              className="inline-flex items-center gap-1"
+              role="group"
+              aria-label="Product view layout"
             >
-              Export CSV
-            </button>
-            <button
-              type="button"
-              onClick={openAddProductModal}
-              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors cursor-pointer"
+              <SellerToolbarButton
+                active={viewMode === 'table'}
+                aria-pressed={viewMode === 'table'}
+                onClick={() => handleSetViewMode('table')}
+              >
+                <FigmaIcon name="list" className="w-3.5 h-3.5 shrink-0" />
+                <span>Table View</span>
+              </SellerToolbarButton>
+              <SellerToolbarButton
+                active={viewMode === 'grid'}
+                aria-pressed={viewMode === 'grid'}
+                onClick={() => handleSetViewMode('grid')}
+              >
+                <FigmaIcon name="grid" className="w-3.5 h-3.5 shrink-0" />
+                <span>Grid View</span>
+              </SellerToolbarButton>
+            </div>
+
+            <SellerToolbarButton
+              active={filterOpen || activeFilterCount > 0}
+              aria-expanded={filterOpen}
+              onClick={() => setFilterOpen((prev) => !prev)}
             >
-              Add product
-            </button>
+              <FigmaIcon name="sliders" className="w-3.5 h-3.5 shrink-0" />
+              <span>Filter</span>
+              {activeFilterCount > 0 && (
+                <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-[6px] bg-[#FF6E20] text-white text-[10px] font-semibold tabular-nums">
+                  {activeFilterCount}
+                </span>
+              )}
+            </SellerToolbarButton>
+
+            <select
+              aria-label="Sort products"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value as ProductSort);
+                setPage(1);
+              }}
+              className="kova-seller-select h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12.5px] font-medium text-[#111111] outline-none focus:border-[#FF6E20] cursor-pointer"
+            >
+              <option value="newest">Sort: Newest</option>
+              <option value="name_asc">Sort: Name A–Z</option>
+              <option value="price_asc">Sort: Price Low–High</option>
+              <option value="price_desc">Sort: Price High–Low</option>
+              <option value="stock_asc">Sort: Stock Low–High</option>
+            </select>
+          </>
+        }
+        right={
+          <>
+            <SellerToolbarButton onClick={handleExport}>
+              <FigmaIcon name="download" className="w-3.5 h-3.5 shrink-0" />
+              <span>Export</span>
+            </SellerToolbarButton>
+            <SellerPrimaryButton onClick={openAddProductModal}>
+              <FigmaIcon name="plus" className="w-3.5 h-3.5 shrink-0" />
+              <span>Add New Product</span>
+            </SellerPrimaryButton>
           </>
         }
       />
 
-      <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <FilterPillTabs<ProductFilterTab>
-            value={tab}
-            onChange={(next) => {
-              setTab(next);
-              setPage(1);
-            }}
-            options={[
-              { id: 'all', label: 'All', count: counts.all },
-              { id: 'published', label: 'Active', count: counts.published },
-              { id: 'draft', label: 'Draft', count: counts.draft },
-              {
-                id: 'out_of_stock',
-                label: 'Out of Stock',
-                count: counts.out_of_stock,
-              },
-              { id: 'archived', label: 'Archived', count: counts.archived },
-            ]}
-          />
+      {filterOpen && (
+        <SellerCard padding="sm" className="flex flex-col gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'All', count: counts.all },
+                  {
+                    id: 'published',
+                    label: 'Published',
+                    count: counts.published,
+                  },
+                  { id: 'draft', label: 'Draft', count: counts.draft },
+                  {
+                    id: 'out_of_stock',
+                    label: 'Out of stock',
+                    count: counts.out_of_stock,
+                  },
+                  { id: 'archived', label: 'Archived', count: counts.archived },
+                ] as { id: ProductFilterTab; label: string; count: number }[]
+              ).map((opt) => (
+                <SellerToolbarButton
+                  key={opt.id}
+                  active={tab === opt.id}
+                  onClick={() => {
+                    setTab(opt.id);
+                    setPage(1);
+                  }}
+                  className="!h-[30px] !px-2.5 !text-[12px]"
+                >
+                  <span>{opt.label}</span>
+                  <span className="text-[11px] opacity-75 tabular-nums">
+                    ({opt.count})
+                  </span>
+                </SellerToolbarButton>
+              ))}
+            </div>
 
-          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTab('all');
+                  setCategoryFilter('');
+                  setSearch('');
+                  setPage(1);
+                  if (searchParams.has('search')) {
+                    const next = new URLSearchParams(searchParams);
+                    next.delete('search');
+                    setSearchParams(next, { replace: true });
+                  }
+                }}
+                className="text-[12px] font-medium text-[#ff6e20] hover:underline cursor-pointer rounded-[8px] px-1.5 py-1"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <div className="kova-seller-search-box flex items-center gap-2 rounded-[10px] border border-[#E6E6E8] bg-white px-3 h-[34px] flex-1 min-w-0">
+              <FigmaIcon
+                name="search"
+                className="w-3.5 h-3.5 text-[#979797] shrink-0"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search by product name or SKU..."
+                className="flex-1 bg-transparent text-[12.5px] text-[#111111] placeholder:text-[#979797] outline-none min-w-0"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearch('');
+                    setPage(1);
+                  }}
+                  className="text-[#8a8a8a] hover:text-[#111111] cursor-pointer rounded-[8px] p-0.5"
+                >
+                  <FigmaIcon name="x" className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
             <select
               value={categoryFilter}
               onChange={(e) => {
@@ -1102,7 +1364,7 @@ export function SellerProductsPage() {
                 setPage(1);
               }}
               aria-label="Filter by category"
-              className="w-full sm:w-auto bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-3.5 h-[36px] text-[12px] font-medium text-black outline-none"
+              className="kova-seller-select w-full sm:w-[210px] h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white px-3 text-[12.5px] font-medium text-[#111111] outline-none focus:border-[#FF6E20] cursor-pointer"
             >
               <option value="">All categories</option>
               {categories.map((c) => (
@@ -1111,451 +1373,390 @@ export function SellerProductsPage() {
                 </option>
               ))}
             </select>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto">
-              <div className="flex items-center gap-2 bg-[#f7f7f7] border border-[#ececec] focus-within:border-[#ff6e20] focus-within:bg-white rounded-full px-3.5 h-[36px] flex-1 sm:flex-none sm:w-[210px] min-w-0">
-                <FigmaIcon
-                  name="search"
-                  className="w-3.5 h-3.5 text-[#979797] shrink-0"
-                />
-                <input
-                  type="text"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Search SKU or title..."
-                  className="flex-1 bg-transparent text-[12px] text-black placeholder:text-[#979797] outline-none min-w-0"
-                />
-              </div>
-
-              <div
-                className="inline-flex items-center bg-[#f7f7f7] border border-[#ececec] rounded-full p-0.5 h-[36px] shrink-0"
-                role="group"
-                aria-label="Product view layout"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleSetViewMode('table')}
-                  title="Table view"
-                  aria-label="Table view"
-                  aria-pressed={viewMode === 'table'}
-                  className={`inline-flex items-center gap-1.5 h-[30px] px-3 rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
-                    viewMode === 'table'
-                      ? 'bg-[#ff6e20] text-white'
-                      : 'text-[#767676] hover:text-black'
-                  }`}
-                >
-                  <FigmaIcon name="list" className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Table</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleSetViewMode('grid')}
-                  title="Grid view"
-                  aria-label="Grid view"
-                  aria-pressed={viewMode === 'grid'}
-                  className={`inline-flex items-center gap-1.5 h-[30px] px-3 rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
-                    viewMode === 'grid'
-                      ? 'bg-[#ff6e20] text-white'
-                      : 'text-[#767676] hover:text-black'
-                  }`}
-                >
-                  <FigmaIcon name="grid" className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Grid</span>
-                </button>
-              </div>
-            </div>
           </div>
-        </div>
+        </SellerCard>
+      )}
 
-        {selectedIds.length > 0 && (
-          <div className="bg-[#ffefe6] border border-[#ffd8c2] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 rounded-[14px]">
-            <span className="text-[12.5px] font-bold text-[#ff6e20]">
-              {selectedIds.length} product{selectedIds.length > 1 ? 's' : ''}{' '}
-              selected
-            </span>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                disabled={bulkBusy}
-                onClick={() => void handleBulkStatus('published')}
-                className="bg-white hover:bg-[#fafafa] text-black text-[12px] font-semibold px-3.5 py-1.5 rounded-full border border-[#f2d4c2] disabled:opacity-50"
-              >
-                Set Active
-              </button>
-              <button
-                type="button"
-                disabled={bulkBusy}
-                onClick={() => void handleBulkStatus('draft')}
-                className="bg-white hover:bg-[#fafafa] text-black text-[12px] font-semibold px-3.5 py-1.5 rounded-full border border-[#f2d4c2] disabled:opacity-50"
-              >
-                Move to Draft
-              </button>
-              <button
-                type="button"
-                disabled={bulkBusy}
-                onClick={() => void handleBulkStatus('archived')}
-                className="bg-white hover:bg-[#fafafa] text-[#e5322d] text-[12px] font-semibold px-3.5 py-1.5 rounded-full border border-[#f2d4c2] disabled:opacity-50"
-              >
-                Archive
-              </button>
-            </div>
-          </div>
-        )}
+      {loading ? (
+        <SellerStatsStripSkeleton count={4} />
+      ) : (
+        <SellerStatsStrip items={statsItems} />
+      )}
 
-        {loading ? (
-          <DashboardTableSkeleton rows={6} embedded />
-        ) : paged.length === 0 ? (
-          <div className="py-14 text-center bg-[#f7f7f7] flex flex-col items-center gap-3 rounded-[14px]">
-            <FigmaIcon name="package" className="w-8 h-8 text-[#979797]" />
-            <p className="text-[14.5px] font-semibold text-black">
+      {loading ? (
+        <SellerTableSkeleton rows={6} />
+      ) : paged.length === 0 ? (
+        <SellerCard className="py-12 text-center flex flex-col items-center gap-3">
+          <FigmaIcon name="package" className="w-8 h-8 text-[#979797]" />
+          <div>
+            <p className="text-[14.5px] font-semibold text-[#111111]">
               No products found
             </p>
-            <button
-              type="button"
-              onClick={openAddProductModal}
-              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-5 py-2 rounded-full cursor-pointer"
-            >
-              Add product
-            </button>
+            <p className="text-[12.5px] text-[#8a8a8a] mt-0.5">
+              {activeFilterCount > 0
+                ? 'Try adjusting your active filters or search query.'
+                : 'Add your first product to start selling on Kova.'}
+            </p>
           </div>
-        ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3.5">
-            {paged.map((p) => {
-              const regular = Number(p.regular_price || 0);
-              const discount =
-                p.discount_price !== null &&
-                p.discount_price !== undefined &&
-                Number(p.discount_price) > 0 &&
-                Number(p.discount_price) < regular
-                  ? Number(p.discount_price)
-                  : null;
-              const price = discount ?? regular;
-              const discountPct =
-                discount && regular > 0
-                  ? Math.min(99, Math.max(1, Math.round(((regular - discount) / regular) * 100)))
-                  : 0;
-              const low = p.stock_quantity <= (p.low_stock_threshold ?? 5);
-              const isChecked = selectedIds.includes(p.id);
-              const rating = p.reviews_avg_rating
-                ? Number(p.reviews_avg_rating)
+          <SellerPrimaryButton onClick={openAddProductModal}>
+            <FigmaIcon name="plus" className="w-3.5 h-3.5 shrink-0" />
+            <span>Add New Product</span>
+          </SellerPrimaryButton>
+        </SellerCard>
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
+          {paged.map((p) => {
+            const regular = Number(p.regular_price || 0);
+            const discount =
+              p.discount_price !== null &&
+              p.discount_price !== undefined &&
+              Number(p.discount_price) > 0 &&
+              Number(p.discount_price) < regular
+                ? Number(p.discount_price)
+                : null;
+            const price = discount ?? regular;
+            const discountPct =
+              discount && regular > 0
+                ? Math.min(
+                    99,
+                    Math.max(
+                      1,
+                      Math.round(((regular - discount) / regular) * 100),
+                    ),
+                  )
                 : 0;
-              const reviewsCount = Number(p.reviews_count ?? 0);
-              const storeName = user?.store?.name || 'My Store';
-              const storeVerified = Boolean(user?.store?.is_verified);
+            const isChecked = selectedIds.includes(p.id);
+            const rating = p.reviews_avg_rating
+              ? Number(p.reviews_avg_rating)
+              : 0;
+            const reviewsCount = Number(p.reviews_count ?? 0);
+            const badge = getProductStockBadge(p);
 
-              return (
-                <div
-                  key={p.id}
-                  className={`group bg-white border transition-all rounded-[24px] p-2.5 flex flex-col gap-2 overflow-hidden min-w-0 ${
-                    isChecked
-                      ? 'border-[#ff6e20] ring-2 ring-[#ff6e20]/15'
-                      : 'border-[#ececec] hover:border-[#ff6e20]/60 hover:shadow-md'
-                  }`}
-                >
-                  <div className="relative aspect-square sm:aspect-[276/260] w-full overflow-hidden rounded-[14px] bg-[#f7f7f7]">
-                    <button
-                      type="button"
-                      onClick={() => void openProductDetail(p)}
-                      className="block w-full h-full cursor-pointer text-left"
-                    >
-                      {p.primary_image?.image_url ? (
-                        <img
-                          src={p.primary_image.image_url}
-                          alt={p.name}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            return (
+              <div
+                key={p.id}
+                className={`kova-seller-card group bg-white border transition-all rounded-[14px] p-2.5 flex flex-col gap-2 overflow-hidden min-w-0 ${
+                  isChecked
+                    ? 'border-[#ff6e20] ring-2 ring-[#ff6e20]/15'
+                    : 'border-[#EAEAEA] hover:border-[#cccccc]'
+                }`}
+              >
+                <div className="relative aspect-square sm:aspect-[276/240] w-full overflow-hidden rounded-[10px] bg-[#f7f7f7]">
+                  <button
+                    type="button"
+                    onClick={() => void openProductDetail(p)}
+                    className="block w-full h-full cursor-pointer text-left"
+                  >
+                    {p.primary_image?.image_url ? (
+                      <img
+                        src={p.primary_image.image_url}
+                        alt={p.name}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[#979797]">
+                        <FigmaIcon
+                          name="package"
+                          className="w-8 h-8 sm:w-10 sm:h-10"
                         />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-[#979797]">
-                          <FigmaIcon name="package" className="w-8 h-8 sm:w-10 sm:h-10" />
-                        </div>
-                      )}
-                    </button>
-
-                    {discountPct > 0 && (
-                      <div className="absolute top-2 right-2 bg-[#e5322d] text-white text-[10px] sm:text-[11px] font-bold leading-[1.35] px-1.5 sm:px-2 py-[2px] sm:py-[3px] rounded-full">
-                        -{discountPct}%
                       </div>
                     )}
+                  </button>
 
-                    {p.free_shipping && (
-                      <div className="absolute bottom-0 left-0 z-10 bg-green-600 rounded-tr-[14px] px-2 py-0.5 sm:px-2.5 sm:py-1 flex items-center gap-1 leading-none shadow-sm">
-                        <span className="text-[10px] sm:text-[11.5px] text-[#ffe169]">
-                          Free
-                        </span>
-                        <span className="text-[10px] sm:text-[11.5px] text-white">
-                          Delivery
-                        </span>
-                      </div>
-                    )}
+                  <div className="absolute top-2 left-2 z-10 bg-white/90 rounded-[8px] p-0.5 shadow-sm">
+                    <TableCheckbox
+                      checked={isChecked}
+                      onChange={() => toggleOne(p.id)}
+                      ariaLabel={`Select ${p.name}`}
+                    />
+                  </div>
 
-                    {p.stock_quantity === 0 && (
-                      <div className="absolute bottom-2 right-2 bg-black/75 text-white text-[10px] sm:text-[10.5px] font-semibold px-2 py-0.5 rounded-full">
-                        Out of stock
-                      </div>
+                  {discountPct > 0 && (
+                    <div className="absolute top-2 right-2 bg-[#e5322d] text-white text-[10.5px] font-semibold px-2 py-[2px] rounded-[8px]">
+                      -{discountPct}%
+                    </div>
+                  )}
+
+                  {p.free_shipping && (
+                    <div className="absolute bottom-2 left-2 z-10 bg-green-600 text-white rounded-[8px] px-2 py-0.5 text-[10.5px] font-medium">
+                      Free Delivery
+                    </div>
+                  )}
+                </div>
+
+                <div className="px-0.5 flex flex-col gap-1.5 flex-1 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => void openProductDetail(p)}
+                    className="text-left text-[12.5px] sm:text-[13.5px] font-medium leading-snug text-[#111111] line-clamp-2 group-hover:text-[#ff6e20] transition-colors cursor-pointer"
+                  >
+                    {p.name}
+                  </button>
+
+                  <div className="flex items-center justify-between gap-1.5 text-[11px] text-[#8a8a8a]">
+                    <span className="font-mono truncate">{p.sku}</span>
+                    {reviewsCount > 0 && (
+                      <span className="shrink-0">
+                        ★ {rating.toFixed(1)} ({reviewsCount})
+                      </span>
                     )}
                   </div>
 
-                  <div className="px-0.5 flex flex-col gap-1 sm:gap-[5px] flex-1 min-w-0">
-                    <button
-                      type="button"
-                      onClick={() => void openProductDetail(p)}
-                      className="text-left text-[12.5px] sm:text-[14px] font-medium leading-[1.3] sm:leading-[1.35] text-black line-clamp-2 min-h-[33px] sm:min-h-[38px] group-hover:text-[#ff6e20] transition-colors cursor-pointer"
-                    >
-                      {p.name}
-                    </button>
-
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="bg-[#ffefe6] text-[#ff6e20] text-[9.5px] sm:text-[10px] font-semibold leading-[1.35] px-1.5 py-[2px] rounded-full inline-flex items-center gap-1 max-w-full">
-                        <span className="truncate">{storeName}</span>
-                        {storeVerified && <VerifiedBadge size="xs" />}
-                      </span>
-                      {reviewsCount > 0 && (
-                        <span className="text-[10.5px] sm:text-[11px] text-[#979797] leading-[1.35]">
-                          ★ {rating.toFixed(1)} ({reviewsCount})
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="flex items-baseline gap-1 sm:gap-1.5 flex-wrap mt-auto pt-0.5">
-                      <span className="text-[16px] sm:text-[21px] font-bold leading-[1.2] text-[#ff6e20]">
+                  <div className="flex items-center justify-between gap-2 mt-auto pt-1 flex-wrap">
+                    <div className="flex items-baseline gap-1.5 min-w-0">
+                      <span className="text-[16px] sm:text-[18px] font-semibold text-[#111111] tabular-nums">
                         ${price.toFixed(2)}
                       </span>
-                      <span className="text-[10px] sm:text-[11px] font-semibold text-[#ff6e20]">
-                        USD
-                      </span>
                       {regular > price && (
-                        <span className="text-[10px] sm:text-[11px] text-[#979797] line-through">
+                        <span className="text-[11px] text-[#8a8a8a] line-through tabular-nums">
                           ${regular.toFixed(2)}
                         </span>
                       )}
                     </div>
+                    <SellerStatusBadge label={badge.label} tone={badge.tone} />
+                  </div>
 
-                    <div className="flex items-center justify-end gap-1 text-[10px] sm:text-[11px]">
-                      <span
-                        className={`font-semibold shrink-0 ${
-                          p.stock_quantity === 0 || low
-                            ? 'text-[#e5322d]'
-                            : 'text-[#029500]'
-                        }`}
-                      >
-                        {p.stock_quantity} left
-                      </span>
-                    </div>
+                  <div className="flex items-center justify-between text-[11.5px] text-[#767676]">
+                    <span className="truncate">
+                      {p.category?.name || 'Uncategorized'}
+                    </span>
+                    <span className="font-medium tabular-nums shrink-0">
+                      {p.stock_quantity} in stock
+                    </span>
+                  </div>
 
-                    <div className="flex items-center gap-1.5 pt-2 mt-1 border-t border-[#f1f1f1]">
+                  <div className="flex items-center gap-1.5 pt-2 border-t border-[#f1f1f1]">
+                    <SellerToolbarButton
+                      onClick={() => void openProductDetail(p)}
+                      aria-label={`View detail for ${p.name}`}
+                      className="flex-1 !h-8 !px-2 sm:!px-3 !text-[12px]"
+                    >
+                      <FigmaIcon name="eye" className="w-3.5 h-3.5 shrink-0" />
+                      <span>View</span>
+                    </SellerToolbarButton>
+                    <SellerToolbarButton
+                      onClick={() => openEditProductModal(p.id)}
+                      title="Edit product"
+                      aria-label={`Edit ${p.name}`}
+                      className="!w-8 !h-8 !px-0 !rounded-[8px] shrink-0"
+                    >
+                      <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                    </SellerToolbarButton>
+                    <SellerToolbarButton
+                      disabled={deletingId === p.id}
+                      onClick={() => void handleDelete(p)}
+                      title="Delete product"
+                      aria-label={`Delete ${p.name}`}
+                      className="!w-8 !h-8 !px-0 !rounded-[8px] !text-[#e5322d] shrink-0"
+                    >
+                      <FigmaIcon name="trash" className="w-3.5 h-3.5" />
+                    </SellerToolbarButton>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <SellerTableFrame>
+          <table>
+            <thead>
+              <tr>
+                <th className="w-11 !pr-2">
+                  <TableCheckbox
+                    checked={allOnPageSelected}
+                    onChange={toggleSelectAllPage}
+                    ariaLabel="Select all products on page"
+                  />
+                </th>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Category</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th className="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paged.map((p) => {
+                const regular = Number(p.regular_price || 0);
+                const discount =
+                  p.discount_price !== null &&
+                  p.discount_price !== undefined &&
+                  Number(p.discount_price) > 0 &&
+                  Number(p.discount_price) < regular
+                    ? Number(p.discount_price)
+                    : null;
+                const price = discount ?? regular;
+                const isChecked = selectedIds.includes(p.id);
+                const badge = getProductStockBadge(p);
+                return (
+                  <tr
+                    key={p.id}
+                    className={isChecked ? 'kova-table-row-selected' : ''}
+                  >
+                    <td className="w-11 !pr-2">
+                      <TableCheckbox
+                        checked={isChecked}
+                        onChange={() => toggleOne(p.id)}
+                        ariaLabel={`Select ${p.name}`}
+                      />
+                    </td>
+                    <td className="min-w-0">
                       <button
                         type="button"
                         onClick={() => void openProductDetail(p)}
-                        title="Detail"
-                        aria-label={`View detail for ${p.name}`}
-                        className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 h-8 bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold px-3 rounded-full transition-colors cursor-pointer"
+                        className="flex items-center gap-3 text-left group cursor-pointer min-w-0"
                       >
-                        <FigmaIcon name="eye" className="w-3.5 h-3.5 shrink-0" />
-                        <span>Detail</span>
+                        {p.primary_image?.image_url ? (
+                          <img
+                            src={p.primary_image.image_url}
+                            alt={p.name}
+                            className="w-9 h-9 rounded-[10px] object-cover border border-[#ececec] shrink-0"
+                          />
+                        ) : (
+                          <span className="w-9 h-9 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[10px]">
+                            <FigmaIcon
+                              name="package"
+                              className="w-4 h-4 text-[#979797]"
+                            />
+                          </span>
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-medium text-[#111111] leading-snug group-hover:text-[#ff6e20] transition-colors truncate max-w-[220px]">
+                            {p.name}
+                          </p>
+                          <p className="text-[11.5px] font-mono text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[220px]">
+                            {p.sku}
+                          </p>
+                        </div>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => openEditProductModal(p.id)}
-                        title="Edit product"
-                        aria-label={`Edit ${p.name}`}
-                        className="w-8 h-8 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                    </td>
+                    <td className="whitespace-nowrap tabular-nums">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="font-medium text-[#111111]">
+                          ${price.toFixed(2)}
+                        </span>
+                        {discount !== null && (
+                          <span className="text-[11px] text-[#8a8a8a] line-through">
+                            ${regular.toFixed(2)}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="text-[#555555] whitespace-nowrap">
+                      {p.category?.name || 'Uncategorized'}
+                    </td>
+                    <td className="whitespace-nowrap tabular-nums">
+                      <span
+                        className={`font-medium ${
+                          p.stock_quantity === 0
+                            ? 'text-[#e5322d]'
+                            : p.stock_quantity <= (p.low_stock_threshold ?? 5)
+                              ? 'text-[#B45309]'
+                              : 'text-[#111111]'
+                        }`}
                       >
-                        <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={deletingId === p.id}
-                        onClick={() => void handleDelete(p)}
-                        title="Delete product"
-                        aria-label={`Delete ${p.name}`}
-                        className="w-8 h-8 rounded-full bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer shrink-0"
-                      >
-                        <FigmaIcon name="trash" className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <DashboardTableFrame>
-            <table className="kova-data-table">
-              <thead>
-                <tr>
-                  <th className="w-11 !pr-2">
-                    <TableCheckbox
-                      checked={allOnPageSelected}
-                      onChange={toggleSelectAllPage}
-                      ariaLabel="Select all products on page"
-                    />
-                  </th>
-                  <th>Product</th>
-                  <th>SKU</th>
-                  <th className="hidden 2xl:table-cell">Category</th>
-                  <th>Price</th>
-                  <th>Stock</th>
-                  <th>Status</th>
-                  <th className="hidden 2xl:table-cell">Created</th>
-                  <th className="text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {paged.map((p) => {
-                  const price = Number(p.discount_price || p.regular_price);
-                  const low =
-                    p.stock_quantity > 0 &&
-                    p.stock_quantity <= (p.low_stock_threshold ?? 5);
-                  const isChecked = selectedIds.includes(p.id);
-                  const stockPercent =
-                    p.stock_quantity <= 0
-                      ? 0
-                      : Math.min(100, Math.round((p.stock_quantity / 50) * 100));
-                  return (
-                    <tr
-                      key={p.id}
-                      className={isChecked ? 'kova-table-row-selected' : ''}
-                    >
-                      <td className="w-11 !pr-2">
-                        <TableCheckbox
-                          checked={isChecked}
-                          onChange={() => toggleOne(p.id)}
-                          ariaLabel={`Select ${p.name}`}
-                        />
-                      </td>
-                      <td className="min-w-0">
+                        {p.stock_quantity}
+                      </span>
+                    </td>
+                    <td>
+                      <SellerStatusBadge
+                        label={badge.label}
+                        tone={badge.tone}
+                      />
+                    </td>
+                    <td className="text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => void openProductDetail(p)}
-                          className="flex items-center gap-3 text-left group cursor-pointer min-w-0"
+                          title="View product"
+                          aria-label={`View detail for ${p.name}`}
+                          className="w-8 h-8 rounded-[8px] text-[#555555] hover:text-[#111111] hover:bg-[#f7f7f7] inline-flex items-center justify-center transition-colors cursor-pointer"
                         >
-                          {p.primary_image?.image_url ? (
-                            <img
-                              src={p.primary_image.image_url}
-                              alt={p.name}
-                              className="w-9 h-9 rounded-[10px] object-cover border border-[#ececec] shrink-0"
-                            />
-                          ) : (
-                            <span className="w-9 h-9 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[10px]">
-                              <FigmaIcon
-                                name="package"
-                                className="w-4 h-4 text-[#979797]"
-                              />
-                            </span>
-                          )}
-                          <div className="min-w-0">
-                            <p className="font-medium text-black leading-snug group-hover:text-[#ff6e20] transition-colors truncate max-w-[175px]">
-                              {p.name}
-                            </p>
-                            <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[175px]">
-                              {p.category?.name || 'Standard'}
-                            </p>
-                          </div>
+                          <FigmaIcon name="eye" className="w-3.5 h-3.5" />
                         </button>
-                      </td>
-                      <td className="font-mono text-[12px] text-[#555555] whitespace-nowrap">
-                        {p.sku}
-                      </td>
-                      <td className="hidden 2xl:table-cell">
-                        <TableBadgePill
-                          label={p.category?.name || 'Standard'}
-                          tone="neutral"
-                        />
-                      </td>
-                      <td className="whitespace-nowrap">
-                        <p className="font-semibold text-[#ff6e20]">
-                          ${price.toFixed(2)}
-                        </p>
-                      </td>
-                      <td className="whitespace-nowrap">
-                        <TableMeter
-                          percent={stockPercent}
-                          label={
-                            p.stock_quantity === 0
-                              ? '0 in stock'
-                              : low
-                                ? `${p.stock_quantity} low`
-                                : `${p.stock_quantity} in stock`
-                          }
-                          tone={
-                            p.stock_quantity === 0
-                              ? 'red'
-                              : low
-                                ? 'orange'
-                                : 'default'
-                          }
-                        />
-                      </td>
-                      <td>
-                        <TableStatus
-                          label={
-                            p.stock_quantity === 0
-                              ? 'Out of stock'
-                              : p.status === 'published'
-                                ? 'Active'
-                                : p.status
-                          }
-                        />
-                      </td>
-                      <td className="text-[#8a8a8a] whitespace-nowrap hidden 2xl:table-cell">
-                        {formatShortDate(p.created_at)}
-                      </td>
-                      <td className="text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => void openProductDetail(p)}
-                            title="Detail"
-                            aria-label={`View detail for ${p.name}`}
-                            className="inline-flex items-center justify-center gap-1 h-8 bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold px-2.5 rounded-full transition-colors shrink-0 cursor-pointer"
-                          >
-                            <FigmaIcon
-                              name="eye"
-                              className="w-3.5 h-3.5 shrink-0"
-                            />
-                            <span>Detail</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => openEditProductModal(p.id)}
-                            title="Edit product"
-                            aria-label={`Edit ${p.name}`}
-                            className="w-8 h-8 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-                          >
-                            <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={deletingId === p.id}
-                            onClick={() => void handleDelete(p)}
-                            title="Delete product"
-                            aria-label={`Delete ${p.name}`}
-                            className="w-8 h-8 rounded-full bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
-                          >
-                            <FigmaIcon name="trash" className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </DashboardTableFrame>
-        )}
+                        <button
+                          type="button"
+                          onClick={() => openEditProductModal(p.id)}
+                          title="Edit product"
+                          aria-label={`Edit ${p.name}`}
+                          className="w-8 h-8 rounded-[8px] text-[#555555] hover:text-[#ff6e20] hover:bg-[#ffefe6] inline-flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={deletingId === p.id}
+                          onClick={() => void handleDelete(p)}
+                          title="Delete product"
+                          aria-label={`Delete ${p.name}`}
+                          className="w-8 h-8 rounded-[8px] text-[#555555] hover:text-[#e5322d] hover:bg-[#fdecec] inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
+                        >
+                          <FigmaIcon name="trash" className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </SellerTableFrame>
+      )}
 
-        <TablePagination
-          page={safePage}
-          lastPage={lastPage}
-          total={filtered.length}
-          perPage={perPage}
-          itemLabel="products"
-          onPageChange={setPage}
-        />
-      </section>
+      <SellerFloatingBar
+        count={selectedIds.length}
+        label="Selected"
+        onClear={() => setSelectedIds([])}
+      >
+        {selectedIds.length === 1 && (
+          <SellerToolbarButton
+            disabled={bulkBusy}
+            onClick={() => openEditProductModal(selectedIds[0])}
+            className="!h-[30px] !px-2.5 !text-[12px]"
+          >
+            <FigmaIcon name="edit-2" className="w-3.5 h-3.5 shrink-0" />
+            <span>Edit Info</span>
+          </SellerToolbarButton>
+        )}
+        <SellerToolbarButton
+          disabled={bulkBusy}
+          onClick={() => void handleBulkStatus('published')}
+          className="!h-[30px] !px-2.5 !text-[12px]"
+        >
+          Publish
+        </SellerToolbarButton>
+        <SellerToolbarButton
+          disabled={bulkBusy}
+          onClick={() => void handleBulkStatus('draft')}
+          className="!h-[30px] !px-2.5 !text-[12px]"
+        >
+          Set Draft
+        </SellerToolbarButton>
+        <SellerToolbarButton
+          disabled={bulkBusy}
+          onClick={() => void handleBulkStatus('archived')}
+          className="!h-[30px] !px-2.5 !text-[12px] !text-[#e5322d]"
+        >
+          Archive
+        </SellerToolbarButton>
+      </SellerFloatingBar>
+
+      <SellerPagination
+        page={safePage}
+        lastPage={lastPage}
+        total={filtered.length}
+        perPage={perPage}
+        perPageOptions={[10, 20, 50]}
+        onPerPageChange={(next) => {
+          setPerPage(next);
+          setPage(1);
+        }}
+        itemLabel="products"
+        onPageChange={setPage}
+      />
 
       <DashboardModal
         open={Boolean(detailProduct) || detailLoading}
@@ -1569,36 +1770,31 @@ export function SellerProductsPage() {
         widthClass="max-w-[860px]"
         footer={
           detailProduct ? (
-            <div className="w-full flex flex-wrap items-center justify-end gap-2.5">
-              <button
-                type="button"
+            <div className="w-full flex flex-wrap items-center justify-end gap-2">
+              <SellerPrimaryButton
                 onClick={() => {
                   const targetId = detailProduct.id;
                   closeProductDetail();
                   openEditProductModal(targetId);
                 }}
-                className="inline-flex items-center gap-1.5 bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13px] font-semibold px-5 py-2 rounded-full transition-colors cursor-pointer"
               >
                 <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
                 <span>Edit product</span>
-              </button>
-              <button
-                type="button"
+              </SellerPrimaryButton>
+              <SellerToolbarButton
                 disabled={deletingId === detailProduct.id}
                 onClick={() => handleDelete(detailProduct)}
-                className="inline-flex items-center gap-1.5 bg-[#fff0f0] hover:bg-[#e5322d] text-[#e5322d] hover:text-white text-[13px] font-semibold px-4.5 py-2 rounded-full transition-colors disabled:opacity-50 cursor-pointer"
+                className="!text-[#e5322d]"
               >
                 <FigmaIcon name="trash" className="w-3.5 h-3.5" />
                 <span>Delete</span>
-              </button>
+              </SellerToolbarButton>
             </div>
           ) : undefined
         }
       >
         {detailLoading && !detailProduct ? (
-          <div className="py-12 text-center text-[13.5px] text-[#767676]">
-            Loading product details...
-          </div>
+          <SellerTableSkeleton rows={4} />
         ) : detailProduct ? (
           (() => {
             const p = detailProduct;
@@ -1620,6 +1816,7 @@ export function SellerProductsPage() {
               ? Number(p.reviews_avg_rating)
               : 0;
             const reviewsCount = Number(p.reviews_count ?? 0);
+            const badge = getProductStockBadge(p);
 
             const gallery: { url: string; isPrimary?: boolean }[] = [];
             if (Array.isArray(p.images) && p.images.length > 0) {
@@ -1669,18 +1866,13 @@ export function SellerProductsPage() {
                         />
                       )}
                       {discountPct > 0 && (
-                        <span className="absolute top-3 right-3 bg-[#e5322d] text-white text-[11.5px] font-bold px-2.5 py-0.5 rounded-full">
+                        <span className="absolute top-3 right-3 bg-[#e5322d] text-white text-[11.5px] font-bold px-2.5 py-0.5 rounded-[8px]">
                           -{discountPct}%
                         </span>
                       )}
                       {p.free_shipping && (
-                        <div className="absolute bottom-0 left-0 bg-green-600 rounded-tr-[14px] px-3 py-1 flex items-center gap-1 leading-none">
-                          <span className="text-[11.5px] text-[#ffe169]">
-                            Free
-                          </span>
-                          <span className="text-[11.5px] text-white">
-                            Delivery
-                          </span>
+                        <div className="absolute bottom-2 left-2 bg-green-600 text-white rounded-[8px] px-2.5 py-1 text-[11px] font-medium leading-none">
+                          Free Delivery
                         </div>
                       )}
                     </div>
@@ -1716,24 +1908,15 @@ export function SellerProductsPage() {
 
                   <div className="flex flex-col gap-3.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <StatusPill
-                        label={
-                          p.stock_quantity === 0
-                            ? 'Out of stock'
-                            : p.status === 'published'
-                              ? 'Active'
-                              : p.status
-                        }
+                      <SellerStatusBadge
+                        label={badge.label}
+                        tone={badge.tone}
                       />
                       {p.is_featured && (
-                        <span className="bg-[#ffefe6] text-[#ff6e20] text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                          Featured
-                        </span>
+                        <SellerStatusBadge label="Featured" tone="amber" />
                       )}
                       {p.free_shipping && (
-                        <span className="bg-[#e7f6e7] text-[#029500] text-[11px] font-semibold px-2.5 py-0.5 rounded-full">
-                          Free shipping
-                        </span>
+                        <SellerStatusBadge label="Free shipping" tone="green" />
                       )}
                       {reviewsCount > 0 && (
                         <span className="text-[12px] font-semibold text-[#767676]">
@@ -1744,7 +1927,7 @@ export function SellerProductsPage() {
                     </div>
 
                     <div>
-                      <h3 className="text-[20px] font-bold text-black leading-snug">
+                      <h3 className="text-[20px] font-bold text-[#111111] leading-snug">
                         {p.name}
                       </h3>
                       {p.short_description && (
@@ -1754,7 +1937,7 @@ export function SellerProductsPage() {
                       )}
                     </div>
 
-                    <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 flex flex-wrap items-baseline justify-between gap-2 rounded-[14px]">
+                    <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 flex flex-wrap items-baseline justify-between gap-2 rounded-[10px]">
                       <div className="flex items-baseline gap-2 flex-wrap">
                         <span className="text-[26px] font-bold text-[#ff6e20] leading-none">
                           ${effective.toFixed(2)}
@@ -1768,25 +1951,33 @@ export function SellerProductsPage() {
                           </span>
                         )}
                       </div>
+                      {user?.store?.name && (
+                        <span className="inline-flex items-center gap-1 text-[11.5px] text-[#767676]">
+                          <span>{user.store.name}</span>
+                          {user.store.is_verified && (
+                            <VerifiedBadge size="xs" />
+                          )}
+                        </span>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-2 gap-2.5 text-[12.5px]">
-                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[14px]">
+                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[10px]">
                         <p className="text-[11px] text-[#8a8a8a]">SKU</p>
-                        <p className="font-mono font-semibold text-black mt-0.5 truncate">
+                        <p className="font-mono font-semibold text-[#111111] mt-0.5 truncate">
                           {p.sku}
                         </p>
                       </div>
-                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[14px]">
+                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[10px]">
                         <p className="text-[11px] text-[#8a8a8a]">Category</p>
-                        <p className="font-semibold text-black mt-0.5 truncate">
+                        <p className="font-semibold text-[#111111] mt-0.5 truncate">
                           {p.category?.name || 'Uncategorized'}
                           {p.subcategory?.name
                             ? ` / ${p.subcategory.name}`
                             : ''}
                         </p>
                       </div>
-                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[14px]">
+                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[10px]">
                         <p className="text-[11px] text-[#8a8a8a]">Inventory</p>
                         <p
                           className={`font-semibold mt-0.5 ${
@@ -1804,11 +1995,11 @@ export function SellerProductsPage() {
                           )}
                         </p>
                       </div>
-                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[14px]">
+                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[10px]">
                         <p className="text-[11px] text-[#8a8a8a]">
                           Listed / Updated
                         </p>
-                        <p className="font-semibold text-black mt-0.5 truncate">
+                        <p className="font-semibold text-[#111111] mt-0.5 truncate">
                           {formatShortDate(p.created_at)}
                           {p.updated_at
                             ? ` · ${formatShortDate(p.updated_at)}`
@@ -1820,8 +2011,8 @@ export function SellerProductsPage() {
                 </div>
 
                 {p.description && (
-                  <div className="bg-[#fafafa] border border-[#ececec] p-2.5 flex flex-col gap-1.5 rounded-[14px]">
-                    <h4 className="text-[13px] font-bold text-black">
+                  <div className="bg-[#fafafa] border border-[#ececec] p-3 flex flex-col gap-1.5 rounded-[10px]">
+                    <h4 className="text-[13px] font-bold text-[#111111]">
                       Description
                     </h4>
                     <p className="text-[13px] text-[#555555] leading-relaxed whitespace-pre-line">
@@ -1832,17 +2023,17 @@ export function SellerProductsPage() {
 
                 {Array.isArray(p.variants) && p.variants.length > 0 && (
                   <div className="flex flex-col gap-2">
-                    <h4 className="text-[13px] font-bold text-black">
+                    <h4 className="text-[13px] font-bold text-[#111111]">
                       Variants ({p.variants.length})
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {p.variants.map((v) => (
                         <div
                           key={v.id}
-                          className="bg-[#fafafa] border border-[#ececec] p-3 flex items-center justify-between gap-3 rounded-[14px]"
+                          className="bg-[#fafafa] border border-[#ececec] p-3 flex items-center justify-between gap-3 rounded-[10px]"
                         >
                           <div className="min-w-0">
-                            <p className="text-[13px] font-semibold text-black truncate">
+                            <p className="text-[13px] font-semibold text-[#111111] truncate">
                               {v.name}
                             </p>
                             {v.sku && (
@@ -1868,17 +2059,17 @@ export function SellerProductsPage() {
                 {(specEntries.length > 0 ||
                   (Array.isArray(p.attributes) && p.attributes.length > 0)) && (
                   <div className="flex flex-col gap-2">
-                    <h4 className="text-[13px] font-bold text-black">
+                    <h4 className="text-[13px] font-bold text-[#111111]">
                       Specifications &amp; attributes
                     </h4>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {specEntries.map(([k, v]) => (
                         <div
                           key={k}
-                          className="bg-[#fafafa] border border-[#ececec] px-3 py-2 rounded-[14px]"
+                          className="bg-[#fafafa] border border-[#ececec] px-3 py-2 rounded-[10px]"
                         >
                           <p className="text-[11px] text-[#8a8a8a]">{k}</p>
-                          <p className="text-[12.5px] font-semibold text-black truncate">
+                          <p className="text-[12.5px] font-semibold text-[#111111] truncate">
                             {v}
                           </p>
                         </div>
@@ -1886,12 +2077,12 @@ export function SellerProductsPage() {
                       {p.attributes?.map((attr, idx) => (
                         <div
                           key={`${attr.name}-${idx}`}
-                          className="bg-[#fafafa] border border-[#ececec] px-3 py-2 rounded-[14px]"
+                          className="bg-[#fafafa] border border-[#ececec] px-3 py-2 rounded-[10px]"
                         >
                           <p className="text-[11px] text-[#8a8a8a]">
                             {attr.name}
                           </p>
-                          <p className="text-[12.5px] font-semibold text-black truncate">
+                          <p className="text-[12.5px] font-semibold text-[#111111] truncate">
                             {Array.isArray(attr.values)
                               ? attr.values.join(', ')
                               : attr.values || attr.value || '—'}
@@ -1902,9 +2093,9 @@ export function SellerProductsPage() {
                   </div>
                 )}
 
-                <div className="bg-[#fafafa] border border-[#ececec] p-2.5 flex flex-col gap-1.5 text-[12px] rounded-[14px]">
+                <div className="bg-[#fafafa] border border-[#ececec] p-3 flex flex-col gap-1.5 text-[12px] rounded-[10px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-black">
+                    <span className="font-bold text-[#111111]">
                       Listing &amp; SEO details
                     </span>
                     <span className="font-mono text-[11px] text-[#8a8a8a]">
@@ -1913,19 +2104,21 @@ export function SellerProductsPage() {
                   </div>
                   {p.weight !== null && p.weight !== undefined && (
                     <p className="text-[#666666]">
-                      <strong className="text-black">Weight:</strong> {p.weight}{' '}
-                      kg
+                      <strong className="text-[#111111]">Weight:</strong>{' '}
+                      {p.weight} kg
                     </p>
                   )}
                   {p.seo_title && (
                     <p className="text-[#666666]">
-                      <strong className="text-black">SEO title:</strong>{' '}
+                      <strong className="text-[#111111]">SEO title:</strong>{' '}
                       {p.seo_title}
                     </p>
                   )}
                   {p.seo_description && (
                     <p className="text-[#666666]">
-                      <strong className="text-black">SEO description:</strong>{' '}
+                      <strong className="text-[#111111]">
+                        SEO description:
+                      </strong>{' '}
                       {p.seo_description}
                     </p>
                   )}
@@ -2405,7 +2598,13 @@ function SellerProductFormModal({
       : parsedRegular;
   const discountPct =
     parsedDiscount > 0 && parsedDiscount < parsedRegular
-      ? Math.min(99, Math.max(1, Math.round(((parsedRegular - parsedDiscount) / parsedRegular) * 100)))
+      ? Math.min(
+          99,
+          Math.max(
+            1,
+            Math.round(((parsedRegular - parsedDiscount) / parsedRegular) * 100),
+          ),
+        )
       : 0;
   const previewSlug = name
     .trim()
@@ -2424,35 +2623,31 @@ function SellerProductFormModal({
       widthClass="max-w-[960px]"
       footer={
         <div className="w-full flex flex-nowrap items-center justify-end gap-2">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleCancelClose}
-            className="bg-white border border-[#ececec] hover:border-black text-[12px] sm:text-[12.5px] font-semibold text-black px-3.5 sm:px-4.5 py-2 rounded-full transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap shrink-0"
-          >
+          <SellerToolbarButton disabled={saving} onClick={handleCancelClose}>
             Cancel
-          </button>
-          <button
-            type="button"
+          </SellerToolbarButton>
+          <SellerToolbarButton
             disabled={saving || uploadingImg || loading}
             onClick={() => void submitProduct('draft')}
-            className="bg-[#ffefe6] hover:bg-[#ffe1cf] disabled:opacity-60 text-[#ff6e20] text-[12px] sm:text-[12.5px] font-semibold px-3.5 sm:px-4.5 py-2 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             Save as draft
-          </button>
-          <button
+          </SellerToolbarButton>
+          <SellerPrimaryButton
             type="submit"
             form={formId}
             disabled={saving || uploadingImg || loading}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12px] sm:text-[12.5px] font-semibold px-4 sm:px-5 py-2 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
-            {saving ? 'Saving...' : isEdit ? 'Save product' : 'Publish product'}
-          </button>
+            {saving
+              ? 'Saving...'
+              : isEdit
+                ? 'Save product'
+                : 'Publish product'}
+          </SellerPrimaryButton>
         </div>
       }
     >
       {loading ? (
-        <DashboardTableSkeleton rows={5} />
+        <SellerTableSkeleton rows={5} />
       ) : (
         <form
           id={formId}
@@ -2464,12 +2659,12 @@ function SellerProductFormModal({
         >
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] gap-4 items-start">
             <div className="flex flex-col gap-4">
-              <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-                <h2 className="text-[15.5px] font-bold text-black">
+              <SellerCard padding="md" className="flex flex-col gap-3">
+                <h2 className="text-[14.5px] font-semibold text-[#111111]">
                   Basic information
                 </h2>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-black">
+                  <span className="text-[12px] font-semibold text-[#111111]">
                     Product name
                   </span>
                   <input
@@ -2479,11 +2674,11 @@ function SellerProductFormModal({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Studio Wireless Headphones — ANC Edition"
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                    className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-black">
+                  <span className="text-[12px] font-semibold text-[#111111]">
                     Short summary
                   </span>
                   <input
@@ -2492,11 +2687,11 @@ function SellerProductFormModal({
                     value={shortDescription}
                     onChange={(e) => setShortDescription(e.target.value)}
                     placeholder="One-line highlight displayed on product cards"
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                    className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
                   />
                 </label>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-black">
+                  <span className="text-[12px] font-semibold text-[#111111]">
                     Product description
                   </span>
                   <textarea
@@ -2504,15 +2699,15 @@ function SellerProductFormModal({
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Detailed specifications, warranty coverage, what's in the box..."
-                    className="border border-[#ececec] focus:border-[#ff6e20] rounded-[12px] p-3.5 text-[13.5px] outline-none"
+                    className="border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] p-3 text-[13px] outline-none"
                   />
                 </label>
-              </section>
+              </SellerCard>
 
-              <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
+              <SellerCard padding="sm" className="flex flex-col gap-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-[15.5px] font-bold text-black">
+                    <h2 className="text-[14.5px] font-semibold text-[#111111]">
                       Product media
                     </h2>
                     <p className="text-[12px] text-[#8a8a8a] mt-0.5">
@@ -2528,27 +2723,27 @@ function SellerProductFormModal({
                   {images.map((img, idx) => (
                     <div
                       key={`${img.id ?? 'new'}-${img.image_url}-${idx}`}
-                      className={`relative border rounded-[14px] p-1.5 w-[114px] flex flex-col gap-1.5 ${
+                      className={`relative border rounded-[10px] p-1.5 w-[114px] flex flex-col gap-1.5 ${
                         img.is_primary
                           ? 'border-[#ff6e20] bg-[#fff8f4]'
                           : 'border-[#ececec] bg-white'
                       }`}
                     >
                       {img.is_primary && (
-                        <span className="absolute top-2.5 left-2.5 bg-[#ff6e20] text-white text-[9.5px] font-bold px-2 py-0.5 rounded-full">
+                        <span className="absolute top-2.5 left-2.5 bg-[#ff6e20] text-white text-[9.5px] font-bold px-2 py-0.5 rounded-[6px]">
                           Primary
                         </span>
                       )}
                       <img
                         src={img.image_url}
                         alt=""
-                        className="w-full h-[88px] object-cover rounded-[10px]"
+                        className="w-full h-[88px] object-cover rounded-[8px]"
                       />
                       <div className="flex items-center justify-between text-[10.5px] px-0.5 gap-1">
                         <button
                           type="button"
                           onClick={() => handleSetPrimaryImage(idx)}
-                          className={`font-semibold transition-colors ${
+                          className={`font-semibold transition-colors cursor-pointer rounded-[6px] ${
                             img.is_primary
                               ? 'text-[#ff6e20]'
                               : 'text-[#555555] hover:text-[#ff6e20]'
@@ -2559,7 +2754,7 @@ function SellerProductFormModal({
                         <button
                           type="button"
                           onClick={() => handleRemoveImage(idx)}
-                          className="text-[#e5322d] hover:underline font-semibold"
+                          className="text-[#e5322d] hover:underline font-semibold cursor-pointer rounded-[6px]"
                         >
                           Remove
                         </button>
@@ -2576,7 +2771,7 @@ function SellerProductFormModal({
                       }}
                       onDragLeave={() => setDraggingImages(false)}
                       onDrop={handleProductDrop}
-                      className={`flex-1 min-w-[220px] min-h-[114px] border border-dashed transition-all px-4 py-5 flex flex-col items-center justify-center gap-1 cursor-pointer text-center rounded-[14px] ${
+                      className={`flex-1 min-w-[220px] min-h-[114px] border border-dashed transition-all px-4 py-5 flex flex-col items-center justify-center gap-1 cursor-pointer text-center rounded-[10px] ${
                         draggingImages
                           ? 'border-[#ff6e20] bg-[#ffefe6] ring-2 ring-[#ff6e20]/25'
                           : 'border-[#ff6e20]/70 bg-[#fffaf7] hover:bg-[#ffefe6]/60'
@@ -2607,11 +2802,11 @@ function SellerProductFormModal({
                     </label>
                   )}
                 </div>
-              </section>
+              </SellerCard>
 
-              <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
+              <SellerCard padding="md" className="flex flex-col gap-3">
                 <div>
-                  <h2 className="text-[15.5px] font-bold text-black">
+                  <h2 className="text-[14.5px] font-semibold text-[#111111]">
                     Pricing
                   </h2>
                   <p className="text-[12px] text-[#8a8a8a] mt-0.5">
@@ -2620,7 +2815,7 @@ function SellerProductFormModal({
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-black">
+                    <span className="text-[12px] font-semibold text-[#111111]">
                       Regular price (USD)
                     </span>
                     <input
@@ -2631,12 +2826,12 @@ function SellerProductFormModal({
                       value={regularPrice}
                       onChange={(e) => setRegularPrice(e.target.value)}
                       placeholder="0.00"
-                      className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                      className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
                     />
                   </label>
 
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-black">
+                    <span className="text-[12px] font-semibold text-[#111111]">
                       Sale / Discount price (USD, optional)
                     </span>
                     <input
@@ -2646,7 +2841,7 @@ function SellerProductFormModal({
                       value={discountPrice}
                       onChange={(e) => setDiscountPrice(e.target.value)}
                       placeholder="Optional promo price"
-                      className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                      className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
                     />
                     <span className="text-[11px] text-[#029500] font-medium">
                       {discountPct > 0
@@ -2655,15 +2850,15 @@ function SellerProductFormModal({
                     </span>
                   </label>
                 </div>
-              </section>
+              </SellerCard>
 
-              <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-                <h2 className="text-[15.5px] font-bold text-black">
+              <SellerCard padding="md" className="flex flex-col gap-3">
+                <h2 className="text-[14.5px] font-semibold text-[#111111]">
                   Inventory &amp; SKU
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-black">
+                    <span className="text-[12px] font-semibold text-[#111111]">
                       SKU
                     </span>
                     <input
@@ -2672,11 +2867,11 @@ function SellerProductFormModal({
                       value={sku}
                       onChange={(e) => setSku(e.target.value)}
                       placeholder="e.g. KT-AUD-001"
-                      className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] font-mono outline-none"
+                      className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] font-mono outline-none"
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-black">
+                    <span className="text-[12px] font-semibold text-[#111111]">
                       Stock quantity
                     </span>
                     <input
@@ -2685,11 +2880,11 @@ function SellerProductFormModal({
                       min={0}
                       value={stockQuantity}
                       onChange={(e) => setStockQuantity(e.target.value)}
-                      className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                      className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
                     />
                   </label>
                   <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-black">
+                    <span className="text-[12px] font-semibold text-[#111111]">
                       Low stock threshold
                     </span>
                     <input
@@ -2697,20 +2892,20 @@ function SellerProductFormModal({
                       min={0}
                       value={lowStockThreshold}
                       onChange={(e) => setLowStockThreshold(e.target.value)}
-                      className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                      className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
                     />
                   </label>
                 </div>
-              </section>
+              </SellerCard>
             </div>
 
             <div className="flex flex-col gap-4">
-              <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
-                <h2 className="text-[15.5px] font-bold text-black">
+              <SellerCard padding="md" className="flex flex-col gap-3.5">
+                <h2 className="text-[14.5px] font-semibold text-[#111111]">
                   Product status
                 </h2>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-black">
+                  <span className="text-[12px] font-semibold text-[#111111]">
                     Visibility
                   </span>
                   <select
@@ -2720,21 +2915,24 @@ function SellerProductFormModal({
                         e.target.value as 'draft' | 'published' | 'archived',
                       )
                     }
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+                    className="kova-seller-select h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] bg-white outline-none"
                   >
                     <option value="published">
-                      Active — Visible on Marketplace
+                      Published — Visible on Marketplace
                     </option>
                     <option value="draft">Draft — Hidden from buyers</option>
                     <option value="archived">Archived</option>
                   </select>
                 </label>
                 <div className="pt-0.5">
-                  <StatusPill label="Track inventory enabled" tone="green" />
+                  <SellerStatusBadge
+                    label="Track inventory enabled"
+                    tone="green"
+                  />
                 </div>
                 <div className="pt-2.5 mt-1 border-t border-[#f1f1f1] flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[12.5px] font-semibold text-black">
+                    <p className="text-[12.5px] font-semibold text-[#111111]">
                       Feature on my storefront
                     </p>
                     <p className="text-[11px] text-[#8a8a8a] leading-snug mt-0.5">
@@ -2751,7 +2949,7 @@ function SellerProductFormModal({
 
                 <div className="pt-2.5 mt-1 border-t border-[#f1f1f1] flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-[12.5px] font-semibold text-black">
+                    <p className="text-[12.5px] font-semibold text-[#111111]">
                       Free shipping
                     </p>
                     <p className="text-[11px] text-[#8a8a8a] leading-snug mt-0.5">
@@ -2765,11 +2963,11 @@ function SellerProductFormModal({
                     ariaLabel="Toggle free shipping"
                   />
                 </div>
-              </section>
+              </SellerCard>
 
-              <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
+              <SellerCard padding="md" className="flex flex-col gap-3.5">
                 <div>
-                  <h2 className="text-[15.5px] font-bold text-black">
+                  <h2 className="text-[14.5px] font-semibold text-[#111111]">
                     Organization
                   </h2>
                   <p className="text-[11.5px] text-[#8a8a8a] mt-0.5">
@@ -2777,13 +2975,13 @@ function SellerProductFormModal({
                   </p>
                 </div>
                 <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-black">
+                  <span className="text-[12px] font-semibold text-[#111111]">
                     Category (optional)
                   </span>
                   <select
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
-                    className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+                    className="kova-seller-select h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] bg-white outline-none"
                   >
                     <option value="">No category</option>
                     {categories.map((c) => (
@@ -2793,10 +2991,10 @@ function SellerProductFormModal({
                     ))}
                   </select>
                 </label>
-              </section>
+              </SellerCard>
 
-              <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2 rounded-[24px]">
-                <h2 className="text-[15.5px] font-bold text-black">
+              <SellerCard padding="md" className="flex flex-col gap-2">
+                <h2 className="text-[14.5px] font-semibold text-[#111111]">
                   Search engine preview
                 </h2>
                 <p className="text-[13.5px] font-semibold text-[#ff6e20] truncate">
@@ -2811,7 +3009,7 @@ function SellerProductFormModal({
                     description.trim() ||
                     'Add a clear summary so Cambodia buyers find your listing faster.'}
                 </p>
-              </section>
+              </SellerCard>
             </div>
           </div>
         </form>
@@ -2839,12 +3037,16 @@ type InventoryTab = 'all' | 'low' | 'out' | 'history';
 export function SellerInventoryPage() {
   const { showToast } = useStore();
   const [tab, setTab] = useState<InventoryTab>('all');
+  const [search, setSearch] = useState('');
+  const [invPage, setInvPage] = useState(1);
+  const [invPerPage, setInvPerPage] = useState(10);
+
   const [products, setProducts] = useState<SellerProductItem[]>([]);
   const [movements, setMovements] = useState<InventoryMovementItem[]>([]);
   const [movPage, setMovPage] = useState(1);
   const [movLastPage, setMovLastPage] = useState(1);
   const [movTotal, setMovTotal] = useState(0);
-  const [movPerPage, setMovPerPage] = useState(20);
+  const [movPerPage, setMovPerPage] = useState(10);
   const [loading, setLoading] = useState(true);
 
   const [selectedProductId, setSelectedProductId] = useState<number>(0);
@@ -2860,14 +3062,13 @@ export function SellerInventoryPage() {
     try {
       const [allProds, movRes] = await Promise.all([
         fetchAllSellerProducts(),
-        storeOwnerApi.getInventoryMovements(movPage),
+        storeOwnerApi.getInventoryMovements(movPage, movPerPage),
       ]);
       if (reqId !== invReqIdRef.current) return;
       setProducts(allProds);
       setMovements(movRes.data);
       setMovLastPage(movRes.last_page);
       setMovTotal(movRes.total);
-      setMovPerPage(movRes.per_page || 20);
       setSelectedProductId((prev) => prev || allProds[0]?.id || 0);
     } catch (err) {
       if (reqId !== invReqIdRef.current) return;
@@ -2879,7 +3080,7 @@ export function SellerInventoryPage() {
         setLoading(false);
       }
     }
-  }, [showToast, movPage]);
+  }, [showToast, movPage, movPerPage]);
 
   useEffect(() => {
     let active = true;
@@ -2897,14 +3098,68 @@ export function SellerInventoryPage() {
       sum + p.stock_quantity * Number(p.discount_price || p.regular_price),
     0,
   );
+  const inStockProducts = products.filter(
+    (p) => p.stock_quantity > (p.low_stock_threshold ?? 5),
+  );
+  const inStockUnits = inStockProducts.reduce(
+    (sum, p) => sum + p.stock_quantity,
+    0,
+  );
   const lowProducts = products.filter(
     (p) =>
       p.stock_quantity > 0 && p.stock_quantity <= (p.low_stock_threshold ?? 5),
   );
   const outProducts = products.filter((p) => p.stock_quantity === 0);
 
-  const filteredProducts =
-    tab === 'low' ? lowProducts : tab === 'out' ? outProducts : products;
+  const filteredProducts = useMemo(() => {
+    const tierList =
+      tab === 'low' ? lowProducts : tab === 'out' ? outProducts : products;
+    const q = search.trim().toLowerCase();
+    if (!q) return tierList;
+    return tierList.filter(
+      (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q),
+    );
+  }, [tab, products, lowProducts, outProducts, search]);
+
+  const filteredMovements = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return movements;
+    return movements.filter(
+      (m) =>
+        (m.product?.name || '').toLowerCase().includes(q) ||
+        (m.product?.sku || '').toLowerCase().includes(q) ||
+        (m.notes || '').toLowerCase().includes(q),
+    );
+  }, [movements, search]);
+
+  const invLastPage = Math.max(
+    1,
+    Math.ceil(filteredProducts.length / invPerPage),
+  );
+  const invSafePage = Math.max(1, Math.min(invPage, invLastPage));
+  const invPaged = filteredProducts.slice(
+    (invSafePage - 1) * invPerPage,
+    invSafePage * invPerPage,
+  );
+
+  // Client-side slicing fallback if backend ignores per_page and returns > movPerPage rows in a single page
+  const movShouldClientSlice =
+    movLastPage === 1 && filteredMovements.length > movPerPage;
+  const movDisplayTotal = movShouldClientSlice
+    ? filteredMovements.length
+    : search.trim()
+      ? filteredMovements.length
+      : movTotal || filteredMovements.length;
+  const movDisplayLastPage = movShouldClientSlice
+    ? Math.max(1, Math.ceil(filteredMovements.length / movPerPage))
+    : Math.max(1, movLastPage);
+  const movSafePage = Math.max(1, Math.min(movPage, movDisplayLastPage));
+  const displayedMovements = movShouldClientSlice
+    ? filteredMovements.slice(
+        (movSafePage - 1) * movPerPage,
+        movSafePage * movPerPage,
+      )
+    : filteredMovements;
 
   const selectedProduct = products.find((p) => p.id === selectedProductId);
   const deltaNum = Number(qtyChange) || 0;
@@ -2915,7 +3170,12 @@ export function SellerInventoryPage() {
   const handleAdjust = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submittingRef.current) return;
-    if (!selectedProductId || !Number.isFinite(deltaNum) || !Number.isInteger(deltaNum) || deltaNum === 0) {
+    if (
+      !selectedProductId ||
+      !Number.isFinite(deltaNum) ||
+      !Number.isInteger(deltaNum) ||
+      deltaNum === 0
+    ) {
       showToast('Enter a valid non-zero whole number for quantity change.');
       return;
     }
@@ -3001,93 +3261,156 @@ export function SellerInventoryPage() {
     showToast('Inventory snapshot exported.');
   };
 
+  const statsItems: SellerStatItem[] = [
+    {
+      label: 'Total SKUs',
+      value: String(products.length),
+      sub: `${totalUnits.toLocaleString('en-US')} total units`,
+      badge: `Est. $${totalValue.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`,
+      badgeTone: 'neutral',
+      tooltip: 'Total tracked SKUs across your catalog',
+    },
+    {
+      label: 'In Stock',
+      value: String(inStockProducts.length),
+      sub: `${inStockUnits.toLocaleString('en-US')} units ready`,
+      badge: 'Healthy',
+      badgeTone: 'green',
+      tooltip: 'SKUs stocked above their low stock threshold',
+    },
+    {
+      label: 'Low Stock',
+      value: String(lowProducts.length),
+      sub: 'At or below threshold',
+      badge: lowProducts.length > 0 ? 'Restock' : 'Good',
+      badgeTone: lowProducts.length > 0 ? 'orange' : 'green',
+      tooltip: 'SKUs running low that need restocking',
+    },
+    {
+      label: 'Out of Stock',
+      value: String(outProducts.length),
+      sub: 'Unavailable at checkout',
+      badge: outProducts.length > 0 ? 'Urgent' : 'None',
+      badgeTone: outProducts.length > 0 ? 'red' : 'green',
+      tooltip: 'SKUs with 0 available units',
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Inventory control"
-        subtitle="Track real-time stock levels, low-stock alerts, manual adjustments, and movement history."
-        actions={
-          <button
-            type="button"
-            onClick={handleExport}
-            className="bg-white border border-[#ececec] hover:border-[#cccccc] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors"
-          >
-            Export CSV
-          </button>
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <>
+            <div className="inline-flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'All', count: products.length },
+                  { id: 'low', label: 'Low Stock', count: lowProducts.length },
+                  {
+                    id: 'out',
+                    label: 'Out of Stock',
+                    count: outProducts.length,
+                  },
+                  {
+                    id: 'history',
+                    label: 'Movements',
+                    count: movTotal || movements.length,
+                  },
+                ] as { id: InventoryTab; label: string; count: number }[]
+              ).map((opt) => (
+                <SellerToolbarButton
+                  key={opt.id}
+                  active={tab === opt.id}
+                  onClick={() => {
+                    setTab(opt.id);
+                    setInvPage(1);
+                    setMovPage(1);
+                  }}
+                >
+                  <span>{opt.label}</span>
+                  <span className="text-[11px] opacity-75 tabular-nums">
+                    ({opt.count})
+                  </span>
+                </SellerToolbarButton>
+              ))}
+            </div>
+
+            <div className="kova-seller-search-box flex items-center gap-2 rounded-[10px] border border-[#E6E6E8] bg-white px-3 h-[34px] w-full sm:w-[220px] min-w-0">
+              <FigmaIcon
+                name="search"
+                className="w-3.5 h-3.5 text-[#979797] shrink-0"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setInvPage(1);
+                  setMovPage(1);
+                }}
+                placeholder="Search product or SKU..."
+                className="flex-1 bg-transparent text-[12.5px] text-[#111111] placeholder:text-[#979797] outline-none min-w-0"
+              />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearch('');
+                    setInvPage(1);
+                    setMovPage(1);
+                  }}
+                  className="text-[#8a8a8a] hover:text-[#111111] cursor-pointer rounded-[8px] p-0.5"
+                >
+                  <FigmaIcon name="x" className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </>
+        }
+        right={
+          <SellerToolbarButton onClick={handleExport}>
+            <FigmaIcon name="download" className="w-3.5 h-3.5 shrink-0" />
+            <span>Export</span>
+          </SellerToolbarButton>
         }
       />
 
-      <KpiGrid
-        items={[
-          {
-            label: 'Total SKUs',
-            value: String(products.length),
-            sub: 'Tracked in your store',
-            badge: 'Active',
-            tone: 'neutral',
-          },
-          {
-            label: 'In stock units',
-            value: totalUnits.toLocaleString('en-US'),
-            sub: `Est. value $${totalValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-            badge: 'Healthy',
-            tone: 'green',
-          },
-          {
-            label: 'Low stock alerts',
-            value: `${lowProducts.length} ${lowProducts.length === 1 ? 'SKU' : 'SKUs'}`,
-            sub: 'At or below threshold',
-            badge: lowProducts.length > 0 ? 'Restock' : 'Good',
-            tone: lowProducts.length > 0 ? 'red' : 'green',
-          },
-          {
-            label: 'Out of stock',
-            value: `${outProducts.length} ${outProducts.length === 1 ? 'SKU' : 'SKUs'}`,
-            sub: 'Unavailable at checkout',
-            badge: outProducts.length > 0 ? 'Urgent' : 'None',
-            tone: outProducts.length > 0 ? 'red' : 'green',
-          },
-        ]}
-      />
+      {loading ? (
+        <SellerStatsStripSkeleton count={4} />
+      ) : (
+        <SellerStatsStrip items={statsItems} />
+      )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-5 items-start">
-        <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-          <div>
-            <h2 className="text-[15.5px] font-bold text-black">
-              Stock levels &amp; SKU ledger
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4 items-start">
+        <SellerCard padding="sm" className="flex flex-col gap-3">
+          <div className="px-0.5">
+            <h2 className="text-[15px] font-semibold text-[#111111]">
+              {tab === 'history'
+                ? 'Stock movement history'
+                : 'Stock levels & SKU ledger'}
             </h2>
             <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-              Click Adjust on any product row to restock or deduct inventory on
-              the right.
+              {tab === 'history'
+                ? 'Audit trail of restocks, deductions, and order fulfillments.'
+                : 'Click Adjust on any product row to restock or deduct inventory on the right.'}
             </p>
           </div>
 
-          <FilterPillTabs<InventoryTab>
-            value={tab}
-            onChange={setTab}
-            options={[
-              { id: 'all', label: 'All', count: products.length },
-              { id: 'low', label: 'Low stock', count: lowProducts.length },
-              { id: 'out', label: 'Out of stock', count: outProducts.length },
-              {
-                id: 'history',
-                label: 'Stock history',
-                count: movTotal || movements.length,
-              },
-            ]}
-          />
-
           {loading ? (
-            <DashboardTableSkeleton rows={5} embedded />
+            <SellerTableSkeleton rows={5} />
           ) : tab === 'history' ? (
-            movements.length === 0 ? (
-              <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[14px]">
+            displayedMovements.length === 0 ? (
+              <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[10px]">
                 No stock movements recorded yet.
               </p>
             ) : (
               <>
-                <DashboardTableFrame>
-                  <table className="kova-data-table">
+                <SellerTableFrame className="!rounded-[10px]">
+                  <table>
                     <thead>
                       <tr>
                         <th>Product</th>
@@ -3098,10 +3421,10 @@ export function SellerInventoryPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {movements.map((m) => (
+                      {displayedMovements.map((m) => (
                         <tr key={m.id}>
                           <td>
-                            <p className="font-medium text-black leading-snug">
+                            <p className="font-medium text-[#111111] leading-snug">
                               {m.product?.name || `Product #${m.product_id}`}
                             </p>
                             <p className="text-[11.5px] font-mono text-[#8a8a8a] leading-tight mt-0.5">
@@ -3109,9 +3432,9 @@ export function SellerInventoryPage() {
                             </p>
                           </td>
                           <td>
-                            <TableBadgePill label={m.type} tone="neutral" />
+                            <SellerStatusBadge label={m.type} />
                           </td>
-                          <td className="font-semibold">
+                          <td className="font-semibold tabular-nums">
                             <span
                               className={
                                 m.quantity_change >= 0
@@ -3132,242 +3455,253 @@ export function SellerInventoryPage() {
                       ))}
                     </tbody>
                   </table>
-                </DashboardTableFrame>
-                <TablePagination
-                  page={movPage}
-                  lastPage={movLastPage}
-                  total={movTotal}
+                </SellerTableFrame>
+                <SellerPagination
+                  page={movSafePage}
+                  lastPage={movDisplayLastPage}
+                  total={movDisplayTotal}
                   perPage={movPerPage}
+                  perPageOptions={[10, 20, 50]}
+                  onPerPageChange={(next) => {
+                    setMovPerPage(next);
+                    setMovPage(1);
+                  }}
                   itemLabel="movements"
                   onPageChange={setMovPage}
                 />
               </>
             )
-          ) : filteredProducts.length === 0 ? (
-            <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[14px]">
-              No products in this stock tier.
+          ) : invPaged.length === 0 ? (
+            <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[10px]">
+              No products match this stock filter.
             </p>
           ) : (
-            <DashboardTableFrame>
-              <table className="kova-data-table">
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th>SKU</th>
-                    <th>Available</th>
-                    <th>Status</th>
-                    <th className="text-right">Adjust</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredProducts.map((p) => {
-                    const isOut = p.stock_quantity === 0;
-                    const isLow =
-                      !isOut &&
-                      p.stock_quantity <= (p.low_stock_threshold ?? 5);
-                    const activeRow = p.id === selectedProductId;
-                    const stockPercent =
-                      p.stock_quantity <= 0
-                        ? 0
-                        : Math.min(
-                            100,
-                            Math.round((p.stock_quantity / 50) * 100),
-                          );
-                    return (
-                      <tr
-                        key={p.id}
-                        className={activeRow ? 'kova-table-row-selected' : ''}
-                      >
-                        <td>
-                          <div className="flex items-center gap-3">
-                            {p.primary_image?.image_url ? (
-                              <img
-                                src={p.primary_image.image_url}
-                                alt={p.name}
-                                className="w-9 h-9 rounded-[10px] object-cover border border-[#ececec] shrink-0"
-                              />
-                            ) : (
-                              <span className="w-9 h-9 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[10px]">
-                                <FigmaIcon
-                                  name="package"
-                                  className="w-4 h-4 text-[#979797]"
+            <>
+              <SellerTableFrame className="!rounded-[10px]">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>SKU</th>
+                      <th>Available</th>
+                      <th>Status</th>
+                      <th className="text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {invPaged.map((p) => {
+                      const isOut = p.stock_quantity === 0;
+                      const isLow =
+                        !isOut &&
+                        p.stock_quantity <= (p.low_stock_threshold ?? 5);
+                      const activeRow = p.id === selectedProductId;
+                      return (
+                        <tr
+                          key={p.id}
+                          className={activeRow ? 'kova-table-row-selected' : ''}
+                        >
+                          <td>
+                            <div className="flex items-center gap-3">
+                              {p.primary_image?.image_url ? (
+                                <img
+                                  src={p.primary_image.image_url}
+                                  alt={p.name}
+                                  className="w-9 h-9 rounded-[8px] object-cover border border-[#ececec] shrink-0"
                                 />
-                              </span>
-                            )}
-                            <div className="min-w-0">
-                              <p className="font-medium text-black leading-snug truncate max-w-[185px]">
-                                {p.name}
-                              </p>
-                              <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
-                                {p.category?.name || 'General'}
-                              </p>
+                              ) : (
+                                <span className="w-9 h-9 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[8px]">
+                                  <FigmaIcon
+                                    name="package"
+                                    className="w-4 h-4 text-[#979797]"
+                                  />
+                                </span>
+                              )}
+                              <div className="min-w-0">
+                                <p className="font-medium text-[#111111] leading-snug truncate max-w-[185px]">
+                                  {p.name}
+                                </p>
+                                <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
+                                  {p.category?.name || 'General'}
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        </td>
-                        <td className="font-mono text-[12px] text-[#555555]">
-                          {p.sku}
-                        </td>
-                        <td>
-                          <TableMeter
-                            percent={stockPercent}
-                            label={`${p.stock_quantity} units`}
-                            tone={
-                              isOut ? 'red' : isLow ? 'orange' : 'default'
-                            }
-                          />
-                        </td>
-                        <td>
-                          <TableStatus
-                            label={
-                              isOut
-                                ? 'Out of stock'
-                                : isLow
-                                  ? 'Low stock'
-                                  : 'In stock'
-                            }
-                          />
-                        </td>
-                        <td className="text-right">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setSelectedProductId(p.id);
-                              setType(
-                                isOut || isLow ? 'restock' : 'adjustment',
-                              );
-                              setQtyChange(isOut || isLow ? '20' : '5');
-                            }}
-                            className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
-                          >
-                            {isOut ? 'Restock' : 'Adjust'}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </DashboardTableFrame>
-          )}
-        </section>
-
-        <form
-          onSubmit={handleAdjust}
-          className="bg-white border border-[#ff6e20]/60 p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="text-[15.5px] font-bold text-black">
-                Stock adjustment
-              </h2>
-              <p className="text-[12px] text-[#8a8a8a] truncate mt-0.5">
-                {selectedProduct
-                  ? `${selectedProduct.name} (${selectedProduct.sku})`
-                  : 'Select a product'}
-              </p>
-            </div>
-            {selectedProduct && (
-              <StatusPill
-                label={`Stock: ${selectedProduct.stock_quantity}`}
-                tone={
-                  selectedProduct.stock_quantity <=
-                  (selectedProduct.low_stock_threshold ?? 5)
-                    ? 'red'
-                    : 'green'
-                }
+                          </td>
+                          <td className="font-mono text-[12px] text-[#555555]">
+                            {p.sku}
+                          </td>
+                          <td className="font-medium tabular-nums">
+                            {p.stock_quantity} units
+                          </td>
+                          <td>
+                            <SellerStatusBadge
+                              label={
+                                isOut
+                                  ? 'Out of Stock'
+                                  : isLow
+                                    ? 'Low Stock'
+                                    : 'In Stock'
+                              }
+                              tone={isOut ? 'red' : isLow ? 'amber' : 'indigo'}
+                            />
+                          </td>
+                          <td className="text-right">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedProductId(p.id);
+                                setType(
+                                  isOut || isLow ? 'restock' : 'adjustment',
+                                );
+                                setQtyChange(isOut || isLow ? '20' : '5');
+                              }}
+                              className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer rounded-[8px] px-1.5 py-1"
+                            >
+                              {isOut ? 'Restock' : 'Adjust'}
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </SellerTableFrame>
+              <SellerPagination
+                page={invSafePage}
+                lastPage={invLastPage}
+                total={filteredProducts.length}
+                perPage={invPerPage}
+                perPageOptions={[10, 20, 50]}
+                onPerPageChange={(next) => {
+                  setInvPerPage(next);
+                  setInvPage(1);
+                }}
+                itemLabel="SKUs"
+                onPageChange={setInvPage}
               />
-            )}
-          </div>
+            </>
+          )}
+        </SellerCard>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold text-black">
-              Product
-            </span>
-            <select
-              required
-              value={selectedProductId}
-              onChange={(e) => setSelectedProductId(Number(e.target.value))}
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
-            >
-              {products.length === 0 && (
-                <option value={0}>No products yet</option>
+        <SellerCard padding="md" className="border-[#ff6e20]/50">
+          <form onSubmit={handleAdjust} className="flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <h2 className="text-[15px] font-semibold text-[#111111]">
+                  Stock adjustment
+                </h2>
+                <p className="text-[12px] text-[#8a8a8a] truncate mt-0.5">
+                  {selectedProduct
+                    ? `${selectedProduct.name} (${selectedProduct.sku})`
+                    : 'Select a product'}
+                </p>
+              </div>
+              {selectedProduct && (
+                <SellerStatusBadge
+                  label={`Stock: ${selectedProduct.stock_quantity}`}
+                  tone={
+                    selectedProduct.stock_quantity === 0
+                      ? 'red'
+                      : selectedProduct.stock_quantity <=
+                          (selectedProduct.low_stock_threshold ?? 5)
+                        ? 'amber'
+                        : 'green'
+                  }
+                />
               )}
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.stock_quantity} left)
-                </option>
-              ))}
-            </select>
-          </label>
+            </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold text-black">
-              Adjustment type
-            </span>
-            <select
-              value={type}
-              onChange={(e) =>
-                setType(e.target.value as 'restock' | 'adjustment')
-              }
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
-            >
-              <option value="restock">Add stock (+ Incoming shipment)</option>
-              <option value="adjustment">Manual adjustment (+/-)</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold text-black">
-              Quantity change (negative to deduct)
-            </span>
-            <input
-              type="number"
-              required
-              value={qtyChange}
-              onChange={(e) => setQtyChange(e.target.value)}
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
-            />
-            {selectedProduct && (
-              <span className="text-[11.5px] text-[#767676]">
-                New available quantity:{' '}
-                <strong className="text-black">{projectedStock} units</strong>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-semibold text-[#111111]">
+                Product
               </span>
-            )}
-          </label>
+              <select
+                required
+                value={selectedProductId}
+                onChange={(e) => setSelectedProductId(Number(e.target.value))}
+                className="kova-seller-select h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] bg-white outline-none"
+              >
+                {products.length === 0 && (
+                  <option value={0}>No products yet</option>
+                )}
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.stock_quantity} left)
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold text-black">
-              Internal notes
-            </span>
-            <textarea
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g. Supplier restock batch #12..."
-              className="border border-[#ececec] focus:border-[#ff6e20] rounded-[12px] p-3 text-[13px] outline-none"
-            />
-          </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-semibold text-[#111111]">
+                Adjustment type
+              </span>
+              <select
+                value={type}
+                onChange={(e) =>
+                  setType(e.target.value as 'restock' | 'adjustment')
+                }
+                className="kova-seller-select h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] bg-white outline-none"
+              >
+                <option value="restock">
+                  Add stock (+ Incoming shipment)
+                </option>
+                <option value="adjustment">Manual adjustment (+/-)</option>
+              </select>
+            </label>
 
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                setQtyChange('10');
-                setNotes('');
-              }}
-              className="bg-white border border-[#ececec] hover:border-[#cccccc] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
-            >
-              Reset
-            </button>
-            <button
-              type="submit"
-              disabled={submitting || !selectedProductId || deltaNum === 0}
-              className="flex-1 bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold py-2.5 rounded-full transition-colors"
-            >
-              {submitting ? 'Updating...' : 'Confirm adjustment'}
-            </button>
-          </div>
-        </form>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-semibold text-[#111111]">
+                Quantity change (negative to deduct)
+              </span>
+              <input
+                type="number"
+                required
+                value={qtyChange}
+                onChange={(e) => setQtyChange(e.target.value)}
+                className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
+              />
+              {selectedProduct && (
+                <span className="text-[11.5px] text-[#767676]">
+                  New available quantity:{' '}
+                  <strong className="text-[#111111]">
+                    {projectedStock} units
+                  </strong>
+                </span>
+              )}
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-semibold text-[#111111]">
+                Internal notes
+              </span>
+              <textarea
+                rows={3}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g. Supplier restock batch #12..."
+                className="border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] p-3 text-[13px] outline-none"
+              />
+            </label>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <SellerToolbarButton
+                onClick={() => {
+                  setQtyChange('10');
+                  setNotes('');
+                }}
+              >
+                Reset
+              </SellerToolbarButton>
+              <SellerPrimaryButton
+                type="submit"
+                disabled={submitting || !selectedProductId || deltaNum === 0}
+                className="flex-1"
+              >
+                {submitting ? 'Updating...' : 'Confirm adjustment'}
+              </SellerPrimaryButton>
+            </div>
+          </form>
+        </SellerCard>
       </div>
     </div>
   );

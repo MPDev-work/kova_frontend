@@ -4,13 +4,16 @@ import { useStore } from '../context/StoreContext';
 import { ApiError, customerApi } from '../services/api';
 import { FigmaIcon, ICON_STROKE_WIDTH } from './FigmaIcon';
 import { useShakeAnimation } from './PasswordInput';
+import { SellerStatusBadge } from './SellerUiPrimitives';
 
 interface ContactVerificationCardProps {
   phoneDraft?: string;
+  variant?: 'default' | 'seller';
 }
 
 export function ContactVerificationCard({
   phoneDraft,
+  variant = 'default',
 }: ContactVerificationCardProps) {
   const { user, refreshUser, showToast } = useStore();
 
@@ -50,6 +53,7 @@ export function ContactVerificationCard({
   const emailVerified = Boolean(user.email_verified_at);
   const phoneVerified = Boolean(user.phone_verified_at);
   const effectivePhone = (phoneDraft ?? user.phone ?? '').trim();
+  const isSeller = variant === 'seller';
 
   const handleSend = async (channel: 'email' | 'phone') => {
     if (channel === 'phone' && !effectivePhone) {
@@ -156,6 +160,211 @@ export function ContactVerificationCard({
       else setPhoneBusy(false);
     }
   };
+
+  if (isSeller) {
+    return (
+      <section className="kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col gap-3.5">
+        <div className="flex items-start gap-3">
+          <span className="w-9 h-9 rounded-[10px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-4 h-4" strokeWidth={ICON_STROKE_WIDTH} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-semibold text-[#111111]">
+              Email &amp; phone verification
+            </h2>
+            <p className="text-[12px] text-[#71717A] mt-0.5">
+              Verify your contact details to secure your Kova account (each phone
+              number can only be linked to one account)
+            </p>
+          </div>
+        </div>
+
+        <div className="bg-[#FAFAFB] border border-[#EAEAEA] p-3.5 flex flex-col gap-3 rounded-[10px]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-[8px] bg-white border border-[#EAEAEA] text-[#52525B] flex items-center justify-center shrink-0">
+                <FigmaIcon name="mail" className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-[#111111]">
+                  Email address
+                </p>
+                <p className="text-[12px] text-[#71717A] truncate">
+                  {user.email ||
+                    'Optional — add an email address in Account Security'}
+                </p>
+              </div>
+            </div>
+
+            {emailVerified ? (
+              <SellerStatusBadge
+                label="Verified"
+                tone="green"
+                className="shrink-0"
+              />
+            ) : (
+              <button
+                type="button"
+                disabled={emailBusy || emailCooldown > 0 || !user.email}
+                onClick={() => void handleSend('email')}
+                className="h-[34px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-55 text-white text-[12px] font-semibold px-3.5 rounded-[10px] transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              >
+                {emailBusy
+                  ? 'Sending...'
+                  : emailCooldown > 0
+                    ? `Resend (${emailCooldown}s)`
+                    : emailStep
+                      ? 'Resend code'
+                      : 'Verify email'}
+              </button>
+            )}
+          </div>
+
+          {emailError && (
+            <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] border border-[#e5322d]/20 px-3.5 py-2 rounded-[10px]">
+              {emailError}
+            </p>
+          )}
+
+          {!emailVerified && emailStep && (
+            <div className="pt-2.5 border-t border-[#EFEFEF] flex flex-col gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={emailCode}
+                  onChange={(e) => {
+                    setEmailCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    if (emailError) setEmailError(null);
+                  }}
+                  placeholder="Enter 6-digit code"
+                  className={`flex-1 min-w-[160px] h-[38px] bg-white border rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none transition-colors ${
+                    emailError
+                      ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                      : 'border-[#EAEAEA] focus:border-[#ff6e20]'
+                  } ${emailShaking ? 'kova-input-shake' : ''}`}
+                />
+                <button
+                  type="button"
+                  disabled={emailBusy || emailCode.length !== 6}
+                  onClick={() => void handleConfirm('email')}
+                  className="kova-seller-primary-btn h-[38px] bg-[#18181B] hover:bg-[#27272A] disabled:opacity-45 text-white text-[12px] font-semibold px-4 rounded-[10px] transition-colors cursor-pointer disabled:cursor-not-allowed"
+                >
+                  {emailBusy ? 'Verifying...' : 'Confirm'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEmailStep(false);
+                    setEmailCode('');
+                    setEmailError(null);
+                  }}
+                  className="kova-seller-toolbar-btn h-[38px] rounded-[10px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] px-3 text-[12px] font-medium text-[#52525B] transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="bg-[#FAFAFB] border border-[#EAEAEA] p-3.5 flex flex-col gap-3 rounded-[10px]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-[8px] bg-white border border-[#EAEAEA] text-[#52525B] flex items-center justify-center shrink-0">
+                <FigmaIcon name="phone" className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] font-semibold text-[#111111]">
+                  Phone number{' '}
+                  <span className="font-normal text-[#71717A]">(optional)</span>
+                </p>
+                <p className="text-[12px] text-[#71717A] truncate">
+                  {effectivePhone ||
+                    'Optional — add a phone number above if you want to verify'}
+                </p>
+              </div>
+            </div>
+
+            {phoneVerified && effectivePhone === (user.phone || '').trim() ? (
+              <SellerStatusBadge
+                label="Verified"
+                tone="green"
+                className="shrink-0"
+              />
+            ) : (
+              <button
+                type="button"
+                disabled={phoneBusy || !effectivePhone || phoneCooldown > 0}
+                onClick={() => void handleSend('phone')}
+                className="h-[34px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-45 text-white text-[12px] font-semibold px-3.5 rounded-[10px] transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              >
+                {phoneBusy
+                  ? 'Sending...'
+                  : phoneCooldown > 0
+                    ? `Resend (${phoneCooldown}s)`
+                    : phoneStep
+                      ? 'Resend code'
+                      : 'Verify phone'}
+              </button>
+            )}
+          </div>
+
+          {phoneError && (
+            <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] border border-[#e5322d]/20 px-3.5 py-2 rounded-[10px]">
+              {phoneError}
+            </p>
+          )}
+
+          {!(phoneVerified && effectivePhone === (user.phone || '').trim()) &&
+            phoneStep && (
+              <div className="pt-2.5 border-t border-[#EFEFEF] flex flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={phoneCode}
+                    onChange={(e) => {
+                      setPhoneCode(
+                        e.target.value.replace(/\D/g, '').slice(0, 6),
+                      );
+                      if (phoneError) setPhoneError(null);
+                    }}
+                    placeholder="Enter 6-digit SMS code"
+                    className={`flex-1 min-w-[160px] h-[38px] bg-white border rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none transition-colors ${
+                      phoneError
+                        ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                        : 'border-[#EAEAEA] focus:border-[#ff6e20]'
+                    } ${phoneShaking ? 'kova-input-shake' : ''}`}
+                  />
+                  <button
+                    type="button"
+                    disabled={phoneBusy || phoneCode.length !== 6}
+                    onClick={() => void handleConfirm('phone')}
+                    className="kova-seller-primary-btn h-[38px] bg-[#18181B] hover:bg-[#27272A] disabled:opacity-45 text-white text-[12px] font-semibold px-4 rounded-[10px] transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    {phoneBusy ? 'Verifying...' : 'Confirm'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhoneStep(false);
+                      setPhoneCode('');
+                      setPhoneError(null);
+                    }}
+                    className="kova-seller-toolbar-btn h-[38px] rounded-[10px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] px-3 text-[12px] font-medium text-[#52525B] transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3 rounded-[24px]">
