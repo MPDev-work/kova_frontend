@@ -530,19 +530,31 @@ export function ChatMessageBody({
   viewerMode?: 'customer' | 'seller' | 'admin';
   onCardNavigate?: () => void;
 }) {
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  useBodyScrollLock(Boolean(previewUrl));
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+  const images = (attachments || []).filter(Boolean);
+  const activePreviewUrl =
+    previewIndex !== null && previewIndex >= 0 && previewIndex < images.length
+      ? images[previewIndex]
+      : null;
+  useBodyScrollLock(Boolean(activePreviewUrl));
 
   useEffect(() => {
-    if (!previewUrl) return;
+    if (previewIndex === null) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPreviewUrl(null);
+      if (e.key === 'Escape') {
+        setPreviewIndex(null);
+      } else if (e.key === 'ArrowLeft' && images.length > 1) {
+        setPreviewIndex((i) =>
+          i === null ? null : (i - 1 + images.length) % images.length,
+        );
+      } else if (e.key === 'ArrowRight' && images.length > 1) {
+        setPreviewIndex((i) => (i === null ? null : (i + 1) % images.length));
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [previewUrl]);
+  }, [previewIndex, images.length]);
 
-  const images = (attachments || []).filter(Boolean);
   const text = (message || '').trim();
   const contextCard = metadata?.context_card ?? null;
   const voiceMessage = metadata?.voice?.url ? metadata.voice : null;
@@ -580,8 +592,8 @@ export function ChatMessageBody({
               <button
                 key={`${url}-${idx}`}
                 type="button"
-                onClick={() => setPreviewUrl(url)}
-                className="group relative overflow-hidden rounded-[16px] text-left block"
+                onClick={() => setPreviewIndex(idx)}
+                className="group relative overflow-hidden rounded-[16px] text-left block cursor-pointer"
               >
                 <img
                   src={url}
@@ -612,25 +624,91 @@ export function ChatMessageBody({
         )}
       </div>
 
-      {previewUrl &&
+      {activePreviewUrl &&
         createPortal(
           <div
-            className="fixed inset-0 z-[100] bg-black/92 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
-            onClick={() => setPreviewUrl(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Image preview"
+            className="kova-chat-lightbox fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
+            onClick={() => setPreviewIndex(null)}
           >
-            <button
-              type="button"
-              onClick={() => setPreviewUrl(null)}
-              aria-label="Close image preview"
-              className="fixed top-[max(1rem,env(safe-area-inset-top))] right-4 z-10 w-11 h-11 rounded-full bg-[#171717] hover:bg-black text-white border-2 border-white shadow-[0_6px_24px_rgba(0,0,0,0.65)] flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
-            >
-              <FigmaIcon name="x" className="w-5 h-5" />
-            </button>
+            <div className="fixed top-0 inset-x-0 z-10 px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 pointer-events-none">
+              {images.length > 1 ? (
+                <span className="kova-chat-lightbox-pill pointer-events-auto h-9 px-3 rounded-[10px] inline-flex items-center text-[12.5px] font-semibold tabular-nums">
+                  {previewIndex! + 1} / {images.length}
+                </span>
+              ) : (
+                <span />
+              )}
+              <div className="flex items-center gap-2 pointer-events-auto">
+                <a
+                  href={activePreviewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  aria-label="Open original image"
+                  title="Open original"
+                  className="kova-chat-lightbox-btn h-9 px-3 rounded-[10px] inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer"
+                >
+                  <FigmaIcon name="external-link" className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">Open</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPreviewIndex(null);
+                  }}
+                  aria-label="Close image preview"
+                  title="Close"
+                  className="kova-chat-lightbox-btn w-9 h-9 rounded-[10px] inline-flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
+                >
+                  <FigmaIcon name="x" className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPreviewIndex((i) =>
+                      i === null
+                        ? null
+                        : (i - 1 + images.length) % images.length,
+                    );
+                  }}
+                  aria-label="Previous image"
+                  title="Previous"
+                  className="kova-chat-lightbox-btn fixed left-3 sm:left-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-[10px] inline-flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
+                >
+                  <FigmaIcon name="chevron-left" className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPreviewIndex((i) =>
+                      i === null ? null : (i + 1) % images.length,
+                    );
+                  }}
+                  aria-label="Next image"
+                  title="Next"
+                  className="kova-chat-lightbox-btn fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-[10px] inline-flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
+                >
+                  <FigmaIcon name="chevron-left" className="w-5 h-5 rotate-180" />
+                </button>
+              </>
+            )}
+
             <img
-              src={previewUrl}
+              src={activePreviewUrl}
               alt="Full size attachment"
               onClick={(e) => e.stopPropagation()}
-              className="max-w-[96vw] max-h-[92dvh] rounded-[12px] sm:rounded-[16px] object-contain shadow-2xl"
+              className="kova-chat-lightbox-img max-w-[92vw] max-h-[82dvh] rounded-[14px] object-contain shadow-[0_24px_64px_rgba(0,0,0,0.45)] select-none"
             />
           </div>,
           document.body,
