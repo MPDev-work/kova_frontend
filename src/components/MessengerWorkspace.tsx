@@ -2627,7 +2627,7 @@ export function MessengerWorkspace({
                         className={`flex items-end gap-2.5 ${
                           item.isOwn ? 'justify-end' : 'justify-start'
                         } ${
-                          idx === 0 ? '' : sameMinuteAsPrev ? 'mt-1' : 'mt-3.5'
+                          idx === 0 ? '' : sameMinuteAsPrev ? 'mt-[2px]' : 'mt-3'
                         }`}
                       >
                         {!item.isOwn &&
@@ -2665,6 +2665,8 @@ export function MessengerWorkspace({
                             metadata={item.metadata}
                             isOwn={item.isOwn}
                             viewerMode={mode}
+                            isFirstInGroup={!sameMinuteAsPrev}
+                            isLastInGroup={!sameMinuteAsNext}
                           />
                           {showTimestamp && (
                             <span className="text-[11px] text-[#8a8a8a] mt-1 px-1">

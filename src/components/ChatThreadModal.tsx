@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ChatMessageBody,
-  PendingAttachmentsBar,
-} from './ChatMessageContent';
+import { ChatMessageBody, PendingAttachmentsBar } from './ChatMessageContent';
 import { DashboardModal } from './DashboardPrimitives';
 import { FigmaIcon } from './FigmaIcon';
 import { VerifiedBadge } from './VerifiedBadge';
@@ -170,7 +167,8 @@ export function ChatThreadModal({
 
     const getDelayMs = () => {
       const focused =
-        typeof document !== 'undefined' && typeof document.hasFocus === 'function'
+        typeof document !== 'undefined' &&
+        typeof document.hasFocus === 'function'
           ? document.hasFocus()
           : true;
       const recentlyActive = Date.now() - lastActivityMsRef.current < 30_000;
@@ -556,9 +554,7 @@ export function ChatThreadModal({
                     e.currentTarget.form?.requestSubmit();
                   }
                 }}
-                placeholder={
-                  uploadingImage ? 'Uploading photo...' : 'Message'
-                }
+                placeholder={uploadingImage ? 'Uploading photo...' : 'Message'}
                 className="flex-1 bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-[20px] px-4 py-2.5 text-[13.5px] leading-[1.45] text-black outline-none min-w-0 resize-none max-h-[132px] overflow-y-auto no-scrollbar"
               />
               <button
@@ -648,65 +644,128 @@ export function ChatThreadModal({
             </div>
           </div>
 
-          <div className="bg-[#fafafa] border border-[#ececec] p-2.5 flex flex-col gap-3 min-h-[240px] rounded-[14px]">
+          <div className="bg-[#fafafa] border border-[#ececec] p-2.5 flex flex-col min-h-[240px] rounded-[14px]">
             {(() => {
               const hasInitial =
                 Boolean(ticket.message?.trim()) ||
                 Boolean(ticket.attachments && ticket.attachments.length > 0);
-              if (!hasInitial) return null;
               const isOwnInitial = !viewingAsStaff;
               const customerName = ticket.user?.name || 'Customer';
+              const replies = ticket.messages || [];
+
+              const toMinuteKey = (iso: string) => {
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return iso;
+                return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}-${d.getHours()}-${d.getMinutes()}`;
+              };
+
+              const initialMinuteKey = toMinuteKey(ticket.created_at);
+              const firstReply = replies[0];
+              const firstReplyIsOwn = firstReply
+                ? viewingAsStaff
+                  ? firstReply.is_admin_reply
+                  : !firstReply.is_admin_reply
+                : false;
+              const initialSameAsNext = Boolean(
+                hasInitial &&
+                firstReply &&
+                firstReplyIsOwn === isOwnInitial &&
+                initialMinuteKey !== '' &&
+                initialMinuteKey === toMinuteKey(firstReply.created_at),
+              );
+
               return (
-                <div
-                  className={`max-w-[82%] flex flex-col ${
-                    isOwnInitial
-                      ? 'self-end items-end'
-                      : 'self-start items-start'
-                  }`}
-                >
-                  <ChatMessageBody
-                    message={ticket.message}
-                    attachments={ticket.attachments}
-                    isOwn={isOwnInitial}
-                  />
-                  <span className="text-[11px] text-[#8a8a8a] mt-1 px-1">
-                    {isOwnInitial ? 'You' : customerName} ·{' '}
-                    {formatShortDate(ticket.created_at)}
-                  </span>
-                </div>
+                <>
+                  {hasInitial && (
+                    <div
+                      className={`max-w-[82%] flex flex-col ${
+                        isOwnInitial
+                          ? 'self-end items-end'
+                          : 'self-start items-start'
+                      }`}
+                    >
+                      <ChatMessageBody
+                        message={ticket.message}
+                        attachments={ticket.attachments}
+                        isOwn={isOwnInitial}
+                        isFirstInGroup
+                        isLastInGroup={!initialSameAsNext}
+                      />
+                      {!initialSameAsNext && (
+                        <span className="text-[11px] text-[#8a8a8a] mt-1 px-1">
+                          {isOwnInitial ? 'You' : customerName} ·{' '}
+                          {formatShortDate(ticket.created_at)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {replies.map((msg, idx) => {
+                    const isOwn = viewingAsStaff
+                      ? msg.is_admin_reply
+                      : !msg.is_admin_reply;
+                    const msgMinuteKey = toMinuteKey(msg.created_at);
+                    const prevMsg = idx > 0 ? replies[idx - 1] : null;
+                    const nextMsg =
+                      idx < replies.length - 1 ? replies[idx + 1] : null;
+
+                    const sameGroupAsPrev = prevMsg
+                      ? (viewingAsStaff
+                          ? prevMsg.is_admin_reply
+                          : !prevMsg.is_admin_reply) === isOwn &&
+                        msgMinuteKey !== '' &&
+                        msgMinuteKey === toMinuteKey(prevMsg.created_at)
+                      : idx === 0 && initialSameAsNext;
+
+                    const sameGroupAsNext = nextMsg
+                      ? (viewingAsStaff
+                          ? nextMsg.is_admin_reply
+                          : !nextMsg.is_admin_reply) === isOwn &&
+                        msgMinuteKey !== '' &&
+                        msgMinuteKey === toMinuteKey(nextMsg.created_at)
+                      : false;
+
+                    const senderName = isOwn
+                      ? 'You'
+                      : msg.is_admin_reply
+                        ? ticket.store?.name || 'Kova Support'
+                        : msg.user?.name || ticket.user?.name || 'Customer';
+                    return (
+                      <div
+                        key={msg.id}
+                        className={`max-w-[82%] flex flex-col ${
+                          isOwn
+                            ? 'self-end items-end'
+                            : 'self-start items-start'
+                        } ${
+                          idx === 0 && !hasInitial
+                            ? ''
+                            : sameGroupAsPrev
+                              ? 'mt-[2px]'
+                              : 'mt-3'
+                        }`}
+                      >
+                        <ChatMessageBody
+                          message={msg.message}
+                          attachments={msg.attachments}
+                          metadata={msg.metadata}
+                          isOwn={isOwn}
+                          viewerMode={viewingAsStaff ? 'seller' : 'customer'}
+                          onCardNavigate={onClose}
+                          isFirstInGroup={!sameGroupAsPrev}
+                          isLastInGroup={!sameGroupAsNext}
+                        />
+                        {!sameGroupAsNext && (
+                          <span className="text-[11px] text-[#8a8a8a] mt-1 px-1">
+                            {senderName} · {formatShortDate(msg.created_at)}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </>
               );
             })()}
-
-            {(ticket.messages || []).map((msg) => {
-              const isOwn = viewingAsStaff
-                ? msg.is_admin_reply
-                : !msg.is_admin_reply;
-              const senderName = isOwn
-                ? 'You'
-                : msg.is_admin_reply
-                  ? ticket.store?.name || 'Kova Support'
-                  : msg.user?.name || ticket.user?.name || 'Customer';
-              return (
-                <div
-                  key={msg.id}
-                  className={`max-w-[82%] flex flex-col ${
-                    isOwn ? 'self-end items-end' : 'self-start items-start'
-                  }`}
-                >
-                  <ChatMessageBody
-                    message={msg.message}
-                    attachments={msg.attachments}
-                    metadata={msg.metadata}
-                    isOwn={isOwn}
-                    viewerMode={viewingAsStaff ? 'seller' : 'customer'}
-                    onCardNavigate={onClose}
-                  />
-                  <span className="text-[11px] text-[#8a8a8a] mt-1 px-1">
-                    {senderName} · {formatShortDate(msg.created_at)}
-                  </span>
-                </div>
-              );
-            })}
             <div ref={threadEndRef} />
           </div>
         </div>

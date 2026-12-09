@@ -222,7 +222,9 @@ function renderLinkedText(text: string, isOwn: boolean) {
   });
 }
 
-const VOICE_BAR_HEIGHTS = [35, 62, 48, 84, 56, 95, 72, 44, 88, 66, 52, 78, 42, 68, 54, 80, 46, 60];
+const VOICE_BAR_HEIGHTS = [
+  35, 62, 48, 84, 56, 95, 72, 44, 88, 66, 52, 78, 42, 68, 54, 80, 46, 60,
+];
 
 let activeVoiceAudioEl: HTMLAudioElement | null = null;
 
@@ -233,7 +235,10 @@ function getPlayableVoiceUrl(rawUrl: string): string {
   const withTransform = rawUrl.includes('/video/upload/f_mp3')
     ? rawUrl
     : rawUrl.replace('/video/upload/', '/video/upload/f_mp3/');
-  return withTransform.replace(/\.(webm|weba|ogg|oga|opus|m4a|mp4)(\?|$)/i, '.mp3$2');
+  return withTransform.replace(
+    /\.(webm|weba|ogg|oga|opus|m4a|mp4)(\?|$)/i,
+    '.mp3$2',
+  );
 }
 
 function formatAudioSeconds(seconds: number): string {
@@ -244,12 +249,31 @@ function formatAudioSeconds(seconds: number): string {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
+function getBubbleRadiusClass(
+  isOwn: boolean,
+  isFirstInGroup: boolean,
+  isLastInGroup: boolean,
+): string {
+  if (isOwn) {
+    return `rounded-tl-[20px] rounded-bl-[20px] ${
+      isFirstInGroup ? 'rounded-tr-[20px]' : 'rounded-tr-[2px]'
+    } ${isLastInGroup ? 'rounded-br-[20px]' : 'rounded-br-[2px]'}`;
+  }
+  return `rounded-tr-[20px] rounded-br-[20px] ${
+    isFirstInGroup ? 'rounded-tl-[20px]' : 'rounded-tl-[2px]'
+  } ${isLastInGroup ? 'rounded-bl-[20px]' : 'rounded-bl-[2px]'}`;
+}
+
 function VoiceMessagePlayer({
   voice,
   isOwn,
+  isFirstInGroup = true,
+  isLastInGroup = true,
 }: {
   voice: ChatVoiceMessage;
   isOwn: boolean;
+  isFirstInGroup?: boolean;
+  isLastInGroup?: boolean;
 }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const primarySrc = getPlayableVoiceUrl(voice.url);
@@ -276,8 +300,7 @@ function VoiceMessagePlayer({
       audio.pause();
       try {
         audio.currentTime = 0;
-      } catch {
-      }
+      } catch {}
       if (activeVoiceAudioEl === audio) {
         activeVoiceAudioEl = null;
       }
@@ -394,8 +417,7 @@ function VoiceMessagePlayer({
     if (audio.ended || (maxDur > 0 && audio.currentTime >= maxDur - 0.1)) {
       try {
         audio.currentTime = 0;
-      } catch {
-      }
+      } catch {}
       setCurrentTime(0);
     }
 
@@ -426,12 +448,14 @@ function VoiceMessagePlayer({
     const maxDur = durationRef.current;
     if (!audio || !maxDur) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    const ratio = Math.min(
+      1,
+      Math.max(0, (e.clientX - rect.left) / rect.width),
+    );
     try {
       audio.currentTime = ratio * maxDur;
       setCurrentTime(audio.currentTime);
-    } catch {
-    }
+    } catch {}
   };
 
   const progress = duration > 0 ? Math.min(1, currentTime / duration) : 0;
@@ -442,18 +466,17 @@ function VoiceMessagePlayer({
 
   return (
     <div
-      className={`w-[252px] sm:w-[276px] max-w-full rounded-[20px] pl-2.5 pr-3.5 py-2 flex items-center gap-2.5 ${
+      className={`w-[252px] sm:w-[276px] max-w-full ${getBubbleRadiusClass(
+        isOwn,
+        isFirstInGroup,
+        isLastInGroup,
+      )} pl-2.5 pr-3.5 py-2 flex items-center gap-2.5 ${
         isOwn
-          ? 'bg-[#ff6e20] text-white rounded-br-[6px]'
-          : 'bg-white border border-[#ececec] text-black rounded-bl-[6px] shadow-[0_1px_3px_rgba(0,0,0,0.04)]'
+          ? 'bg-[#ff6e20] text-white'
+          : 'bg-white border border-[#ececec] text-black shadow-[0_1px_3px_rgba(0,0,0,0.04)]'
       }`}
     >
-      <audio
-        ref={audioRef}
-        src={srcUrl}
-        preload="auto"
-        playsInline
-      />
+      <audio ref={audioRef} src={srcUrl} preload="auto" playsInline />
       <button
         type="button"
         onClick={togglePlay}
@@ -522,6 +545,8 @@ export function ChatMessageBody({
   isOwn,
   viewerMode = 'customer',
   onCardNavigate,
+  isFirstInGroup = true,
+  isLastInGroup = true,
 }: {
   message?: string | null;
   attachments?: string[] | null;
@@ -529,6 +554,8 @@ export function ChatMessageBody({
   isOwn: boolean;
   viewerMode?: 'customer' | 'seller' | 'admin';
   onCardNavigate?: () => void;
+  isFirstInGroup?: boolean;
+  isLastInGroup?: boolean;
 }) {
   const [previewIndex, setPreviewIndex] = useState<number | null>(null);
   const images = (attachments || []).filter(Boolean);
@@ -579,6 +606,8 @@ export function ChatMessageBody({
             key={voiceMessage.url}
             voice={voiceMessage}
             isOwn={isOwn}
+            isFirstInGroup={isFirstInGroup && !contextCard}
+            isLastInGroup={isLastInGroup && images.length === 0 && !text}
           />
         )}
 
@@ -611,10 +640,17 @@ export function ChatMessageBody({
 
         {text && (
           <div
-            className={`rounded-[20px] px-4 py-2.5 ${
+            className={`${getBubbleRadiusClass(
+              isOwn,
+              isFirstInGroup &&
+                !contextCard &&
+                !voiceMessage &&
+                images.length === 0,
+              isLastInGroup,
+            )} px-4 py-2.5 ${
               isOwn
-                ? 'bg-[#ff6e20] text-white rounded-br-[6px]'
-                : 'bg-white border border-[#ececec] text-black rounded-bl-[6px] shadow-[0_1px_3px_rgba(0,0,0,0.04)]'
+                ? 'bg-[#ff6e20] text-white'
+                : 'bg-white border border-[#ececec] text-black shadow-[0_1px_3px_rgba(0,0,0,0.04)]'
             }`}
           >
             <p className="text-[14px] leading-[1.55] whitespace-pre-wrap break-words">
@@ -651,7 +687,10 @@ export function ChatMessageBody({
                   title="Open original"
                   className="kova-chat-lightbox-btn h-9 px-3 rounded-[10px] inline-flex items-center gap-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer"
                 >
-                  <FigmaIcon name="external-link" className="w-4 h-4 shrink-0" />
+                  <FigmaIcon
+                    name="external-link"
+                    className="w-4 h-4 shrink-0"
+                  />
                   <span className="hidden sm:inline">Open</span>
                 </a>
                 <button
@@ -699,7 +738,10 @@ export function ChatMessageBody({
                   title="Next"
                   className="kova-chat-lightbox-btn fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-[10px] inline-flex items-center justify-center transition-colors active:scale-95 cursor-pointer"
                 >
-                  <FigmaIcon name="chevron-left" className="w-5 h-5 rotate-180" />
+                  <FigmaIcon
+                    name="chevron-left"
+                    className="w-5 h-5 rotate-180"
+                  />
                 </button>
               </>
             )}
