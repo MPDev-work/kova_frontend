@@ -19,25 +19,38 @@ import { exportRowsToCsv } from '../../utils/csv';
 import { runOptimisticMutation } from '../../utils/optimisticSync';
 import {
   DashboardModal,
-  DashboardPageHeader,
-  DashboardTableFrame,
-  FilterPillTabs,
-  KpiGrid,
   SlideOverDrawer,
-  StatusPill,
   TableBadgePill,
-  TablePagination,
-  TableStatus,
-  type KpiCardItem,
 } from '../../components/DashboardPrimitives';
+import {
+  SellerCard,
+  SellerCustomerAvatar,
+  SellerPagination,
+  SellerPrimaryButton,
+  SellerStatsStrip,
+  SellerStatusBadge,
+  SellerTableFrame,
+  SellerToolbar,
+  SellerToolbarButton,
+  type SellerStatItem,
+} from '../../components/SellerUiPrimitives';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { PasswordInput } from '../../components/PasswordInput';
 import { telegramApi } from '../../services/telegramApi';
 import {
-  DashboardKpiSkeleton,
-  DashboardTableSkeleton,
+  SellerStatsStripSkeleton,
+  SellerTableSkeleton,
 } from '../../components/Skeleton';
+
+const TOOLBAR_SELECT_CLASS =
+  'kova-seller-select h-[34px] rounded-[10px] border border-[#ececec] bg-white px-2.5 text-[12.5px] font-medium text-[#111111] outline-none focus:border-[#ff6e20] cursor-pointer w-full sm:w-auto';
+
+const FIELD_INPUT_CLASS =
+  'h-[40px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] bg-white text-black outline-none transition-colors';
+
+const FIELD_TEXTAREA_CLASS =
+  'border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] p-3 text-[13px] bg-white text-black outline-none transition-colors';
 
 type UserFilterTab = 'all' | 'customer' | 'store_owner' | 'admin' | 'suspended';
 
@@ -278,192 +291,171 @@ export function AdminUsersPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Customer & user management"
-        subtitle="Monitor marketplace buyers, store owners, role permissions, and account suspensions."
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={handleExport}
-              className="bg-white border border-[#ececec] hover:border-[#cccccc] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors"
-            >
-              Export CSV
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setTab('suspended');
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <select
+              aria-label="Filter users by role or status"
+              value={tab}
+              onChange={(e) => {
+                setTab(e.target.value as UserFilterTab);
                 setPage(1);
               }}
-              className="bg-[#ffefe6] hover:bg-[#ffe1cf] text-[#ff6e20] text-[12.5px] font-semibold px-4 py-2 rounded-full transition-colors"
+              className={TOOLBAR_SELECT_CLASS}
             >
-              View suspended
-            </button>
+              <option value="all">
+                All users{tab === 'all' ? ` (${total})` : ''}
+              </option>
+              <option value="customer">
+                Customers{tab === 'customer' ? ` (${total})` : ''}
+              </option>
+              <option value="store_owner">
+                Store owners{tab === 'store_owner' ? ` (${total})` : ''}
+              </option>
+              <option value="admin">
+                Admins{tab === 'admin' ? ` (${total})` : ''}
+              </option>
+              <option value="suspended">
+                Suspended{tab === 'suspended' ? ` (${total})` : ''}
+              </option>
+            </select>
+
+            <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
+              <FigmaIcon
+                name="search"
+                className="w-3.5 h-3.5 text-[#979797] shrink-0"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Search name, email, phone..."
+                className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
+              />
+            </div>
+          </div>
+        }
+        right={
+          <>
+            <SellerToolbarButton
+              active={tab === 'suspended'}
+              onClick={() => {
+                setTab(tab === 'suspended' ? 'all' : 'suspended');
+                setPage(1);
+              }}
+            >
+              <span>View suspended</span>
+            </SellerToolbarButton>
+            <SellerToolbarButton onClick={handleExport}>
+              <FigmaIcon name="download" className="w-3.5 h-3.5" />
+              <span>Export CSV</span>
+            </SellerToolbarButton>
           </>
         }
       />
 
-      <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <FilterPillTabs<UserFilterTab>
-            value={tab}
-            onChange={(next) => {
-              setTab(next);
-              setPage(1);
-            }}
-            options={[
-              {
-                id: 'all',
-                label: 'All users',
-                count: tab === 'all' ? total : undefined,
-              },
-              {
-                id: 'customer',
-                label: 'Customers',
-                count: tab === 'customer' ? total : undefined,
-              },
-              {
-                id: 'store_owner',
-                label: 'Store owners',
-                count: tab === 'store_owner' ? total : undefined,
-              },
-              {
-                id: 'admin',
-                label: 'Admins',
-                count: tab === 'admin' ? total : undefined,
-              },
-              {
-                id: 'suspended',
-                label: 'Suspended',
-                count: tab === 'suspended' ? total : undefined,
-              },
-            ]}
-          />
-
-          <div className="flex items-center gap-2 bg-[#f7f7f7] border border-[#ececec] focus-within:border-[#ff6e20] focus-within:bg-white rounded-full px-3.5 h-[36px] w-full sm:w-[250px] transition-colors">
-            <FigmaIcon name="search" className="w-3.5 h-3.5 text-[#979797]" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search name, email, phone..."
-              className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
-            />
-          </div>
-        </div>
-
-        {loading ? (
-          <DashboardTableSkeleton rows={6} embedded />
-        ) : paged.length === 0 ? (
-          <div className="py-14 text-center bg-[#f7f7f7] text-[13.5px] text-[#767676] rounded-[14px]">
+      {loading ? (
+        <SellerTableSkeleton rows={6} />
+      ) : paged.length === 0 ? (
+        <SellerCard className="py-12 text-center">
+          <p className="text-[13.5px] text-[#767676]">
             No matching user accounts found.
-          </div>
-        ) : (
-          <DashboardTableFrame>
-            <table className="kova-data-table">
-              <thead>
-                <tr>
-                  <th>User</th>
-                  <th>Contact</th>
-                  <th>Roles</th>
-                  <th>Store</th>
-                  <th>Registered</th>
-                  <th>Status</th>
-                  <th className="text-right">Actions</th>
+          </p>
+        </SellerCard>
+      ) : (
+        <SellerTableFrame>
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Contact</th>
+                <th>Roles</th>
+                <th>Store</th>
+                <th>Registered</th>
+                <th>Status</th>
+                <th className="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {paged.map((u) => (
+                <tr
+                  key={u.id}
+                  onClick={() => openDrawer(u)}
+                  className="cursor-pointer"
+                >
+                  <td>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <SellerCustomerAvatar name={u.name} avatar={u.avatar} />
+                      <div className="min-w-0">
+                        <p className="font-medium text-black leading-snug truncate max-w-[185px]">
+                          {u.name}
+                        </p>
+                        <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[205px]">
+                          {u.email}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="text-[#555555] whitespace-nowrap">
+                    {u.phone || '—'}
+                  </td>
+                  <td>
+                    <div className="flex flex-wrap gap-1.5">
+                      {u.roles.map((r) => (
+                        <TableBadgePill
+                          key={r.slug}
+                          label={r.slug}
+                          tone={
+                            r.slug === 'admin'
+                              ? 'blue'
+                              : r.slug === 'store_owner'
+                                ? 'orange'
+                                : 'neutral'
+                          }
+                        />
+                      ))}
+                    </div>
+                  </td>
+                  <td className="text-black font-medium">
+                    {u.store ? u.store.name : '—'}
+                  </td>
+                  <td className="text-[#8a8a8a] whitespace-nowrap">
+                    {formatShortDate(u.created_at)}
+                  </td>
+                  <td>
+                    <SellerStatusBadge label={u.status} />
+                  </td>
+                  <td className="text-right whitespace-nowrap">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openDrawer(u);
+                      }}
+                      className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer rounded-[8px] px-2 py-1"
+                    >
+                      Manage
+                    </button>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {paged.map((u) => {
-                  const initials = (u.name || 'U')
-                    .split(' ')
-                    .filter(Boolean)
-                    .map((p) => p[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase() || 'U';
-                  return (
-                    <tr key={u.id}>
-                      <td>
-                        <div className="flex items-center gap-3">
-                          {u.avatar ? (
-                            <img
-                              src={u.avatar}
-                              alt={u.name}
-                              className="w-9 h-9 rounded-full object-cover border border-[#ececec] shrink-0"
-                            />
-                          ) : (
-                            <span className="w-9 h-9 bg-[#ffefe6] text-[#ff6e20] text-[12px] font-bold flex items-center justify-center shrink-0 rounded-full">
-                              {initials}
-                            </span>
-                          )}
-                          <div className="min-w-0">
-                            <p className="font-medium text-black leading-snug truncate max-w-[185px]">
-                              {u.name}
-                            </p>
-                            <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[205px]">
-                              {u.email}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="text-[#555555]">{u.phone || '—'}</td>
-                      <td>
-                        <div className="flex flex-wrap gap-1.5">
-                          {u.roles.map((r) => (
-                            <TableBadgePill
-                              key={r.slug}
-                              label={r.slug}
-                              tone={
-                                r.slug === 'admin'
-                                  ? 'blue'
-                                  : r.slug === 'store_owner'
-                                    ? 'orange'
-                                    : 'neutral'
-                              }
-                            />
-                          ))}
-                        </div>
-                      </td>
-                      <td className="text-black font-medium">
-                        {u.store ? u.store.name : '—'}
-                      </td>
-                      <td className="text-[#8a8a8a] whitespace-nowrap">
-                        {formatShortDate(u.created_at)}
-                      </td>
-                      <td>
-                        <TableStatus label={u.status} />
-                      </td>
-                      <td className="text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => openDrawer(u)}
-                          className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
-                        >
-                          Manage
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </DashboardTableFrame>
-        )}
+              ))}
+            </tbody>
+          </table>
+        </SellerTableFrame>
+      )}
 
-        <TablePagination
-          page={safePage}
-          lastPage={lastPage}
-          total={total}
-          perPage={perPage}
-          itemLabel="users"
-          onPageChange={setPage}
-        />
-      </section>
+      <SellerPagination
+        page={safePage}
+        lastPage={lastPage}
+        total={total}
+        perPage={perPage}
+        itemLabel="users"
+        onPageChange={setPage}
+      />
 
       <SlideOverDrawer
         open={Boolean(selectedUser)}
@@ -483,10 +475,10 @@ export function AdminUsersPage() {
                       user: selectedUser,
                     })
                   }
-                  className={`text-[12.5px] font-semibold px-4 py-2 rounded-full disabled:opacity-60 ${
+                  className={`mr-auto border text-[12.5px] font-semibold px-3.5 h-[34px] rounded-[10px] transition-colors disabled:opacity-60 cursor-pointer ${
                     selectedUser.status === 'suspended'
-                      ? 'bg-[#e7f6e7] text-[#029500]'
-                      : 'bg-[#fdecec] text-[#e5322d]'
+                      ? 'bg-[#ecfdf3] border-[#029500]/30 text-[#029500] hover:bg-[#dcfce7]'
+                      : 'bg-[#fdecec] border-[#e5322d]/30 text-[#e5322d] hover:bg-[#fad8d8]'
                   }`}
                 >
                   {selectedUser.status === 'suspended'
@@ -494,39 +486,39 @@ export function AdminUsersPage() {
                     : 'Suspend account'}
                 </button>
               )}
-              <button
-                type="button"
+              <SellerPrimaryButton
                 disabled={busyId === selectedUser.id}
                 onClick={handleSaveRoles}
-                className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
               >
                 {busyId === selectedUser.id ? 'Saving...' : 'Save roles'}
-              </button>
+              </SellerPrimaryButton>
             </>
           )
         }
       >
         {selectedUser && (
-          <div className="flex flex-col gap-5">
-            <div className="bg-[#f7f7f7] p-2.5 flex items-center justify-between rounded-[14px]">
+          <div className="flex flex-col gap-4">
+            <div className="bg-[#f7f7f7] border border-[#ececec] p-3 flex items-center justify-between rounded-[10px]">
               <div>
                 <p className="text-[12px] text-[#767676]">Account status</p>
-                <p className="text-[14px] font-bold text-black mt-0.5">
+                <p className="text-[13.5px] font-semibold text-black mt-0.5">
                   Joined {formatShortDate(selectedUser.created_at)}
                 </p>
               </div>
-              <StatusPill label={selectedUser.status} />
+              <SellerStatusBadge label={selectedUser.status} />
             </div>
 
-            <div className="border border-[#ececec] rounded-[16px] p-4 flex flex-col gap-3">
-              <h3 className="text-[14px] font-bold text-black">
-                Assigned role
-              </h3>
-              <p className="text-[12px] text-[#767676]">
-                Each user has one active workspace role. Switching a customer to
-                Store Owner permanently moves them to Seller Center.
-              </p>
-              <div className="flex flex-col gap-2.5 pt-1">
+            <SellerCard padding="sm" className="flex flex-col gap-3">
+              <div>
+                <h3 className="text-[14px] font-semibold text-black">
+                  Assigned role
+                </h3>
+                <p className="text-[12px] text-[#767676] mt-0.5">
+                  Each user has one active workspace role. Switching a customer
+                  to Store Owner permanently moves them to Seller Center.
+                </p>
+              </div>
+              <div className="flex flex-col gap-2">
                 {[
                   {
                     slug: 'customer',
@@ -548,7 +540,7 @@ export function AdminUsersPage() {
                   return (
                     <div
                       key={r.slug}
-                      className={`flex items-center justify-between gap-3 border rounded-[14px] p-3.5 transition-colors ${
+                      className={`flex items-center justify-between gap-3 border rounded-[10px] p-3 transition-colors ${
                         checked
                           ? 'border-[#ff6e20] bg-[#fff9f5]'
                           : 'border-[#ececec] hover:border-[#cccccc]'
@@ -571,18 +563,21 @@ export function AdminUsersPage() {
                   );
                 })}
               </div>
-            </div>
+            </SellerCard>
 
             {selectedUser.store && (
-              <div className="border border-[#ececec] rounded-[16px] p-4 flex items-center justify-between">
+              <SellerCard
+                padding="sm"
+                className="flex items-center justify-between"
+              >
                 <div>
                   <p className="text-[11.5px] text-[#8a8a8a]">Linked store</p>
-                  <p className="text-[14px] font-bold text-black mt-0.5">
+                  <p className="text-[13.5px] font-semibold text-black mt-0.5">
                     {selectedUser.store.name}
                   </p>
                 </div>
-                <StatusPill label={selectedUser.store.status} />
-              </div>
+                <SellerStatusBadge label={selectedUser.store.status} />
+              </SellerCard>
             )}
           </div>
         )}
@@ -614,37 +609,36 @@ export function AdminUsersPage() {
         widthClass="max-w-[440px]"
         footer={
           confirmUserAction && (
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                disabled={busyId !== null}
-                onClick={() => setConfirmUserAction(null)}
-                className="bg-white border border-[#ececec] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={busyId !== null}
-                onClick={() => {
-                  if (confirmUserAction.kind === 'toggle_status') {
-                    void commitToggleStatus(confirmUserAction.user);
-                  } else {
-                    void commitSaveRoles(
-                      confirmUserAction.user,
-                      confirmUserAction.roles,
-                    );
+            <div className="flex items-center justify-end">
+              {confirmUserAction.kind === 'toggle_status' &&
+              confirmUserAction.user.status !== 'suspended' ? (
+                <button
+                  type="button"
+                  disabled={busyId !== null}
+                  onClick={() =>
+                    void commitToggleStatus(confirmUserAction.user)
                   }
-                }}
-                className={`text-white text-[12.5px] font-semibold px-5 py-2 rounded-full disabled:opacity-60 ${
-                  confirmUserAction.kind === 'toggle_status' &&
-                  confirmUserAction.user.status !== 'suspended'
-                    ? 'bg-[#e5322d] hover:bg-[#c8231e]'
-                    : 'bg-[#ff6e20] hover:bg-[#e85d12]'
-                }`}
-              >
-                {busyId !== null ? 'Processing...' : 'Confirm'}
-              </button>
+                  className="bg-[#e5322d] hover:bg-[#c8231e] disabled:opacity-60 text-white text-[12.5px] font-semibold px-4 h-[34px] rounded-[10px] cursor-pointer"
+                >
+                  {busyId !== null ? 'Processing...' : 'Confirm'}
+                </button>
+              ) : (
+                <SellerPrimaryButton
+                  disabled={busyId !== null}
+                  onClick={() => {
+                    if (confirmUserAction.kind === 'toggle_status') {
+                      void commitToggleStatus(confirmUserAction.user);
+                    } else {
+                      void commitSaveRoles(
+                        confirmUserAction.user,
+                        confirmUserAction.roles,
+                      );
+                    }
+                  }}
+                >
+                  {busyId !== null ? 'Processing...' : 'Confirm'}
+                </SellerPrimaryButton>
+              )}
             </div>
           )
         }
@@ -939,192 +933,186 @@ export function AdminCatalogPage() {
   });
 
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Categories"
-        subtitle="Manage marketplace categories, display order, and commission overrides."
-        actions={
-          <button
-            type="button"
-            onClick={openNewCategory}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors"
-          >
-            Add category
-          </button>
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <select
+              aria-label="Filter categories by status"
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value as 'all' | 'active' | 'hidden')
+              }
+              className={TOOLBAR_SELECT_CLASS}
+            >
+              <option value="all">All categories ({categories.length})</option>
+              <option value="active">
+                Active ({categories.filter((c) => c.is_active).length})
+              </option>
+              <option value="hidden">
+                Hidden ({categories.filter((c) => !c.is_active).length})
+              </option>
+            </select>
+
+            <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
+              <FigmaIcon
+                name="search"
+                className="w-3.5 h-3.5 text-[#979797] shrink-0"
+              />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search categories..."
+                className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
+              />
+            </div>
+          </div>
+        }
+        right={
+          <SellerPrimaryButton onClick={openNewCategory}>
+            <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+            <span>Add category</span>
+          </SellerPrimaryButton>
         }
       />
 
-      <form
-        onSubmit={handleQuickAddCategory}
-        className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col sm:flex-row sm:items-end gap-3 rounded-[24px]"
-      >
-        <label className="flex-1 flex flex-col gap-1.5 min-w-0">
-          <span className="text-[12px] font-semibold text-black">
-            Quick add category
-          </span>
-          <input
-            type="text"
-            required
-            value={quickName}
-            onChange={(e) => setQuickName(e.target.value)}
-            placeholder="Type a new category name (e.g. Fashion & Apparel, Phones & Audio)..."
-            className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
-          />
-        </label>
-        <label className="w-full sm:w-[170px] flex flex-col gap-1.5 shrink-0">
-          <span className="text-[12px] font-semibold text-black">
-            Commission % (optional)
-          </span>
-          <input
-            type="number"
-            step="0.1"
-            min={0}
-            max={100}
-            value={quickCommission}
-            onChange={(e) => setQuickCommission(e.target.value)}
-            placeholder="Default"
-            className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={quickSaving || !quickName.trim()}
-          className="h-[42px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[13px] font-semibold px-6 rounded-full transition-colors shrink-0"
+      <SellerCard padding="sm">
+        <form
+          onSubmit={handleQuickAddCategory}
+          className="flex flex-col sm:flex-row sm:items-end gap-3"
         >
-          {quickSaving ? 'Adding...' : 'Add category'}
-        </button>
-      </form>
-
-      <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <FilterPillTabs<'all' | 'active' | 'hidden'>
-            value={statusFilter}
-            onChange={setStatusFilter}
-            options={[
-              { id: 'all', label: 'All categories', count: categories.length },
-              {
-                id: 'active',
-                label: 'Active',
-                count: categories.filter((c) => c.is_active).length,
-              },
-              {
-                id: 'hidden',
-                label: 'Hidden',
-                count: categories.filter((c) => !c.is_active).length,
-              },
-            ]}
-          />
-
-          <div className="flex items-center gap-2 bg-[#f7f7f7] border border-[#ececec] focus-within:border-[#ff6e20] focus-within:bg-white rounded-full px-3.5 h-[36px] w-full sm:w-[240px] transition-colors">
-            <FigmaIcon name="search" className="w-3.5 h-3.5 text-[#979797]" />
+          <label className="flex-1 flex flex-col gap-1.5 min-w-0">
+            <span className="text-[12px] font-semibold text-black">
+              Quick add category
+            </span>
             <input
               type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search categories..."
-              className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
+              required
+              value={quickName}
+              onChange={(e) => setQuickName(e.target.value)}
+              placeholder="Type a new category name (e.g. Fashion & Apparel, Phones & Audio)..."
+              className={FIELD_INPUT_CLASS}
             />
-          </div>
-        </div>
+          </label>
+          <label className="w-full sm:w-[170px] flex flex-col gap-1.5 shrink-0">
+            <span className="text-[12px] font-semibold text-black">
+              Commission % (optional)
+            </span>
+            <input
+              type="number"
+              step="0.1"
+              min={0}
+              max={100}
+              value={quickCommission}
+              onChange={(e) => setQuickCommission(e.target.value)}
+              placeholder="Default"
+              className={FIELD_INPUT_CLASS}
+            />
+          </label>
+          <SellerPrimaryButton
+            type="submit"
+            disabled={quickSaving || !quickName.trim()}
+            className="h-[40px] px-5 shrink-0"
+          >
+            <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+            <span>{quickSaving ? 'Adding...' : 'Add category'}</span>
+          </SellerPrimaryButton>
+        </form>
+      </SellerCard>
 
-        {loading ? (
-          <DashboardTableSkeleton rows={6} embedded />
-        ) : filteredCats.length === 0 ? (
-          <div className="py-14 text-center bg-[#f7f7f7] flex flex-col items-center gap-3 rounded-[14px]">
-            <p className="text-[14px] font-semibold text-black">
-              No categories found
-            </p>
-            <button
-              type="button"
-              onClick={openNewCategory}
-              className="bg-[#ff6e20] text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
-            >
-              Create first category
-            </button>
-          </div>
-        ) : (
-          <DashboardTableFrame>
-            <table className="kova-data-table">
-              <thead>
-                <tr>
-                  <th>Category</th>
-                  <th>Sort order</th>
-                  <th>SEO slug</th>
-                  <th>Commission</th>
-                  <th>Status</th>
-                  <th className="text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredCats.map((c, idx) => (
-                  <tr key={c.id}>
-                    <td>
-                      <div className="flex items-center gap-3">
-                        <span className="w-9 h-9 bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0 rounded-full">
-                          <FigmaIcon name="tag" className="w-4 h-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="font-medium text-black leading-snug">
-                            {c.name}
+      {loading ? (
+        <SellerTableSkeleton rows={6} />
+      ) : filteredCats.length === 0 ? (
+        <SellerCard className="py-12 text-center flex flex-col items-center gap-3">
+          <p className="text-[13.5px] text-[#767676]">No categories found.</p>
+          <SellerPrimaryButton onClick={openNewCategory}>
+            <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+            <span>Create first category</span>
+          </SellerPrimaryButton>
+        </SellerCard>
+      ) : (
+        <SellerTableFrame>
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Sort order</th>
+                <th>SEO slug</th>
+                <th>Commission</th>
+                <th>Status</th>
+                <th className="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredCats.map((c, idx) => (
+                <tr key={c.id}>
+                  <td>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-8 h-8 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                        <FigmaIcon name="tag" className="w-3.5 h-3.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-medium text-black leading-snug">
+                          {c.name}
+                        </p>
+                        {c.description && (
+                          <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[260px]">
+                            {c.description}
                           </p>
-                          {c.description && (
-                            <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[260px]">
-                              {c.description}
-                            </p>
-                          )}
-                        </div>
+                        )}
                       </div>
-                    </td>
-                    <td>
-                      <TableBadgePill
-                        label={`#${c.order ?? idx + 1}`}
-                        tone="neutral"
-                      />
-                    </td>
-                    <td className="font-mono text-[12px] text-[#8a8a8a]">
-                      /c/{c.slug}
-                    </td>
-                    <td className="text-[#555555]">
-                      {c.commission_rate !== null &&
-                      c.commission_rate !== undefined
-                        ? `${c.commission_rate}%`
-                        : 'Platform default'}
-                    </td>
-                    <td>
-                      <TableStatus
-                        label={c.is_active ? 'Active' : 'Hidden'}
-                        tone={c.is_active ? 'green' : 'neutral'}
-                      />
-                    </td>
-                    <td className="text-right whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openEditCategory(c)}
-                          title="Edit category"
-                          aria-label={`Edit ${c.name}`}
-                          className="w-8 h-8 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                        >
-                          <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteCategory(c)}
-                          title="Delete category"
-                          aria-label={`Delete ${c.name}`}
-                          className="w-8 h-8 rounded-full bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                        >
-                          <FigmaIcon name="trash" className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </DashboardTableFrame>
-        )}
-      </section>
+                    </div>
+                  </td>
+                  <td>
+                    <TableBadgePill
+                      label={`#${c.order ?? idx + 1}`}
+                      tone="neutral"
+                    />
+                  </td>
+                  <td className="font-mono text-[12px] text-[#8a8a8a]">
+                    /c/{c.slug}
+                  </td>
+                  <td className="text-[#555555] tabular-nums">
+                    {c.commission_rate !== null &&
+                    c.commission_rate !== undefined
+                      ? `${c.commission_rate}%`
+                      : 'Platform default'}
+                  </td>
+                  <td>
+                    <SellerStatusBadge
+                      label={c.is_active ? 'Active' : 'Hidden'}
+                      tone={c.is_active ? 'green' : 'neutral'}
+                    />
+                  </td>
+                  <td className="text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => openEditCategory(c)}
+                        title="Edit category"
+                        aria-label={`Edit ${c.name}`}
+                        className="w-7 h-7 rounded-[8px] bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      >
+                        <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteCategory(c)}
+                        title="Delete category"
+                        aria-label={`Delete ${c.name}`}
+                        className="w-7 h-7 rounded-[8px] bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                      >
+                        <FigmaIcon name="trash" className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </SellerTableFrame>
+      )}
 
       <SlideOverDrawer
         open={catDrawerOpen}
@@ -1136,18 +1124,17 @@ export function AdminCatalogPage() {
         }
         subtitle="Marketplace categories are available to all approved store owners."
         footer={
-          <button
+          <SellerPrimaryButton
             type="submit"
             form="admin-category-form"
             disabled={savingCat}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
           >
             {savingCat
               ? 'Saving...'
               : editingCat
                 ? 'Save changes'
                 : 'Create category'}
-          </button>
+          </SellerPrimaryButton>
         }
       >
         <form
@@ -1166,7 +1153,7 @@ export function AdminCatalogPage() {
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
               placeholder="e.g. Electronics & Audio"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+              className={FIELD_INPUT_CLASS}
             />
           </label>
           <div className="grid grid-cols-2 gap-3">
@@ -1182,7 +1169,7 @@ export function AdminCatalogPage() {
                 value={catCommission}
                 onChange={(e) => setCatCommission(e.target.value)}
                 placeholder="Platform default"
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                className={FIELD_INPUT_CLASS}
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -1194,7 +1181,7 @@ export function AdminCatalogPage() {
                 min={0}
                 value={catOrder}
                 onChange={(e) => setCatOrder(e.target.value)}
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+                className={FIELD_INPUT_CLASS}
               />
             </label>
           </div>
@@ -1207,14 +1194,14 @@ export function AdminCatalogPage() {
               value={catDesc}
               onChange={(e) => setCatDesc(e.target.value)}
               placeholder="Short summary of products in this category..."
-              className="border border-[#ececec] focus:border-[#ff6e20] rounded-[16px] p-3.5 text-[13.5px] outline-none"
+              className={FIELD_TEXTAREA_CLASS}
             />
           </label>
           <div className="flex flex-col gap-1.5">
             <span className="text-[12px] font-semibold text-black">
               Visibility
             </span>
-            <div className="h-[42px] bg-white border border-[#ececec] rounded-full px-4 flex items-center justify-between gap-3">
+            <div className="h-[40px] bg-white border border-[#ececec] rounded-[10px] px-3.5 flex items-center justify-between gap-3">
               <span
                 className={`text-[13px] font-medium ${
                   catActive ? 'text-[#ff6e20]' : 'text-[#767676]'
@@ -1332,27 +1319,29 @@ export function AdminBakongPage() {
     showToast('Bakong transactions ledger exported.');
   };
 
-  const kpis: KpiCardItem[] = overview
+  const statItems: SellerStatItem[] = overview
     ? [
         {
-          label: 'Total KHQR paid',
+          label: 'Total KHQR Paid',
           value: `$${overview.transactions.total_volume.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
           sub: `${overview.transactions.successful_count} settled transactions`,
           badge: 'Paid',
-          tone: 'green',
+          badgeTone: 'green',
         },
         {
-          label: 'Connected merchants',
+          label: 'Connected Merchants',
           value: String(overview.stores.connected),
           sub: `${overview.stores.not_configured} ${overview.stores.not_configured === 1 ? 'store' : 'stores'} not configured`,
           badge: overview.environment.toUpperCase(),
-          tone: 'orange',
+          badgeTone: 'orange',
         },
         {
           label: 'Pending KHQR',
           value: String(overview.transactions.pending_count),
           sub: 'Awaiting customer scan',
-          tone: overview.transactions.pending_count > 0 ? 'orange' : 'neutral',
+          badge: overview.transactions.pending_count > 0 ? 'Pending' : 'Clear',
+          badgeTone:
+            overview.transactions.pending_count > 0 ? 'orange' : 'neutral',
         },
         {
           label: 'Expired / Failed',
@@ -1360,104 +1349,100 @@ export function AdminBakongPage() {
           sub: `${overview.stores.disconnected_or_expired} expired merchant tokens`,
           badge:
             overview.transactions.failed_count > 0 ? 'Investigate' : 'Clean',
-          tone: overview.transactions.failed_count > 0 ? 'red' : 'green',
+          badgeTone: overview.transactions.failed_count > 0 ? 'red' : 'green',
         },
       ]
     : [];
 
+  const totalTxCount = overview
+    ? overview.transactions.successful_count +
+      overview.transactions.pending_count +
+      overview.transactions.failed_count
+    : 0;
+
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Payments & transactions"
-        subtitle="Platform-wide NBC Bakong KHQR financial ledger and connected merchant accounts."
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <select
+              aria-label="Filter Bakong ledger"
+              value={tab}
+              onChange={(e) => {
+                setTab(e.target.value as BakongTab);
+                setTxPage(1);
+              }}
+              className={TOOLBAR_SELECT_CLASS}
+            >
+              <option value="all">
+                All transactions{overview ? ` (${totalTxCount})` : ''}
+              </option>
+              <option value="successful">
+                Successful
+                {overview ? ` (${overview.transactions.successful_count})` : ''}
+              </option>
+              <option value="pending">
+                Pending
+                {overview ? ` (${overview.transactions.pending_count})` : ''}
+              </option>
+              <option value="expired">
+                Failed / Expired
+                {overview ? ` (${overview.transactions.failed_count})` : ''}
+              </option>
+              <option value="merchants">
+                Connected merchants
+                {overview ? ` (${accTotal || accounts.length})` : ''}
+              </option>
+            </select>
+
+            {tab !== 'merchants' && (
+              <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
+                <FigmaIcon
+                  name="search"
+                  className="w-3.5 h-3.5 text-[#979797] shrink-0"
+                />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => {
+                    setSearch(e.target.value);
+                    setTxPage(1);
+                  }}
+                  placeholder="Search bill # or store..."
+                  className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
+                />
+              </div>
+            )}
+          </div>
+        }
+        right={
+          <SellerToolbarButton onClick={handleExportLedger}>
+            <FigmaIcon name="download" className="w-3.5 h-3.5" />
+            <span>Export ledger</span>
+          </SellerToolbarButton>
+        }
       />
 
       {loading || !overview ? (
         <>
-          <DashboardKpiSkeleton count={4} />
-          <DashboardTableSkeleton rows={6} />
+          <SellerStatsStripSkeleton count={4} />
+          <SellerTableSkeleton rows={6} />
         </>
       ) : (
         <>
-          <KpiGrid items={kpis} />
+          <SellerStatsStrip items={statItems} />
 
-          <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <FilterPillTabs<BakongTab>
-                value={tab}
-                onChange={(next) => {
-                  setTab(next);
-                  setTxPage(1);
-                }}
-                options={[
-                  {
-                    id: 'all',
-                    label: 'All transactions',
-                    count:
-                      overview.transactions.successful_count +
-                      overview.transactions.pending_count +
-                      overview.transactions.failed_count,
-                  },
-                  {
-                    id: 'successful',
-                    label: 'Successful',
-                    count: overview.transactions.successful_count,
-                  },
-                  {
-                    id: 'pending',
-                    label: 'Pending',
-                    count: overview.transactions.pending_count,
-                  },
-                  {
-                    id: 'expired',
-                    label: 'Failed / Expired',
-                    count: overview.transactions.failed_count,
-                  },
-                  {
-                    id: 'merchants',
-                    label: 'Connected merchants',
-                    count: accTotal || accounts.length,
-                  },
-                ]}
-              />
-
-              <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto sm:ml-auto">
-                {tab !== 'merchants' && (
-                  <div className="flex items-center gap-2 bg-[#f7f7f7] border border-[#ececec] focus-within:border-[#ff6e20] focus-within:bg-white rounded-full px-3.5 h-[36px] flex-1 sm:flex-none sm:w-[240px] min-w-0">
-                    <FigmaIcon
-                      name="search"
-                      className="w-3.5 h-3.5 text-[#979797]"
-                    />
-                    <input
-                      type="text"
-                      value={search}
-                      onChange={(e) => {
-                        setSearch(e.target.value);
-                        setTxPage(1);
-                      }}
-                      placeholder="Search bill # or store..."
-                      className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
-                    />
-                  </div>
-                )}
-                <button
-                  type="button"
-                  onClick={handleExportLedger}
-                  className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors shrink-0 cursor-pointer"
-                >
-                  Export ledger
-                </button>
-              </div>
-            </div>
-
-            {tab === 'merchants' ? (
-              accounts.length === 0 ? (
-                <p className="py-12 text-center bg-[#f7f7f7] text-[13.5px] text-[#767676] rounded-[14px]">
-                  No stores have connected a Bakong account yet.
-                </p>
+          {tab === 'merchants' ? (
+            <>
+              {accounts.length === 0 ? (
+                <SellerCard className="py-12 text-center">
+                  <p className="text-[13.5px] text-[#767676]">
+                    No stores have connected a Bakong account yet.
+                  </p>
+                </SellerCard>
               ) : (
-                <DashboardTableFrame>
-                  <table className="kova-data-table">
+                <SellerTableFrame>
+                  <table>
                     <thead>
                       <tr>
                         <th>Store</th>
@@ -1478,7 +1463,7 @@ export function AdminBakongPage() {
                           </td>
                           <td className="text-[#555555]">{a.merchant_name}</td>
                           <td>
-                            <TableStatus label={a.connection_status} />
+                            <SellerStatusBadge label={a.connection_status} />
                           </td>
                           <td className="text-[#8a8a8a] whitespace-nowrap">
                             {a.last_checked_at
@@ -1489,16 +1474,29 @@ export function AdminBakongPage() {
                       ))}
                     </tbody>
                   </table>
-                </DashboardTableFrame>
-              )
-            ) : filteredTxs.length === 0 ? (
-              <p className="py-12 text-center bg-[#f7f7f7] text-[13.5px] text-[#767676] rounded-[14px]">
-                No Bakong transactions match this filter.
-              </p>
-            ) : (
-              <>
-                <DashboardTableFrame>
-                  <table className="kova-data-table">
+                </SellerTableFrame>
+              )}
+
+              <SellerPagination
+                page={Math.min(accPage, Math.max(1, accLastPage))}
+                lastPage={accLastPage}
+                total={accTotal}
+                perPage={accPerPage}
+                itemLabel="merchants"
+                onPageChange={setAccPage}
+              />
+            </>
+          ) : (
+            <>
+              {filteredTxs.length === 0 ? (
+                <SellerCard className="py-12 text-center">
+                  <p className="text-[13.5px] text-[#767676]">
+                    No Bakong transactions match this filter.
+                  </p>
+                </SellerCard>
+              ) : (
+                <SellerTableFrame>
+                  <table>
                     <thead>
                       <tr>
                         <th>Bill #</th>
@@ -1512,10 +1510,10 @@ export function AdminBakongPage() {
                     <tbody>
                       {filteredTxs.map((t) => (
                         <tr key={t.id}>
-                          <td className="font-mono text-[12px] font-medium text-black">
+                          <td className="font-mono text-[12px] font-medium text-black whitespace-nowrap">
                             {t.bill_number}
                           </td>
-                          <td className="text-[#555555]">
+                          <td className="text-[#555555] whitespace-nowrap">
                             {t.child_order?.order_number
                               ? `#${t.child_order.order_number}`
                               : '—'}
@@ -1525,16 +1523,23 @@ export function AdminBakongPage() {
                               {t.store?.name || `Store #${t.store_id}`}
                             </p>
                             {t.child_order?.customer_name && (
-                              <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
+                              <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
                                 {t.child_order.customer_name}
                               </p>
                             )}
                           </td>
-                          <td className="font-semibold text-[#029500]">
+                          <td className="font-semibold text-[#ff6e20] tabular-nums whitespace-nowrap">
                             {t.currency} {Number(t.amount).toFixed(2)}
                           </td>
                           <td>
-                            <TableStatus label={t.payment_status} />
+                            <SellerStatusBadge
+                              label={t.payment_status}
+                              tone={
+                                t.payment_status === 'successful'
+                                  ? 'green'
+                                  : undefined
+                              }
+                            />
                           </td>
                           <td className="text-[#8a8a8a] whitespace-nowrap">
                             {formatShortDate(t.created_at)}
@@ -1543,28 +1548,19 @@ export function AdminBakongPage() {
                       ))}
                     </tbody>
                   </table>
-                </DashboardTableFrame>
-                <TablePagination
-                  page={Math.min(txPage, Math.max(1, txLastPage))}
-                  lastPage={txLastPage}
-                  total={txTotal}
-                  perPage={txPerPage}
-                  itemLabel="transactions"
-                  onPageChange={setTxPage}
-                />
-              </>
-            )}
-            {tab === 'merchants' && (
-              <TablePagination
-                page={Math.min(accPage, Math.max(1, accLastPage))}
-                lastPage={accLastPage}
-                total={accTotal}
-                perPage={accPerPage}
-                itemLabel="merchants"
-                onPageChange={setAccPage}
+                </SellerTableFrame>
+              )}
+
+              <SellerPagination
+                page={Math.min(txPage, Math.max(1, txLastPage))}
+                lastPage={txLastPage}
+                total={txTotal}
+                perPage={txPerPage}
+                itemLabel="transactions"
+                onPageChange={setTxPage}
               />
-            )}
-          </section>
+            </>
+          )}
         </>
       )}
     </div>
@@ -1719,140 +1715,153 @@ export function AdminDisputesPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Customer support & disputes"
-        subtitle="Centralized multi-party mediation desk for refund escalations and buyer vs seller issues."
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <select
+              aria-label="Filter disputes by status"
+              value={filter}
+              onChange={(e) => {
+                setFilter(e.target.value as 'all' | 'open' | 'resolved');
+                setPage(1);
+              }}
+              className={TOOLBAR_SELECT_CLASS}
+            >
+              <option value="all">
+                All disputes{filter === 'all' ? ` (${total})` : ''}
+              </option>
+              <option value="open">Open ({openCount})</option>
+              <option value="resolved">
+                Resolved ({resolvedCustomer + resolvedStore})
+              </option>
+            </select>
+          </div>
+        }
       />
 
-      <KpiGrid
-        items={[
-          {
-            label: 'Total cases',
-            value: String(disputes.length),
-            sub: 'All recorded disputes',
-            badge: 'Desk',
-            tone: 'neutral',
-          },
-          {
-            label: 'Active disputes',
-            value: String(openCount),
-            sub: 'Requires Root Admin mediation',
-            badge: openCount > 0 ? 'Urgent' : 'Clear',
-            tone: openCount > 0 ? 'red' : 'green',
-          },
-          {
-            label: 'Customer favored',
-            value: String(resolvedCustomer),
-            sub: 'Refunds approved',
-            badge: 'Refunded',
-            tone: 'orange',
-          },
-          {
-            label: 'Store favored / closed',
-            value: String(resolvedStore),
-            sub: 'Settled cases',
-            badge: 'Resolved',
-            tone: 'green',
-          },
-        ]}
-      />
+      {loading ? (
+        <>
+          <SellerStatsStripSkeleton count={4} />
+          <SellerTableSkeleton rows={5} />
+        </>
+      ) : (
+        <>
+          <SellerStatsStrip
+            items={[
+              {
+                label: 'Total Cases',
+                value: String(disputes.length),
+                sub: 'All recorded disputes',
+                badge: 'Desk',
+                badgeTone: 'neutral',
+              },
+              {
+                label: 'Active Disputes',
+                value: String(openCount),
+                sub: 'Requires Root Admin mediation',
+                badge: openCount > 0 ? 'Urgent' : 'Clear',
+                badgeTone: openCount > 0 ? 'red' : 'green',
+              },
+              {
+                label: 'Customer Favored',
+                value: String(resolvedCustomer),
+                sub: 'Refunds approved',
+                badge: 'Refunded',
+                badgeTone: 'orange',
+              },
+              {
+                label: 'Store Favored / Closed',
+                value: String(resolvedStore),
+                sub: 'Settled cases',
+                badge: 'Resolved',
+                badgeTone: 'green',
+              },
+            ]}
+          />
 
-      <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <FilterPillTabs<'all' | 'open' | 'resolved'>
-          value={filter}
-          onChange={(next) => {
-            setFilter(next);
-            setPage(1);
-          }}
-          options={[
-            {
-              id: 'all',
-              label: 'All',
-              count: filter === 'all' ? total : undefined,
-            },
-            { id: 'open', label: 'Open', count: openCount },
-            {
-              id: 'resolved',
-              label: 'Resolved',
-              count: resolvedCustomer + resolvedStore,
-            },
-          ]}
-        />
-
-        {loading ? (
-          <DashboardTableSkeleton rows={5} embedded />
-        ) : filtered.length === 0 ? (
-          <p className="py-12 text-center text-[13.5px] text-[#767676] bg-[#f7f7f7] rounded-[14px]">
-            No customer disputes found for this filter.
-          </p>
-        ) : (
-          <DashboardTableFrame>
-            <table className="kova-data-table">
-              <thead>
-                <tr>
-                  <th>Case ID</th>
-                  <th>Customer / Store</th>
-                  <th>Order #</th>
-                  <th>Reason</th>
-                  <th>Status</th>
-                  <th className="text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((d) => (
-                  <tr key={d.id}>
-                    <td className="font-mono text-[12px] font-medium text-black">
-                      DIS-{d.id}
-                    </td>
-                    <td>
-                      <p className="font-medium text-black leading-snug">
-                        {d.user?.name || 'Customer'} vs{' '}
-                        {d.store?.name || 'Store'}
-                      </p>
-                      <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
-                        {formatShortDate(d.created_at)}
-                      </p>
-                    </td>
-                    <td className="text-[#555555]">
-                      {d.refund?.child_order?.order_number
-                        ? `#${d.refund.child_order.order_number}`
-                        : '—'}
-                    </td>
-                    <td className="text-[#555555] max-w-[220px] truncate">
-                      {d.reason || 'Refund dispute'}
-                    </td>
-                    <td>
-                      <TableStatus label={d.status} />
-                    </td>
-                    <td className="text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveDispute(d);
-                          setResolutionText(d.admin_resolution || '');
-                        }}
-                        className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
-                      >
-                        Mediate
-                      </button>
-                    </td>
+          {filtered.length === 0 ? (
+            <SellerCard className="py-12 text-center">
+              <p className="text-[13.5px] text-[#767676]">
+                No customer disputes found for this filter.
+              </p>
+            </SellerCard>
+          ) : (
+            <SellerTableFrame>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Case ID</th>
+                    <th>Customer / Store</th>
+                    <th>Order #</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th className="text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </DashboardTableFrame>
-        )}
+                </thead>
+                <tbody>
+                  {filtered.map((d) => (
+                    <tr
+                      key={d.id}
+                      onClick={() => {
+                        setActiveDispute(d);
+                        setResolutionText(d.admin_resolution || '');
+                      }}
+                      className="cursor-pointer"
+                    >
+                      <td className="font-mono text-[12px] font-medium text-black whitespace-nowrap">
+                        DIS-{d.id}
+                      </td>
+                      <td>
+                        <p className="font-medium text-black leading-snug">
+                          {d.user?.name || 'Customer'} vs{' '}
+                          {d.store?.name || 'Store'}
+                        </p>
+                        <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
+                          {formatShortDate(d.created_at)}
+                        </p>
+                      </td>
+                      <td className="text-[#555555] whitespace-nowrap">
+                        {d.refund?.child_order?.order_number
+                          ? `#${d.refund.child_order.order_number}`
+                          : '—'}
+                      </td>
+                      <td className="text-[#555555] max-w-[220px] truncate">
+                        {d.reason || 'Refund dispute'}
+                      </td>
+                      <td>
+                        <SellerStatusBadge label={d.status} />
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setActiveDispute(d);
+                            setResolutionText(d.admin_resolution || '');
+                          }}
+                          className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer rounded-[8px] px-2 py-1"
+                        >
+                          Mediate
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </SellerTableFrame>
+          )}
+        </>
+      )}
 
-        <TablePagination
-          page={Math.min(page, Math.max(1, lastPage))}
-          lastPage={lastPage}
-          total={total}
-          perPage={perPage}
-          itemLabel="disputes"
-          onPageChange={setPage}
-        />
-      </section>
+      <SellerPagination
+        page={Math.min(page, Math.max(1, lastPage))}
+        lastPage={lastPage}
+        total={total}
+        perPage={perPage}
+        itemLabel="disputes"
+        onPageChange={setPage}
+      />
 
       <SlideOverDrawer
         open={Boolean(activeDispute)}
@@ -1864,14 +1873,13 @@ export function AdminDisputesPage() {
             : undefined
         }
         footer={
-          <button
+          <SellerPrimaryButton
             type="submit"
             form="admin-dispute-form"
             disabled={submitting}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
           >
             {submitting ? 'Submitting...' : 'Submit resolution'}
-          </button>
+          </SellerPrimaryButton>
         }
       >
         {activeDispute && (
@@ -1880,18 +1888,18 @@ export function AdminDisputesPage() {
             onSubmit={handleResolve}
             className="flex flex-col gap-4"
           >
-            <div className="bg-[#f7f7f7] p-2.5 flex flex-col gap-1.5 text-[12.5px] rounded-[14px]">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-black">
+            <div className="bg-[#f7f7f7] border border-[#ececec] p-3 flex flex-col gap-1.5 text-[12.5px] rounded-[10px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-black">
                   {activeDispute.reason || 'Refund Dispute'}
                 </span>
-                <StatusPill label={activeDispute.status} />
+                <SellerStatusBadge label={activeDispute.status} />
               </div>
               <p className="text-[#555555] leading-relaxed">
                 {activeDispute.description || 'No additional description.'}
               </p>
               {activeDispute.refund?.amount && (
-                <p className="font-semibold text-[#ff6e20] pt-1">
+                <p className="font-semibold text-[#ff6e20] pt-1 tabular-nums">
                   Disputed amount: $
                   {Number(activeDispute.refund.amount).toFixed(2)}
                 </p>
@@ -1912,7 +1920,7 @@ export function AdminDisputesPage() {
                       | 'closed',
                   )
                 }
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+                className={FIELD_INPUT_CLASS}
               >
                 <option value="resolved_customer">
                   Approve refund (favor customer)
@@ -1934,7 +1942,7 @@ export function AdminDisputesPage() {
                 value={resolutionText}
                 onChange={(e) => setResolutionText(e.target.value)}
                 placeholder="Document the evidence reviewed and final settlement decision..."
-                className="border border-[#ececec] focus:border-[#ff6e20] rounded-[12px] p-3 text-[13px] outline-none"
+                className={FIELD_TEXTAREA_CLASS}
               />
             </label>
           </form>
@@ -1952,23 +1960,13 @@ export function AdminDisputesPage() {
         subtitle="Dispute resolutions finalize refund liability between customer and store."
         widthClass="max-w-[440px]"
         footer={
-          <div className="flex items-center justify-end gap-2">
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => setConfirmResolveOpen(false)}
-              className="bg-white border border-[#ececec] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full"
-            >
-              Cancel
-            </button>
-            <button
-              type="button"
+          <div className="flex items-center justify-end">
+            <SellerPrimaryButton
               disabled={submitting}
               onClick={() => void commitResolve()}
-              className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
             >
               {submitting ? 'Submitting...' : 'Confirm decision'}
-            </button>
+            </SellerPrimaryButton>
           </div>
         }
       >
@@ -2321,52 +2319,45 @@ export function AdminSettingsPage() {
   const maintenanceMode = parseBoolSetting(draftValues.maintenance_mode);
 
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Platform & system settings"
-        subtitle="Configure marketplace identity, USD/KHR exchange rate, commission defaults, and global controls."
-      />
-
-      {!loading && groupKeys.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveGroup('all')}
-            className={`px-3.5 py-[7px] rounded-full text-[12px] transition-colors ${
-              activeGroup === 'all'
-                ? 'bg-[#ff6e20] text-white font-semibold border border-[#ff6e20]'
-                : 'bg-white text-[#555555] font-medium border border-[#ececec] hover:border-[#cccccc]'
-            }`}
-          >
-            All settings
-          </button>
-          {groupKeys.map((g) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => setActiveGroup(g)}
-              className={`px-3.5 py-[7px] rounded-full text-[12px] capitalize transition-colors ${
-                activeGroup === g
-                  ? 'bg-[#ff6e20] text-white font-semibold border border-[#ff6e20]'
-                  : 'bg-white text-[#555555] font-medium border border-[#ececec] hover:border-[#cccccc]'
-              }`}
-            >
-              {g.replace(/_/g, ' ')}
-            </button>
-          ))}
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          !loading && groupKeys.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <SellerToolbarButton
+                active={activeGroup === 'all'}
+                onClick={() => setActiveGroup('all')}
+              >
+                All settings
+              </SellerToolbarButton>
+              {groupKeys.map((g) => (
+                <SellerToolbarButton
+                  key={g}
+                  active={activeGroup === g}
+                  onClick={() => setActiveGroup(g)}
+                  className="capitalize"
+                >
+                  {g.replace(/_/g, ' ')}
+                </SellerToolbarButton>
+              ))}
+            </div>
+          ) : undefined
+        }
+        right={
           <Link
             to="/admin/audit-logs"
-            className="px-3.5 py-[7px] rounded-full text-[12px] bg-white text-[#555555] font-medium border border-[#ececec] hover:border-[#cccccc] hover:text-black"
+            className="kova-seller-toolbar-btn h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] px-3 text-[12.5px] font-medium text-[#27272A] inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
           >
-            Audit Logs
+            <FigmaIcon name="clock" className="w-3.5 h-3.5" />
+            <span>Audit Logs</span>
           </Link>
-        </div>
-      )}
+        }
+      />
 
       {loading ? (
-        <DashboardTableSkeleton rows={6} />
+        <SellerTableSkeleton rows={6} />
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)] gap-5 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-4 items-start">
           <div className="flex flex-col gap-4">
             {visibleEntries.map(([groupName, items]) => {
               const editableItems = items.filter(
@@ -2384,26 +2375,29 @@ export function AdminSettingsPage() {
               const isThisGroupSaving = savingGroup === groupName;
 
               return (
-                <section
+                <SellerCard
                   key={groupName}
-                  className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]"
+                  padding="md"
+                  className="flex flex-col gap-4"
                 >
-                  <h2 className="text-[15.5px] font-bold text-black capitalize">
-                    {groupName === 'bakong'
-                      ? 'Bakong Open API & KHQR settings'
-                      : `${groupName.replace(/_/g, ' ')} settings`}
-                  </h2>
-                  {groupName === 'bakong' && (
-                    <p className="text-[12px] text-[#767676] -mt-2">
-                      Manage the single platform-wide NBC Bakong Open API JWT
-                      token used to generate and verify KHQR payments for every
-                      store on Kova. Bakong environment &amp; API URL are
-                      configured in <code className="font-mono">.env</code>{' '}
-                      (default:{' '}
-                      <span className="font-semibold">production</span>).
-                    </p>
-                  )}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <h2 className="text-[15px] font-semibold text-black capitalize">
+                      {groupName === 'bakong'
+                        ? 'Bakong Open API & KHQR settings'
+                        : `${groupName.replace(/_/g, ' ')} settings`}
+                    </h2>
+                    {groupName === 'bakong' && (
+                      <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                        Manage the single platform-wide NBC Bakong Open API JWT
+                        token used to generate and verify KHQR payments for
+                        every store on Kova. Bakong environment &amp; API URL
+                        are configured in <code className="font-mono">.env</code>{' '}
+                        (default:{' '}
+                        <span className="font-semibold">production</span>).
+                      </p>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {items.map((item) => {
                       if (item.is_secret || item.key === 'bakong_api_token') {
                         return (
@@ -2460,7 +2454,7 @@ export function AdminSettingsPage() {
                         return (
                           <div
                             key={item.key}
-                            className="flex flex-col gap-2 bg-[#fafafa] border border-[#ececec] p-3.5 rounded-[14px]"
+                            className="flex flex-col gap-2 bg-[#f7f7f7] border border-[#ececec] p-3.5 rounded-[10px]"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-[12.5px] font-semibold text-black capitalize">
@@ -2477,7 +2471,7 @@ export function AdminSettingsPage() {
                                       `${item.key.replace(/_/g, ' ')} removed.`,
                                     )
                                   }
-                                  className="text-[11px] font-semibold text-[#e5322d] hover:underline disabled:opacity-50"
+                                  className="text-[11px] font-semibold text-[#e5322d] hover:underline disabled:opacity-50 cursor-pointer"
                                 >
                                   Remove
                                 </button>
@@ -2488,7 +2482,7 @@ export function AdminSettingsPage() {
                               <div
                                 className={`${
                                   isLogo ? 'w-24 h-14' : 'w-14 h-14'
-                                } rounded-[12px] border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center p-1.5`}
+                                } rounded-[8px] border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center p-1.5`}
                               >
                                 {currentUrl ? (
                                   <img
@@ -2505,7 +2499,7 @@ export function AdminSettingsPage() {
                               </div>
 
                               <div className="flex flex-col gap-1.5 min-w-0">
-                                <label className="inline-flex items-center gap-1.5 self-start bg-white hover:bg-[#ffefe6] hover:text-[#ff6e20] border border-[#ececec] hover:border-[#ff6e20]/40 text-black text-[12px] font-semibold px-3.5 py-1.5 rounded-full cursor-pointer transition-colors">
+                                <label className="kova-seller-toolbar-btn inline-flex items-center justify-center self-start bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-medium text-black px-3 h-[30px] rounded-[8px] cursor-pointer transition-colors">
                                   <input
                                     type="file"
                                     accept={isLogo ? 'image/*' : 'image/*,.ico'}
@@ -2551,7 +2545,7 @@ export function AdminSettingsPage() {
                             <span className="text-[12px] font-semibold text-black capitalize">
                               {labelText}
                             </span>
-                            <div className="h-[42px] bg-white border border-[#ececec] rounded-full pl-4 pr-2 flex items-center justify-between gap-3">
+                            <div className="h-[40px] bg-white border border-[#ececec] rounded-[10px] pl-3.5 pr-2 flex items-center justify-between gap-3">
                               <span
                                 className={`text-[13px] font-medium ${
                                   isOn ? 'text-[#ff6e20]' : 'text-[#767676]'
@@ -2608,7 +2602,7 @@ export function AdminSettingsPage() {
                                   [item.key]: e.target.value,
                                 }))
                               }
-                              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+                              className={FIELD_INPUT_CLASS}
                             >
                               {selectableCodes.map((code) => {
                                 const meta = CURRENCY_OPTIONS.find(
@@ -2686,15 +2680,15 @@ export function AdminSettingsPage() {
                                     type="button"
                                     disabled={savingKey === item.key}
                                     onClick={() => toggleCurrency(curr.code)}
-                                    className={`flex items-center justify-between gap-3 px-2.5 py-2.5 rounded-full border text-left transition-colors disabled:opacity-60 ${
+                                    className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-[10px] border text-left transition-colors disabled:opacity-60 cursor-pointer ${
                                       isSelected
-                                        ? 'bg-[#ffefe6] border-[#ff6e20] text-black'
-                                        : 'bg-[#fafafa] border-[#ececec] text-[#555555] hover:border-[#cccccc]'
+                                        ? 'bg-[#fff9f5] border-[#ff6e20]/70 text-black'
+                                        : 'bg-[#f7f7f7] border-[#ececec] text-[#555555] hover:border-[#cccccc]'
                                     }`}
                                   >
-                                    <div className="flex items-center gap-3 min-w-0">
+                                    <div className="flex items-center gap-2.5 min-w-0">
                                       <span
-                                        className={`w-9 h-9 rounded-full flex items-center justify-center text-[15px] font-bold shrink-0 ${
+                                        className={`w-8 h-8 rounded-[8px] flex items-center justify-center text-[14px] font-bold shrink-0 ${
                                           isSelected
                                             ? 'bg-[#ff6e20] text-white'
                                             : 'bg-white border border-[#ececec] text-black'
@@ -2703,7 +2697,7 @@ export function AdminSettingsPage() {
                                         {curr.symbol}
                                       </span>
                                       <div className="min-w-0">
-                                        <p className="text-[13px] font-bold text-black">
+                                        <p className="text-[13px] font-semibold text-black">
                                           {curr.code}
                                         </p>
                                         <p className="text-[11.5px] text-[#767676] truncate">
@@ -2711,15 +2705,12 @@ export function AdminSettingsPage() {
                                         </p>
                                       </div>
                                     </div>
-                                    <span
-                                      className={`text-[11px] font-semibold px-2.5 py-1 rounded-full shrink-0 ${
-                                        isSelected
-                                          ? 'bg-[#ff6e20] text-white'
-                                          : 'bg-[#eeeeee] text-[#767676]'
-                                      }`}
-                                    >
-                                      {isSelected ? 'Enabled' : 'Disabled'}
-                                    </span>
+                                    <SellerStatusBadge
+                                      label={
+                                        isSelected ? 'Enabled' : 'Disabled'
+                                      }
+                                      tone={isSelected ? 'green' : 'neutral'}
+                                    />
                                   </button>
                                 );
                               })}
@@ -2753,7 +2744,7 @@ export function AdminSettingsPage() {
                         return (
                           <div
                             key={item.key}
-                            className="flex flex-col gap-2.5 sm:col-span-2 bg-[#fafafa] border border-[#ececec] p-2.5 rounded-[14px]"
+                            className="flex flex-col gap-3 sm:col-span-2 bg-[#f7f7f7] border border-[#ececec] p-3.5 rounded-[10px]"
                           >
                             <div>
                               <span className="text-[12.5px] font-semibold text-black">
@@ -2784,7 +2775,7 @@ export function AdminSettingsPage() {
                                       )
                                     }
                                     placeholder={social.placeholder}
-                                    className="h-[40px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[12.5px] text-black outline-none"
+                                    className={FIELD_INPUT_CLASS}
                                   />
                                 </label>
                               ))}
@@ -2808,7 +2799,7 @@ export function AdminSettingsPage() {
                                 [item.key]: e.target.value,
                               }))
                             }
-                            className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+                            className={FIELD_INPUT_CLASS}
                           />
                           {item.description && (
                             <span className="text-[11px] text-[#8a8a8a]">
@@ -2823,8 +2814,7 @@ export function AdminSettingsPage() {
                   {editableItems.length > 0 && (
                     <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-[#f1f1f1]">
                       {groupName === 'notification' && (
-                        <button
-                          type="button"
+                        <SellerToolbarButton
                           disabled={syncingWebhook || isGroupDirty}
                           onClick={() => void handleSyncTelegramWebhook()}
                           title={
@@ -2832,51 +2822,46 @@ export function AdminSettingsPage() {
                               ? 'Save your Telegram settings first before syncing the webhook'
                               : 'Register webhook URL & /login /logout /status commands with Telegram'
                           }
-                          className="inline-flex items-center gap-1.5 bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] border border-[#ececec] text-black text-[12.5px] font-semibold px-4 py-2 rounded-full transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           <span>
                             {syncingWebhook
                               ? 'Syncing webhook...'
                               : 'Sync Telegram Webhook'}
                           </span>
+                        </SellerToolbarButton>
+                      )}
+                      {isGroupDirty ? (
+                        <SellerPrimaryButton
+                          disabled={isThisGroupSaving}
+                          onClick={() => void handleSaveGroup(groupName, items)}
+                        >
+                          {isThisGroupSaving ? 'Saving...' : 'Save'}
+                        </SellerPrimaryButton>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold px-3.5 h-[34px] rounded-[10px] bg-[#e7f6e7] text-[#029500] cursor-default"
+                        >
+                          <FigmaIcon name="check" className="w-3.5 h-3.5" />
+                          <span>Saved</span>
                         </button>
                       )}
-                      <button
-                        type="button"
-                        disabled={!isGroupDirty || isThisGroupSaving}
-                        onClick={() => void handleSaveGroup(groupName, items)}
-                        className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors ${
-                          isGroupDirty
-                            ? 'bg-[#ff6e20] hover:bg-[#e85d12] text-white cursor-pointer disabled:opacity-60'
-                            : 'bg-[#e7f6e7] text-[#029500] cursor-default'
-                        }`}
-                      >
-                        {isThisGroupSaving ? (
-                          <span>Saving...</span>
-                        ) : isGroupDirty ? (
-                          <span>Save</span>
-                        ) : (
-                          <>
-                            <FigmaIcon name="check" className="w-3.5 h-3.5" />
-                            <span>Saved</span>
-                          </>
-                        )}
-                      </button>
                     </div>
                   )}
-                </section>
+                </SellerCard>
               );
             })}
           </div>
 
-          <aside className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
-            <h2 className="text-[15.5px] font-bold text-black">
+          <SellerCard padding="md" className="flex flex-col gap-3">
+            <h2 className="text-[15px] font-semibold text-black">
               Live platform controls
             </h2>
             <dl className="flex flex-col divide-y divide-[#f1f1f1] text-[12.5px]">
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-[#767676]">Display KHR Rate</dt>
-                <dd className="font-bold text-black">
+                <dd className="font-semibold text-black tabular-nums">
                   {khrRate.toLocaleString('en-US')} KHR / USD
                 </dd>
               </div>
@@ -2896,12 +2881,11 @@ export function AdminSettingsPage() {
               </div>
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-[#767676]">Maintenance mode</dt>
-                <dd
-                  className={`font-semibold ${
-                    maintenanceMode ? 'text-[#e5322d]' : 'text-[#029500]'
-                  }`}
-                >
-                  {maintenanceMode ? 'Active' : 'Off'}
+                <dd>
+                  <SellerStatusBadge
+                    label={maintenanceMode ? 'Active' : 'Off'}
+                    tone={maintenanceMode ? 'red' : 'green'}
+                  />
                 </dd>
               </div>
               <div className="flex items-center justify-between py-2.5">
@@ -2912,24 +2896,23 @@ export function AdminSettingsPage() {
               </div>
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-[#767676]">Bakong API token</dt>
-                <dd
-                  className={`font-semibold ${
-                    bakongTokenItem?.has_value
-                      ? 'text-[#029500]'
-                      : 'text-[#ff6e20]'
-                  }`}
-                >
-                  {bakongTokenItem?.has_value ? 'Configured' : 'Not set'}
+                <dd>
+                  <SellerStatusBadge
+                    label={
+                      bakongTokenItem?.has_value ? 'Configured' : 'Not set'
+                    }
+                    tone={bakongTokenItem?.has_value ? 'green' : 'amber'}
+                  />
                 </dd>
               </div>
               <div className="flex items-center justify-between py-2.5">
                 <dt className="text-[#767676]">Setting groups</dt>
-                <dd className="font-semibold text-black">
+                <dd className="font-semibold text-black tabular-nums">
                   {groupKeys.length} groups
                 </dd>
               </div>
             </dl>
-          </aside>
+          </SellerCard>
         </div>
       )}
     </div>
@@ -3005,14 +2988,25 @@ export function AdminAuditLogsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Enterprise audit logs"
-        subtitle="Immutable chronological trail of every administrative approval, suspension, and configuration change."
-        actions={
-          <>
-            <div className="flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-full px-3.5 h-[38px] w-full sm:w-[240px]">
-              <FigmaIcon name="search" className="w-3.5 h-3.5 text-[#979797]" />
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        left={
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <div className="flex items-center gap-1.5">
+              <Link
+                to="/admin/settings"
+                className="kova-seller-toolbar-btn h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] px-3 text-[12.5px] font-medium text-[#27272A] inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              >
+                Platform Settings
+              </Link>
+              <SellerToolbarButton active>Audit Logs</SellerToolbarButton>
+            </div>
+
+            <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
+              <FigmaIcon
+                name="search"
+                className="w-3.5 h-3.5 text-[#979797] shrink-0"
+              />
               <input
                 type="text"
                 value={actionFilter}
@@ -3024,144 +3018,117 @@ export function AdminAuditLogsPage() {
                 className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
               />
             </div>
-            <button
-              type="button"
-              onClick={handleExport}
-              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors"
-            >
-              Export audit CSV
-            </button>
-          </>
+          </div>
+        }
+        right={
+          <SellerToolbarButton onClick={handleExport}>
+            <FigmaIcon name="download" className="w-3.5 h-3.5" />
+            <span>Export audit CSV</span>
+          </SellerToolbarButton>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          to="/admin/settings"
-          className="px-3.5 py-[7px] rounded-full text-[12px] bg-white text-[#555555] font-medium border border-[#ececec] hover:border-[#cccccc] hover:text-black"
-        >
-          Platform Settings
-        </Link>
-        <span className="px-3.5 py-[7px] rounded-full text-[12px] bg-[#ff6e20] text-white font-semibold">
-          Audit Logs
-        </span>
-      </div>
-
-      <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <h2 className="text-[15.5px] font-bold text-black">
-          Recent administrative events
-        </h2>
-
-        {loading ? (
-          <DashboardTableSkeleton rows={6} embedded />
-        ) : logs.length === 0 ? (
-          <p className="py-12 text-center bg-[#f7f7f7] text-[13.5px] text-[#767676] rounded-[14px]">
+      {loading ? (
+        <SellerTableSkeleton rows={6} />
+      ) : logs.length === 0 ? (
+        <SellerCard className="py-12 text-center">
+          <p className="text-[13.5px] text-[#767676]">
             No audit log entries recorded yet.
           </p>
-        ) : (
-          <DashboardTableFrame>
-            <table className="kova-data-table">
-              <thead>
-                <tr>
-                  <th>Timestamp</th>
-                  <th>Actor</th>
-                  <th>Action</th>
-                  <th>Target</th>
-                  <th>IP Address</th>
-                  <th className="text-right">Result</th>
-                </tr>
-              </thead>
-              <tbody>
-                {logs.map((log) => {
-                  const isNegative =
-                    log.action.includes('suspend') ||
-                    log.action.includes('reject') ||
-                    log.action.includes('delete');
-                  const actorName = log.user?.name || 'System';
-                  const actorInitials =
-                    actorName
-                      .split(' ')
-                      .filter(Boolean)
-                      .map((p) => p[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase() || 'S';
-                  return (
-                    <tr key={log.id}>
-                      <td className="text-[#8a8a8a] whitespace-nowrap">
-                        {formatShortDate(log.created_at)}
-                      </td>
-                      <td className="max-w-[230px]">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-8 h-8 rounded-full bg-[#ffefe6] text-[#ff6e20] text-[11px] font-bold flex items-center justify-center shrink-0">
-                            {actorInitials}
-                          </span>
-                          <div className="min-w-0">
-                            <p
-                              className="font-medium text-black leading-snug truncate"
-                              title={actorName}
-                            >
-                              {actorName}
-                            </p>
-                            <p
-                              className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate"
-                              title={log.user?.email || 'Automated'}
-                            >
-                              {log.user?.email || 'Automated'}
-                            </p>
-                          </div>
+        </SellerCard>
+      ) : (
+        <SellerTableFrame>
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Actor</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>IP Address</th>
+                <th className="text-right">Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((log) => {
+                const isNegative =
+                  log.action.includes('suspend') ||
+                  log.action.includes('reject') ||
+                  log.action.includes('delete');
+                const actorName = log.user?.name || 'System';
+                return (
+                  <tr key={log.id}>
+                    <td className="text-[#8a8a8a] whitespace-nowrap">
+                      {formatShortDate(log.created_at)}
+                    </td>
+                    <td className="max-w-[230px]">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <SellerCustomerAvatar name={actorName} />
+                        <div className="min-w-0">
+                          <p
+                            className="font-medium text-black leading-snug truncate"
+                            title={actorName}
+                          >
+                            {actorName}
+                          </p>
+                          <p
+                            className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate"
+                            title={log.user?.email || 'Automated'}
+                          >
+                            {log.user?.email || 'Automated'}
+                          </p>
                         </div>
-                      </td>
-                      <td
-                        className="max-w-[190px] truncate"
-                        title={log.action}
-                      >
-                        <TableBadgePill
-                          label={log.action}
-                          tone={isNegative ? 'red' : 'neutral'}
-                          className="font-mono !normal-case"
-                        />
-                      </td>
-                      <td
-                        className="text-[#555555] max-w-[190px] truncate"
-                        title={
-                          log.store?.name ||
-                          (log.entity_type
-                            ? `${log.entity_type} #${log.entity_id ?? ''}`
-                            : 'Platform')
-                        }
-                      >
-                        {log.store?.name ||
-                          (log.entity_type
-                            ? `${log.entity_type} #${log.entity_id ?? ''}`
-                            : 'Platform')}
-                      </td>
-                      <td className="font-mono text-[12px] text-[#8a8a8a]">
-                        {log.ip_address || '—'}
-                      </td>
-                      <td className="text-right">
-                        <TableStatus
-                          label={isNegative ? 'Enforced' : 'Success'}
-                          tone={isNegative ? 'red' : 'green'}
-                        />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </DashboardTableFrame>
-        )}
+                      </div>
+                    </td>
+                    <td
+                      className="max-w-[190px] truncate"
+                      title={log.action}
+                    >
+                      <TableBadgePill
+                        label={log.action}
+                        tone={isNegative ? 'red' : 'neutral'}
+                        className="font-mono !normal-case"
+                      />
+                    </td>
+                    <td
+                      className="text-[#555555] max-w-[190px] truncate"
+                      title={
+                        log.store?.name ||
+                        (log.entity_type
+                          ? `${log.entity_type} #${log.entity_id ?? ''}`
+                          : 'Platform')
+                      }
+                    >
+                      {log.store?.name ||
+                        (log.entity_type
+                          ? `${log.entity_type} #${log.entity_id ?? ''}`
+                          : 'Platform')}
+                    </td>
+                    <td className="font-mono text-[12px] text-[#8a8a8a] whitespace-nowrap">
+                      {log.ip_address || '—'}
+                    </td>
+                    <td className="text-right whitespace-nowrap">
+                      <SellerStatusBadge
+                        label={isNegative ? 'Enforced' : 'Success'}
+                        tone={isNegative ? 'red' : 'green'}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </SellerTableFrame>
+      )}
 
-        <TablePagination
-          page={Math.min(page, Math.max(1, lastPage))}
-          lastPage={lastPage}
-          total={total}
-          perPage={20}
-          itemLabel="events"
-          onPageChange={setPage}
-        />
-      </section>
+      <SellerPagination
+        page={Math.min(page, Math.max(1, lastPage))}
+        lastPage={lastPage}
+        total={total}
+        perPage={20}
+        itemLabel="events"
+        onPageChange={setPage}
+      />
     </div>
   );
 }

@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  DashboardPageHeader,
-  DashboardTableFrame,
-  KpiGrid,
   SlideOverDrawer,
-  StatusPill,
-  TableStatus,
+  TableBadgePill,
 } from '../../components/DashboardPrimitives';
-import { DashboardKpiSkeleton } from '../../components/Skeleton';
+import {
+  SellerCard,
+  SellerPrimaryButton,
+  SellerStatsStrip,
+  SellerStatusBadge,
+  SellerTableFrame,
+  SellerToolbar,
+} from '../../components/SellerUiPrimitives';
+import {
+  SellerStatsStripSkeleton,
+  SellerTableSkeleton,
+} from '../../components/Skeleton';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { useStore } from '../../context/StoreContext';
@@ -20,6 +27,15 @@ import {
   type AdminShippingMethod,
   type AdminShippingStats,
 } from '../../services/dashboardApi';
+
+const TOOLBAR_SELECT_CLASS =
+  'kova-seller-select h-[34px] rounded-[10px] border border-[#ececec] bg-white px-2.5 text-[12.5px] font-medium text-[#111111] outline-none focus:border-[#ff6e20] cursor-pointer w-full sm:w-auto';
+
+const FIELD_INPUT_CLASS =
+  'h-[40px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] bg-white text-black outline-none transition-colors';
+
+const FIELD_TEXTAREA_CLASS =
+  'border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] p-3 text-[13px] bg-white text-black outline-none transition-colors resize-none';
 
 const SHIPMENT_FILTERS = [
   { id: '', label: 'All' },
@@ -399,247 +415,280 @@ export function AdminShippingPage() {
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <DashboardPageHeader
-        title="Shipping & logistics"
-        subtitle="Manage platform-wide Cambodian courier options, delivery rates, and monitor active shipments across all stores."
-        actions={
-          <button
-            type="button"
-            onClick={openNewDrawer}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors"
-          >
-            Add shipping method
-          </button>
+    <div className="flex flex-col gap-4">
+      <SellerToolbar
+        right={
+          <SellerPrimaryButton onClick={openNewDrawer}>
+            <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+            <span>Add Method</span>
+          </SellerPrimaryButton>
         }
       />
 
-      <KpiGrid
-        items={[
-          {
-            label: 'Active methods',
-            value: String(stats.active_methods),
-            sub: 'Shown at buyer checkout',
-            badge: 'Configured',
-            tone: 'green',
-          },
-          {
-            label: 'Pending dispatch',
-            value: String(stats.pending_dispatch),
-            sub: 'Orders waiting to ship',
-            badge: stats.pending_dispatch > 0 ? 'Queue' : 'Clear',
-            tone: stats.pending_dispatch > 0 ? 'orange' : 'green',
-          },
-          {
-            label: 'In transit',
-            value: String(stats.in_transit),
-            sub: 'Phnom Penh & provinces',
-            tone: 'green',
-          },
-          {
-            label: 'Delivered',
-            value: String(stats.delivered),
-            sub: 'Completed deliveries',
-            badge: 'Completed',
-            tone: 'neutral',
-          },
-        ]}
-      />
+      {loading ? (
+        <>
+          <SellerStatsStripSkeleton count={4} />
+          <SellerTableSkeleton rows={4} />
+        </>
+      ) : (
+        <>
+          <SellerStatsStrip
+            items={[
+              {
+                label: 'Active Methods',
+                value: String(stats.active_methods),
+                sub: 'Shown at buyer checkout',
+                badge: 'Configured',
+                badgeTone: 'green',
+              },
+              {
+                label: 'Pending Dispatch',
+                value: String(stats.pending_dispatch),
+                sub: 'Orders waiting to ship',
+                badge: stats.pending_dispatch > 0 ? 'Queue' : 'Clear',
+                badgeTone: stats.pending_dispatch > 0 ? 'orange' : 'green',
+              },
+              {
+                label: 'In Transit',
+                value: String(stats.in_transit),
+                sub: 'Phnom Penh & provinces',
+                badge: stats.in_transit > 0 ? 'Active' : undefined,
+                badgeTone: 'blue',
+              },
+              {
+                label: 'Delivered',
+                value: String(stats.delivered),
+                sub: 'Completed deliveries',
+                badge: 'Completed',
+                badgeTone: 'neutral',
+              },
+            ]}
+          />
 
-      <section className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3 rounded-[24px]">
-        <div>
-          <h2 className="text-[15.5px] font-bold text-black">
-            Configured delivery methods
-          </h2>
-          <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-            Global Cambodia shipping options managed by Root Admin and available
-            to buyers across all Kova stores at checkout
-          </p>
-        </div>
+          <div className="flex flex-col gap-2.5">
+            <div>
+              <h2 className="text-[14.5px] font-semibold text-black">
+                Configured delivery methods
+              </h2>
+              <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                Global Cambodia shipping options managed by Root Admin and
+                available to buyers across all Kova stores at checkout
+              </p>
+            </div>
 
-        {loading ? (
-          <DashboardKpiSkeleton count={4} />
-        ) : methods.length === 0 ? (
-          <div className="py-10 text-center bg-[#f7f7f7] flex flex-col items-center gap-3 rounded-[10px]">
-            <p className="text-[13.5px] text-[#767676]">
-              No platform shipping methods configured yet.
-            </p>
-            <button
-              type="button"
-              onClick={openNewDrawer}
-              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-5 py-2 rounded-full transition-colors"
-            >
-              Add your first carrier
-            </button>
+            {methods.length === 0 ? (
+              <SellerCard className="py-10 text-center flex flex-col items-center gap-3">
+                <p className="text-[13.5px] text-[#767676]">
+                  No platform shipping methods configured yet.
+                </p>
+                <SellerPrimaryButton onClick={openNewDrawer}>
+                  <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+                  <span>Add Method</span>
+                </SellerPrimaryButton>
+              </SellerCard>
+            ) : (
+              <SellerTableFrame>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Carrier / Method</th>
+                      <th>Calculation</th>
+                      <th>Base Cost</th>
+                      <th>Free Over</th>
+                      <th>Est. Delivery</th>
+                      <th>Status</th>
+                      <th className="text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {methods.map((m) => (
+                      <tr key={m.id}>
+                        <td>
+                          <p className="font-semibold text-black leading-snug">
+                            {m.name}
+                          </p>
+                          {m.description && (
+                            <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 line-clamp-1 max-w-[260px]">
+                              {m.description}
+                            </p>
+                          )}
+                        </td>
+                        <td>
+                          <TableBadgePill
+                            label={m.calculation_type.replace('_', ' ')}
+                            tone="neutral"
+                          />
+                        </td>
+                        <td className="font-semibold text-[#ff6e20] tabular-nums whitespace-nowrap">
+                          {m.calculation_type === 'free'
+                            ? 'Free'
+                            : `$${Number(m.base_cost).toFixed(2)}`}
+                        </td>
+                        <td className="text-[#555555] tabular-nums whitespace-nowrap">
+                          {m.free_shipping_threshold
+                            ? `$${Number(m.free_shipping_threshold).toFixed(0)}`
+                            : '—'}
+                        </td>
+                        <td className="text-[#767676]">
+                          {m.estimated_delivery_days || 'Standard delivery'}
+                        </td>
+                        <td>
+                          <button
+                            type="button"
+                            disabled={togglingId === m.id}
+                            onClick={() => void handleToggleActive(m)}
+                            title="Toggle active status"
+                            className="cursor-pointer disabled:opacity-60"
+                          >
+                            <SellerStatusBadge
+                              label={m.is_active ? 'Active' : 'Paused'}
+                            />
+                          </button>
+                        </td>
+                        <td className="text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditDrawer(m)}
+                              title="Edit shipping method"
+                              aria-label={`Edit ${m.name}`}
+                              className="w-7 h-7 rounded-[8px] bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                            >
+                              <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteMethod(m.id)}
+                              title="Delete shipping method"
+                              aria-label={`Delete ${m.name}`}
+                              className="w-7 h-7 rounded-[8px] bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                            >
+                              <FigmaIcon name="trash" className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </SellerTableFrame>
+            )}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-            {methods.map((m) => (
-              <div
-                key={m.id}
-                className="border border-[#ececec] rounded-[10px] p-3.5 flex flex-col justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-[14px] font-bold text-black">{m.name}</p>
-                    <button
-                      type="button"
-                      disabled={togglingId === m.id}
-                      onClick={() => void handleToggleActive(m)}
-                      title="Toggle active status"
-                      className="disabled:opacity-60"
-                    >
-                      <StatusPill
-                        label={m.is_active ? 'Active' : 'Paused'}
-                        tone={m.is_active ? 'green' : 'neutral'}
-                      />
-                    </button>
-                  </div>
-                  {m.description && (
-                    <p className="text-[11.5px] text-[#767676] mt-1 line-clamp-2">
-                      {m.description}
-                    </p>
-                  )}
-                  <p className="text-[11.5px] text-[#767676] mt-1">
-                    {m.estimated_delivery_days || 'Standard delivery'}
-                    {m.free_shipping_threshold
-                      ? ` · Free over $${Number(m.free_shipping_threshold).toFixed(0)}`
-                      : ''}
-                  </p>
-                </div>
-                <div className="flex items-center justify-between pt-2 border-t border-[#f1f1f1]">
-                  <span className="text-[12.5px] font-bold text-[#ff6e20]">
-                    {m.calculation_type === 'free'
-                      ? 'Free delivery'
-                      : `From $${Number(m.base_cost).toFixed(2)}`}
-                  </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => openEditDrawer(m)}
-                      title="Edit shipping method"
-                      aria-label={`Edit ${m.name}`}
-                      className="w-8 h-8 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                    >
-                      <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleDeleteMethod(m.id)}
-                      title="Delete shipping method"
-                      aria-label={`Delete ${m.name}`}
-                      className="w-8 h-8 rounded-full bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                    >
-                      <FigmaIcon name="trash" className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+
+          <div className="flex flex-col gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <h2 className="text-[14.5px] font-semibold text-black">
+                  Active shipments
+                </h2>
+                <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                  Live fulfillment and courier tracking across all official
+                  stores
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                <select
+                  aria-label="Filter shipments by status"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className={TOOLBAR_SELECT_CLASS}
+                >
+                  {SHIPMENT_FILTERS.map((f) => (
+                    <option key={f.id || 'all'} value={f.id}>
+                      {f.id === '' ? 'All statuses' : f.label}
+                    </option>
+                  ))}
+                </select>
+
+                <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[250px] min-w-0 transition-colors">
+                  <FigmaIcon
+                    name="search"
+                    className="w-3.5 h-3.5 text-[#979797] shrink-0"
+                  />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search #order, tracking, store, buyer..."
+                    className="flex-1 bg-transparent text-[12.5px] text-black placeholder:text-[#979797] outline-none min-w-0"
+                  />
                 </div>
               </div>
-            ))}
+            </div>
+
+            {shipments.length === 0 ? (
+              <SellerCard className="py-10 text-center">
+                <p className="text-[13px] text-[#767676]">
+                  No matching shipments found.
+                </p>
+              </SellerCard>
+            ) : (
+              <SellerTableFrame>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Tracking #</th>
+                      <th>Order #</th>
+                      <th>Store</th>
+                      <th>Recipient</th>
+                      <th>Provider</th>
+                      <th>Status</th>
+                      <th className="text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {shipments.map((ord) => (
+                      <tr key={ord.id}>
+                        <td className="font-mono text-[12px] font-medium text-black whitespace-nowrap">
+                          {ord.tracking_number || 'Pending label'}
+                        </td>
+                        <td className="text-[#555555] whitespace-nowrap">
+                          #{ord.order_number}
+                        </td>
+                        <td>
+                          <span className="inline-flex items-center gap-1 font-medium text-black">
+                            <span>{ord.store?.name || 'Kova Store'}</span>
+                            {ord.store?.is_verified && (
+                              <VerifiedBadge size="xs" />
+                            )}
+                          </span>
+                        </td>
+                        <td>
+                          <p className="font-medium text-black leading-snug">
+                            {ord.customer_name}
+                          </p>
+                          <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
+                            {ord.shipping_address?.province ||
+                              ord.customer_phone}
+                          </p>
+                        </td>
+                        <td className="text-[#555555]">
+                          {ord.shipping_carrier ||
+                            ord.shipping_method_name ||
+                            '—'}
+                        </td>
+                        <td>
+                          <SellerStatusBadge label={ord.status} />
+                        </td>
+                        <td className="text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => openShipmentDrawer(ord)}
+                            className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer"
+                          >
+                            Update
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </SellerTableFrame>
+            )}
           </div>
-        )}
-      </section>
-
-      <section className="bg-white border border-[#ececec] p-3.5 sm:p-4 flex flex-col gap-3 rounded-[24px]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-[15.5px] font-bold text-black">
-              Active shipments
-            </h2>
-            <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-              Live fulfillment and courier tracking across all official stores
-            </p>
-          </div>
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search #order, tracking, store, buyer..."
-            className="bg-[#f7f7f7] focus:bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 py-2 text-[12.5px] text-black outline-none w-full sm:w-[270px]"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          {SHIPMENT_FILTERS.map((f) => {
-            const active = statusFilter === f.id;
-            return (
-              <button
-                key={f.id || 'all'}
-                type="button"
-                onClick={() => setStatusFilter(f.id)}
-                className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold transition-colors ${
-                  active
-                    ? 'bg-[#ff6e20] text-white'
-                    : 'bg-[#f7f7f7] text-[#555555] hover:bg-[#ffefe6] hover:text-[#ff6e20]'
-                }`}
-              >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
-
-        {shipments.length === 0 ? (
-          <p className="py-10 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[14px]">
-            No matching shipments found.
-          </p>
-        ) : (
-          <DashboardTableFrame>
-            <table className="kova-data-table">
-              <thead>
-                <tr>
-                  <th>Tracking #</th>
-                  <th>Order #</th>
-                  <th>Store</th>
-                  <th>Recipient</th>
-                  <th>Provider</th>
-                  <th>Status</th>
-                  <th className="text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shipments.map((ord) => (
-                  <tr key={ord.id}>
-                    <td className="font-mono text-[12px] font-medium text-black">
-                      {ord.tracking_number || 'Pending label'}
-                    </td>
-                    <td className="text-[#555555]">#{ord.order_number}</td>
-                    <td>
-                      <span className="inline-flex items-center gap-1 font-medium text-black">
-                        <span>{ord.store?.name || 'Kova Store'}</span>
-                        {ord.store?.is_verified && <VerifiedBadge size="xs" />}
-                      </span>
-                    </td>
-                    <td>
-                      <p className="font-medium text-black leading-snug">
-                        {ord.customer_name}
-                      </p>
-                      <p className="text-[12px] text-[#8a8a8a] leading-tight mt-0.5">
-                        {ord.shipping_address?.province || ord.customer_phone}
-                      </p>
-                    </td>
-                    <td className="text-[#555555]">
-                      {ord.shipping_carrier || ord.shipping_method_name || '—'}
-                    </td>
-                    <td>
-                      <TableStatus label={ord.status} />
-                    </td>
-                    <td className="text-right">
-                      <button
-                        type="button"
-                        onClick={() => openShipmentDrawer(ord)}
-                        className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
-                      >
-                        Update
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </DashboardTableFrame>
-        )}
-      </section>
+        </>
+      )}
 
       <SlideOverDrawer
         open={drawerOpen}
@@ -649,14 +698,13 @@ export function AdminShippingPage() {
         }
         subtitle="Configure platform-wide delivery options shown to buyers at checkout."
         footer={
-          <button
+          <SellerPrimaryButton
             type="submit"
             form="admin-shipping-form"
             disabled={saving}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
           >
             {saving ? 'Saving...' : editing ? 'Save method' : 'Create method'}
-          </button>
+          </SellerPrimaryButton>
         }
       >
         <form
@@ -674,7 +722,7 @@ export function AdminShippingPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. J&T Express Cambodia"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] outline-none"
+              className={FIELD_INPUT_CLASS}
             />
           </label>
 
@@ -687,7 +735,7 @@ export function AdminShippingPage() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Doorstep delivery across Phnom Penh & 25 provinces"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+              className={FIELD_INPUT_CLASS}
             />
           </label>
 
@@ -706,7 +754,7 @@ export function AdminShippingPage() {
                     | 'distance_based',
                 )
               }
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+              className={FIELD_INPUT_CLASS}
             >
               <option value="fixed">Fixed rate</option>
               <option value="free">Free delivery</option>
@@ -727,7 +775,7 @@ export function AdminShippingPage() {
                 disabled={calcType === 'free'}
                 value={calcType === 'free' ? '0' : baseCost}
                 onChange={(e) => setBaseCost(e.target.value)}
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none disabled:bg-[#f7f7f7]"
+                className={`${FIELD_INPUT_CLASS} disabled:bg-[#f7f7f7]`}
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -742,7 +790,7 @@ export function AdminShippingPage() {
                 value={calcType === 'free' ? '' : freeThreshold}
                 onChange={(e) => setFreeThreshold(e.target.value)}
                 placeholder={calcType === 'free' ? 'Always free' : 'Optional'}
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none disabled:bg-[#f7f7f7]"
+                className={`${FIELD_INPUT_CLASS} disabled:bg-[#f7f7f7]`}
               />
             </label>
           </div>
@@ -756,7 +804,7 @@ export function AdminShippingPage() {
               value={estDays}
               onChange={(e) => setEstDays(e.target.value)}
               placeholder="e.g. Same-day Phnom Penh · 1-3 days provinces"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+              className={FIELD_INPUT_CLASS}
             />
           </label>
 
@@ -788,14 +836,13 @@ export function AdminShippingPage() {
             : undefined
         }
         footer={
-          <button
+          <SellerPrimaryButton
             type="submit"
             form="admin-shipment-update-form"
             disabled={savingShipment}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full"
           >
             {savingShipment ? 'Updating...' : 'Save shipment'}
-          </button>
+          </SellerPrimaryButton>
         }
       >
         <form
@@ -818,7 +865,7 @@ export function AdminShippingPage() {
                     | 'completed',
                 )
               }
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] bg-white outline-none"
+              className={FIELD_INPUT_CLASS}
             >
               <option value="processing">Processing</option>
               <option value="shipped">Shipped (In transit)</option>
@@ -836,7 +883,7 @@ export function AdminShippingPage() {
               value={shipCarrier}
               onChange={(e) => setShipCarrier(e.target.value)}
               placeholder="e.g. J&T Express Cambodia"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
+              className={FIELD_INPUT_CLASS}
             />
           </label>
 
@@ -849,7 +896,7 @@ export function AdminShippingPage() {
               value={shipTracking}
               onChange={(e) => setShipTracking(e.target.value)}
               placeholder="e.g. JT-KH-20260001"
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] font-mono outline-none"
+              className={`${FIELD_INPUT_CLASS} font-mono`}
             />
           </label>
 
@@ -862,7 +909,7 @@ export function AdminShippingPage() {
               value={shipNotes}
               onChange={(e) => setShipNotes(e.target.value)}
               placeholder="Dispatch or delivery note..."
-              className="border border-[#ececec] focus:border-[#ff6e20] rounded-[12px] px-3.5 py-2.5 text-[13px] outline-none resize-none"
+              className={FIELD_TEXTAREA_CLASS}
             />
           </label>
         </form>
