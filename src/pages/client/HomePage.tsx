@@ -60,7 +60,7 @@ export function HomePage() {
   return (
     <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4">
       <section className="grid grid-cols-1 lg:grid-cols-[216px_minmax(0,1fr)_258px] xl:grid-cols-[240px_minmax(0,1fr)_286px] gap-3 items-stretch">
-        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2 h-auto lg:h-[520px] rounded-[24px]">
+        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2 h-auto lg:h-[520px] rounded-[24px] md:order-1 order-2">
           <p className="text-[15px] font-bold text-[#ff6e20] leading-[1.35] px-1.5 pt-0.5">
             Categories
           </p>
@@ -94,7 +94,7 @@ export function HomePage() {
           )}
         </aside>
 
-        <div className="flex flex-col gap-2.5 lg:h-[520px] min-w-0">
+        <div className="flex flex-col gap-2.5 lg:h-[520px] min-w-0 md:order-2 order-3">
           <Link
             to="/products?promo=1"
             className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px] overflow-hidden group"
@@ -145,7 +145,7 @@ export function HomePage() {
           </div>
         </div>
 
-        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 lg:h-[520px] min-w-0 rounded-[24px]">
+        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 lg:h-[520px] min-w-0 rounded-[24px] md:order-3 order-1">
           {bootstrapping ? (
             <HomeUserHubSkeleton />
           ) : (
