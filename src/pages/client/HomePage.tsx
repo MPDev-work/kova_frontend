@@ -95,7 +95,7 @@ export function HomePage() {
   return (
     <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4">
       <section className="grid grid-cols-1 lg:grid-cols-[216px_minmax(0,1fr)_258px] xl:grid-cols-[240px_minmax(0,1fr)_286px] gap-3 items-stretch">
-        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2 h-auto lg:h-[460px] min-w-0 rounded-[24px]">
+        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2 h-auto lg:h-[460px] rounded-[24px]">
           <p className="text-[15px] font-bold text-[#ff6e20] leading-[1.35] px-1.5 pt-0.5">
             Categories
           </p>
@@ -111,17 +111,18 @@ export function HomePage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 content-start gap-x-3 gap-y-1 flex-1 overflow-y-auto no-scrollbar">
+            <div className="w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 content-start pl-1 gap-x-3 gap-y-1 flex-1 overflow-y-auto no-scrollbar">
               {categories.map((cat) => (
                 <Link
                   key={cat.id}
                   to={`/products?category=${encodeURIComponent(cat.slug)}`}
-                  className="flex items-center justify-between text-[13px] font-medium text-black hover:text-[#ff6e20] hover:bg-[#ffefe6]/60 px-2 -mx-1 py-1.5 transition-colors group rounded-[14px]"
+                  className="w-full flex items-center justify-between text-[13px] font-medium text-black hover:text-[#ff6e20] hover:bg-[#ffefe6]/60 px-2 -mx-1 py-1.5 transition-colors group rounded-full"
                 >
                   <span className="truncate">{cat.name}</span>
-                  <span className="text-[14px] text-[#979797] group-hover:text-[#ff6e20] shrink-0 ml-1">
-                    ›
-                  </span>
+                  <FigmaIcon
+                    name="chevron-right"
+                    className="w-3.5 h-3.5 text-[#979797] group-hover:text-[#ff6e20] shrink-0"
+                  />
                 </Link>
               ))}
             </div>
@@ -130,7 +131,7 @@ export function HomePage() {
 
         <div className="flex flex-col gap-2.5 lg:h-[460px] min-w-0">
           <Link
-            to="/promotion"
+            to="/products?promo=1"
             className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px] overflow-hidden group"
           >
             <SkeletonImage
@@ -144,7 +145,7 @@ export function HomePage() {
 
           <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[136px]">
             <Link
-              to="/promotion"
+              to="/products?promo=1"
               className="block rounded-[24px] overflow-hidden relative group col-span-1"
             >
               <SkeletonImage
@@ -155,7 +156,7 @@ export function HomePage() {
               />
             </Link>
             <Link
-              to="/promotion"
+              to="/products?promo=1"
               className="block rounded-[24px] overflow-hidden relative group col-span-1"
             >
               <SkeletonImage
@@ -166,7 +167,7 @@ export function HomePage() {
               />
             </Link>
             <Link
-              to="/free-delivery"
+              to="/products?free_delivery=1"
               className="block rounded-[24px] overflow-hidden relative group col-span-1"
             >
               <SkeletonImage
@@ -260,9 +261,7 @@ export function HomePage() {
 
               <div className="kova-gradient px-3.5 py-3 flex flex-col gap-1.5 rounded-[14px]">
                 <p className="text-[13px] font-bold text-white leading-[1.35]">
-                  {promotions[0]
-                    ? promotions[0].name
-                    : 'KHQR & Bakong Checkout'}
+                  {promotions[0] ? promotions[0].name : '🎁 Daily KHQR Voucher'}
                 </p>
                 <p className="text-[11.5px] text-[#fff0e6] leading-[1.35]">
                   {promotions[0]
@@ -270,7 +269,7 @@ export function HomePage() {
                     : 'Pay official Cambodia stores directly via Bakong KHQR.'}
                 </p>
                 <Link
-                  to="/promotion"
+                  to="/products?promo=1"
                   className="mt-0.5 self-start bg-white hover:bg-[#ffefe6] text-[#ff6e20] text-[12px] font-bold px-3.5 py-[7px] rounded-full transition-colors"
                 >
                   View promotions
@@ -327,7 +326,7 @@ export function HomePage() {
               KOVA PROMOTIONS
             </h2>
             <Link
-              to="/promotion"
+              to="/products?promo=1"
               className="text-[13px] font-semibold text-white hover:underline whitespace-nowrap"
             >
               See all deals
@@ -346,7 +345,7 @@ export function HomePage() {
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-[20px] font-bold text-black">Official Stores</h2>
           <Link
-            to="/stores"
+            to="/products?verified=1"
             className="text-[13px] font-semibold text-[#ff6e20] hover:underline whitespace-nowrap"
           >
             Explore all official stores

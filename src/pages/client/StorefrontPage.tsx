@@ -120,7 +120,7 @@ export function StorefrontPage() {
             This store may not be approved yet or does not exist.
           </p>
           <Link
-            to="/stores"
+            to="/products?verified=1"
             className="bg-[#ff6e20] text-white text-[14px] font-semibold px-6 py-3 rounded-full"
           >
             Browse stores

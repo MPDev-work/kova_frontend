@@ -61,7 +61,7 @@ export function FollowingStoresPage() {
         </div>
 
         <Link
-          to="/stores"
+          to="/products?verified=1"
           className="self-start sm:self-auto bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13px] font-semibold px-4 py-2.5 rounded-full transition-colors whitespace-nowrap"
         >
           Explore stores
@@ -103,7 +103,7 @@ export function FollowingStoresPage() {
             latest products and easily jump back to their storefronts.
           </p>
           <Link
-            to="/stores"
+            to="/products?verified=1"
             className="mt-1 bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-full transition-colors"
           >
             Browse official stores

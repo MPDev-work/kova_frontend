@@ -47,17 +47,8 @@ const CustomerSettingsLayout = lazyPage(() =>
 const CatalogPage = lazyPage(() =>
   import('./pages/client/CatalogPage').then((m) => m.CatalogPage),
 );
-const PromotionPage = lazyPage(() =>
-  import('./pages/client/PromotionPage').then((m) => m.PromotionPage),
-);
-const FreeDeliveryPage = lazyPage(() =>
-  import('./pages/client/FreeDeliveryPage').then((m) => m.FreeDeliveryPage),
-);
 const ProductDetailPage = lazyPage(() =>
   import('./pages/client/ProductDetailPage').then((m) => m.ProductDetailPage),
-);
-const VerifiedStoresPage = lazyPage(() =>
-  import('./pages/client/VerifiedStoresPage').then((m) => m.VerifiedStoresPage),
 );
 const StorefrontPage = lazyPage(() =>
   import('./pages/client/StorefrontPage').then((m) => m.StorefrontPage),
@@ -498,20 +489,25 @@ export default function App() {
                 <Routes>
                   <Route element={<Layout />}>
                     <Route path="/" element={<HomePage />} />
+                    <Route path="/products" element={<CatalogPage />} />
                     <Route
-                      path="/products"
-                      element={<CatalogPage mode="all" />}
+                      path="/promotion"
+                      element={<Navigate to="/products?promo=1" replace />}
                     />
-                    <Route path="/promotion" element={<PromotionPage />} />
                     <Route
                       path="/free-delivery"
-                      element={<FreeDeliveryPage />}
+                      element={
+                        <Navigate to="/products?free_delivery=1" replace />
+                      }
                     />
                     <Route
                       path="/product/:slug"
                       element={<ProductDetailPage />}
                     />
-                    <Route path="/stores" element={<VerifiedStoresPage />} />
+                    <Route
+                      path="/stores"
+                      element={<Navigate to="/products?verified=1" replace />}
+                    />
                     <Route path="/store/:slug" element={<StorefrontPage />} />
 
                     <Route path="/cart" element={<CartPage />} />
@@ -543,7 +539,6 @@ export default function App() {
                       path="/become-a-seller"
                       element={<AboutPage mode="seller" />}
                     />
-                    <Route path="*" element={<NotFoundPage />} />
                   </Route>
 
                   <Route
@@ -621,7 +616,7 @@ export default function App() {
                     <Route path="security" element={<AccountSecurityPage />} />
                     <Route path="password" element={<ChangePasswordPage />} />
                     <Route path="delete" element={<DeleteAccountPage />} />
-                    <Route path="*" element={<NotFoundPage />} />
+                    <Route path="*" element={<NotFoundPage embedded />} />
                   </Route>
 
                   <Route
@@ -653,7 +648,7 @@ export default function App() {
                       }
                     />
                     <Route path="audit-logs" element={<AdminAuditLogsPage />} />
-                    <Route path="*" element={<NotFoundPage />} />
+                    <Route path="*" element={<NotFoundPage embedded />} />
                   </Route>
 
                   <Route
@@ -706,7 +701,7 @@ export default function App() {
                       path="settings"
                       element={<SellerAccountSettingsPage />}
                     />
-                    <Route path="*" element={<NotFoundPage />} />
+                    <Route path="*" element={<NotFoundPage embedded />} />
                   </Route>
 
                   <Route
@@ -741,6 +736,7 @@ export default function App() {
                       </RequireAuth>
                     }
                   />
+                  <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </Suspense>
             </ErrorBoundary>

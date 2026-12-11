@@ -402,7 +402,7 @@ export function Header() {
           </div>
 
           <Link
-            to="/promotion"
+            to="/products?promo=1"
             className="text-[12px] md:text-[14px] font-normal tracking-[-0.28px] text-white hover:opacity-90 transition-opacity whitespace-nowrap truncate md:hidden lg:inline-flex items-center"
           >
             🎫 Get 20% off voucher for new user 🔥
@@ -575,7 +575,7 @@ export function Header() {
           </button>
 
           <Link
-            to={isSignedIn ? '/account/addresses' : '/free-delivery'}
+            to={isSignedIn ? '/account/addresses' : '/products?free_delivery=1'}
             className="group hidden lg:flex flex-col items-center justify-center shrink-0 min-w-[100px]"
             aria-label={`Delivery to ${deliveryLabel}`}
           >

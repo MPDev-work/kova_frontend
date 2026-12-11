@@ -250,26 +250,6 @@ export function StoreTagCardSkeleton({
   );
 }
 
-export function VerifiedStoreShowcaseSkeleton({
-  count = 2,
-}: {
-  count?: number;
-}) {
-  return (
-    <div aria-hidden="true" className="flex flex-col gap-6 pt-1">
-      {Array.from({ length: count }).map((_, idx) => (
-        <div key={idx} className="flex flex-col gap-[11px]">
-          <div className="relative w-full overflow-hidden bg-white border border-[#ececec] sm:border-0 sm:h-[340px] lg:h-[400px] rounded-[24px] sm:rounded-[34px]">
-            <Skeleton className="w-full h-[155px] sm:h-full rounded-none" />
-            <StoreTagCardSkeleton variant="overlay" />
-          </div>
-          <ProductGridSkeleton count={5} />
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export function ProductDetailSkeleton() {
   return (
     <div
@@ -860,53 +840,6 @@ export function StorefrontRouteSkeleton({ pathname }: { pathname: string }) {
 
   if (pathname === '/notifications') {
     return <NotificationsSkeleton count={5} />;
-  }
-
-  if (pathname === '/promotion') {
-    return (
-      <div
-        aria-hidden="true"
-        className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]"
-      >
-        <Skeleton className="w-full aspect-[16/8] sm:aspect-[16/6.6] max-h-[420px] rounded-[24px]" />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-          <Skeleton className="w-full aspect-[16/9] rounded-[24px]" />
-          <Skeleton className="w-full aspect-[16/9] rounded-[24px]" />
-          <Skeleton className="w-full aspect-[16/9] rounded-[24px]" />
-        </div>
-        <ProductGridSkeleton count={10} />
-      </div>
-    );
-  }
-
-  if (pathname === '/free-delivery') {
-    return (
-      <div
-        aria-hidden="true"
-        className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]"
-      >
-        <Skeleton className="w-full aspect-[16/8] sm:aspect-[16/6] max-h-[420px] rounded-[24px]" />
-        <div className="flex items-center gap-2 overflow-hidden">
-          <Skeleton className="h-8 w-24 rounded-full shrink-0" />
-          <Skeleton className="h-8 w-24 rounded-full shrink-0" />
-          <Skeleton className="h-8 w-28 rounded-full shrink-0" />
-          <Skeleton className="h-8 w-24 rounded-full shrink-0" />
-        </div>
-        <ProductGridSkeleton count={10} />
-      </div>
-    );
-  }
-
-  if (pathname === '/stores') {
-    return (
-      <div
-        aria-hidden="true"
-        className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]"
-      >
-        <Skeleton className="w-full aspect-[16/8] sm:aspect-[16/6] max-h-[420px] rounded-[24px]" />
-        <VerifiedStoreShowcaseSkeleton count={2} />
-      </div>
-    );
   }
 
   return (

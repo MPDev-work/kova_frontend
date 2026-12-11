@@ -13,6 +13,7 @@ import checkSquareIcon from '../assets/icons - asset/check-square.svg';
 import checkStampIcon from '../assets/icons - asset/check-stamp.svg';
 import chevronDownIcon from '../assets/icons - asset/chevron-down.svg';
 import chevronLeftIcon from '../assets/icons - asset/chevron-left.svg';
+import chevronRightIcon from '../assets/icons - asset/chevron-right.svg';
 import chevronUpIcon from '../assets/icons - asset/chevron-up.svg';
 import clockIcon from '../assets/icons - asset/clock.svg';
 import copyIcon from '../assets/icons - asset/copy.svg';
@@ -105,6 +106,7 @@ export type FigmaIconName =
   | 'check-stamp'
   | 'chevron-down'
   | 'chevron-left'
+  | 'chevron-right'
   | 'chevron-up'
   | 'clock'
   | 'copy'
@@ -195,6 +197,7 @@ const ICON_URLS: Record<FigmaIconName, string> = {
   'check-stamp': checkStampIcon,
   'chevron-down': chevronDownIcon,
   'chevron-left': chevronLeftIcon,
+  'chevron-right': chevronRightIcon,
   'chevron-up': chevronUpIcon,
   clock: clockIcon,
   copy: copyIcon,

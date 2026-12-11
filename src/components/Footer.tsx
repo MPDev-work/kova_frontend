@@ -36,9 +36,9 @@ export function Footer() {
 
   return (
     <footer className="w-full bg-white border-t border-[#ececec] mt-8">
-      <div className="kova-container px-4 md:px-5 pt-[40px] pb-[28px] flex flex-col gap-[40px]">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-start lg:justify-between gap-8">
-          <div className="flex flex-col gap-[16px] lg:max-w-[340px] shrink-0">
+      <div className="kova-container px-4 md:px-5 pt-[40px] pb-[28px] flex flex-col gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-start lg:justify-between">
+          <div className="flex flex-col gap-[16px] lg:max-w-[320px] shrink-0">
             <KovaLogo />
             <p className="text-[14px] text-[#767676] leading-[1.4]">
               Kova Global Store &amp; Logistics — shop thousands of verified
@@ -93,19 +93,19 @@ export function Footer() {
               All products
             </Link>
             <Link
-              to="/stores"
+              to="/products?verified=1"
               className="text-[14px] leading-[1.4] text-[#767676] hover:text-[#ff6e20] transition-colors"
             >
               Verified store
             </Link>
             <Link
-              to="/promotion"
+              to="/products?promo=1"
               className="text-[14px] leading-[1.4] text-[#767676] hover:text-[#ff6e20] transition-colors"
             >
               Promotion
             </Link>
             <Link
-              to="/free-delivery"
+              to="/products?free_delivery=1"
               className="text-[14px] leading-[1.4] text-[#767676] hover:text-[#ff6e20] transition-colors"
             >
               Free delivery
@@ -229,7 +229,7 @@ export function Footer() {
             </Link>
           </div>
 
-          <div className="flex flex-col gap-[12px] sm:col-span-2 lg:w-[320px] xl:w-[377px] shrink-0">
+          <div className="flex flex-col gap-[12px] sm:col-span-2 lg:w-[300px] xl:w-[360px] shrink-0">
             <p className="text-[15px] font-semibold leading-[1.4] text-black">
               Get deals first
             </p>
@@ -280,20 +280,16 @@ export function Footer() {
               <span className="text-[13px] leading-[1.4] text-[#767676]">
                 We accept
               </span>
-              {[
-                'KHQR',
-                'Bakong',
-                'VISA',
-                'Mastercard',
-                'Cash on delivery',
-              ].map((m) => (
-                <span
-                  key={m}
-                  className="bg-[#f7f7f7] text-[12px] font-medium leading-[1.4] text-black px-[10px] py-[4px] rounded-full whitespace-nowrap"
-                >
-                  {m}
-                </span>
-              ))}
+              {['KHQR', 'Bakong', 'VISA', 'Mastercard', 'Cash on delivery'].map(
+                (m) => (
+                  <span
+                    key={m}
+                    className="bg-[#f7f7f7] text-[12px] font-medium leading-[1.4] text-black px-[10px] py-[4px] rounded-full whitespace-nowrap"
+                  >
+                    {m}
+                  </span>
+                ),
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-[8px]">
               <span className="text-[13px] leading-[1.4] text-[#767676]">
