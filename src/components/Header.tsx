@@ -82,6 +82,39 @@ function formatBadgeCount(count: number): string {
   return count > 99 ? '99+' : String(count);
 }
 
+function LocaleFlag({ code }: { code: 'gb' | 'kh' }) {
+  if (code === 'kh') {
+    return (
+      <svg
+        viewBox="0 0 24 16"
+        aria-hidden="true"
+        className="w-[18px] h-[12px] rounded-[2px] shrink-0 overflow-hidden shadow-[0_0_0_0.5px_rgba(0,0,0,0.12)]"
+      >
+        <rect width="24" height="16" fill="#032EA1" />
+        <rect y="4" width="24" height="8" fill="#E00025" />
+        <path
+          d="M7.2 11.2V9.8h1.1V8.1l.9-.9.9.9v1.7h.9V7.3l1-1.3 1 1.3v2.5h.9V8.1l.9-.9.9.9v1.7h1.1v1.4H7.2z"
+          fill="#FFFFFF"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      viewBox="0 0 24 16"
+      aria-hidden="true"
+      className="w-[18px] h-[12px] rounded-[2px] shrink-0 overflow-hidden shadow-[0_0_0_0.5px_rgba(0,0,0,0.12)]"
+    >
+      <rect width="24" height="16" fill="#012169" />
+      <path d="M0 0L24 16M24 0L0 16" stroke="#FFFFFF" strokeWidth="3.2" />
+      <path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" strokeWidth="1.6" />
+      <path d="M12 0V16M0 8H24" stroke="#FFFFFF" strokeWidth="5.2" />
+      <path d="M12 0V16M0 8H24" stroke="#C8102E" strokeWidth="3.0" />
+    </svg>
+  );
+}
+
 export function Header() {
   const {
     bootstrapping,
@@ -105,10 +138,13 @@ export function Header() {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [language, setLanguage] = useState<'English' | 'ខ្មែរ'>('English');
   const [showLangMenu, setShowLangMenu] = useState(false);
+  const [currency, setCurrency] = useState<'USD' | 'KHR'>('USD');
+  const [showCurrencyMenu, setShowCurrencyMenu] = useState(false);
 
   const searchRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const langRef = useRef<HTMLDivElement>(null);
+  const currencyRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -122,12 +158,16 @@ export function Header() {
       if (langRef.current && !langRef.current.contains(target)) {
         setShowLangMenu(false);
       }
+      if (currencyRef.current && !currencyRef.current.contains(target)) {
+        setShowCurrencyMenu(false);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setShowSuggestions(false);
         setShowProfileMenu(false);
         setShowLangMenu(false);
+        setShowCurrencyMenu(false);
       }
     };
     document.addEventListener('mousedown', onDocClick);
@@ -333,72 +373,132 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-[12px] border-b border-[#ececec]">
-      <div className="w-full bg-[#d74012] text-white">
-        <div className="kova-container px-3.5 md:px-5 h-[34px] md:h-[40px] flex items-center justify-center md:justify-between gap-4">
-          <div
-            ref={langRef}
-            className="hidden md:flex items-center relative shrink-0"
-          >
-            <button
-              type="button"
-              onClick={() => setShowLangMenu((v) => !v)}
-              aria-expanded={showLangMenu}
-              aria-haspopup="menu"
-              className="inline-flex items-center gap-[4px] text-[14px] font-normal tracking-[-0.28px] text-white hover:opacity-90 transition-opacity"
-            >
-              <span className="inline-flex items-center gap-[3px]">
+      <div className="relative w-full bg-gradient-to-r from-[#d74012] via-[#eb5316] to-[#ff6e20] text-white">
+        <div aria-hidden="true" className="kova-floor-layer" />
+        <div className="relative z-10 kova-container px-3.5 md:px-5 h-[34px] md:h-[40px] flex items-center justify-center md:justify-between gap-4">
+          <div className="hidden md:flex items-center gap-5 shrink-0">
+            <div ref={langRef} className="flex items-center relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowCurrencyMenu(false);
+                  setShowLangMenu((v) => !v);
+                }}
+                aria-expanded={showLangMenu}
+                aria-haspopup="menu"
+                className="inline-flex items-center gap-[6px] text-[14px] font-normal tracking-[-0.28px] text-white hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                <LocaleFlag code={language === 'English' ? 'gb' : 'kh'} />
+                <span>{language}</span>
                 <FigmaIcon
-                  name="globe"
+                  name="chevron-down"
                   className="w-[14px] h-[14px] text-white"
                 />
-                <span>{language}</span>
-              </span>
-              <FigmaIcon
-                name="chevron-down"
-                className="w-[14px] h-[14px] text-white"
-              />
-            </button>
+              </button>
 
-            {showLangMenu && (
-              <div
-                role="menu"
-                className="absolute left-0 top-[30px] w-[156px] bg-white border border-[#ececec] rounded-[14px] shadow-xl p-1.5 z-50 text-black flex flex-col gap-0.5"
+              {showLangMenu && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-[30px] w-[164px] bg-white border border-[#ececec] rounded-[14px] shadow-xl p-1.5 z-50 text-black flex flex-col gap-0.5"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setLanguage('English');
+                      setShowLangMenu(false);
+                    }}
+                    className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors inline-flex items-center gap-2 ${
+                      language === 'English'
+                        ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
+                        : 'hover:bg-[#f7f7f7] text-black'
+                    }`}
+                  >
+                    <LocaleFlag code="gb" />
+                    <span>English</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setLanguage('ខ្មែរ');
+                      setShowLangMenu(false);
+                      showToast(
+                        'Khmer translation is coming soon — English remains available.',
+                      );
+                    }}
+                    className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors inline-flex items-center gap-2 ${
+                      language === 'ខ្មែរ'
+                        ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
+                        : 'hover:bg-[#f7f7f7] text-black'
+                    }`}
+                  >
+                    <LocaleFlag code="kh" />
+                    <span>ខ្មែរ (Khmer)</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div ref={currencyRef} className="flex items-center relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLangMenu(false);
+                  setShowCurrencyMenu((v) => !v);
+                }}
+                aria-expanded={showCurrencyMenu}
+                aria-haspopup="menu"
+                className="inline-flex items-center gap-[5px] text-[14px] font-normal tracking-[-0.28px] text-white hover:opacity-90 transition-opacity cursor-pointer"
               >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setLanguage('English');
-                    setShowLangMenu(false);
-                  }}
-                  className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors ${
-                    language === 'English'
-                      ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
-                      : 'hover:bg-[#f7f7f7] text-black'
-                  }`}
+                <span>{currency === 'USD' ? '$ USD' : '៛ KHR'}</span>
+                <FigmaIcon
+                  name="chevron-down"
+                  className="w-[14px] h-[14px] text-white"
+                />
+              </button>
+
+              {showCurrencyMenu && (
+                <div
+                  role="menu"
+                  className="absolute left-0 top-[30px] w-[164px] bg-white border border-[#ececec] rounded-[14px] shadow-xl p-1.5 z-50 text-black flex flex-col gap-0.5"
                 >
-                  English
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setLanguage('ខ្មែរ');
-                    setShowLangMenu(false);
-                    showToast(
-                      'Khmer translation is coming soon — English remains available.',
-                    );
-                  }}
-                  className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors ${
-                    language === 'ខ្មែរ'
-                      ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
-                      : 'hover:bg-[#f7f7f7] text-black'
-                  }`}
-                >
-                  ខ្មែរ (Khmer)
-                </button>
-              </div>
-            )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setCurrency('USD');
+                      setShowCurrencyMenu(false);
+                    }}
+                    className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors ${
+                      currency === 'USD'
+                        ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
+                        : 'hover:bg-[#f7f7f7] text-black'
+                    }`}
+                  >
+                    $ USD
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setCurrency('KHR');
+                      setShowCurrencyMenu(false);
+                      showToast(
+                        'KHR storefront display is coming soon — checkout supports Bakong KHQR in KHR.',
+                      );
+                    }}
+                    className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors ${
+                      currency === 'KHR'
+                        ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
+                        : 'hover:bg-[#f7f7f7] text-black'
+                    }`}
+                  >
+                    ៛ KHR
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
 
           <Link

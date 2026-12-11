@@ -11,6 +11,7 @@ export function Layout() {
   const { isSignedIn, user } = useStore();
   const { pathname, search } = useLocation();
   const dashboardPath = isSignedIn ? getUserDashboardPath(user) : null;
+  const hideFooter = pathname === '/products';
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -28,7 +29,7 @@ export function Layout() {
           <Outlet />
         </Suspense>
       </main>
-      <Footer />
+      {!hideFooter && <Footer />}
       <FloatingSideDock />
     </div>
   );

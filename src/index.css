@@ -42,6 +42,54 @@
   background: linear-gradient(90deg, #ff4f00 0%, #ff851f 100%);
 }
 
+.kova-floor-banner {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.kova-floor-banner::before,
+.kova-floor-layer::before {
+  content: '';
+  position: absolute;
+  inset: -90% -35% 0 -35%;
+  z-index: -1;
+  pointer-events: none;
+  background-image: conic-gradient(
+    rgba(255, 255, 255, 0.16) 90deg,
+    transparent 90deg 180deg,
+    rgba(255, 255, 255, 0.16) 180deg 270deg,
+    transparent 270deg
+  );
+  background-size: 56px 56px;
+  transform: perspective(220px) rotateX(64deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.55) 65%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+  mask-image: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.95) 0%,
+    rgba(0, 0, 0, 0.55) 65%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+}
+
+.kova-floor-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.kova-floor-layer::before {
+  z-index: 0;
+}
+
 .kova-container {
   max-width: 1440px;
   margin-left: auto;

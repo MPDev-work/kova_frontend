@@ -388,7 +388,7 @@ function ProductDetailContent({
             {product.name}
           </h1>
 
-          <div className="kova-gradient px-[18px] py-4 flex flex-col gap-1 rounded-[14px]">
+          <div className="kova-gradient kova-floor-banner px-[18px] py-4 flex flex-col gap-1 rounded-[14px]">
             <div className="flex flex-wrap items-baseline gap-2.5">
               <span className="text-[32px] font-bold text-white leading-tight">
                 ${displayPrice.toFixed(2)}

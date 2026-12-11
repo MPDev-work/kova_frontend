@@ -680,6 +680,12 @@ export function CatalogPage({ mode }: CatalogPageProps) {
               </div>
             </div>
           )}
+
+          {!isInitialLoading && paginatedProducts.length > 0 && page >= lastPage && (
+            <p className="py-6 text-center text-[12.5px] font-medium text-[#979797] tracking-[0.02em]">
+              -That all for now-
+            </p>
+          )}
         </div>
       </div>
     </div>

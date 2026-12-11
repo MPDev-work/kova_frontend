@@ -165,7 +165,7 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
 
     return (
       <div className="kova-container px-4 lg:px-6 pt-6 pb-12 flex flex-col gap-6">
-        <div className="kova-gradient rounded-[24px] p-8 sm:p-10 text-white flex flex-col gap-4">
+        <div className="kova-gradient kova-floor-banner rounded-[24px] p-8 sm:p-10 text-white flex flex-col gap-4">
           <span className="self-start bg-white/20 px-3.5 py-1 rounded-full text-[12px] font-bold">
             KOVA SELLER APPLICATION
           </span>

@@ -9,10 +9,10 @@ import {
   ProductGridSkeleton,
   SkeletonImage,
 } from '../../components/Skeleton';
-import heroMainImg from '../../assets/banners/kova-hero-main.jpg';
-import promoFlashImg from '../../assets/banners/kova-promo-flash.jpg';
-import promoVouchersImg from '../../assets/banners/kova-promo-vouchers.jpg';
-import promoFreeDeliveryImg from '../../assets/banners/kova-promo-freedelivery.jpg';
+import heroMainImg from '../../assets/banners/kova-hero-main.jpeg';
+import promoFlashImg from '../../assets/banners/kova-promo-flash.jpeg';
+import promoVouchersImg from '../../assets/banners/kova-promo-vouchers.jpeg';
+import promoFreeDeliveryImg from '../../assets/banners/kova-promo-freedelivery.jpeg';
 
 export function HomePage() {
   const {
@@ -60,7 +60,7 @@ export function HomePage() {
   return (
     <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4">
       <section className="grid grid-cols-1 lg:grid-cols-[216px_minmax(0,1fr)_258px] xl:grid-cols-[240px_minmax(0,1fr)_286px] gap-3 items-stretch">
-        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2 h-auto lg:h-[460px] rounded-[24px]">
+        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2 h-auto lg:h-[520px] rounded-[24px]">
           <p className="text-[15px] font-bold text-[#ff6e20] leading-[1.35] px-1.5 pt-0.5">
             Categories
           </p>
@@ -94,7 +94,7 @@ export function HomePage() {
           )}
         </aside>
 
-        <div className="flex flex-col gap-2.5 lg:h-[460px] min-w-0">
+        <div className="flex flex-col gap-2.5 lg:h-[520px] min-w-0">
           <Link
             to="/products?promo=1"
             className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px] overflow-hidden group"
@@ -108,7 +108,7 @@ export function HomePage() {
             />
           </Link>
 
-          <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[136px]">
+          <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[calc(520px-280px)] lg:h-[calc(520px-314px)]">
             <Link
               to="/products?promo=1"
               className="block rounded-[24px] overflow-hidden relative group col-span-1"
@@ -145,7 +145,7 @@ export function HomePage() {
           </div>
         </div>
 
-        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 lg:h-[460px] min-w-0 rounded-[24px]">
+        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 lg:h-[520px] min-w-0 rounded-[24px]">
           {bootstrapping ? (
             <HomeUserHubSkeleton />
           ) : (
@@ -224,7 +224,7 @@ export function HomePage() {
                 </div>
               )}
 
-              <div className="kova-gradient px-3.5 py-3 flex flex-col gap-1.5 rounded-[14px]">
+              <div className="kova-gradient kova-floor-banner px-3.5 py-3 flex flex-col gap-1.5 rounded-[14px]">
                 <p className="text-[13px] font-bold text-white leading-[1.35]">
                   {promotions[0] ? promotions[0].name : '🎁 Daily KHQR Voucher'}
                 </p>
@@ -251,7 +251,7 @@ export function HomePage() {
                   </p>
                 ) : (
                   <div className="grid grid-cols-3 gap-2">
-                    {products.slice(0, 3).map((product) => (
+                    {products.slice(0, 6).map((product) => (
                       <Link
                         key={product.id}
                         to={`/product/${product.slug}`}
@@ -286,7 +286,7 @@ export function HomePage() {
 
       {flashProducts.length > 0 && (
         <section className="bg-white border-[1.5px] border-[#ff6e20] p-2.5 flex flex-col gap-3 rounded-[24px]">
-          <div className="kova-gradient px-4 lg:px-[18px] py-3 flex flex-wrap items-center justify-between gap-3 rounded-[14px]">
+          <div className="kova-gradient kova-floor-banner px-4 lg:px-[18px] py-3 flex flex-wrap items-center justify-between gap-3 rounded-[14px]">
             <h2 className="text-[18px] sm:text-[20px] font-bold text-white leading-[1.35]">
               KOVA PROMOTIONS
             </h2>
@@ -339,8 +339,8 @@ export function HomePage() {
                   onClick={() => setVisibleCount((prev) => prev + 20)}
                   className="bg-white border border-[#ececec] hover:border-[#ff6e20] hover:text-[#ff6e20] text-[13px] font-semibold text-black px-6 py-2.5 rounded-full transition-colors cursor-pointer"
                 >
-                  Show more products (
-                  {products.length - visibleProducts.length} remaining)
+                  Show more products ({products.length - visibleProducts.length}{' '}
+                  remaining)
                 </button>
               </div>
             )}
