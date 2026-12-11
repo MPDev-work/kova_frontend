@@ -439,7 +439,7 @@ export function Header() {
           <KovaLogo size="md" linkState={{ allowStorefront: true }} />
         </div>
 
-        <div ref={searchRef} className="relative flex-1 min-w-0 max-w-[878px]">
+        <div ref={searchRef} className="relative flex-1 min-w-0 max-w-[767px]">
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -667,10 +667,10 @@ export function Header() {
               </div>
             ) : (
               <Link
-                to="/register"
+                to="/login"
                 className="h-[42px] px-[22px] rounded-full bg-[#ffefe6] hover:bg-[#ffdfcd] text-[#ff6e20] text-[14px] font-medium inline-flex items-center justify-center transition-colors whitespace-nowrap"
               >
-                Create account
+                Login
               </Link>
             )}
           </div>

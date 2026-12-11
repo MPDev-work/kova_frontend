@@ -8,24 +8,11 @@ import {
   HomeUserHubSkeleton,
   ProductGridSkeleton,
   SkeletonImage,
-  StoreCardGridSkeleton,
 } from '../../components/Skeleton';
-import { VerifiedBadge } from '../../components/VerifiedBadge';
-import { optimizeImageUrl } from '../../utils/imageOptimization';
 import heroMainImg from '../../assets/banners/kova-hero-main.jpg';
 import promoFlashImg from '../../assets/banners/kova-promo-flash.jpg';
 import promoVouchersImg from '../../assets/banners/kova-promo-vouchers.jpg';
 import promoFreeDeliveryImg from '../../assets/banners/kova-promo-freedelivery.jpg';
-
-const GUESS_TABS = [
-  'All Products',
-  'Featured',
-  'On Sale',
-  'Under $25',
-  'In Stock',
-] as const;
-
-type GuessTab = (typeof GUESS_TABS)[number];
 
 export function HomePage() {
   const {
@@ -33,12 +20,10 @@ export function HomePage() {
     isSignedIn,
     user,
     categories,
-    stores,
     products,
     promotions,
     orders,
   } = useStore();
-  const [activeTab, setActiveTab] = useState<GuessTab>('All Products');
   const [visibleCount, setVisibleCount] = useState(20);
 
   const flashProducts = useMemo(
@@ -46,29 +31,9 @@ export function HomePage() {
     [products],
   );
 
-  const verifiedStores = useMemo(
-    () => stores.filter((s) => s.is_verified),
-    [stores],
-  );
-
-  const filteredProducts = useMemo(() => {
-    switch (activeTab) {
-      case 'Featured':
-        return products.filter((p) => p.is_featured);
-      case 'On Sale':
-        return products.filter((p) => p.discount_percent > 0);
-      case 'Under $25':
-        return products.filter((p) => p.price <= 25);
-      case 'In Stock':
-        return products.filter((p) => p.in_stock);
-      default:
-        return products;
-    }
-  }, [activeTab, products]);
-
   const visibleProducts = useMemo(
-    () => filteredProducts.slice(0, visibleCount),
-    [filteredProducts, visibleCount],
+    () => products.slice(0, visibleCount),
+    [products, visibleCount],
   );
 
   const { toPay, toShip, toReceive, completed } = useMemo(() => {
@@ -341,110 +306,10 @@ export function HomePage() {
         </section>
       )}
 
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="text-[20px] font-bold text-black">Official Stores</h2>
-          <Link
-            to="/products?verified=1"
-            className="text-[13px] font-semibold text-[#ff6e20] hover:underline whitespace-nowrap"
-          >
-            Explore all official stores
-          </Link>
-        </div>
-
-        {bootstrapping && verifiedStores.length === 0 ? (
-          <StoreCardGridSkeleton count={3} />
-        ) : verifiedStores.length === 0 ? (
-          <div className="bg-white border border-[#ececec] p-8 text-center flex flex-col items-center gap-2 rounded-[24px]">
-            <FigmaIcon name="home" className="w-8 h-8 text-[#979797]" />
-            <p className="text-[15px] font-semibold text-black">
-              No official stores published yet
-            </p>
-            <p className="text-[13px] text-[#767676]">
-              Approved official stores from the backend will appear here.
-            </p>
-          </div>
-        ) : (
-          <div className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1 lg:mx-0 lg:px-0">
-            {verifiedStores.map((store) => {
-              const storeImage = (store.banner || store.logo || '').trim();
-              const count = store.products_count ?? 0;
-              return (
-                <Link
-                  key={store.id}
-                  to={`/store/${store.slug}`}
-                  className="group w-[275px] sm:w-[320px] lg:w-[calc((100%-24px)/3)] shrink-0 snap-start bg-white border border-[#ececec] hover:border-[#ff6e20]/60 p-2.5 pb-3 flex flex-col gap-2 transition-all hover:shadow-md rounded-[24px]"
-                >
-                  <div className="h-[150px] w-full overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px]">
-                    {storeImage ? (
-                      <img
-                        src={optimizeImageUrl(storeImage, 640)}
-                        alt={store.name}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      <FigmaIcon
-                        name="home"
-                        className="w-10 h-10 text-[#979797]"
-                      />
-                    )}
-                  </div>
-                  <div className="flex items-center justify-between gap-2 px-0.5">
-                    <p className="text-[15px] font-bold text-black group-hover:text-[#ff6e20] transition-colors inline-flex items-center gap-1.5 min-w-0">
-                      <span className="truncate">{store.name}</span>
-                      <VerifiedBadge size="xs" label="Official store" />
-                    </p>
-                    <span className="bg-[#ffefe6] text-[#ff6e20] text-[12px] font-semibold px-3 py-1 rounded-full whitespace-nowrap shrink-0">
-                      {count} {count === 1 ? 'product' : 'products'}
-                    </span>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
       <section className="flex flex-col gap-4 pt-1">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="text-[22px] font-bold text-black mr-1">
-              Discover Products
-            </h2>
-            <div className="hidden w-max md:flex flex-row flex-wrap items-center gap-2.5">
-              {GUESS_TABS.map((tab) => {
-                const active = activeTab === tab;
-                return (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => {
-                      setActiveTab(tab);
-                      setVisibleCount(20);
-                    }}
-                    className={`px-3 py-1.5 rounded-full text-[12px] transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-[#ff6e20] text-white font-semibold'
-                        : 'bg-white text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
-                    }`}
-                  >
-                    {tab}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          <p className="text-[12px] font-medium text-[#767676]">
-            {filteredProducts.length} product
-            {filteredProducts.length === 1 ? '' : 's'}
-          </p>
-        </div>
-
-        {bootstrapping && filteredProducts.length === 0 ? (
+        {bootstrapping && products.length === 0 ? (
           <ProductGridSkeleton count={10} />
-        ) : filteredProducts.length === 0 ? (
+        ) : products.length === 0 ? (
           <div className="bg-white border border-[#ececec] py-14 px-6 text-center flex flex-col items-center gap-3 rounded-[24px]">
             <FigmaIcon name="package" className="w-9 h-9 text-[#979797]" />
             <h3 className="text-[18px] font-semibold text-black">
@@ -467,7 +332,7 @@ export function HomePage() {
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
-            {filteredProducts.length > visibleProducts.length && (
+            {products.length > visibleProducts.length && (
               <div className="flex justify-center pt-2">
                 <button
                   type="button"
@@ -475,7 +340,7 @@ export function HomePage() {
                   className="bg-white border border-[#ececec] hover:border-[#ff6e20] hover:text-[#ff6e20] text-[13px] font-semibold text-black px-6 py-2.5 rounded-full transition-colors cursor-pointer"
                 >
                   Show more products (
-                  {filteredProducts.length - visibleProducts.length} remaining)
+                  {products.length - visibleProducts.length} remaining)
                 </button>
               </div>
             )}

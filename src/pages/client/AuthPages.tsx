@@ -657,7 +657,7 @@ export function RegisterPage() {
         <div className="flex flex-col gap-5 w-full max-w-[430px] my-auto">
           <div className="text-center">
             <h1 className="text-[32px] font-bold text-black tracking-tight leading-[1.15]">
-              Create your Kova account
+              Sign up
             </h1>
             <p className="text-[14.5px] text-[#767676] mt-1">
               Register as a customer to shop official brand stores.
