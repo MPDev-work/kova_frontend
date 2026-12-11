@@ -10,17 +10,32 @@ import { VerifiedBadge } from '../../components/VerifiedBadge';
 import {
   computeCouponForSelection,
   filterStoresByCartItemIds,
+  isCartItemOutOfStock,
   saveCheckoutSelection,
 } from '../../utils/checkoutSelection';
+
+function buildSimilarProductsPath(
+  productName: string,
+  categorySlug?: string | null,
+): string {
+  const params = new URLSearchParams();
+  params.set('similar', productName);
+  if (categorySlug) {
+    params.set('category', categorySlug);
+  }
+  return `/products?${params.toString()}`;
+}
 
 function SelectionCheckbox({
   checked,
   indeterminate = false,
+  disabled = false,
   onChange,
   label,
 }: {
   checked: boolean;
   indeterminate?: boolean;
+  disabled?: boolean;
   onChange: () => void;
   label: string;
 }) {
@@ -29,12 +44,16 @@ function SelectionCheckbox({
       type="button"
       role="checkbox"
       aria-checked={indeterminate ? 'mixed' : checked}
+      aria-disabled={disabled}
       aria-label={label}
-      onClick={onChange}
-      className={`w-[22px] h-[22px] rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
-        checked || indeterminate
-          ? 'bg-[#ff6e20] border-[#ff6e20] text-white'
-          : 'bg-white border-[#c7c7cc] hover:border-[#ff6e20] text-transparent'
+      disabled={disabled}
+      onClick={disabled ? undefined : onChange}
+      className={`w-[22px] h-[22px] rounded-full border-[1.5px] flex items-center justify-center shrink-0 transition-colors ${
+        disabled
+          ? 'bg-[#f2f2f2] border-[#dcdce0] text-transparent cursor-not-allowed'
+          : checked || indeterminate
+            ? 'bg-[#ff6e20] border-[#ff6e20] text-white cursor-pointer'
+            : 'bg-white border-[#c7c7cc] hover:border-[#ff6e20] text-transparent cursor-pointer'
       }`}
     >
       {indeterminate ? (
@@ -75,15 +94,20 @@ export function CartPage() {
       .filter((g) => g.items.length > 0);
   }, [cart.stores, hiddenCartItemIds]);
 
-  const allItemIds = useMemo(
-    () => visibleCartStores.flatMap((g) => g.items.map((item) => item.id)),
+  const selectableItemIds = useMemo(
+    () =>
+      visibleCartStores.flatMap((g) =>
+        g.items
+          .filter((item) => !isCartItemOutOfStock(item))
+          .map((item) => item.id),
+      ),
     [visibleCartStores],
   );
 
   const selectedIds = useMemo(() => {
     const deselectedSet = new Set(deselectedIds);
-    return allItemIds.filter((id) => !deselectedSet.has(id));
-  }, [allItemIds, deselectedIds]);
+    return selectableItemIds.filter((id) => !deselectedSet.has(id));
+  }, [selectableItemIds, deselectedIds]);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
@@ -108,14 +132,16 @@ export function CartPage() {
 
   const total = Math.max(0, selectedSubtotal - selectedCouponDiscount);
   const allSelected =
-    allItemIds.length > 0 && selectedIds.length === allItemIds.length;
+    selectableItemIds.length > 0 &&
+    selectedIds.length === selectableItemIds.length;
   const someSelected =
-    selectedIds.length > 0 && selectedIds.length < allItemIds.length;
+    selectedIds.length > 0 && selectedIds.length < selectableItemIds.length;
   const [totalDollars, totalCents] = total.toFixed(2).split('.');
 
   const toggleSelectAll = () => {
+    if (selectableItemIds.length === 0) return;
     if (allSelected) {
-      setDeselectedIds(allItemIds);
+      setDeselectedIds(selectableItemIds);
     } else {
       setDeselectedIds([]);
     }
@@ -242,20 +268,25 @@ export function CartPage() {
           {visibleCartStores.map((group) => {
             const storeMeta = stores.find((s) => s.id === group.store.id);
             const isVerified = Boolean(storeMeta?.is_verified);
-            const storeItemIds = group.items.map((item) => item.id);
-            const selectedStoreCount = storeItemIds.filter((id) =>
+            const selectableStoreItemIds = group.items
+              .filter((item) => !isCartItemOutOfStock(item))
+              .map((item) => item.id);
+            const selectedStoreCount = selectableStoreItemIds.filter((id) =>
               selectedSet.has(id),
             ).length;
             const storeAllSelected =
-              storeItemIds.length > 0 &&
-              selectedStoreCount === storeItemIds.length;
+              selectableStoreItemIds.length > 0 &&
+              selectedStoreCount === selectableStoreItemIds.length;
             const storeSomeSelected =
               selectedStoreCount > 0 &&
-              selectedStoreCount < storeItemIds.length;
+              selectedStoreCount < selectableStoreItemIds.length;
             const selectedStoreSubtotal =
               Math.round(
                 group.items
-                  .filter((item) => selectedSet.has(item.id))
+                  .filter(
+                    (item) =>
+                      !isCartItemOutOfStock(item) && selectedSet.has(item.id),
+                  )
                   .reduce((sum, item) => sum + Number(item.subtotal || 0), 0) *
                   100,
               ) / 100;
@@ -270,7 +301,8 @@ export function CartPage() {
                     <SelectionCheckbox
                       checked={storeAllSelected}
                       indeterminate={storeSomeSelected}
-                      onChange={() => toggleSelectStore(storeItemIds)}
+                      disabled={selectableStoreItemIds.length === 0}
+                      onChange={() => toggleSelectStore(selectableStoreItemIds)}
                       label={`Select all items from ${group.store.name}`}
                     />
                     <Link
@@ -307,47 +339,89 @@ export function CartPage() {
 
                 <div className="flex flex-col gap-3.5 sm:gap-5">
                   {group.items.map((item) => {
-                    const isChecked = selectedSet.has(item.id);
+                    const outOfStock = isCartItemOutOfStock(item);
+                    const isChecked = !outOfStock && selectedSet.has(item.id);
+                    const similarPath = buildSimilarProductsPath(
+                      item.product_name,
+                      item.category_slug,
+                    );
                     return (
                       <div
                         key={item.id}
                         className={`flex items-start gap-2.5 sm:gap-4 pb-3.5 sm:pb-5 border-b border-[#ececec] last:border-b-0 last:pb-0 transition-opacity ${
-                          isChecked ? 'opacity-100' : 'opacity-65'
+                          outOfStock || !isChecked ? 'opacity-70' : 'opacity-100'
                         }`}
                       >
                         <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
                           <SelectionCheckbox
                             checked={isChecked}
+                            disabled={outOfStock}
                             onChange={() => toggleSelectItem(item.id)}
-                            label={`Select ${item.product_name}`}
+                            label={
+                              outOfStock
+                                ? `${item.product_name} is out of stock`
+                                : `Select ${item.product_name}`
+                            }
                           />
-                          <Link
-                            to={`/product/${item.product_slug}`}
-                            className="w-[84px] h-[84px] sm:w-[116px] sm:h-[116px] overflow-hidden shrink-0 border border-[#ececec] bg-[#f7f7f7] flex items-center justify-center rounded-[14px]"
-                          >
-                            {item.product_image ? (
-                              <img
-                                src={item.product_image}
-                                alt={item.product_name}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <FigmaIcon
-                                name="package"
-                                className="w-7 h-7 sm:w-8 sm:h-8 text-[#979797]"
-                              />
-                            )}
-                          </Link>
+                          {outOfStock ? (
+                            <div
+                              aria-disabled="true"
+                              className="relative w-[84px] h-[84px] sm:w-[116px] sm:h-[116px] overflow-hidden shrink-0 border border-[#ececec] bg-[#f7f7f7] flex items-center justify-center rounded-[14px] cursor-not-allowed select-none"
+                            >
+                              {item.product_image ? (
+                                <img
+                                  src={item.product_image}
+                                  alt={item.product_name}
+                                  className="w-full h-full object-cover grayscale opacity-70"
+                                />
+                              ) : (
+                                <FigmaIcon
+                                  name="package"
+                                  className="w-7 h-7 sm:w-8 sm:h-8 text-[#979797]"
+                                />
+                              )}
+                              <span className="absolute inset-x-1.5 bottom-1.5 text-center bg-[#222222]/85 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full truncate">
+                                Out of stock
+                              </span>
+                            </div>
+                          ) : (
+                            <Link
+                              to={`/product/${item.product_slug}`}
+                              className="w-[84px] h-[84px] sm:w-[116px] sm:h-[116px] overflow-hidden shrink-0 border border-[#ececec] bg-[#f7f7f7] flex items-center justify-center rounded-[14px]"
+                            >
+                              {item.product_image ? (
+                                <img
+                                  src={item.product_image}
+                                  alt={item.product_name}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                <FigmaIcon
+                                  name="package"
+                                  className="w-7 h-7 sm:w-8 sm:h-8 text-[#979797]"
+                                />
+                              )}
+                            </Link>
+                          )}
                         </div>
 
                         <div className="flex-1 min-w-0 flex flex-col gap-1">
                           <div className="flex items-start justify-between gap-2">
-                            <Link
-                              to={`/product/${item.product_slug}`}
-                              className="text-[13.5px] sm:text-[16.5px] font-medium text-black hover:text-[#ff6e20] leading-[1.35] line-clamp-2 min-w-0"
-                            >
-                              {item.product_name}
-                            </Link>
+                            {outOfStock ? (
+                              <p
+                                aria-disabled="true"
+                                className="text-[13.5px] sm:text-[16.5px] font-medium text-[#767676] leading-[1.35] line-clamp-2 min-w-0 cursor-not-allowed select-none"
+                              >
+                                {item.product_name}
+                              </p>
+                            ) : (
+                              <Link
+                                to={`/product/${item.product_slug}`}
+                                className="text-[13.5px] sm:text-[16.5px] font-medium text-black hover:text-[#ff6e20] leading-[1.35] line-clamp-2 min-w-0"
+                              >
+                                {item.product_name}
+                              </Link>
+                            )}
                             <button
                               type="button"
                               onClick={() =>
@@ -381,15 +455,25 @@ export function CartPage() {
                             </p>
                           )}
 
-                          {item.free_shipping && (
-                            <p className="text-[11.5px] sm:text-[12px] font-medium text-[#029500]">
-                              Free delivery
+                          {outOfStock ? (
+                            <p className="text-[11.5px] sm:text-[12px] font-medium text-[#e5322d]">
+                              Out of stock
                             </p>
+                          ) : (
+                            item.free_shipping && (
+                              <p className="text-[11.5px] sm:text-[12px] font-medium text-[#029500]">
+                                Free delivery
+                              </p>
+                            )
                           )}
 
                           <div className="mt-1 sm:mt-1.5 flex items-center justify-between gap-2">
                             <div className="flex items-center gap-4 min-w-0">
-                              <p className="text-[15.5px] sm:text-[18px] font-bold sm:font-semibold text-[#ff6e20] tabular-nums">
+                              <p
+                                className={`text-[15.5px] sm:text-[18px] font-bold sm:font-semibold tabular-nums ${
+                                  outOfStock ? 'text-[#979797]' : 'text-[#ff6e20]'
+                                }`}
+                              >
                                 ${item.subtotal.toFixed(2)}
                               </p>
                               <button
@@ -406,7 +490,16 @@ export function CartPage() {
                               </button>
                             </div>
 
-                            <div className="bg-white border border-[#ececec] px-2.5 sm:px-3.5 py-1 sm:py-1.5 flex items-center gap-2 sm:gap-3 text-[13px] sm:text-[14px] font-semibold text-black rounded-full shrink-0">
+                            {outOfStock ? (
+                              <Link
+                                to={similarPath}
+                                className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full border border-[#ff6e20] bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white text-[12px] sm:text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0"
+                              >
+                                <FigmaIcon name="search" className="w-3.5 h-3.5" />
+                                <span>Find similar</span>
+                              </Link>
+                            ) : (
+                              <div className="bg-white border border-[#ececec] px-2.5 sm:px-3.5 py-1 sm:py-1.5 flex items-center gap-2 sm:gap-3 text-[13px] sm:text-[14px] font-semibold text-black rounded-full shrink-0">
                               <button
                                 type="button"
                                 onClick={() =>
@@ -431,6 +524,7 @@ export function CartPage() {
                                 +
                               </button>
                             </div>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -441,7 +535,7 @@ export function CartPage() {
                 <div className="pt-3 sm:pt-4 border-t border-[#ececec] flex items-center justify-between text-[13px] sm:text-[14px]">
                   <span className="text-[#767676]">
                     Selected store subtotal ({selectedStoreCount}/
-                    {group.items.length})
+                    {selectableStoreItemIds.length})
                   </span>
                   <span className="font-semibold text-black tabular-nums">
                     ${selectedStoreSubtotal.toFixed(2)}
@@ -576,9 +670,15 @@ export function CartPage() {
           type="button"
           role="checkbox"
           aria-checked={someSelected ? 'mixed' : allSelected}
+          aria-disabled={selectableItemIds.length === 0}
           aria-label="Select all cart items"
+          disabled={selectableItemIds.length === 0}
           onClick={toggleSelectAll}
-          className="inline-flex items-center gap-2 shrink-0 py-1 cursor-pointer select-none"
+          className={`inline-flex items-center gap-2 shrink-0 py-1 select-none ${
+            selectableItemIds.length === 0
+              ? 'opacity-50 cursor-not-allowed'
+              : 'cursor-pointer'
+          }`}
         >
           <span
             className={`w-[22px] h-[22px] rounded-full border-[1.5px] flex items-center justify-center transition-colors ${

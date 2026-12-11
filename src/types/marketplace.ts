@@ -105,12 +105,15 @@ export interface CartItem {
   product_name: string;
   product_slug: string;
   product_image: string | null;
+  category_slug?: string | null;
+  category_name?: string | null;
   variant_id: number | null;
   variant_name: string | null;
   unit_price: number;
   quantity: number;
   subtotal: number;
   stock_available: number;
+  is_out_of_stock?: boolean;
   free_shipping?: boolean;
 }
 

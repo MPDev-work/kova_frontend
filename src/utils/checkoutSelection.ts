@@ -1,4 +1,14 @@
-import type { AppliedCoupon, CartStoreGroup } from '../types/marketplace';
+import type {
+  AppliedCoupon,
+  CartItem,
+  CartStoreGroup,
+} from '../types/marketplace';
+
+export function isCartItemOutOfStock(
+  item: Pick<CartItem, 'stock_available' | 'is_out_of_stock'>,
+): boolean {
+  return Boolean(item.is_out_of_stock) || Number(item.stock_available ?? 0) <= 0;
+}
 
 export interface BuyNowItemPayload {
   product_id: number;
@@ -129,7 +139,9 @@ export function filterStoresByCartItemIds(
   let subtotal = 0;
 
   for (const group of stores) {
-    const pickedItems = group.items.filter((i) => selectedIds.has(i.id));
+    const pickedItems = group.items.filter(
+      (i) => selectedIds.has(i.id) && !isCartItemOutOfStock(i),
+    );
     if (pickedItems.length === 0) continue;
 
     const groupSubtotal =

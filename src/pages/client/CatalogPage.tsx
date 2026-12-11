@@ -119,6 +119,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
   }, [mobileFilterOpen]);
 
   const initialQuery = searchParams.get('q') || '';
+  const similarQuery = (searchParams.get('similar') || '').trim();
   const selectedCategory = searchParams.get('category') || '';
   const rawPrice = searchParams.get('price') || 'any';
   const priceRange = PRICE_RANGES.some((r) => r.id === rawPrice)
@@ -178,9 +179,17 @@ export function CatalogPage({ mode }: CatalogPageProps) {
 
   const filteredProducts = useMemo(() => {
     const q = initialQuery.trim().toLowerCase();
+    const similarLower = similarQuery.toLowerCase();
+    const similarTokens = similarLower
+      .split(/[^a-z0-9\u1780-\u17ff]+/i)
+      .filter((t) => t.length >= 2);
     const activePrice = PRICE_RANGES.find((r) => r.id === priceRange);
 
+    const scoreMap = new Map<number, number>();
+
     const matched = products.filter((p) => {
+      if (!p.in_stock) return false;
+
       if (q) {
         const matchesQuery =
           p.name.toLowerCase().includes(q) ||
@@ -193,11 +202,30 @@ export function CatalogPage({ mode }: CatalogPageProps) {
         if (!matchesQuery) return false;
       }
 
-      if (categoryFilterSets) {
-        const matchesCat =
-          categoryFilterSets.slugs.has(p.category_slug) ||
-          (p.category_id !== null && categoryFilterSets.ids.has(p.category_id));
-        if (!matchesCat) return false;
+      const matchesCat = categoryFilterSets
+        ? categoryFilterSets.slugs.has(p.category_slug) ||
+          (p.category_id !== null && categoryFilterSets.ids.has(p.category_id))
+        : false;
+
+      if (similarLower) {
+        let score = 0;
+        const nameLower = p.name.toLowerCase();
+        const shortLower = (p.short_description || '').toLowerCase();
+
+        if (nameLower.includes(similarLower)) {
+          score += 100;
+        }
+        for (const token of similarTokens) {
+          if (nameLower.includes(token)) score += 15;
+          else if (shortLower.includes(token)) score += 6;
+        }
+        if (matchesCat) {
+          score += 20;
+        }
+        if (score <= 0) return false;
+        scoreMap.set(p.id, score);
+      } else if (categoryFilterSets && !matchesCat) {
+        return false;
       }
 
       if (
@@ -242,6 +270,11 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       sorted.sort((a, b) => b.price - a.price);
     } else if (sortBy === 'name_asc') {
       sorted.sort((a, b) => a.name.localeCompare(b.name));
+    } else if (similarLower) {
+      sorted.sort((a, b) => {
+        const diff = (scoreMap.get(b.id) ?? 0) - (scoreMap.get(a.id) ?? 0);
+        return diff !== 0 ? diff : b.id - a.id;
+      });
     } else {
       sorted.sort((a, b) => b.id - a.id);
     }
@@ -250,6 +283,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
   }, [
     products,
     initialQuery,
+    similarQuery,
     categoryFilterSets,
     onlyVerified,
     verifiedStoreIds,
@@ -271,6 +305,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
 
   const activeFilterCount =
     (initialQuery.trim() ? 1 : 0) +
+    (similarQuery ? 1 : 0) +
     (selectedCategory ? 1 : 0) +
     (onlyVerified ? 1 : 0) +
     (onlyPromo ? 1 : 0) +
@@ -600,9 +635,38 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       )}
 
       <div
-        className={`w-full transition-[padding] duration-200 ${desktopFilterOpen ? 'lg:pl-[248px]' : ''}`}
+        className={`w-full transition-[padding] duration-200 ${desktopFilterOpen ? 'lg:pl-[230px]' : ''}`}
       >
         <div className="flex-1 min-w-0 flex flex-col gap-4">
+          {similarQuery && (
+            <div className="bg-white border border-[#ececec] rounded-[18px] px-4 py-2.5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 min-w-0 text-[13px] text-[#222222]">
+                <FigmaIcon
+                  name="search"
+                  className="w-4 h-4 text-[#ff6e20] shrink-0"
+                />
+                <span className="truncate">
+                  Showing similar products for{' '}
+                  <strong className="font-semibold text-black">
+                    “{similarQuery}”
+                  </strong>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  updateParams((next) => {
+                    next.delete('similar');
+                    next.delete('category');
+                  })
+                }
+                className="text-[12px] font-semibold text-[#ff6e20] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+
           {isInitialLoading ? (
             <ProductGridSkeleton
               count={desktopFilterOpen ? 8 : 10}

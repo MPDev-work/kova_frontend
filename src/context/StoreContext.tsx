@@ -745,7 +745,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (catRes.status === 'fulfilled')
       setCategories(Array.isArray(catRes.value.data) ? catRes.value.data : []);
     if (storeRes.status === 'fulfilled') setStores(storeRes.value);
-    if (prodRes.status === 'fulfilled') setProducts(prodRes.value.products);
+    if (prodRes.status === 'fulfilled')
+      setProducts(prodRes.value.products.filter((p) => p.in_stock));
     if (promoRes.status === 'fulfilled') setPromotions(promoRes.value);
 
     scheduleWhenIdle(() => {

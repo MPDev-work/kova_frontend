@@ -89,7 +89,7 @@ export function StorefrontPage() {
           .catch(() => [] as Promotion[]);
         if (active) {
           setStore(storeRes.data);
-          setProducts(prodRes.products);
+          setProducts(prodRes.products.filter((p) => p.in_stock));
           setStoreVouchers(vouchers);
         }
       } catch {
