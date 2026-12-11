@@ -71,6 +71,9 @@ function kovaSeoPlugin(): Plugin {
 export default defineConfig({
   plugins: [react(), tailwindcss(), kovaSeoPlugin()],
   build: {
+    target: 'es2020',
+    minify: true,
+    cssMinify: true,
     rolldownOptions: {
       output: {
         codeSplitting: {

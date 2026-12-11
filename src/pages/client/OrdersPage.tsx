@@ -12,6 +12,7 @@ import { OrderStatusStepper } from '../../components/OrderStatusStepper';
 import { PosOrderReceiptModal } from '../../components/PosOrderReceiptModal';
 import { buildReceiptOrderFromCustomerOrder } from '../../utils/posReceipt';
 import { savePendingChatCard } from '../../utils/chatContextCard';
+import { useDebouncedValue } from '../../utils/useDebouncedValue';
 import type {
   ChatContextCard,
   ChildOrderRecord,
@@ -253,6 +254,7 @@ export function MyOrdersPage() {
   } = useStore();
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(query, 200);
   const [selectedOrderNumber, setSelectedOrderNumber] = useState<string | null>(
     () => searchParams.get('order'),
   );
@@ -375,8 +377,8 @@ export function MyOrdersPage() {
   const filtered = useMemo(() => {
     return orders.filter((o) => {
       if (statusFilter !== 'all' && o.status !== statusFilter) return false;
-      if (query.trim()) {
-        const q = query.trim().toLowerCase();
+      if (debouncedQuery.trim()) {
+        const q = debouncedQuery.trim().toLowerCase();
         const orderQuery = q.replace(/^#/, '');
         return (
           o.order_number.toLowerCase().includes(orderQuery) ||
@@ -389,7 +391,7 @@ export function MyOrdersPage() {
       }
       return true;
     });
-  }, [orders, statusFilter, query]);
+  }, [orders, statusFilter, debouncedQuery]);
 
   const statusColor = (status: string) => {
     if (status === 'pending') return 'text-[#ff6e20]';

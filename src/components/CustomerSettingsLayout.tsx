@@ -94,7 +94,7 @@ export function CustomerSettingsLayout() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  if (bootstrapping) {
+  if (bootstrapping && (!isSignedIn || !user)) {
     return <CustomerSettingsSkeleton />;
   }
 

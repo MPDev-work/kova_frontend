@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { optimizeImageUrl } from '../utils/imageOptimization';
 
 export function Skeleton({ className = '' }: { className?: string }) {
   return (
@@ -14,13 +15,22 @@ export function SkeletonImage({
   alt,
   className = '',
   wrapperClassName = '',
+  priority = false,
+  maxWidth,
+  width,
+  height,
 }: {
   src: string;
   alt: string;
   className?: string;
   wrapperClassName?: string;
+  priority?: boolean;
+  maxWidth?: number;
+  width?: number;
+  height?: number;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const optimizedSrc = optimizeImageUrl(src, maxWidth);
 
   return (
     <div
@@ -38,8 +48,13 @@ export function SkeletonImage({
             setLoaded(true);
           }
         }}
-        src={src}
+        src={optimizedSrc}
         alt={alt}
+        width={width}
+        height={height}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+        fetchPriority={priority ? 'high' : undefined}
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(true)}
         className={`${className} transition-opacity duration-300 ${
@@ -65,19 +80,10 @@ export function HomeBannerDeckSkeleton() {
 
 export function ProfilePillSkeleton() {
   return (
-    <div
+    <Skeleton
       aria-hidden="true"
-      className="bg-[#f7f7f7] border border-[#ececec] h-[46px] pl-[5px] pr-[5px] rounded-full flex items-center justify-between gap-3 w-[196px] max-w-full"
-    >
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
-        <Skeleton className="w-[36px] h-[36px] rounded-full shrink-0" />
-        <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-          <Skeleton className="h-3 w-20 max-w-full rounded-full" />
-          <Skeleton className="h-2.5 w-12 max-w-full rounded-full" />
-        </div>
-      </div>
-      <Skeleton className="h-[36px] w-[46px] rounded-full shrink-0" />
-    </div>
+      className="w-[42px] h-[42px] rounded-full shrink-0"
+    />
   );
 }
 
@@ -1218,7 +1224,23 @@ export function SellerPageSkeleton() {
   );
 }
 
-export function SellerShellSkeleton() {
+export function DashboardRouteSkeleton({
+  pathname = '',
+}: {
+  pathname?: string;
+}) {
+  const normalized = pathname.replace(/\/+$/, '');
+  if (normalized === '/seller' || normalized === '/admin') {
+    return <SellerOverviewSkeleton />;
+  }
+  return <SellerPageSkeleton />;
+}
+
+export function SellerShellSkeleton({
+  pathname = '',
+}: {
+  pathname?: string;
+}) {
   return (
     <div
       aria-hidden="true"
@@ -1272,8 +1294,8 @@ export function SellerShellSkeleton() {
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 w-full px-2.5 sm:px-4 lg:px-6 py-4 lg:py-5">
-          <SellerPageSkeleton />
+        <main className="flex-1 min-w-0 w-full px-2.5 sm:px-4 lg:px-6 py-4 lg:py-5 flex flex-col overflow-x-clip">
+          <DashboardRouteSkeleton pathname={pathname} />
         </main>
       </div>
     </div>

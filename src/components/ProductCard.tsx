@@ -1,7 +1,9 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { FigmaIcon } from './FigmaIcon';
 import { useStore } from '../context/StoreContext';
 import { formatKhr } from '../utils/currency';
+import { optimizeImageUrl } from '../utils/imageOptimization';
 import { VerifiedBadge } from './VerifiedBadge';
 import type { Product } from '../types/marketplace';
 
@@ -13,7 +15,7 @@ interface ProductCardProps {
   onNavigate?: () => void;
 }
 
-export function ProductCard({
+export const ProductCard = memo(function ProductCard({
   product,
   previewOnly = false,
   compact = false,
@@ -22,21 +24,24 @@ export function ProductCard({
 }: ProductCardProps) {
   const { wishlistIds, toggleWishlist, khrRate } = useStore();
   const isSaved = wishlistIds.includes(product.id);
+  const optimizedImage = optimizeImageUrl(product.image, 640);
 
   return (
     <div
       onClick={previewOnly ? () => onPreviewClick?.(product) : undefined}
-      className={`group bg-white border border-transparent hover:border-[#ff6e20]/60 hover:shadow-md transition-all rounded-[24px] flex flex-col gap-2.5 overflow-hidden ${
+      className={`group bg-white border border-transparent hover:border-[#ff6e20]/60 hover:shadow-md transition-all rounded-[20px] flex flex-col gap-2.5 overflow-hidden ${
         previewOnly ? 'cursor-pointer' : ''
       }`}
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-[#f7f7f7] rounded-b-[24px]">
+      <div className="relative aspect-square w-full overflow-hidden bg-[#f7f7f7] rounded-b-[20px]">
         {previewOnly ? (
           <div className="block w-full h-full">
-            {product.image ? (
+            {optimizedImage ? (
               <img
-                src={product.image}
+                src={optimizedImage}
                 alt={product.name}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
             ) : (
@@ -51,10 +56,12 @@ export function ProductCard({
             onClick={onNavigate}
             className="block w-full h-full"
           >
-            {product.image ? (
+            {optimizedImage ? (
               <img
-                src={product.image}
+                src={optimizedImage}
                 alt={product.name}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
             ) : (
@@ -193,4 +200,4 @@ export function ProductCard({
       )}
     </div>
   );
-}
+});

@@ -4,7 +4,6 @@ import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
 import { ProductCard } from '../../components/ProductCard';
 import {
-  HomeBannerDeckSkeleton,
   HomeCategoryListSkeleton,
   HomeUserHubSkeleton,
   ProductGridSkeleton,
@@ -12,6 +11,7 @@ import {
   StoreCardGridSkeleton,
 } from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { optimizeImageUrl } from '../../utils/imageOptimization';
 import heroMainImg from '../../assets/banners/kova-hero-main.jpg';
 import promoFlashImg from '../../assets/banners/kova-promo-flash.jpg';
 import promoVouchersImg from '../../assets/banners/kova-promo-vouchers.jpg';
@@ -39,6 +39,7 @@ export function HomePage() {
     orders,
   } = useStore();
   const [activeTab, setActiveTab] = useState<GuessTab>('All Products');
+  const [visibleCount, setVisibleCount] = useState(20);
 
   const flashProducts = useMemo(
     () => products.filter((p) => p.discount_percent > 0).slice(0, 5),
@@ -65,12 +66,24 @@ export function HomePage() {
     }
   }, [activeTab, products]);
 
-  const toPay = orders.filter((o) => o.payment_status === 'pending').length;
-  const toShip = orders.filter(
-    (o) => o.status === 'processing' || o.status === 'confirmed',
-  ).length;
-  const toReceive = orders.filter((o) => o.status === 'shipped').length;
-  const completed = orders.filter((o) => o.status === 'delivered').length;
+  const visibleProducts = useMemo(
+    () => filteredProducts.slice(0, visibleCount),
+    [filteredProducts, visibleCount],
+  );
+
+  const { toPay, toShip, toReceive, completed } = useMemo(() => {
+    let pay = 0;
+    let ship = 0;
+    let receive = 0;
+    let done = 0;
+    for (const o of orders) {
+      if (o.payment_status === 'pending') pay += 1;
+      if (o.status === 'processing' || o.status === 'confirmed') ship += 1;
+      if (o.status === 'shipped') receive += 1;
+      if (o.status === 'delivered') done += 1;
+    }
+    return { toPay: pay, toShip: ship, toReceive: receive, completed: done };
+  }, [orders]);
 
   const initials = (user?.name || 'G')
     .split(' ')
@@ -115,59 +128,56 @@ export function HomePage() {
           )}
         </aside>
 
-        {bootstrapping ? (
-          <HomeBannerDeckSkeleton />
-        ) : (
-          <div className="flex flex-col gap-2.5 lg:h-[460px] min-w-0">
+        <div className="flex flex-col gap-2.5 lg:h-[460px] min-w-0">
+          <Link
+            to="/promotion"
+            className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px] overflow-hidden group"
+          >
+            <SkeletonImage
+              src={heroMainImg}
+              alt="Shop Official Brands on Kova"
+              priority
+              wrapperClassName="absolute inset-0"
+              className="w-full h-full object-cover object-[center_58%] transition-transform duration-500 group-hover:scale-[1.02]"
+            />
+          </Link>
+
+          <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[136px]">
             <Link
               to="/promotion"
-              className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px] overflow-hidden group"
+              className="block rounded-[24px] overflow-hidden relative group col-span-1"
             >
               <SkeletonImage
-                src={heroMainImg}
-                alt="Shop Official Brands on Kova"
+                src={promoFlashImg}
+                alt="Flash Sale — Up to 70% Off"
                 wrapperClassName="absolute inset-0"
-                className="w-full h-full object-cover object-[center_58%] transition-transform duration-500 group-hover:scale-[1.02]"
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
             </Link>
-
-            <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[136px]">
-              <Link
-                to="/promotion"
-                className="block rounded-[24px] overflow-hidden relative group col-span-1"
-              >
-                <SkeletonImage
-                  src={promoFlashImg}
-                  alt="Flash Sale — Up to 70% Off"
-                  wrapperClassName="absolute inset-0"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </Link>
-              <Link
-                to="/promotion"
-                className="block rounded-[24px] overflow-hidden relative group col-span-1"
-              >
-                <SkeletonImage
-                  src={promoVouchersImg}
-                  alt="Store Vouchers — Extra Savings"
-                  wrapperClassName="absolute inset-0"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </Link>
-              <Link
-                to="/free-delivery"
-                className="block rounded-[24px] overflow-hidden relative group col-span-1"
-              >
-                <SkeletonImage
-                  src={promoFreeDeliveryImg}
-                  alt="Free Delivery — 25 Provinces"
-                  wrapperClassName="absolute inset-0"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-              </Link>
-            </div>
+            <Link
+              to="/promotion"
+              className="block rounded-[24px] overflow-hidden relative group col-span-1"
+            >
+              <SkeletonImage
+                src={promoVouchersImg}
+                alt="Store Vouchers — Extra Savings"
+                wrapperClassName="absolute inset-0"
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            </Link>
+            <Link
+              to="/free-delivery"
+              className="block rounded-[24px] overflow-hidden relative group col-span-1"
+            >
+              <SkeletonImage
+                src={promoFreeDeliveryImg}
+                alt="Free Delivery — 25 Provinces"
+                wrapperClassName="absolute inset-0"
+                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+              />
+            </Link>
           </div>
-        )}
+        </div>
 
         <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 lg:h-[460px] min-w-0 rounded-[24px]">
           {bootstrapping ? (
@@ -324,7 +334,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-2.5 gap-1.5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-2 gap-1.5">
             {flashProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -369,8 +379,10 @@ export function HomePage() {
                   <div className="h-[150px] w-full overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px]">
                     {storeImage ? (
                       <img
-                        src={storeImage}
+                        src={optimizeImageUrl(storeImage, 640)}
                         alt={store.name}
+                        loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       />
                     ) : (
@@ -409,7 +421,10 @@ export function HomePage() {
                   <button
                     key={tab}
                     type="button"
-                    onClick={() => setActiveTab(tab)}
+                    onClick={() => {
+                      setActiveTab(tab);
+                      setVisibleCount(20);
+                    }}
                     className={`px-3 py-1.5 rounded-full text-[12px] transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-[#ff6e20] text-white font-semibold'
@@ -447,11 +462,25 @@ export function HomePage() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-2.5 gap-1.5">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <>
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-2 gap-1.5">
+              {visibleProducts.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+            {filteredProducts.length > visibleProducts.length && (
+              <div className="flex justify-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + 20)}
+                  className="bg-white border border-[#ececec] hover:border-[#ff6e20] hover:text-[#ff6e20] text-[13px] font-semibold text-black px-6 py-2.5 rounded-full transition-colors cursor-pointer"
+                >
+                  Show more products (
+                  {filteredProducts.length - visibleProducts.length} remaining)
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
     </div>

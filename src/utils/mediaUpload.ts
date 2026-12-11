@@ -143,13 +143,16 @@ export async function prepareImageForUpload(
       throw new Error(`"${file.name}" is not a valid image.`);
     }
 
-    if (preset === 'banner' || preset === 'full') {
+    if (preset === 'full') {
       return file;
     }
 
     let maxW = 1280;
     let maxH = 720;
-    if (preset === 'avatar' || preset === 'logo') {
+    if (preset === 'banner') {
+      maxW = 2560;
+      maxH = 1080;
+    } else if (preset === 'avatar' || preset === 'logo') {
       maxW = 256;
       maxH = 256;
     } else if (height > width) {
@@ -157,11 +160,11 @@ export async function prepareImageForUpload(
       maxH = 1280;
     }
 
-    if (width <= maxW && height <= maxH) {
+    if (width <= maxW && height <= maxH && file.size <= 300 * 1024) {
       return file;
     }
 
-    const scale = Math.min(maxW / width, maxH / height);
+    const scale = Math.min(1, maxW / width, maxH / height);
     const targetW = Math.max(1, Math.round(width * scale));
     const targetH = Math.max(1, Math.round(height * scale));
 
@@ -176,14 +179,18 @@ export async function prepareImageForUpload(
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, 0, 0, targetW, targetH);
 
-    const preferPng = lowerType === 'image/png';
+    const preferPng = lowerType === 'image/png' && file.size <= 500 * 1024;
     const targetMime = preferPng ? 'image/png' : 'image/webp';
-    let blob = await canvasToBlob(canvas, targetMime, preferPng ? undefined : 0.88);
+    let blob = await canvasToBlob(canvas, targetMime, preferPng ? undefined : 0.86);
 
     if (!blob) {
-      blob = await canvasToBlob(canvas, 'image/jpeg', 0.88);
+      blob = await canvasToBlob(canvas, 'image/jpeg', 0.86);
     }
     if (!blob) return file;
+
+    if (width <= maxW && height <= maxH && blob.size >= file.size) {
+      return file;
+    }
 
     const outExt =
       blob.type === 'image/png'

@@ -8,7 +8,7 @@ import { FigmaIcon, type FigmaIconName } from '../../components/FigmaIcon';
 import { KovaLogo } from '../../components/KovaLogo';
 import { NotificationModal } from '../../components/NotificationModal';
 import {
-  SellerPageSkeleton,
+  DashboardRouteSkeleton,
   SellerShellSkeleton,
 } from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
@@ -157,8 +157,8 @@ export function AdminLayout() {
     };
   }, [isAdmin, location.pathname]);
 
-  if (bootstrapping) {
-    return <SellerShellSkeleton />;
+  if (bootstrapping && (!isSignedIn || !user)) {
+    return <SellerShellSkeleton pathname={location.pathname} />;
   }
 
   if (!isSignedIn || !user) {
@@ -666,7 +666,9 @@ export function AdminLayout() {
               : 'flex-1 min-w-0 w-full px-2.5 sm:px-4 lg:px-6 py-4 lg:py-5 flex flex-col overflow-x-clip'
           }
         >
-          <Suspense fallback={<SellerPageSkeleton />}>
+          <Suspense
+            fallback={<DashboardRouteSkeleton pathname={location.pathname} />}
+          >
             <Outlet />
           </Suspense>
         </main>

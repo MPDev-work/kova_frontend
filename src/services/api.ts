@@ -45,6 +45,37 @@ const DEFAULT_REQUEST_TIMEOUT_MS = 20_000;
 let memoryAuthToken: string | null = null;
 let memoryGuestSessionId: string | null = null;
 
+const PUBLIC_GET_CACHE_TTL_MS = 30_000;
+const CACHEABLE_PUBLIC_GET_PREFIXES = [
+  '/settings',
+  '/categories',
+  '/shipping/provinces',
+  '/promotions',
+  '/products',
+  '/stores',
+];
+
+const inFlightGetMap = new Map<
+  string,
+  Promise<{ data: unknown; message: string }>
+>();
+const getCacheMap = new Map<
+  string,
+  { expiresAt: number; value: { data: unknown; message: string } }
+>();
+
+export function clearApiCache(): void {
+  getCacheMap.clear();
+  inFlightGetMap.clear();
+}
+
+function isCacheablePublicGetPath(path: string): boolean {
+  const cleanPath = path.split('?')[0] || '';
+  return CACHEABLE_PUBLIC_GET_PREFIXES.some(
+    (prefix) => cleanPath === prefix || cleanPath.startsWith(`${prefix}/`),
+  );
+}
+
 function safeStorageGet(key: string): string | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -77,6 +108,9 @@ export function getAuthToken(): string | null {
 export function setAuthToken(token: string | null): void {
   const prevToken = getAuthToken();
   memoryAuthToken = token || null;
+  if (prevToken !== (token || null)) {
+    clearApiCache();
+  }
   if (token) {
     safeStorageSet(TOKEN_STORAGE_KEY, token);
     if (prevToken !== token) {
@@ -313,105 +347,155 @@ export function toFriendlyErrorMessage(
 
 export async function apiRequest<T>(
   path: string,
-  options: RequestInit & { isFormData?: boolean; timeoutMs?: number } = {},
+  options: RequestInit & {
+    isFormData?: boolean;
+    timeoutMs?: number;
+    bypassCache?: boolean;
+  } = {},
 ): Promise<{ data: T; message: string }> {
   const {
     isFormData,
     timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
     signal: callerSignal,
+    bypassCache = false,
     ...fetchOptions
   } = options;
+  const method = (fetchOptions.method || 'GET').toUpperCase();
   const token = getAuthToken();
-  const headers = new Headers(fetchOptions.headers || {});
-  headers.set('Accept', 'application/json');
-  headers.set('X-Session-ID', getGuestSessionId());
+  const isGetRequest = method === 'GET' && !callerSignal;
+  const cacheKey = `${token ? 'auth' : 'anon'}:${path}`;
+  const isCacheablePublicGet =
+    isGetRequest && !bypassCache && isCacheablePublicGetPath(path);
 
-  if (!isFormData && fetchOptions.body && !headers.has('Content-Type')) {
-    headers.set('Content-Type', 'application/json');
-  }
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-
-  const controller = new AbortController();
-  let timedOut = false;
-  const onCallerAbort = () => controller.abort();
-  if (callerSignal) {
-    if (callerSignal.aborted) {
-      controller.abort();
-    } else {
-      callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+  if (isCacheablePublicGet) {
+    const cached = getCacheMap.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value as { data: T; message: string };
+    }
+    if (cached) {
+      getCacheMap.delete(cacheKey);
     }
   }
-  const timerId =
-    timeoutMs > 0 && typeof window !== 'undefined'
-      ? window.setTimeout(() => {
-          timedOut = true;
-          controller.abort();
-        }, timeoutMs)
-      : undefined;
 
-  let res: Response;
-  try {
-    res = await fetch(`${API_BASE_URL}${path}`, {
-      ...fetchOptions,
-      headers,
-      signal: controller.signal,
-    });
-  } catch (err) {
-    if (timedOut) {
-      throw new ApiError('Request timed out. Please try again.', 408);
+  if (isGetRequest && !bypassCache) {
+    const existingFlight = inFlightGetMap.get(cacheKey);
+    if (existingFlight) {
+      return existingFlight as Promise<{ data: T; message: string }>;
     }
-    if (callerSignal?.aborted || isAbortError(err)) {
-      throw err;
+  }
+
+  const executeRequest = async (): Promise<{ data: T; message: string }> => {
+    const headers = new Headers(fetchOptions.headers || {});
+    headers.set('Accept', 'application/json');
+    headers.set('X-Session-ID', getGuestSessionId());
+
+    if (!isFormData && fetchOptions.body && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
     }
-    throw new ApiError(
-      toFriendlyErrorMessage(err instanceof Error ? err.message : undefined, 0),
-      0,
-    );
-  } finally {
-    if (timerId !== undefined) {
-      window.clearTimeout(timerId);
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
     }
+
+    const controller = new AbortController();
+    let timedOut = false;
+    const onCallerAbort = () => controller.abort();
     if (callerSignal) {
-      callerSignal.removeEventListener('abort', onCallerAbort);
+      if (callerSignal.aborted) {
+        controller.abort();
+      } else {
+        callerSignal.addEventListener('abort', onCallerAbort, { once: true });
+      }
     }
-  }
+    const timerId =
+      timeoutMs > 0 && typeof window !== 'undefined'
+        ? window.setTimeout(() => {
+            timedOut = true;
+            controller.abort();
+          }, timeoutMs)
+        : undefined;
 
-  const text = await res.text();
-  let parsed: unknown;
-  try {
-    parsed = text ? (JSON.parse(text) as unknown) : {};
-  } catch {
-    throw new ApiError(
-      toFriendlyErrorMessage(undefined, res.status),
-      res.status,
-    );
-  }
-
-  const isObj = parsed !== null && typeof parsed === 'object';
-  const json: RawEnvelope<T> = isObj ? (parsed as RawEnvelope<T>) : {};
-
-  if (!res.ok || !isObj || json.success === false) {
-    if (res.status === 401 && token && !AUTH_PUBLIC_PATH_RE.test(path)) {
-      unauthorizedHandler?.({ path, status: res.status });
+    let res: Response;
+    try {
+      res = await fetch(`${API_BASE_URL}${path}`, {
+        ...fetchOptions,
+        headers,
+        signal: controller.signal,
+      });
+    } catch (err) {
+      if (timedOut) {
+        throw new ApiError('Request timed out. Please try again.', 408);
+      }
+      if (callerSignal?.aborted || isAbortError(err)) {
+        throw err;
+      }
+      throw new ApiError(
+        toFriendlyErrorMessage(err instanceof Error ? err.message : undefined, 0),
+        0,
+      );
+    } finally {
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+      if (callerSignal) {
+        callerSignal.removeEventListener('abort', onCallerAbort);
+      }
     }
-    const firstFieldError = json.errors
-      ? Object.values(json.errors).flat()[0]
-      : undefined;
-    throw new ApiError(
-      toFriendlyErrorMessage(firstFieldError || json.message, res.status),
-      res.status,
-      json.errors,
-    );
-  }
 
-  const hasDataKey = Object.prototype.hasOwnProperty.call(json, 'data');
+    const text = await res.text();
+    let parsed: unknown;
+    try {
+      parsed = text ? (JSON.parse(text) as unknown) : {};
+    } catch {
+      throw new ApiError(
+        toFriendlyErrorMessage(undefined, res.status),
+        res.status,
+      );
+    }
 
-  return {
-    data: hasDataKey ? (json.data as T) : (parsed as T),
-    message: json.message || '',
+    const isObj = parsed !== null && typeof parsed === 'object';
+    const json: RawEnvelope<T> = isObj ? (parsed as RawEnvelope<T>) : {};
+
+    if (!res.ok || !isObj || json.success === false) {
+      if (res.status === 401 && token && !AUTH_PUBLIC_PATH_RE.test(path)) {
+        unauthorizedHandler?.({ path, status: res.status });
+      }
+      const firstFieldError = json.errors
+        ? Object.values(json.errors).flat()[0]
+        : undefined;
+      throw new ApiError(
+        toFriendlyErrorMessage(firstFieldError || json.message, res.status),
+        res.status,
+        json.errors,
+      );
+    }
+
+    const hasDataKey = Object.prototype.hasOwnProperty.call(json, 'data');
+    const result = {
+      data: hasDataKey ? (json.data as T) : (parsed as T),
+      message: json.message || '',
+    };
+
+    if (method !== 'GET' && method !== 'HEAD') {
+      clearApiCache();
+    } else if (isCacheablePublicGet) {
+      getCacheMap.set(cacheKey, {
+        expiresAt: Date.now() + PUBLIC_GET_CACHE_TTL_MS,
+        value: result,
+      });
+    }
+
+    return result;
   };
+
+  if (isGetRequest && !bypassCache) {
+    const flight = executeRequest().finally(() => {
+      inFlightGetMap.delete(cacheKey);
+    });
+    inFlightGetMap.set(cacheKey, flight);
+    return flight;
+  }
+
+  return executeRequest();
 }
 
 type RawRecord = Record<string, unknown>;

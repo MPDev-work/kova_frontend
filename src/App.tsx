@@ -30,7 +30,7 @@ import { Layout } from './components/Layout';
 import {
   AuthPageSkeleton,
   CustomerSettingsSkeleton,
-  DashboardShellSkeleton,
+  SellerShellSkeleton,
   StorefrontRouteSkeleton,
 } from './components/Skeleton';
 import { HomePage } from './pages/client/HomePage';
@@ -269,7 +269,7 @@ function RouteLoadingFallback() {
   const { pathname } = useLocation();
 
   if (pathname.startsWith('/admin') || pathname.startsWith('/seller')) {
-    return <DashboardShellSkeleton />;
+    return <SellerShellSkeleton pathname={pathname} />;
   }
 
   if (pathname.startsWith('/account') || pathname.startsWith('/orders')) {
@@ -292,7 +292,7 @@ function RequireAuth({ children }: { children: ReactNode }) {
   const { bootstrapping, isSignedIn, user } = useStore();
   const location = useLocation();
 
-  if (bootstrapping) {
+  if (bootstrapping && (!isSignedIn || !user)) {
     return <RouteLoadingFallback />;
   }
 
@@ -321,7 +321,7 @@ function RequireRole({
   const { bootstrapping, isSignedIn, user } = useStore();
   const location = useLocation();
 
-  if (bootstrapping) {
+  if (bootstrapping && (!isSignedIn || !user)) {
     return <RouteLoadingFallback />;
   }
 

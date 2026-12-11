@@ -3,10 +3,12 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { useLocation } from 'react-router-dom';
+import { scheduleWhenIdle } from '../utils/idleSchedule';
 import {
   ApiError,
   authApi,
@@ -731,14 +733,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       storeRes,
       prodRes,
       promoRes,
-      provRes,
     ] = await Promise.allSettled([
       catalogApi.getSettings(),
       catalogApi.getCategories(),
       catalogApi.getStores({ per_page: 50 }),
       catalogApi.getProducts({ per_page: 50 }),
       catalogApi.getPromotions(),
-      catalogApi.getProvinces(),
     ]);
 
     if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value.data);
@@ -747,8 +747,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (storeRes.status === 'fulfilled') setStores(storeRes.value);
     if (prodRes.status === 'fulfilled') setProducts(prodRes.value.products);
     if (promoRes.status === 'fulfilled') setPromotions(promoRes.value);
-    if (provRes.status === 'fulfilled')
-      setProvinces(Array.isArray(provRes.value.data) ? provRes.value.data : []);
+
+    scheduleWhenIdle(() => {
+      void catalogApi
+        .getProvinces()
+        .then((provRes) => {
+          setProvinces(Array.isArray(provRes.data) ? provRes.data : []);
+        })
+        .catch(() => {});
+    });
   }, []);
 
   const refreshCart = useCallback(async () => {
@@ -815,21 +822,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [isCustomerAccount]);
 
   const loadAuthenticatedData = useCallback(async () => {
-    const [wishRes, ordRes, addrRes, revRes, tckRes, followRes] =
-      await Promise.allSettled([
-        wishlistApi.getWishlist(),
-        orderApi.getOrders(30),
+    const [wishRes, ordRes, followRes] = await Promise.allSettled([
+      wishlistApi.getWishlist(),
+      orderApi.getOrders(30),
+      customerApi.getFollowingStores(),
+    ]);
+    if (wishRes.status === 'fulfilled') setWishlist(wishRes.value);
+    if (ordRes.status === 'fulfilled') setOrders(ordRes.value);
+    if (followRes.status === 'fulfilled') setFollowedStores(followRes.value);
+
+    scheduleWhenIdle(() => {
+      void Promise.allSettled([
         customerApi.getAddresses(),
         customerApi.getMyReviews(),
         customerApi.getTickets(),
-        customerApi.getFollowingStores(),
-      ]);
-    if (wishRes.status === 'fulfilled') setWishlist(wishRes.value);
-    if (ordRes.status === 'fulfilled') setOrders(ordRes.value);
-    if (addrRes.status === 'fulfilled') setAddresses(addrRes.value);
-    if (revRes.status === 'fulfilled') setReviews(revRes.value);
-    if (tckRes.status === 'fulfilled') setTickets(tckRes.value);
-    if (followRes.status === 'fulfilled') setFollowedStores(followRes.value);
+      ]).then(([addrRes, revRes, tckRes]) => {
+        if (addrRes.status === 'fulfilled') setAddresses(addrRes.value);
+        if (revRes.status === 'fulfilled') setReviews(revRes.value);
+        if (tckRes.status === 'fulfilled') setTickets(tckRes.value);
+      });
+    });
   }, []);
 
   const resetUserSessionState = useCallback(
@@ -1018,16 +1030,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      const isDashboardRoute =
+        pathnameRef.current.startsWith('/seller') ||
+        pathnameRef.current.startsWith('/admin');
       const tasks: Promise<void>[] = [];
 
       if (!catalogBootedRef.current) {
-        tasks.push(
-          refreshCatalog()
-            .then(() => {
-              if (mounted) catalogBootedRef.current = true;
-            })
-            .catch(() => {}),
-        );
+        const catalogPromise = refreshCatalog()
+          .then(() => {
+            if (mounted) catalogBootedRef.current = true;
+          })
+          .catch(() => {});
+        if (!isDashboardRoute) {
+          tasks.push(catalogPromise);
+        }
       }
 
       if (!sessionBootedRef.current || (token && isCustomerAccount(userRef.current) && !customerDataBootedRef.current)) {
@@ -2318,6 +2334,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     Number(settings.khr_exchange_rate ?? settings.exchange_rate_khr) ||
     DEFAULT_KHR_RATE;
 
+  const wishlistIds = useMemo(() => wishlist.map((p) => p.id), [wishlist]);
+  const followedStoreIds = useMemo(
+    () => followedStores.map((s) => s.id),
+    [followedStores],
+  );
+  const visibleNotifications = useMemo(
+    () => (user ? notifications : []),
+    [user, notifications],
+  );
+  const visibleUnreadCount = user ? unreadNotificationsCount : 0;
+
   return (
     <StoreContext.Provider
       value={{
@@ -2358,12 +2385,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         applyCoupon,
         removeCoupon,
         wishlist,
-        wishlistIds: wishlist.map((p) => p.id),
+        wishlistIds,
         refreshWishlist,
         toggleWishlist,
         moveAllWishlistToCart,
         followedStores,
-        followedStoreIds: followedStores.map((s) => s.id),
+        followedStoreIds,
         refreshFollowing,
         toggleFollowStore,
         recentlyViewedIds,
@@ -2385,8 +2412,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         refreshTickets,
         createTicket,
         replyTicket,
-        notifications: user ? notifications : [],
-        unreadNotificationsCount: user ? unreadNotificationsCount : 0,
+        notifications: visibleNotifications,
+        unreadNotificationsCount: visibleUnreadCount,
         refreshNotifications,
         markNotificationRead,
         markAllNotificationsRead,

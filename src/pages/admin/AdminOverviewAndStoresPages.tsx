@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useDebouncedValue } from '../../utils/useDebouncedValue';
 import { useStore } from '../../context/StoreContext';
 import { ApiError } from '../../services/api';
 import {
@@ -949,6 +950,7 @@ export function AdminStoresPage() {
 
   const [filterMode, setFilterMode] = useState<StoreFilterMode>(initialFilter);
   const [search, setSearch] = useState(searchParams.get('search') || '');
+  const debouncedSearch = useDebouncedValue(search, 200);
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
 
@@ -1026,7 +1028,7 @@ export function AdminStoresPage() {
 
   const isAppTab = filterMode === 'pending_apps';
 
-  const q = search.trim().toLowerCase();
+  const q = debouncedSearch.trim().toLowerCase();
 
   const filteredStores = useMemo(() => {
     return visibleStores.filter((s) => {

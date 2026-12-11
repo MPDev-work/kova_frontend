@@ -12,7 +12,6 @@
   "dependencies": {
     "@sothikhorn/cambodia-gazetteer": "^2.2.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/qrcode": "^1.5.6",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.77.0",
     "qrcode": "^1.5.4",
@@ -24,6 +23,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.2",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { jsPDF } from 'jspdf';
+import type { jsPDF as JsPDFType } from 'jspdf';
 import type { SellerOrderItem } from '../services/dashboardApi';
 import { DashboardModal } from './DashboardPrimitives';
 import { FigmaIcon, ICON_STROKE_WIDTH } from './FigmaIcon';
@@ -220,6 +220,7 @@ function buildReceiptModel(
 }
 
 async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
+  const { jsPDF } = await import('jspdf');
   const PAGE_W = 80;
   const MARGIN_X = 5;
   const CONTENT_W = PAGE_W - MARGIN_X * 2;
@@ -228,7 +229,7 @@ async function exportPosReceiptPdf(model: ReceiptDataModel): Promise<void> {
 
   const logoAsset = await loadImageAsPngDataUrl('/images/kova-logo.png');
 
-  const drawReceipt = (doc: jsPDF, dryRun: boolean): number => {
+  const drawReceipt = (doc: JsPDFType, dryRun: boolean): number => {
     let y = 7;
 
     const drawDottedDivider = () => {

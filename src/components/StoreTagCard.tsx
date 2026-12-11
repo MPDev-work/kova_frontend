@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
+import { optimizeImageUrl } from '../utils/imageOptimization';
 import { FigmaIcon } from './FigmaIcon';
 import { VerifiedBadge } from './VerifiedBadge';
 import {
@@ -30,7 +31,7 @@ interface StoreTagCardProps {
   }) => void;
 }
 
-export function StoreTagCard({
+export const StoreTagCard = memo(function StoreTagCard({
   store,
   productsCount,
   variant = 'card',
@@ -99,8 +100,10 @@ export function StoreTagCard({
           >
             {store.logo && store.logo.trim() ? (
               <img
-                src={store.logo.trim()}
+                src={optimizeImageUrl(store.logo.trim(), 320)}
                 alt={store.name}
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover"
               />
             ) : (
@@ -182,4 +185,4 @@ export function StoreTagCard({
       </div>
     </div>
   );
-}
+});

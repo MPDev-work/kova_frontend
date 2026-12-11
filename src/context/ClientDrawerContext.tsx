@@ -1,19 +1,41 @@
 import {
+  Suspense,
   createContext,
+  lazy,
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { CartDrawer } from '../components/CartDrawer';
-import { CheckoutDrawer } from '../components/CheckoutDrawer';
-import { MessagesDrawer } from '../components/MessagesDrawer';
-import { NotificationModal } from '../components/NotificationModal';
-import { WishlistDrawer } from '../components/WishlistDrawer';
 import type { MessengerStartRequest } from '../components/MessengerWorkspace';
+
+const CartDrawer = lazy(() =>
+  import('../components/CartDrawer').then((m) => ({ default: m.CartDrawer })),
+);
+const CheckoutDrawer = lazy(() =>
+  import('../components/CheckoutDrawer').then((m) => ({
+    default: m.CheckoutDrawer,
+  })),
+);
+const MessagesDrawer = lazy(() =>
+  import('../components/MessagesDrawer').then((m) => ({
+    default: m.MessagesDrawer,
+  })),
+);
+const NotificationModal = lazy(() =>
+  import('../components/NotificationModal').then((m) => ({
+    default: m.NotificationModal,
+  })),
+);
+const WishlistDrawer = lazy(() =>
+  import('../components/WishlistDrawer').then((m) => ({
+    default: m.WishlistDrawer,
+  })),
+);
 
 export type ClientDrawerType =
   | 'wishlist'
@@ -22,6 +44,8 @@ export type ClientDrawerType =
   | 'checkout'
   | 'notifications'
   | null;
+
+type NonNullDrawer = Exclude<ClientDrawerType, null>;
 
 export interface OpenMessagesOptions {
   chatId?: number | null;
@@ -56,12 +80,27 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [activeDrawer, setActiveDrawer] = useState<ClientDrawerType>(null);
+  const [visitedDrawers, setVisitedDrawers] = useState<
+    Record<NonNullDrawer, boolean>
+  >({
+    wishlist: false,
+    cart: false,
+    messages: false,
+    checkout: false,
+    notifications: false,
+  });
   const [checkoutNonce, setCheckoutNonce] = useState(0);
   const [messageChatId, setMessageChatId] = useState<number | null>(null);
   const [messageStartRequest, setMessageStartRequest] =
     useState<MessengerStartRequest | null>(null);
   const startNonceRef = useRef(0);
   const prevPathRef = useRef(location.pathname);
+
+  const markVisited = useCallback((drawer: NonNullDrawer) => {
+    setVisitedDrawers((prev) =>
+      prev[drawer] ? prev : { ...prev, [drawer]: true },
+    );
+  }, []);
 
   const closeDrawer = useCallback(() => {
     setActiveDrawer(null);
@@ -97,11 +136,13 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
         navigate('/wishlist');
         return;
       }
-      setActiveDrawer((prev) =>
-        options?.toggle && prev === 'wishlist' ? null : 'wishlist',
-      );
+      setActiveDrawer((prev) => {
+        const next = options?.toggle && prev === 'wishlist' ? null : 'wishlist';
+        if (next === 'wishlist') markVisited('wishlist');
+        return next;
+      });
     },
-    [navigate],
+    [navigate, markVisited],
   );
 
   const openCart = useCallback(
@@ -110,11 +151,13 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
         navigate('/cart');
         return;
       }
-      setActiveDrawer((prev) =>
-        options?.toggle && prev === 'cart' ? null : 'cart',
-      );
+      setActiveDrawer((prev) => {
+        const next = options?.toggle && prev === 'cart' ? null : 'cart';
+        if (next === 'cart') markVisited('cart');
+        return next;
+      });
     },
-    [navigate],
+    [navigate, markVisited],
   );
 
   const openCheckout = useCallback(
@@ -125,10 +168,11 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
         );
         return;
       }
+      markVisited('checkout');
       setCheckoutNonce((n) => n + 1);
       setActiveDrawer('checkout');
     },
-    [navigate],
+    [navigate, markVisited],
   );
 
   const openMessages = useCallback(
@@ -175,65 +219,92 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
         setMessageChatId(options?.chatId ?? null);
       }
 
+      markVisited('messages');
       setActiveDrawer('messages');
     },
-    [navigate, activeDrawer],
+    [navigate, activeDrawer, markVisited],
   );
 
   const openNotifications = useCallback(
     (options?: { toggle?: boolean }) => {
-      setActiveDrawer((prev) =>
-        options?.toggle && prev === 'notifications' ? null : 'notifications',
-      );
+      setActiveDrawer((prev) => {
+        const next =
+          options?.toggle && prev === 'notifications' ? null : 'notifications';
+        if (next === 'notifications') markVisited('notifications');
+        return next;
+      });
     },
-    [],
+    [markVisited],
+  );
+
+  const contextValue = useMemo<ClientDrawerContextValue>(
+    () => ({
+      activeDrawer,
+      openWishlist,
+      openCart,
+      openCheckout,
+      openMessages,
+      openNotifications,
+      closeDrawer,
+    }),
+    [
+      activeDrawer,
+      openWishlist,
+      openCart,
+      openCheckout,
+      openMessages,
+      openNotifications,
+      closeDrawer,
+    ],
   );
 
   return (
-    <ClientDrawerContext.Provider
-      value={{
-        activeDrawer,
-        openWishlist,
-        openCart,
-        openCheckout,
-        openMessages,
-        openNotifications,
-        closeDrawer,
-      }}
-    >
+    <ClientDrawerContext.Provider value={contextValue}>
       {children}
 
-      <WishlistDrawer
-        open={activeDrawer === 'wishlist'}
-        onClose={closeDrawer}
-        onOpenCart={() => openCart()}
-      />
+      <Suspense fallback={null}>
+        {visitedDrawers.wishlist && (
+          <WishlistDrawer
+            open={activeDrawer === 'wishlist'}
+            onClose={closeDrawer}
+            onOpenCart={() => openCart()}
+          />
+        )}
 
-      <CartDrawer
-        open={activeDrawer === 'cart'}
-        onClose={closeDrawer}
-        onOpenWishlist={() => openWishlist()}
-        onProceedToCheckout={() => openCheckout({ mode: 'cart' })}
-      />
+        {visitedDrawers.cart && (
+          <CartDrawer
+            open={activeDrawer === 'cart'}
+            onClose={closeDrawer}
+            onOpenWishlist={() => openWishlist()}
+            onProceedToCheckout={() => openCheckout({ mode: 'cart' })}
+          />
+        )}
 
-      <CheckoutDrawer
-        open={activeDrawer === 'checkout'}
-        openNonce={checkoutNonce}
-        onClose={closeDrawer}
-        onBackToCart={() => openCart()}
-      />
+        {visitedDrawers.checkout && (
+          <CheckoutDrawer
+            open={activeDrawer === 'checkout'}
+            openNonce={checkoutNonce}
+            onClose={closeDrawer}
+            onBackToCart={() => openCart()}
+          />
+        )}
 
-      <MessagesDrawer
-        open={activeDrawer === 'messages'}
-        onClose={closeDrawer}
-        initialChatId={messageChatId}
-        startRequest={messageStartRequest}
-      />
+        {visitedDrawers.messages && (
+          <MessagesDrawer
+            open={activeDrawer === 'messages'}
+            onClose={closeDrawer}
+            initialChatId={messageChatId}
+            startRequest={messageStartRequest}
+          />
+        )}
 
-      <NotificationModal
-        open={activeDrawer === 'notifications'}
-        onClose={closeDrawer}
-      />
+        {visitedDrawers.notifications && (
+          <NotificationModal
+            open={activeDrawer === 'notifications'}
+            onClose={closeDrawer}
+          />
+        )}
+      </Suspense>
     </ClientDrawerContext.Provider>
   );
 }

@@ -1,12 +1,86 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useClientDrawer } from '../context/ClientDrawerContext';
 import { useStore } from '../context/StoreContext';
 import { getAuthToken } from '../services/api';
-import { FigmaIcon } from './FigmaIcon';
+import { optimizeImageUrl } from '../utils/imageOptimization';
+import { useDebouncedValue } from '../utils/useDebouncedValue';
+import { FigmaIcon, type FigmaIconName } from './FigmaIcon';
 import { KovaLogo } from './KovaLogo';
 import { ProfilePillSkeleton } from './Skeleton';
 import { VerifiedBadge } from './VerifiedBadge';
+
+interface ProfileMenuEntry {
+  key: string;
+  label: string;
+  icon: FigmaIconName;
+  to?: string;
+  onSelect?: () => void;
+  rightSlot?: ReactNode;
+  danger?: boolean;
+}
+
+const MENU_ROW_BASE =
+  'group w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-[16px] text-[14.5px] font-medium transition-colors text-left';
+
+function ProfileMenuItem({
+  item,
+  onClose,
+}: {
+  item: ProfileMenuEntry;
+  onClose: () => void;
+}) {
+  const rowTone = item.danger
+    ? 'text-[#171717] hover:bg-[#fdecec] hover:text-[#e5322d]'
+    : 'text-[#171717] hover:bg-[#f4f4f4]';
+  const iconTone = item.danger
+    ? 'text-[#222222] group-hover:text-[#e5322d]'
+    : 'text-[#222222]';
+
+  const content = (
+    <>
+      <span className="inline-flex items-center gap-3 min-w-0">
+        <FigmaIcon
+          name={item.icon}
+          className={`w-[18px] h-[18px] shrink-0 transition-colors ${iconTone}`}
+        />
+        <span className="truncate">{item.label}</span>
+      </span>
+      {item.rightSlot}
+    </>
+  );
+
+  if (item.to) {
+    return (
+      <Link
+        to={item.to}
+        role="menuitem"
+        onClick={onClose}
+        className={`${MENU_ROW_BASE} ${rowTone}`}
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={() => {
+        onClose();
+        item.onSelect?.();
+      }}
+      className={`${MENU_ROW_BASE} ${rowTone}`}
+    >
+      {content}
+    </button>
+  );
+}
+
+function formatBadgeCount(count: number): string {
+  return count > 99 ? '99+' : String(count);
+}
 
 export function Header() {
   const {
@@ -14,8 +88,13 @@ export function Header() {
     isSignedIn,
     user,
     products,
+    addresses,
+    orders,
+    wishlistIds,
+    notifications,
     unreadNotificationsCount,
     signOut,
+    showToast,
   } = useStore();
   const { activeDrawer, openWishlist, openMessages, openNotifications } =
     useClientDrawer();
@@ -24,35 +103,54 @@ export function Header() {
   const [query, setQuery] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [language, setLanguage] = useState<'English' | 'ខ្មែរ'>('English');
+  const [showLangMenu, setShowLangMenu] = useState(false);
 
   const searchRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
+  const langRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (searchRef.current && !searchRef.current.contains(target)) {
         setShowSuggestions(false);
       }
-      if (
-        profileRef.current &&
-        !profileRef.current.contains(e.target as Node)
-      ) {
+      if (profileRef.current && !profileRef.current.contains(target)) {
         setShowProfileMenu(false);
+      }
+      if (langRef.current && !langRef.current.contains(target)) {
+        setShowLangMenu(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowSuggestions(false);
+        setShowProfileMenu(false);
+        setShowLangMenu(false);
       }
     };
     document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
-  const matchedProducts = query.trim()
-    ? products
-        .filter(
-          (p) =>
-            p.name.toLowerCase().includes(query.toLowerCase()) ||
-            p.category_name.toLowerCase().includes(query.toLowerCase()),
-        )
-        .slice(0, 5)
-    : [];
+  const debouncedQuery = useDebouncedValue(query, 180);
+
+  const matchedProducts = useMemo(() => {
+    const q = debouncedQuery.trim().toLowerCase();
+    if (!q) return [];
+    return products
+      .filter(
+        (p) =>
+          p.name.toLowerCase().includes(q) ||
+          p.category_name.toLowerCase().includes(q),
+      )
+      .slice(0, 5);
+  }, [debouncedQuery, products]);
 
   const handleSearch = (term?: string) => {
     const value = (term ?? query).trim();
@@ -72,112 +170,389 @@ export function Header() {
     .slice(0, 2)
     .toUpperCase();
 
-  return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-[12px] border-b border-[#dfdfe7]">
-      <div className="kova-container px-3.5 md:px-4 lg:px-5 py-2.5 flex flex-col gap-2.5 md:gap-3">
-        <div className="flex items-center justify-between gap-2.5 md:gap-4">
-          <div className="hidden md:block shrink-0">
-            <KovaLogo size="md" linkState={{ allowStorefront: true }} />
-          </div>
+  const isAdmin = Boolean(
+    user?.roles?.includes('admin') || user?.roles?.includes('root_admin'),
+  );
+  const isApprovedSeller = Boolean(user?.store?.status === 'approved');
+  const isSellerOrPending = Boolean(
+    user &&
+    (user.roles?.includes('store_owner') ||
+      (user.store && user.store.status !== 'rejected')),
+  );
 
+  const activeOrdersCount = useMemo(
+    () =>
+      orders.filter(
+        (o) => !['delivered', 'cancelled', 'refunded'].includes(o.status),
+      ).length,
+    [orders],
+  );
+  const unreadMessagesCount = useMemo(
+    () =>
+      notifications.filter((n) => !n.read_at && n.type === 'message').length,
+    [notifications],
+  );
+  const wishlistCount = wishlistIds.length;
+
+  const primaryMenuItems: ProfileMenuEntry[] = [
+    {
+      key: 'profile',
+      label: 'Profile',
+      icon: 'user',
+      to: '/account/profile',
+    },
+    {
+      key: 'orders',
+      label: 'Orders',
+      icon: 'package',
+      to: '/account/orders',
+      rightSlot:
+        activeOrdersCount > 0 ? (
+          <span className="bg-[#ffefe6] text-[#ff6e20] text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0">
+            {formatBadgeCount(activeOrdersCount)}
+          </span>
+        ) : undefined,
+    },
+    {
+      key: 'wishlist',
+      label: 'Wishlist',
+      icon: 'heart',
+      onSelect: () => openWishlist(),
+      rightSlot:
+        wishlistCount > 0 ? (
+          <span className="bg-[#f4f4f4] group-hover:bg-white text-[#555555] text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0">
+            {formatBadgeCount(wishlistCount)}
+          </span>
+        ) : undefined,
+    },
+    {
+      key: 'messages',
+      label: 'Messages',
+      icon: 'message-square',
+      onSelect: () => openMessages(),
+      rightSlot:
+        unreadMessagesCount > 0 ? (
+          <span className="bg-[#ffefe6] text-[#ff6e20] text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0">
+            {formatBadgeCount(unreadMessagesCount)}
+          </span>
+        ) : undefined,
+    },
+    {
+      key: 'notifications',
+      label: 'Notifications',
+      icon: 'bell',
+      onSelect: () => openNotifications(),
+      rightSlot:
+        unreadNotificationsCount > 0 ? (
+          <span className="bg-[#ffefe6] text-[#ff6e20] text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0">
+            {formatBadgeCount(unreadNotificationsCount)}
+          </span>
+        ) : undefined,
+    },
+    ...(isAdmin
+      ? [
+          {
+            key: 'admin',
+            label: 'Admin Console',
+            icon: 'shield' as const,
+            to: '/admin',
+            rightSlot: (
+              <span className="bg-[#171717] text-white text-[10.5px] font-bold tracking-[0.03em] px-2 py-0.5 rounded-[7px] inline-flex items-center gap-1 shrink-0">
+                <FigmaIcon name="zap" className="w-3 h-3 text-[#ff6e20]" />
+                ADMIN
+              </span>
+            ),
+          },
+        ]
+      : []),
+    ...(isApprovedSeller
+      ? [
+          {
+            key: 'seller-center',
+            label: 'Seller Center',
+            icon: 'shopping-bag' as const,
+            to: '/seller',
+            rightSlot: (
+              <span className="bg-[#ffefe6] border border-[#ffdfcd] text-[#ff6e20] text-[10.5px] font-bold tracking-[0.03em] px-2 py-0.5 rounded-[7px] inline-flex items-center gap-1 shrink-0">
+                <FigmaIcon name="zap" className="w-3 h-3" />
+                SELLER
+              </span>
+            ),
+          },
+        ]
+      : []),
+    ...(!isAdmin && !isApprovedSeller
+      ? [
+          {
+            key: 'sell-on-kova',
+            label: 'Sell on Kova',
+            icon: 'shopping-bag' as const,
+            to: isSellerOrPending ? '/seller' : '/become-a-seller',
+            rightSlot: (
+              <span className="bg-[#ffefe6] border border-[#ffdfcd] text-[#ff6e20] text-[10.5px] font-bold tracking-[0.03em] px-2 py-0.5 rounded-[7px] inline-flex items-center gap-1 shrink-0">
+                <FigmaIcon name="zap" className="w-3 h-3" />
+                {isSellerOrPending ? 'PENDING' : 'SELLER'}
+              </span>
+            ),
+          },
+        ]
+      : []),
+    {
+      key: 'settings',
+      label: 'Settings',
+      icon: 'sliders',
+      to: '/account/security',
+    },
+  ];
+
+  const utilityMenuItems: ProfileMenuEntry[] = [
+    {
+      key: 'help-center',
+      label: 'Help center',
+      icon: 'help-circle',
+      to: '/help',
+    },
+    {
+      key: 'sign-out',
+      label: 'Sign out',
+      icon: 'log-out',
+      danger: true,
+      onSelect: () => {
+        void signOut()
+          .catch(() => {})
+          .finally(() => navigate('/login'));
+      },
+    },
+  ];
+
+  const deliveryLabel =
+    isSignedIn && addresses.length > 0
+      ? (addresses.find((a) => a.is_default) ?? addresses[0])?.province ||
+        'Cambodia'
+      : 'Cambodia';
+
+  return (
+    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-[12px] border-b border-[#ececec]">
+      <div className="w-full bg-[#d74012] text-white">
+        <div className="kova-container px-3.5 md:px-5 h-[34px] md:h-[40px] flex items-center justify-center md:justify-between gap-4">
           <div
-            ref={searchRef}
-            className="relative flex-1 min-w-0 md:max-w-[640px]"
+            ref={langRef}
+            className="hidden md:flex items-center relative shrink-0"
           >
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSearch();
-              }}
-              className="flex items-center h-[42px] rounded-full border border-[#ff6e20] bg-white pl-3.5 md:pl-4 pr-[3px] focus-within:ring-2 focus-within:ring-[#ff6e20]/20"
+            <button
+              type="button"
+              onClick={() => setShowLangMenu((v) => !v)}
+              aria-expanded={showLangMenu}
+              aria-haspopup="menu"
+              className="inline-flex items-center gap-[4px] text-[14px] font-normal tracking-[-0.28px] text-white hover:opacity-90 transition-opacity"
             >
-              <input
-                type="text"
-                maxLength={120}
-                value={query}
-                onFocus={() => setShowSuggestions(true)}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setShowSuggestions(true);
-                }}
-                placeholder="Search products..."
-                className="flex-1 bg-transparent text-[13px] md:text-[14px] text-black placeholder:text-[#ababab] tracking-[-0.28px] outline-none min-w-0"
+              <span className="inline-flex items-center gap-[3px]">
+                <FigmaIcon
+                  name="globe"
+                  className="w-[14px] h-[14px] text-white"
+                />
+                <span>{language}</span>
+              </span>
+              <FigmaIcon
+                name="chevron-down"
+                className="w-[14px] h-[14px] text-white"
               />
-              {query && (
+            </button>
+
+            {showLangMenu && (
+              <div
+                role="menu"
+                className="absolute left-0 top-[30px] w-[156px] bg-white border border-[#ececec] rounded-[14px] shadow-xl p-1.5 z-50 text-black flex flex-col gap-0.5"
+              >
                 <button
                   type="button"
-                  onClick={() => setQuery('')}
-                  className="p-1 text-[#979797] hover:text-black mr-1"
-                  aria-label="Clear search"
+                  role="menuitem"
+                  onClick={() => {
+                    setLanguage('English');
+                    setShowLangMenu(false);
+                  }}
+                  className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors ${
+                    language === 'English'
+                      ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
+                      : 'hover:bg-[#f7f7f7] text-black'
+                  }`}
                 >
-                  <FigmaIcon name="x" className="w-4 h-4" />
+                  English
                 </button>
-              )}
-              <button
-                type="submit"
-                aria-label="Search"
-                className="h-[34px] w-[68px] md:h-[36px] md:w-[76px] rounded-full bg-[#ff6e20] hover:bg-[#e85d12] transition-colors flex items-center justify-center shrink-0 text-white"
-              >
-                <FigmaIcon name="search" className="w-4 h-4 text-white" />
-              </button>
-            </form>
-
-            {showSuggestions && query.trim().length > 0 && (
-              <div className="absolute left-0 right-0 top-[48px] bg-white border border-[#ececec] rounded-[24px] shadow-xl p-3.5 z-50">
-                {matchedProducts.length > 0 ? (
-                  <div className="flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-[12px] text-[#767676] px-2">
-                      <span>Matching products</span>
-                      <button
-                        type="button"
-                        onClick={() => handleSearch()}
-                        className="text-[#ff6e20] font-semibold hover:underline"
-                      >
-                        View all results
-                      </button>
-                    </div>
-                    {matchedProducts.map((p) => (
-                      <button
-                        key={p.id}
-                        type="button"
-                        onClick={() => {
-                          setShowSuggestions(false);
-                          navigate(`/product/${p.slug}`);
-                        }}
-                        className="flex items-center gap-3 p-2 rounded-[14px] hover:bg-[#f7f7f7] text-left transition-colors"
-                      >
-                        {p.image ? (
-                          <img
-                            src={p.image}
-                            alt={p.name}
-                            className="w-10 h-10 rounded-[10px] object-cover shrink-0 border border-[#ececec]"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 rounded-[10px] bg-[#f7f7f7] border border-[#ececec] shrink-0" />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-[13.5px] font-medium text-black truncate">
-                            {p.name}
-                          </p>
-                          <p className="text-[11.5px] text-[#767676] truncate">
-                            {p.store_name}
-                          </p>
-                        </div>
-                        <span className="text-[14px] font-bold text-[#ff6e20] shrink-0">
-                          ${p.price.toFixed(2)}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-[13px] text-[#767676] px-2 py-1">
-                    Press Enter to search “{query}”
-                  </p>
-                )}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setLanguage('ខ្មែរ');
+                    setShowLangMenu(false);
+                    showToast(
+                      'Khmer translation is coming soon — English remains available.',
+                    );
+                  }}
+                  className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors ${
+                    language === 'ខ្មែរ'
+                      ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
+                      : 'hover:bg-[#f7f7f7] text-black'
+                  }`}
+                >
+                  ខ្មែរ (Khmer)
+                </button>
               </div>
             )}
           </div>
 
+          <Link
+            to="/promotion"
+            className="text-[12px] md:text-[14px] font-normal tracking-[-0.28px] text-white hover:opacity-90 transition-opacity whitespace-nowrap truncate md:hidden lg:inline-flex items-center"
+          >
+            🎫 Get 20% off voucher for new user 🔥
+          </Link>
+
+          <nav
+            aria-label="Utility links"
+            className="hidden md:flex items-center gap-5 lg:gap-[24px] text-[14px] font-normal tracking-[-0.28px] text-white whitespace-nowrap shrink-0"
+          >
+            <Link to="/about" className="hover:opacity-85 transition-opacity">
+              About
+            </Link>
+            <Link to="/help" className="hover:opacity-85 transition-opacity">
+              Help
+            </Link>
+            <Link
+              to="/help#faq"
+              className="hover:opacity-85 transition-opacity"
+            >
+              FAQ
+            </Link>
+            <Link
+              to={isSellerOrPending ? '/seller' : '/become-a-seller'}
+              className="hover:opacity-85 transition-opacity"
+            >
+              {isSellerOrPending ? 'Seller Center' : 'Become a Seller'}
+            </Link>
+          </nav>
+        </div>
+      </div>
+
+      <div className="kova-container px-3.5 md:px-5 h-[60px] flex items-center justify-between gap-2.5 md:gap-5">
+        <div className="hidden md:block shrink-0">
+          <KovaLogo size="md" linkState={{ allowStorefront: true }} />
+        </div>
+
+        <div ref={searchRef} className="relative flex-1 min-w-0 max-w-[878px]">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSearch();
+            }}
+            className="flex items-center h-[42px] rounded-full border border-[#ff6e20] bg-white pl-4 md:pl-[23px] pr-[3px] gap-2 md:gap-3 focus-within:ring-2 focus-within:ring-[#ff6e20]/20"
+          >
+            <input
+              type="text"
+              maxLength={120}
+              value={query}
+              onFocus={() => setShowSuggestions(true)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setShowSuggestions(true);
+              }}
+              placeholder="T-shirt, Phone case, Pants ..."
+              className="flex-1 bg-transparent text-[13px] md:text-[14px] text-black placeholder:text-[#ababab] tracking-[-0.28px] outline-none min-w-0"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="p-1 text-[#979797] hover:text-black shrink-0"
+                aria-label="Clear search"
+              >
+                <FigmaIcon name="x" className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                showToast(
+                  'Visual search is coming soon — try searching by keyword!',
+                )
+              }
+              aria-label="Visual search"
+              title="Visual search"
+              className="p-1 text-[#ff6e20] hover:text-[#e85d12] transition-colors shrink-0"
+            >
+              <FigmaIcon
+                name="camera"
+                className="w-[22px] h-[22px] md:w-[24px] md:h-[24px]"
+              />
+            </button>
+            <button
+              type="submit"
+              aria-label="Search"
+              className="h-[36px] w-[64px] md:w-[76px] rounded-full bg-[#ff6e20] hover:bg-[#e85d12] transition-colors flex items-center justify-center shrink-0 text-white"
+            >
+              <FigmaIcon name="search" className="w-4 h-4 text-white" />
+            </button>
+          </form>
+
+          {showSuggestions && query.trim().length > 0 && (
+            <div className="absolute left-0 right-0 top-[48px] bg-white border border-[#ececec] rounded-[24px] shadow-xl p-3.5 z-50">
+              {matchedProducts.length > 0 ? (
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center justify-between text-[12px] text-[#767676] px-2">
+                    <span>Matching products</span>
+                    <button
+                      type="button"
+                      onClick={() => handleSearch()}
+                      className="text-[#ff6e20] font-semibold hover:underline"
+                    >
+                      View all results
+                    </button>
+                  </div>
+                  {matchedProducts.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        setShowSuggestions(false);
+                        navigate(`/product/${p.slug}`);
+                      }}
+                      className="flex items-center gap-3 p-2 rounded-[14px] hover:bg-[#f7f7f7] text-left transition-colors"
+                    >
+                      {p.image ? (
+                        <img
+                          src={optimizeImageUrl(p.image, 120)}
+                          alt={p.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-10 h-10 rounded-[10px] object-cover shrink-0 border border-[#ececec]"
+                        />
+                      ) : (
+                        <div className="w-10 h-10 rounded-[10px] bg-[#f7f7f7] border border-[#ececec] shrink-0" />
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[13.5px] font-medium text-black truncate">
+                          {p.name}
+                        </p>
+                        <p className="text-[11.5px] text-[#767676] truncate">
+                          {p.store_name}
+                        </p>
+                      </div>
+                      <span className="text-[14px] font-bold text-[#ff6e20] shrink-0">
+                        ${p.price.toFixed(2)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-[13px] text-[#767676] px-2 py-1">
+                  Press Enter to search “{query}”
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2.5 md:gap-5 lg:gap-[24px] shrink-0">
           <button
             type="button"
             onClick={() => openNotifications({ toggle: true })}
@@ -199,6 +574,25 @@ export function Header() {
             )}
           </button>
 
+          <Link
+            to={isSignedIn ? '/account/addresses' : '/free-delivery'}
+            className="group hidden lg:flex flex-col items-center justify-center shrink-0 min-w-[100px]"
+            aria-label={`Delivery to ${deliveryLabel}`}
+          >
+            <span className="text-[12px] font-normal leading-tight text-black text-center whitespace-nowrap">
+              Delivery to
+            </span>
+            <span className="inline-flex items-center gap-[2px] text-[#ff6e20] group-hover:text-[#e85d12] transition-colors">
+              <FigmaIcon
+                name="map-pin"
+                className="w-[14px] h-[14px] shrink-0"
+              />
+              <span className="text-[16px] font-medium leading-tight whitespace-nowrap max-w-[120px] truncate">
+                {deliveryLabel}
+              </span>
+            </span>
+          </Link>
+
           <div className="hidden md:flex items-center shrink-0">
             {bootstrapping && (isSignedIn || Boolean(getAuthToken())) ? (
               <ProfilePillSkeleton />
@@ -207,211 +601,80 @@ export function Header() {
                 <button
                   type="button"
                   onClick={() => setShowProfileMenu((v) => !v)}
-                  className="bg-[#ffefe6] hover:bg-[#ffdfcd] transition-colors h-[46px] pl-[5px] pr-[5px] rounded-full flex items-center justify-between gap-3 w-[196px]"
+                  aria-label="Account menu"
+                  aria-expanded={showProfileMenu}
+                  aria-haspopup="menu"
+                  className={`w-[42px] h-[42px] rounded-full overflow-hidden border border-[#ececec] transition-all flex items-center justify-center shrink-0 ${
+                    showProfileMenu
+                      ? 'ring-2 ring-[#ff6e20] ring-offset-2'
+                      : 'hover:ring-2 hover:ring-[#ff6e20]/50 hover:ring-offset-2'
+                  }`}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {user.avatar ? (
-                      <img
-                        src={user.avatar}
-                        alt={user.name}
-                        className="w-[36px] h-[36px] rounded-full object-cover shrink-0"
-                      />
-                    ) : (
-                      <span className="w-[36px] h-[36px] rounded-full bg-[#ff6e20] text-white text-[12px] font-bold flex items-center justify-center shrink-0">
-                        {initials}
-                      </span>
-                    )}
-                    <div className="text-left leading-tight truncate">
-                      <p className="text-[14px] text-black tracking-[-0.28px] font-medium truncate">
-                        {user.name}
-                      </p>
-                      <p className="text-[12px] text-[#ff6e20] tracking-[-0.24px]">
-                        Active
-                      </p>
-                    </div>
-                  </div>
-                  <span className="bg-[#ff6e20] h-[36px] w-[46px] rounded-full flex items-center justify-center shrink-0 text-white">
-                    <FigmaIcon name="upload" className="w-4 h-4 rotate-90" />
-                  </span>
+                  {user.avatar ? (
+                    <img
+                      src={user.avatar}
+                      alt={user.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="w-full h-full bg-[#ff6e20] text-white text-[13px] font-bold flex items-center justify-center">
+                      {initials}
+                    </span>
+                  )}
                 </button>
 
                 {showProfileMenu && (
-                  <div className="absolute right-0 top-[54px] w-[290px] bg-white border border-[#ececec] rounded-[24px] shadow-xl p-3.5 z-50 flex flex-col gap-2">
-                    <div className="pb-1">
-                      <p className="text-[17px] font-semibold text-black flex items-center gap-1.5">
+                  <div
+                    role="menu"
+                    aria-label="Account menu"
+                    className="absolute right-[32px] top-[54px] w-[264px] bg-white border border-[#ececec] rounded-[24px] shadow-[0_12px_36px_rgba(0,0,0,0.10)] z-50 overflow-hidden"
+                  >
+                    <div className="px-4 py-3 border-b border-[#f0f0f0]">
+                      <p className="text-[14.5px] font-semibold text-[#171717] flex items-center gap-1.5 leading-snug">
                         <span className="truncate">{user.name}</span>
                         {user.email_verified_at && <VerifiedBadge size="sm" />}
                       </p>
                       {(user.email || user.phone) && (
-                        <p className="text-[12px] text-[#767676] truncate">
+                        <p className="text-[12px] text-[#767676] truncate mt-0.5">
                           {user.email || user.phone}
                         </p>
                       )}
                     </div>
-                    {(user.roles?.includes('admin') ||
-                      user.roles?.includes('root_admin')) && (
-                      <Link
-                        to="/admin"
-                        onClick={() => setShowProfileMenu(false)}
-                        className="w-full px-3.5 py-2.5 rounded-[14px] bg-black hover:bg-black/85 text-[13.5px] font-semibold text-white transition-colors"
-                      >
-                        Root Admin Dashboard
-                      </Link>
-                    )}
-                    {user.store?.status === 'approved' && (
-                      <Link
-                        to="/seller"
-                        onClick={() => setShowProfileMenu(false)}
-                        className="w-full px-3.5 py-2.5 rounded-[14px] bg-[#ffefe6] hover:bg-[#ffdfcd] text-[13.5px] font-semibold text-[#ff6e20] transition-colors"
-                      >
-                        Store Owner Dashboard
-                      </Link>
-                    )}
-                    {[
-                      { label: 'Account settings', to: '/account/profile' },
-                      { label: 'Order history', to: '/account/orders' },
-                      {
-                        label: 'Messages',
-                        action: () => openMessages(),
-                      },
-                      {
-                        label: 'Wishlist',
-                        action: () => openWishlist(),
-                      },
-                      {
-                        label: 'Notifications',
-                        action: () => openNotifications(),
-                      },
-                      { label: 'Address book', to: '/account/addresses' },
-                      { label: 'Account security', to: '/account/security' },
-                      { label: 'Help center', to: '/help' },
-                    ].map((item) =>
-                      'action' in item && item.action ? (
-                        <button
-                          key={item.label}
-                          type="button"
-                          onClick={() => {
-                            setShowProfileMenu(false);
-                            item.action();
-                          }}
-                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-left text-[13.5px] text-black transition-colors"
-                        >
-                          {item.label}
-                        </button>
-                      ) : (
-                        <Link
-                          key={item.to}
-                          to={item.to!}
-                          onClick={() => setShowProfileMenu(false)}
-                          className="w-full px-3.5 py-2.5 rounded-[14px] bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[13.5px] text-black transition-colors"
-                        >
-                          {item.label}
-                        </Link>
-                      ),
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowProfileMenu(false);
-                        void signOut()
-                          .catch(() => {})
-                          .finally(() => navigate('/login'));
-                      }}
-                      className="w-full px-3.5 py-2.5 rounded-[14px] bg-[#f7f7f7] hover:bg-[#fdecec] hover:text-[#e5322d] text-left text-[13.5px] text-black transition-colors"
-                    >
-                      Sign out
-                    </button>
+
+                    <div className="p-2 flex flex-col gap-0.5">
+                      {primaryMenuItems.map((item) => (
+                        <ProfileMenuItem
+                          key={item.key}
+                          item={item}
+                          onClose={() => setShowProfileMenu(false)}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="border-t border-[#f0f0f0]" />
+
+                    <div className="p-2 flex flex-col gap-0.5">
+                      {utilityMenuItems.map((item) => (
+                        <ProfileMenuItem
+                          key={item.key}
+                          item={item}
+                          onClose={() => setShowProfileMenu(false)}
+                        />
+                      ))}
+                    </div>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2.5">
-                <Link
-                  to="/login"
-                  className="px-[20px] py-[10px] rounded-full bg-[#ffefe6] hover:bg-[#ffdfcd] text-[#ff6e20] text-[13.5px] font-semibold transition-colors whitespace-nowrap"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  to="/register"
-                  className="px-[20px] py-[10px] rounded-full bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold transition-colors whitespace-nowrap"
-                >
-                  Create account
-                </Link>
-              </div>
+              <Link
+                to="/register"
+                className="h-[42px] px-[22px] rounded-full bg-[#ffefe6] hover:bg-[#ffdfcd] text-[#ff6e20] text-[14px] font-medium inline-flex items-center justify-center transition-colors whitespace-nowrap"
+              >
+                Create account
+              </Link>
             )}
           </div>
         </div>
-
-        <nav className="flex flex-nowrap items-center md:justify-between gap-4 lg:gap-4 text-[13px] lg:text-[14px] tracking-[-0.2px] w-full max-w-full overflow-x-auto no-scrollbar">
-          <div className="flex flex-nowrap items-center gap-4 lg:gap-[26px] shrink-0">
-            <Link
-              to="/products"
-              className="inline-flex items-center gap-1.5 text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
-            >
-              <FigmaIcon name="menu" className="w-4 h-4 shrink-0" />
-              <span>All category</span>
-            </Link>
-            <Link
-              to="/stores"
-              className="inline-flex items-center gap-1.5 text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
-            >
-              <VerifiedBadge size="sm" label="Official store" />
-              <span>Official store</span>
-            </Link>
-            <Link
-              to="/promotion"
-              className="inline-flex items-center gap-1.5 text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
-            >
-              <FigmaIcon name="zap" className="w-4 h-4 shrink-0" />
-              <span>Promotion</span>
-            </Link>
-            <Link
-              to="/free-delivery"
-              className="inline-flex items-center gap-1.5 text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
-            >
-              <FigmaIcon name="truck" className="w-4 h-4 shrink-0" />
-              <span>Free delivery</span>
-            </Link>
-          </div>
-
-          <div className="flex flex-nowrap items-center gap-4 lg:gap-[26px] shrink-0">
-            <Link
-              to="/about"
-              className="text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
-            >
-              About Kova
-            </Link>
-            <Link
-              to="/help"
-              className="text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
-            >
-              Help
-            </Link>
-            <Link
-              to="/help#faq"
-              className="text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
-            >
-              FAQ
-            </Link>
-            <Link
-              to={
-                user &&
-                (user.roles?.includes('store_owner') ||
-                  (user.store && user.store.status !== 'rejected'))
-                  ? '/seller'
-                  : '/become-a-seller'
-              }
-              className="text-black hover:text-[#ff6e20] transition-colors whitespace-nowrap"
-            >
-              {user &&
-              (user.roles?.includes('store_owner') ||
-                (user.store && user.store.status !== 'rejected'))
-                ? 'Seller Center'
-                : 'Become a Seller'}
-            </Link>
-          </div>
-        </nav>
       </div>
     </header>
   );

@@ -20,6 +20,7 @@ import { formatShortDate } from '../../utils/currency';
 import { exportRowsToCsv } from '../../utils/csv';
 import { validateUploadFile } from '../../utils/mediaUpload';
 import { runOptimisticMutation } from '../../utils/optimisticSync';
+import { useDebouncedValue } from '../../utils/useDebouncedValue';
 import {
   DashboardModal,
   ProgressBreakdownCard,
@@ -768,6 +769,7 @@ export function SellerProductsPage() {
   const [tab, setTab] = useState<ProductFilterTab>('all');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [search, setSearch] = useState(urlSearchParam);
+  const debouncedSearch = useDebouncedValue(search, 200);
   const [sortBy, setSortBy] = useState<ProductSort>('newest');
   const [filterOpen, setFilterOpen] = useState<boolean>(() =>
     Boolean(urlSearchParam),
@@ -971,7 +973,7 @@ export function SellerProductsPage() {
   );
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     const list = products.filter((p) => {
       if (tab === 'published' && p.status !== 'published') return false;
       if (tab === 'draft' && p.status !== 'draft') return false;
@@ -1012,7 +1014,7 @@ export function SellerProductsPage() {
       return timeDiff !== 0 ? timeDiff : b.id - a.id;
     });
     return sorted;
-  }, [products, tab, categoryFilter, search, sortBy]);
+  }, [products, tab, categoryFilter, debouncedSearch, sortBy]);
 
   const lastPage = Math.max(1, Math.ceil(filtered.length / perPage));
   const safePage = Math.max(1, Math.min(page, lastPage));
@@ -3038,6 +3040,7 @@ export function SellerInventoryPage() {
   const { showToast } = useStore();
   const [tab, setTab] = useState<InventoryTab>('all');
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 200);
   const [invPage, setInvPage] = useState(1);
   const [invPerPage, setInvPerPage] = useState(10);
 
@@ -3114,15 +3117,15 @@ export function SellerInventoryPage() {
   const filteredProducts = useMemo(() => {
     const tierList =
       tab === 'low' ? lowProducts : tab === 'out' ? outProducts : products;
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     if (!q) return tierList;
     return tierList.filter(
       (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q),
     );
-  }, [tab, products, lowProducts, outProducts, search]);
+  }, [tab, products, lowProducts, outProducts, debouncedSearch]);
 
   const filteredMovements = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     if (!q) return movements;
     return movements.filter(
       (m) =>
@@ -3130,7 +3133,7 @@ export function SellerInventoryPage() {
         (m.product?.sku || '').toLowerCase().includes(q) ||
         (m.notes || '').toLowerCase().includes(q),
     );
-  }, [movements, search]);
+  }, [movements, debouncedSearch]);
 
   const invLastPage = Math.max(
     1,
