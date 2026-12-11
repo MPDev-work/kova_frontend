@@ -2,7 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Receipt } from 'lucide-react';
 import { FigmaIcon, ICON_STROKE_WIDTH } from '../../components/FigmaIcon';
-import { DashboardModal } from '../../components/DashboardPrimitives';
+import {
+  DashboardModal,
+  TableBadgePill,
+} from '../../components/DashboardPrimitives';
+import {
+  SellerPagination,
+  SellerStatusBadge,
+  SellerTableFrame,
+} from '../../components/SellerUiPrimitives';
 import { useStore } from '../../context/StoreContext';
 import { ApiError, customerApi, orderApi } from '../../services/api';
 import { formatShortDate } from '../../utils/currency';
@@ -255,6 +263,8 @@ export function MyOrdersPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 200);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
   const [selectedOrderNumber, setSelectedOrderNumber] = useState<string | null>(
     () => searchParams.get('order'),
   );
@@ -393,11 +403,12 @@ export function MyOrdersPage() {
     });
   }, [orders, statusFilter, debouncedQuery]);
 
-  const statusColor = (status: string) => {
-    if (status === 'pending') return 'text-[#ff6e20]';
-    if (status === 'cancelled') return 'text-[#e5322d]';
-    return 'text-[#029500]';
-  };
+  const lastPage = Math.max(1, Math.ceil(filtered.length / perPage));
+  const safePage = Math.min(page, lastPage);
+  const pagedOrders = useMemo(
+    () => filtered.slice((safePage - 1) * perPage, safePage * perPage),
+    [filtered, safePage, perPage],
+  );
 
   return (
     <div className="flex flex-col gap-[18px]">
@@ -424,7 +435,10 @@ export function MyOrdersPage() {
           <button
             key={f}
             type="button"
-            onClick={() => setStatusFilter(f)}
+            onClick={() => {
+              setStatusFilter(f);
+              setPage(1);
+            }}
             className={`px-3.5 py-1.5 rounded-full capitalize transition-colors ${
               statusFilter === f
                 ? 'bg-[#ff6e20] text-white font-semibold'
@@ -440,145 +454,214 @@ export function MyOrdersPage() {
         <input
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setPage(1);
+          }}
           placeholder="Search by order number, store, or product..."
           className="h-[42px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] text-black outline-none w-full max-w-[460px]"
         />
       </div>
 
-      <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3.5 rounded-[24px]">
-        <h2 className="text-[16px] font-semibold text-black">
-          Orders ({filtered.length})
-        </h2>
+      {filtered.length === 0 ? (
+        <div className="bg-white border border-[#EAEAEA] rounded-[14px] py-12 px-4 text-center flex flex-col items-center gap-2">
+          <FigmaIcon name="package" className="w-8 h-8 text-[#979797]" />
+          <p className="text-[14.5px] font-semibold text-black">
+            No orders yet
+          </p>
+          <p className="text-[13px] text-[#767676]">
+            Orders placed at checkout will appear here automatically.
+          </p>
+        </div>
+      ) : (
+        <>
+          <SellerTableFrame>
+            <table>
+              <thead>
+                <tr>
+                  <th>Order #</th>
+                  <th>Store</th>
+                  <th>Date</th>
+                  <th>Items</th>
+                  <th>Total</th>
+                  <th>Payment</th>
+                  <th>Status</th>
+                  <th className="text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pagedOrders.map((order) => {
+                  const pendingKhqr = order.children.filter(
+                    (c) =>
+                      c.khqr?.khqr_payload &&
+                      c.khqr.payment_status !== 'successful',
+                  );
+                  const unreviewedTargets: ReviewTarget[] =
+                    order.children.flatMap((pkg) => {
+                      if (
+                        !isOrderReviewable(pkg.status) &&
+                        !isOrderReviewable(order.status)
+                      ) {
+                        return [];
+                      }
+                      return pkg.items
+                        .filter(
+                          (item) =>
+                            item.product_id !== null &&
+                            !findItemReview(reviews, item),
+                        )
+                        .map((item) => ({
+                          orderItemId: item.id,
+                          productId: item.product_id as number,
+                          productName: item.product_name,
+                          productImage: item.image,
+                          storeName: pkg.store?.name,
+                        }));
+                    });
 
-        {filtered.length === 0 ? (
-          <div className="py-10 text-center flex flex-col items-center gap-2">
-            <FigmaIcon name="package" className="w-8 h-8 text-[#979797]" />
-            <p className="text-[14.5px] font-semibold text-black">
-              No orders yet
-            </p>
-            <p className="text-[13px] text-[#767676]">
-              Orders placed at checkout will appear here automatically.
-            </p>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-2.5">
-            {filtered.map((order, idx) => {
-              const pendingKhqr = order.children.filter(
-                (c) =>
-                  c.khqr?.khqr_payload &&
-                  c.khqr.payment_status !== 'successful',
-              );
-              const unreviewedTargets: ReviewTarget[] = order.children.flatMap(
-                (pkg) => {
-                  if (
-                    !isOrderReviewable(pkg.status) &&
-                    !isOrderReviewable(order.status)
-                  ) {
-                    return [];
-                  }
-                  return pkg.items
-                    .filter(
-                      (item) =>
-                        item.product_id !== null &&
-                        !findItemReview(reviews, item),
-                    )
-                    .map((item) => ({
-                      orderItemId: item.id,
-                      productId: item.product_id as number,
-                      productName: item.product_name,
-                      productImage: item.image,
-                      storeName: pkg.store?.name,
-                    }));
-                },
-              );
-              return (
-                <div
-                  key={order.id}
-                  className={`rounded-[14px] p-4 grid grid-cols-1 md:grid-cols-[190px_minmax(0,1fr)_150px_110px_185px] gap-3 items-center ${
-                    idx % 2 === 0
-                      ? 'bg-[#f7f7f7]'
-                      : 'bg-white border border-[#ececec]'
-                  }`}
-                >
-                  <p className="text-[13.5px] font-semibold text-black">
-                    #{order.order_number}
-                  </p>
-                  <div className="text-[12.5px] text-[#767676] min-w-0">
-                    <p>{formatShortDate(order.created_at)}</p>
-                    <p className="truncate">
-                      {order.children
-                        .map((c) => c.store?.name || 'Store')
-                        .join(' + ')}
-                    </p>
-                  </div>
-                  <div
-                    className={`text-[12.5px] font-semibold capitalize ${statusColor(order.status)}`}
-                  >
-                    <p>
-                      {order.status === 'pending' &&
-                      order.payment_status === 'pending'
-                        ? 'Awaiting payment'
-                        : order.status}
-                    </p>
-                    <p className="opacity-80 font-medium">
-                      Payment:{' '}
-                      {order.status === 'pending' &&
-                      order.payment_status === 'pending'
-                        ? 'pending'
-                        : order.payment_status}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[14.5px] font-bold text-[#ff6e20]">
-                      ${order.total_amount.toFixed(2)}
-                    </p>
-                  </div>
-                  <div className="flex md:justify-end gap-2">
-                    {order.status === 'pending' &&
-                      order.payment_status !== 'paid' &&
-                      (pendingKhqr.length > 0 ||
-                        order.payment_method === 'bakong_khqr') && (
-                        <button
-                          type="button"
-                          disabled={loadingKhqrOrderId === order.id}
-                          onClick={() => void handleResumeKhqr(order)}
-                          className="bg-[#E1232E] hover:bg-[#c51b25] disabled:opacity-60 text-white text-[12px] font-semibold px-3.5 py-2 rounded-full"
-                        >
-                          {loadingKhqrOrderId === order.id
-                            ? 'Loading...'
-                            : 'Pay KHQR'}
-                        </button>
-                      )}
-                    {unreviewedTargets.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (unreviewedTargets.length === 1) {
-                            setReviewTarget(unreviewedTargets[0]);
-                          } else {
-                            openOrderModal(order.order_number);
-                          }
-                        }}
-                        className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold px-3.5 py-2 rounded-full transition-colors"
-                      >
-                        Review
-                      </button>
-                    )}
-                    <button
-                      type="button"
+                  const totalQty = order.children.reduce(
+                    (sum, pkg) =>
+                      sum +
+                      pkg.items.reduce(
+                        (itemSum, item) => itemSum + (item.quantity || 1),
+                        0,
+                      ),
+                    0,
+                  );
+                  const primaryStore = order.children[0]?.store;
+                  const storeNames =
+                    order.children
+                      .map((c) => c.store?.name || 'Store')
+                      .join(' + ') || 'Store';
+                  const paymentLabel =
+                    order.status === 'pending' &&
+                    order.payment_status === 'pending'
+                      ? 'pending'
+                      : order.payment_status;
+                  const statusLabel =
+                    order.status === 'pending' &&
+                    order.payment_status === 'pending'
+                      ? 'awaiting payment'
+                      : order.status;
+
+                  return (
+                    <tr
+                      key={order.id}
                       onClick={() => openOrderModal(order.order_number)}
-                      className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-semibold text-black px-3.5 py-2 rounded-full cursor-pointer"
+                      className="cursor-pointer"
                     >
-                      Details
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                      <td className="font-mono text-[12px] font-medium text-black whitespace-nowrap">
+                        #{order.order_number}
+                      </td>
+                      <td>
+                        <div className="flex items-center gap-2 min-w-0">
+                          {primaryStore?.logo ? (
+                            <img
+                              src={primaryStore.logo}
+                              alt={primaryStore.name || 'Store'}
+                              className="w-6 h-6 rounded-full object-cover border border-[#ececec] shrink-0"
+                            />
+                          ) : (
+                            <span className="w-6 h-6 rounded-full bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                              <FigmaIcon name="home" className="w-3.5 h-3.5" />
+                            </span>
+                          )}
+                          <span className="font-medium text-black truncate max-w-[180px]">
+                            {storeNames}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="text-[#8a8a8a] whitespace-nowrap">
+                        {formatShortDate(order.created_at)}
+                      </td>
+                      <td className="text-[#555555] whitespace-nowrap">
+                        <TableBadgePill
+                          label={`${totalQty} item${totalQty === 1 ? '' : 's'}`}
+                          tone="neutral"
+                          className="!normal-case"
+                        />
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <p className="font-semibold text-[#ff6e20] tabular-nums">
+                          ${order.total_amount.toFixed(2)}
+                        </p>
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <SellerStatusBadge label={paymentLabel} />
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <SellerStatusBadge label={statusLabel} />
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <div className="inline-flex items-center justify-end gap-2">
+                          {order.status === 'pending' &&
+                            order.payment_status !== 'paid' &&
+                            (pendingKhqr.length > 0 ||
+                              order.payment_method === 'bakong_khqr') && (
+                              <button
+                                type="button"
+                                disabled={loadingKhqrOrderId === order.id}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleResumeKhqr(order);
+                                }}
+                                className="bg-[#E1232E] hover:bg-[#c51b25] disabled:opacity-60 text-white text-[12px] font-semibold px-3 py-1 rounded-full cursor-pointer"
+                              >
+                                {loadingKhqrOrderId === order.id
+                                  ? 'Loading...'
+                                  : 'Pay KHQR'}
+                              </button>
+                            )}
+                          {unreviewedTargets.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (unreviewedTargets.length === 1) {
+                                  setReviewTarget(unreviewedTargets[0]);
+                                } else {
+                                  openOrderModal(order.order_number);
+                                }
+                              }}
+                              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold px-3 py-1 rounded-full transition-colors cursor-pointer"
+                            >
+                              Review
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openOrderModal(order.order_number);
+                            }}
+                            className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer rounded-[8px] px-2 py-1"
+                          >
+                            Details
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </SellerTableFrame>
+
+          <SellerPagination
+            page={safePage}
+            lastPage={lastPage}
+            total={filtered.length}
+            perPage={perPage}
+            perPageOptions={[10, 20, 50]}
+            onPerPageChange={(next) => {
+              setPerPage(next);
+              setPage(1);
+            }}
+            itemLabel="orders"
+            onPageChange={setPage}
+          />
+        </>
+      )}
 
       <DashboardModal
         open={Boolean(selectedOrder)}
