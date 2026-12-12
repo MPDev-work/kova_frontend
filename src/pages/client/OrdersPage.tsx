@@ -114,7 +114,7 @@ function ProductReviewModal({
     e.preventDefault();
     if (!target) return;
     if (comment.trim().length < 5) {
-      showToast('Please write at least 5 characters for your review.');
+      showToast('Write at least 5 characters.');
       return;
     }
     setSubmitting(true);
@@ -971,13 +971,13 @@ export function MyOrdersPage() {
         onTimeout={() => {
           setActiveKhqrOrderId(null);
           setKhqrOrders([]);
-          showToast('Payment timed out. Your order remains awaiting payment.');
+          showToast('Payment timed out. Awaiting payment.');
           void refreshOrders();
         }}
         onAllPaid={() => {
           setActiveKhqrOrderId(null);
           setKhqrOrders([]);
-          showToast('Payment confirmed! Your order is now processing.');
+          showToast('Payment confirmed.');
           void Promise.all([refreshCart(), refreshOrders()]);
         }}
       />
@@ -1418,7 +1418,7 @@ export function OrderDetailsPage() {
         onTimeout={() => {
           setRestartTimeoutOnReopen(true);
           setKhqrOrders([]);
-          showToast('Payment timed out. Your order remains awaiting payment.');
+          showToast('Payment timed out. Awaiting payment.');
           void refreshOrders();
           if (orderId) {
             void orderApi
@@ -1432,7 +1432,7 @@ export function OrderDetailsPage() {
         onAllPaid={() => {
           setRestartTimeoutOnReopen(false);
           setKhqrOrders([]);
-          showToast('Payment confirmed! Your order is now processing.');
+          showToast('Payment confirmed.');
           void Promise.all([refreshCart(), refreshOrders()]);
           if (orderId) {
             void orderApi

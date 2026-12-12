@@ -243,7 +243,7 @@ export function Header() {
   );
   const wishlistCount = wishlistIds.length;
 
-  const primaryMenuItems: ProfileMenuEntry[] = [
+  const activityMenuItems: ProfileMenuEntry[] = [
     {
       key: 'profile',
       label: 'Profile',
@@ -298,6 +298,9 @@ export function Header() {
           </span>
         ) : undefined,
     },
+  ];
+
+  const workspaceMenuItems: ProfileMenuEntry[] = [
     ...(isAdmin
       ? [
           {
@@ -352,27 +355,25 @@ export function Header() {
       icon: 'sliders',
       to: '/account/security',
     },
-  ];
-
-  const utilityMenuItems: ProfileMenuEntry[] = [
     {
       key: 'help-center',
       label: 'Help center',
       icon: 'help-circle',
       to: '/help',
     },
-    {
-      key: 'sign-out',
-      label: 'Sign out',
-      icon: 'log-out',
-      danger: true,
-      onSelect: () => {
-        void signOut()
-          .catch(() => {})
-          .finally(() => navigate('/login'));
-      },
-    },
   ];
+
+  const dangerMenuItem: ProfileMenuEntry = {
+    key: 'sign-out',
+    label: 'Sign out',
+    icon: 'log-out',
+    danger: true,
+    onSelect: () => {
+      void signOut()
+        .catch(() => {})
+        .finally(() => navigate('/login'));
+    },
+  };
 
   const deliveryLabel =
     isSignedIn && addresses.length > 0
@@ -774,7 +775,7 @@ export function Header() {
                   </div>
 
                   <div className="p-2 flex flex-col gap-0.5">
-                    {primaryMenuItems.map((item) => (
+                    {activityMenuItems.map((item) => (
                       <ProfileMenuItem
                         key={item.key}
                         item={item}
@@ -786,13 +787,22 @@ export function Header() {
                   <div className="border-t border-[#f0f0f0]" />
 
                   <div className="p-2 flex flex-col gap-0.5">
-                    {utilityMenuItems.map((item) => (
+                    {workspaceMenuItems.map((item) => (
                       <ProfileMenuItem
                         key={item.key}
                         item={item}
                         onClose={() => setShowProfileMenu(false)}
                       />
                     ))}
+                  </div>
+
+                  <div className="border-t border-[#f0f0f0]" />
+
+                  <div className="p-2 flex flex-col gap-0.5">
+                    <ProfileMenuItem
+                      item={dangerMenuItem}
+                      onClose={() => setShowProfileMenu(false)}
+                    />
                   </div>
                 </TransitionDropdown>
               </div>

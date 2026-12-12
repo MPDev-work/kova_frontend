@@ -919,7 +919,7 @@ export function MyReviewsPage() {
     e.preventDefault();
     if (!reviewTarget) return;
     if (comment.trim().length < 5) {
-      showToast('Please write at least 5 characters for your review.');
+      showToast('Write at least 5 characters.');
       return;
     }
     setSubmitting(true);
@@ -1050,14 +1050,14 @@ export function MyReviewsPage() {
                 key={rev.id}
                 type="button"
                 onClick={() => setSelectedReview(rev)}
-                className="group bg-white border border-[#ececec] hover:border-[#ff6e20]/60 hover:shadow-[0_10px_28px_rgba(0,0,0,0.06)] rounded-[24px] overflow-hidden text-left flex items-center justify-between transition-all"
+                className="group bg-white border border-[#ececec] hover:border-[#ff6e20]/60 hover:shadow-[0_10px_28px_rgba(0,0,0,0.06)] rounded-[24px] overflow-hidden text-left flex items-center justify-between transition-[border-color,box-shadow] duration-200"
               >
-                <div className="relative h-[120px] overflow-hidden flex items-center justify-center rounded-r-[18px]">
+                <div className="relative w-[120px] h-[120px] shrink-0 bg-[#f7f7f7] overflow-hidden flex items-center justify-center rounded-r-[18px]">
                   {rev.product_image ? (
                     <img
                       src={rev.product_image}
                       alt={rev.product_name || 'Product'}
-                      className="w-full h-full group-hover:scale-[1.03] transition-transform duration-300"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                     />
                   ) : (
                     <FigmaIcon
@@ -1372,26 +1372,102 @@ export function MyReviewsPage() {
 
 export function WriteReviewPage() {
   const [searchParams] = useSearchParams();
-  const { products, addReview, showToast } = useStore();
+  const {
+    orders,
+    reviews,
+    addReview,
+    refreshOrders,
+    refreshReviews,
+    showToast,
+  } = useStore();
   const navigate = useNavigate();
 
-  const paramId = Number(searchParams.get('productId'));
-  const [productId, setProductId] = useState<number>(
-    paramId || products[0]?.id || 0,
+  useEffect(() => {
+    void refreshOrders();
+    void refreshReviews();
+  }, [refreshOrders, refreshReviews]);
+
+  const eligibleItems = useMemo(() => {
+    const eligibleStatuses = new Set(['shipped', 'delivered', 'completed']);
+    const items: {
+      orderItemId: number;
+      productId: number;
+      productName: string;
+      orderNumber: string;
+    }[] = [];
+    const seen = new Set<number>();
+
+    for (const order of orders) {
+      if (order.status === 'cancelled' || order.status === 'refunded') {
+        continue;
+      }
+      for (const child of order.children || []) {
+        if (child.status === 'cancelled' || child.status === 'refunded') {
+          continue;
+        }
+        const isEligible =
+          child.payment_status === 'paid' ||
+          order.payment_status === 'paid' ||
+          eligibleStatuses.has(child.status) ||
+          eligibleStatuses.has(order.status);
+        if (!isEligible) continue;
+
+        for (const item of child.items || []) {
+          if (!item.product_id || seen.has(item.id)) continue;
+          const alreadyReviewed = reviews.some(
+            (r) =>
+              (r.order_item_id && r.order_item_id === item.id) ||
+              r.product_id === item.product_id,
+          );
+          if (alreadyReviewed) continue;
+
+          seen.add(item.id);
+          items.push({
+            orderItemId: item.id,
+            productId: item.product_id,
+            productName: item.product_name,
+            orderNumber: order.order_number,
+          });
+        }
+      }
+    }
+    return items;
+  }, [orders, reviews]);
+
+  const paramProductId = Number(searchParams.get('productId'));
+  const [selectedOrderItemId, setSelectedOrderItemId] = useState<number | null>(
+    null,
   );
+  const selectedItem =
+    eligibleItems.find((i) => i.orderItemId === selectedOrderItemId) ??
+    (paramProductId
+      ? eligibleItems.find((i) => i.productId === paramProductId)
+      : undefined) ??
+    eligibleItems[0] ??
+    null;
+
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!productId) {
-      showToast('Please select a product.');
+    if (!selectedItem) {
+      showToast('Select a purchased product.');
+      return;
+    }
+    if (comment.trim().length < 5) {
+      showToast('Write at least 5 characters.');
       return;
     }
     setSubmitting(true);
     try {
-      await addReview({ product_id: productId, rating, comment });
+      await addReview({
+        product_id: selectedItem.productId,
+        order_item_id: selectedItem.orderItemId,
+        rating,
+        comment: comment.trim(),
+      });
       navigate('/account/reviews');
     } catch (err) {
       showToast(
@@ -1408,9 +1484,15 @@ export function WriteReviewPage() {
         <h1 className="text-[22px] font-bold text-black">Write a review</h1>
       </div>
 
-      {products.length === 0 ? (
-        <div className="bg-white border border-[#ececec] p-8 text-[14px] text-[#767676] rounded-[24px]">
-          No products are available to review yet.
+      {eligibleItems.length === 0 ? (
+        <div className="bg-white border border-[#ececec] p-8 flex flex-col items-start gap-3 text-[14px] text-[#767676] rounded-[24px]">
+          <p>Only purchased products can be reviewed.</p>
+          <Link
+            to="/account/orders"
+            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13px] font-semibold px-5 py-2.5 rounded-full transition-colors"
+          >
+            View my orders
+          </Link>
         </div>
       ) : (
         <form
@@ -1419,15 +1501,15 @@ export function WriteReviewPage() {
         >
           <label className="flex flex-col gap-1.5">
             <span className="text-[12px] font-semibold text-black">
-              Select product
+              Select purchased product
             </span>
             <SelectDropdown
-              ariaLabel="Select product"
-              value={String(productId)}
-              onChange={(val) => setProductId(Number(val))}
-              options={products.map((p) => ({
-                value: String(p.id),
-                label: p.name,
+              ariaLabel="Select purchased product"
+              value={selectedItem ? String(selectedItem.orderItemId) : ''}
+              onChange={(val) => setSelectedOrderItemId(Number(val))}
+              options={eligibleItems.map((item) => ({
+                value: String(item.orderItemId),
+                label: `${item.productName} (#${item.orderNumber})`,
               }))}
               className="h-[42px] border border-[#ececec] rounded-full px-4 text-[13px] bg-white"
             />

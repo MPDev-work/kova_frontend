@@ -248,7 +248,7 @@ export function DashboardAccountSettingsPage({
     try {
       const res = await customerApi.sendContactChangeCode('phone', target);
       setPhoneCodeSent(true);
-      showToast(res.message || 'Verification SMS sent to your new phone.');
+      showToast(res.message || 'Verification SMS sent.');
     } catch (err) {
       showToast(
         err instanceof ApiError

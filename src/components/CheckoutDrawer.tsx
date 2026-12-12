@@ -1410,7 +1410,7 @@ export function CheckoutDrawer({
                 setCreatedOrderNumber(null);
                 removeCoupon();
                 onClose();
-                showToast('Payment already confirmed! Redirecting to your order.');
+                showToast('Payment confirmed. Opening order...');
                 void Promise.all([refreshCart(), refreshOrders()]).finally(
                   () => {
                     navigate(
@@ -1437,7 +1437,7 @@ export function CheckoutDrawer({
           setCheckoutSessionToken(null);
           onClose();
           showToast(
-            'Payment timed out. Your order has been saved as awaiting payment.',
+            'Payment timed out. Order saved.',
           );
           void refreshOrders().finally(() => {
             navigate(
@@ -1458,7 +1458,7 @@ export function CheckoutDrawer({
           setCheckoutSessionToken(null);
           removeCoupon();
           onClose();
-          showToast('Payment confirmed! Your order is now processing.');
+          showToast('Payment confirmed.');
           void Promise.all([refreshCart(), refreshOrders()]).finally(() => {
             navigate(
               targetOrder

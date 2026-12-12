@@ -2400,7 +2400,7 @@ function SellerProductFormModal({
         });
       }
       if (isMountedRef.current && uploadedCount > 0) {
-        showToast('Image uploaded successfully.');
+        showToast('Image uploaded.');
       }
     } catch (err) {
       if (isMountedRef.current) {

@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { DashboardModal } from '../../components/DashboardPrimitives';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { LikeHeartButton } from '../../components/TransitionPrimitives';
 import { useClientDrawer } from '../../context/ClientDrawerContext';
 import { useStore } from '../../context/StoreContext';
-import { catalogApi, customerApi } from '../../services/api';
+import { ApiError, catalogApi, customerApi } from '../../services/api';
 import { formatKhr, formatShortDate } from '../../utils/currency';
 import { ProductCard } from '../../components/ProductCard';
 import { ProductDetailSkeleton } from '../../components/Skeleton';
@@ -12,7 +13,64 @@ import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { savePendingChatCard } from '../../utils/chatContextCard';
 import { saveCheckoutSelection } from '../../utils/checkoutSelection';
 import { truncateDescription, usePageMeta } from '../../utils/seo';
-import type { Product, ReviewItem } from '../../types/marketplace';
+import type { OrderRecord, Product, ReviewItem } from '../../types/marketplace';
+
+const REVIEW_RATING_LABELS: Record<number, string> = {
+  1: 'Poor',
+  2: 'Fair',
+  3: 'Good',
+  4: 'Very good',
+  5: 'Excellent',
+};
+
+const ELIGIBLE_REVIEW_STATUSES = new Set([
+  'shipped',
+  'delivered',
+  'completed',
+]);
+
+function findEligibleReviewItem(
+  isSignedIn: boolean,
+  orders: OrderRecord[],
+  myReviews: ReviewItem[],
+  product: Product,
+) {
+  if (!isSignedIn) return null;
+  for (const order of orders) {
+    if (order.status === 'cancelled' || order.status === 'refunded') {
+      continue;
+    }
+    for (const child of order.children || []) {
+      if (child.status === 'cancelled' || child.status === 'refunded') {
+        continue;
+      }
+      const isEligible =
+        child.payment_status === 'paid' ||
+        order.payment_status === 'paid' ||
+        ELIGIBLE_REVIEW_STATUSES.has(child.status) ||
+        ELIGIBLE_REVIEW_STATUSES.has(order.status);
+      if (!isEligible) continue;
+
+      for (const item of child.items || []) {
+        if (item.product_id !== product.id) continue;
+        const alreadyReviewed = myReviews.some(
+          (r) =>
+            (r.order_item_id && r.order_item_id === item.id) ||
+            r.product_id === product.id,
+        );
+        if (alreadyReviewed) continue;
+
+        return {
+          orderItemId: item.id,
+          orderNumber: order.order_number,
+          storeName: child.store?.name || product.store_name,
+          productImage: item.image || product.image,
+        };
+      }
+    }
+  }
+  return null;
+}
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -61,6 +119,25 @@ export function ProductDetailPage() {
     };
   }, [slug]);
 
+  const refreshProductReviews = useCallback(async () => {
+    if (!product) return;
+    try {
+      const revRes = await customerApi.getProductReviews(product.id);
+      setReviews(revRes.reviews);
+      setProduct((prev) =>
+        prev
+          ? {
+              ...prev,
+              reviews_count: revRes.stats.total_reviews,
+              rating: revRes.stats.average_rating,
+            }
+          : prev,
+      );
+    } catch {
+      // ignore silent refresh failure
+    }
+  }, [product]);
+
   if (loading) {
     return <ProductDetailSkeleton />;
   }
@@ -102,6 +179,7 @@ export function ProductDetailPage() {
       moreFromStore={moreFromStore}
       related={related}
       reviews={reviews}
+      onReviewSubmitted={refreshProductReviews}
     />
   );
 }
@@ -111,14 +189,20 @@ function ProductDetailContent({
   moreFromStore,
   related,
   reviews,
+  onReviewSubmitted,
 }: {
   product: Product;
   moreFromStore: Product[];
   related: Product[];
   reviews: ReviewItem[];
+  onReviewSubmitted: () => Promise<void>;
 }) {
   const { openMessages, openCheckout } = useClientDrawer();
   const {
+    isSignedIn,
+    orders,
+    reviews: myReviews,
+    addReview,
     addToCart,
     wishlistIds,
     toggleWishlist,
@@ -134,6 +218,63 @@ function ProductDetailContent({
   );
   const [quantity, setQuantity] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewHoverRating, setReviewHoverRating] = useState<number | null>(
+    null,
+  );
+  const [reviewTitle, setReviewTitle] = useState('');
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewSubmitting, setReviewSubmitting] = useState(false);
+
+  const eligibleReviewItem = findEligibleReviewItem(
+    isSignedIn,
+    orders,
+    myReviews,
+    product,
+  );
+
+  const hasReviewedProduct =
+    isSignedIn && myReviews.some((r) => r.product_id === product.id);
+
+  const openReviewModal = () => {
+    if (!eligibleReviewItem) return;
+    setReviewRating(5);
+    setReviewHoverRating(null);
+    setReviewTitle('');
+    setReviewComment('');
+    setReviewModalOpen(true);
+  };
+
+  const handleSubmitProductReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!eligibleReviewItem) return;
+    if (reviewComment.trim().length < 5) {
+      showToast('Write at least 5 characters.');
+      return;
+    }
+    setReviewSubmitting(true);
+    try {
+      await addReview({
+        product_id: product.id,
+        order_item_id: eligibleReviewItem.orderItemId,
+        rating: reviewRating,
+        title: reviewTitle.trim() || undefined,
+        comment: reviewComment.trim(),
+      });
+      setReviewModalOpen(false);
+      await onReviewSubmitted();
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Unable to submit review.',
+      );
+    } finally {
+      setReviewSubmitting(false);
+    }
+  };
+
+  const displayReviewRating = reviewHoverRating ?? reviewRating;
 
   useEffect(() => {
     trackProductView(product.id);
@@ -629,12 +770,22 @@ function ProductDetailContent({
               </span>
             )}
           </div>
-          <Link
-            to={`/account/reviews/write?productId=${product.id}`}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13px] font-semibold px-5 py-2 rounded-full"
-          >
-            Write a review
-          </Link>
+          {eligibleReviewItem ? (
+            <button
+              type="button"
+              onClick={openReviewModal}
+              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13px] font-semibold px-5 py-2 rounded-full transition-colors cursor-pointer"
+            >
+              Write a review
+            </button>
+          ) : (
+            hasReviewedProduct && (
+              <span className="inline-flex items-center gap-1.5 bg-[#e7f6e7] text-[#029500] text-[12px] font-semibold px-3 py-1 rounded-full">
+                <FigmaIcon name="check" className="w-3.5 h-3.5" />
+                <span>Reviewed</span>
+              </span>
+            )
+          )}
         </div>
 
         {reviews.length === 0 ? (
@@ -702,6 +853,120 @@ function ProductDetailContent({
           </div>
         </section>
       )}
+
+      <DashboardModal
+        open={reviewModalOpen}
+        onClose={() => setReviewModalOpen(false)}
+        title="Write a product review"
+        subtitle="Share your experience to help other Kova shoppers."
+        widthClass="max-w-[540px]"
+        footer={
+          <button
+            type="submit"
+            form="product-detail-write-review-form"
+            disabled={reviewSubmitting}
+            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full transition-colors cursor-pointer"
+          >
+            {reviewSubmitting ? 'Submitting...' : 'Submit review'}
+          </button>
+        }
+      >
+        {eligibleReviewItem && (
+          <form
+            id="product-detail-write-review-form"
+            onSubmit={handleSubmitProductReview}
+            className="flex flex-col gap-4"
+          >
+            <div className="bg-[#f7f7f7] border border-[#ececec] p-3 flex items-center gap-3 rounded-[14px]">
+              <div className="w-12 h-12 rounded-[10px] overflow-hidden border border-[#ececec] bg-white shrink-0 flex items-center justify-center">
+                {eligibleReviewItem.productImage ? (
+                  <img
+                    src={eligibleReviewItem.productImage}
+                    alt={product.name}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <FigmaIcon
+                    name="package"
+                    className="w-5 h-5 text-[#979797]"
+                  />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-semibold text-black truncate">
+                  {product.name}
+                </p>
+                <p className="text-[12px] text-[#767676] truncate">
+                  Sold by {eligibleReviewItem.storeName} · #
+                  {eligibleReviewItem.orderNumber}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[12.5px] font-semibold text-black">
+                  Your rating
+                </span>
+                <span className="text-[12px] font-semibold text-[#ff6e20]">
+                  {displayReviewRating}/5 ·{' '}
+                  {REVIEW_RATING_LABELS[displayReviewRating]}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onMouseEnter={() => setReviewHoverRating(star)}
+                    onMouseLeave={() => setReviewHoverRating(null)}
+                    onClick={() => setReviewRating(star)}
+                    aria-label={`Rate ${star} out of 5`}
+                    className={`text-[30px] leading-none transition-transform hover:scale-110 cursor-pointer ${
+                      star <= displayReviewRating
+                        ? 'text-[#ff6e20]'
+                        : 'text-[#dfdfdf]'
+                    }`}
+                  >
+                    ★
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12.5px] font-semibold text-black">
+                Review title{' '}
+                <span className="font-normal text-[#8a8a8a]">(optional)</span>
+              </span>
+              <input
+                type="text"
+                maxLength={255}
+                value={reviewTitle}
+                onChange={(e) => setReviewTitle(e.target.value)}
+                placeholder="Summarize your experience..."
+                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] text-black outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12.5px] font-semibold text-black">
+                Your review
+              </span>
+              <textarea
+                required
+                minLength={5}
+                maxLength={2000}
+                rows={4}
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                placeholder="Share what you liked about product quality, packaging, and delivery..."
+                className="border border-[#ececec] focus:border-[#ff6e20] rounded-[12px] px-3.5 py-2.5 text-[13px] text-black outline-none resize-none"
+              />
+            </label>
+          </form>
+        )}
+      </DashboardModal>
     </div>
   );
 }

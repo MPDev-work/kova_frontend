@@ -1493,7 +1493,7 @@ export function CheckoutPage() {
           setKhqrOpen(false);
           setCheckoutSessionToken(null);
           showToast(
-            'Payment timed out. Your order has been saved as awaiting payment.',
+            'Payment timed out. Order saved.',
           );
           void refreshOrders().finally(() => {
             navigate(
@@ -1513,7 +1513,7 @@ export function CheckoutPage() {
           setKhqrOpen(false);
           setCheckoutSessionToken(null);
           removeCoupon();
-          showToast('Payment confirmed! Your order is now processing.');
+          showToast('Payment confirmed.');
           void Promise.all([refreshCart(), refreshOrders()]).finally(() => {
             navigate(
               targetOrder

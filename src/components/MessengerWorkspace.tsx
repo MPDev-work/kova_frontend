@@ -2387,27 +2387,30 @@ export function MessengerWorkspace({
                     {(!headerTicket.is_blocked ||
                       headerTicket.blocked_by_me ||
                       mode === 'admin') && (
-                      <button
-                        type="button"
-                        role="menuitem"
-                        disabled={bulkBusy}
-                        onClick={() => {
-                          setChatMenuOpen(false);
-                          void runBulkAction(
-                            headerTicket.is_blocked ? 'unblock' : 'block',
-                            [headerTicket.id],
-                          );
-                        }}
-                        className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-black hover:bg-[#f7f7f7] flex items-center gap-2.5 transition-colors disabled:opacity-50"
-                      >
-                        <FigmaIcon
-                          name="slash"
-                          className="w-4 h-4 text-[#767676] shrink-0"
-                        />
-                        <span>
-                          {headerTicket.is_blocked ? 'Unblock' : 'Block'}
-                        </span>
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          disabled={bulkBusy}
+                          onClick={() => {
+                            setChatMenuOpen(false);
+                            void runBulkAction(
+                              headerTicket.is_blocked ? 'unblock' : 'block',
+                              [headerTicket.id],
+                            );
+                          }}
+                          className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-black hover:bg-[#f7f7f7] flex items-center gap-2.5 transition-colors disabled:opacity-50"
+                        >
+                          <FigmaIcon
+                            name="slash"
+                            className="w-4 h-4 text-[#767676] shrink-0"
+                          />
+                          <span>
+                            {headerTicket.is_blocked ? 'Unblock' : 'Block'}
+                          </span>
+                        </button>
+                        <div className="my-1 border-t border-[#f0f0f0]" />
+                      </>
                     )}
 
                     <button

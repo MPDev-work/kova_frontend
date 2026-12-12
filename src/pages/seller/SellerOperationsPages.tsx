@@ -3588,7 +3588,7 @@ export function SellerStorefrontPage() {
     try {
       await storeOwnerApi.updateBranding({ [kind]: file });
       await Promise.all([loadProfile(), refreshUser(), refreshCatalog()]);
-      showToast('Image uploaded successfully.');
+      showToast('Image uploaded.');
     } catch (err) {
       showToast(
         err instanceof ApiError ? err.message : `Failed to upload ${kind}.`,

@@ -887,7 +887,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (!getAuthToken() && !userRef.current) return;
       resetUserSessionState();
       void refreshCart();
-      showToast('Your session has expired. Please sign in again.');
+      showToast('Session expired. Sign in again.');
     });
   }, [resetUserSessionState, refreshCart, showToast]);
 
@@ -1389,7 +1389,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setUser((prev) => (prev ? { ...prev, avatar: prevAvatar } : prev));
       },
       onToast: showToast,
-      successToast: 'Image uploaded successfully.',
+      successToast: 'Image uploaded.',
       errorToast: (err) =>
         err instanceof ApiError
           ? err.message
@@ -1412,7 +1412,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     resetUserSessionState();
     showToast(
       res.message ||
-        'Your account has been deactivated. Sign back in anytime to reactivate.',
+        'Account deactivated. Sign in anytime to reactivate.',
     );
   };
 
@@ -1950,7 +1950,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const toggleWishlist = async (productId: number) => {
     if (!user) {
-      showToast('Please sign in to save items to your wishlist.');
+      showToast('Sign in to save to wishlist.');
       return;
     }
     const existingItem = wishlist.find((p) => p.id === productId) ?? null;
@@ -2005,7 +2005,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const moveAllWishlistToCart = async (): Promise<number> => {
     if (!user) {
-      showToast('Please sign in to move wishlist items to your cart.');
+      showToast('Sign in to move items to cart.');
       return 0;
     }
     if (wishlist.length === 0) return 0;
@@ -2246,7 +2246,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       }
       await refreshOrders();
       showToast(
-        'Payment cancelled. Your items have been moved back to your cart.',
+        'Payment cancelled. Items returned to cart.',
       );
       return;
     }

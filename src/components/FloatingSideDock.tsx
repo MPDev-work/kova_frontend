@@ -165,20 +165,22 @@ export function FloatingSideDock() {
             <FigmaIcon name="headphones" className="w-[20px] h-[20px]" />
             <DockTooltip label="Support" />
           </Link>
-        </div>
 
-        <button
-          type="button"
-          onClick={scrollToTop}
-          aria-label="Back to top"
-          className="group relative w-[48px] sm:w-[50px] h-[50px] bg-white border border-r-0 border-[#ececec] rounded-l-[20px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex items-center justify-center text-[#222222] hover:bg-[#ffefe6] hover:text-[#ff6e20] transition-colors"
-        >
-          <ArrowUpToLine
-            className="w-[20px] h-[20px]"
-            strokeWidth={ICON_STROKE_WIDTH}
-          />
-          <DockTooltip label="Back to top" />
-        </button>
+          <div className="w-6 border-t border-[#f0f0f0] my-0.5" aria-hidden="true" />
+
+          <button
+            type="button"
+            onClick={scrollToTop}
+            aria-label="Back to top"
+            className={`${itemBase} text-[#222222] hover:bg-[#ffefe6] hover:text-[#ff6e20]`}
+          >
+            <ArrowUpToLine
+              className="w-[20px] h-[20px]"
+              strokeWidth={ICON_STROKE_WIDTH}
+            />
+            <DockTooltip label="Back to top" />
+          </button>
+        </div>
       </aside>
 
       <nav

@@ -142,7 +142,7 @@ export function ContactVerificationCard({
         setPhoneCode('');
         setPhoneCooldown(0);
       }
-      showToast(res.message || 'Verified successfully.');
+      showToast(res.message || 'Verified.');
     } catch (err) {
       const msg =
         err instanceof ApiError

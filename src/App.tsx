@@ -459,6 +459,12 @@ function GlobalToast() {
     });
   }, []);
 
+  const isDashboardRoute =
+    location.pathname.startsWith('/seller') ||
+    location.pathname.startsWith('/admin');
+  const hasMobileStickyActionBar =
+    location.pathname === '/cart' || location.pathname === '/checkout';
+
   const canShow =
     Boolean(toast) && !hasActiveMessenger && !isInMessageView(location.pathname);
   const displayToast = useLastNonNull(canShow ? toast : null);
@@ -470,13 +476,24 @@ function GlobalToast() {
   if (!shouldRender || !displayToast) {
     return null;
   }
+
+  const bottomOffsetClass = hasMobileStickyActionBar
+    ? 'bottom-[calc(136px+env(safe-area-inset-bottom))] md:bottom-6'
+    : !isDashboardRoute
+      ? 'bottom-[calc(72px+env(safe-area-inset-bottom))] md:bottom-6'
+      : 'bottom-[calc(16px+env(safe-area-inset-bottom))] md:bottom-6';
+
+  const rightOffsetClass = isDashboardRoute
+    ? 'right-3 md:right-6'
+    : 'right-3 md:right-[68px]';
+
   return (
     <div
       role="status"
       aria-live="polite"
       className={`t-toast ${isOpen ? 'is-open' : ''} ${
         isClosing ? 'is-closing' : ''
-      } fixed bottom-[68px] md:bottom-6 right-3 md:right-6 z-[80] max-w-[calc(100vw-1.5rem)] sm:max-w-[calc(100vw-2rem)] bg-[#ff6e20] text-white pl-1.5 pr-3.5 py-1.5 sm:pl-2.5 sm:pr-5 sm:py-2.5 rounded-full border border-white/15 text-[12px] sm:text-[13.5px] font-medium flex items-center gap-1.5 sm:gap-2.5`}
+      } fixed ${bottomOffsetClass} ${rightOffsetClass} z-[80] max-w-[calc(100vw-1.5rem)] sm:max-w-[calc(100vw-2rem)] bg-[#ff6e20] text-white pl-1.5 pr-3.5 py-1.5 sm:pl-2.5 sm:pr-5 sm:py-2.5 rounded-full border border-white/15 text-[12px] sm:text-[13.5px] font-medium flex items-center gap-1.5 sm:gap-2.5`}
     >
       <span className="w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
         <FigmaIcon
