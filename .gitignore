@@ -17,6 +17,7 @@ dist-ssr
 !.vscode/extensions.json
 .idea
 .agents
+.hermes
 .DS_Store
 .env
 *.suo

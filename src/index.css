@@ -202,6 +202,7 @@
 }
 .kova-thin-scrollbar::-webkit-scrollbar {
   width: 4px;
+  height: 4px;
 }
 .kova-thin-scrollbar::-webkit-scrollbar-track {
   background: transparent;

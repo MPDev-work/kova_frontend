@@ -811,7 +811,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
               columnsClass={gridColsClass}
             />
           ) : paginatedProducts.length > 0 ? (
-            <div className={`grid ${gridColsClass} gap-2.5`}>
+            <div className={`grid ${gridColsClass} gap-1.5 sm:gap-2.5`}>
               {paginatedProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

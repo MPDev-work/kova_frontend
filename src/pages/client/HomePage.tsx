@@ -285,7 +285,7 @@ export function HomePage() {
       </section>
 
       {flashProducts.length > 0 && (
-        <section className="bg-white border-[1.5px] border-[#ff6e20] p-2.5 flex flex-col gap-3 rounded-[24px]">
+        <section className="border-[1.5px] border-[#ff6e20] p-2.5 flex flex-col gap-3 rounded-[24px]">
           <div className="kova-gradient kova-floor-banner px-4 lg:px-[18px] py-3 flex flex-wrap items-center justify-between gap-3 rounded-[14px]">
             <h2 className="text-[18px] sm:text-[20px] font-bold text-white leading-[1.35]">
               KOVA PROMOTIONS

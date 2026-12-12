@@ -127,11 +127,11 @@ function ProductDetailContent({
   } = useStore();
 
   const [activeImg, setActiveImg] = useState(0);
+  const [hoveredImg, setHoveredImg] = useState<number | null>(null);
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(
     product.variants[0]?.id ?? null,
   );
   const [quantity, setQuantity] = useState(1);
-  const [activeTab, setActiveTab] = useState<'specs' | 'reviews'>('specs');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -204,7 +204,9 @@ function ProductDetailContent({
     ? activeVariant.stock_quantity
     : product.stock_quantity;
   const isSaved = wishlistIds.includes(product.id);
-  const displayImage = product.gallery[activeImg] || product.image;
+  const displayImgIndex = hoveredImg ?? activeImg;
+  const selectedImage = product.gallery[activeImg] || product.image;
+  const displayImage = product.gallery[displayImgIndex] || product.image;
 
   const handleAddToCart = async () => {
     if (submitting || maxStock <= 0) return;
@@ -229,7 +231,7 @@ function ProductDetailContent({
         quantity,
         product_name: product.name,
         product_slug: product.slug,
-        product_image: displayImage || product.image || null,
+        product_image: selectedImage || product.image || null,
         variant_name: activeVariant?.name ?? null,
         unit_price: displayPrice,
         free_shipping: Boolean(product.free_shipping),
@@ -284,7 +286,7 @@ function ProductDetailContent({
                   product_id: product.id,
                   product_slug: product.slug,
                   product_name: product.name,
-                  product_image: displayImage || product.image || null,
+                  product_image: selectedImage || product.image || null,
                   unit_price: product.price,
                   store_name: product.store_name,
                 });
@@ -308,8 +310,8 @@ function ProductDetailContent({
             : 'lg:grid-cols-[430px_minmax(0,1fr)]'
         }`}
       >
-        <div className="flex flex-col gap-2.5 w-full">
-          <div className="w-full h-[360px] sm:h-[420px] overflow-hidden bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center rounded-[14px]">
+        <div className="flex flex-col gap-2.5 w-full lg:sticky lg:top-[116px]">
+          <div className="relative w-full aspect-square sm:aspect-4/3 lg:aspect-square overflow-hidden bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center rounded-[14px]">
             {displayImage ? (
               <img
                 src={displayImage}
@@ -319,19 +321,33 @@ function ProductDetailContent({
             ) : (
               <FigmaIcon name="package" className="w-14 h-14 text-[#979797]" />
             )}
+            {product.gallery.length > 1 && (
+              <span className="pointer-events-none absolute bottom-2.5 right-2.5 bg-black/65 backdrop-blur-xs text-white text-[11px] font-semibold px-2.5 py-1 rounded-full tabular-nums">
+                {Math.min(displayImgIndex + 1, product.gallery.length)} /{' '}
+                {product.gallery.length}
+              </span>
+            )}
           </div>
 
           {product.gallery.length > 1 && (
-            <div className="grid grid-cols-5 gap-2">
-              {product.gallery.slice(0, 5).map((img, idx) => (
+            <div
+              onMouseLeave={() => setHoveredImg(null)}
+              className="flex items-center gap-2.5 overflow-x-auto pb-1.5 kova-thin-scrollbar snap-x snap-mandatory"
+            >
+              {product.gallery.map((img, idx) => (
                 <button
                   key={`${img}-${idx}`}
                   type="button"
                   onClick={() => setActiveImg(idx)}
-                  className={`h-[72px] rounded-[14px] overflow-hidden border-2 transition-all ${
+                  onMouseEnter={() => setHoveredImg(idx)}
+                  onFocus={() => setHoveredImg(idx)}
+                  onBlur={() => setHoveredImg(null)}
+                  className={`w-[72px] h-[72px] shrink-0 snap-start rounded-[14px] overflow-hidden border-2 transition-all cursor-pointer ${
                     activeImg === idx
                       ? 'border-[#ff6e20]'
-                      : 'border-transparent hover:border-[#ececec]'
+                      : hoveredImg === idx
+                        ? 'border-[#ff6e20]/55'
+                        : 'border-transparent hover:border-[#ececec]'
                   }`}
                 >
                   <img
@@ -514,7 +530,7 @@ function ProductDetailContent({
         </div>
 
         {moreFromStore.length > 0 && (
-          <aside className="bg-[#f2f2f7] rounded-[14px] p-1.5 flex flex-col gap-2 w-full lg:col-span-2 xl:col-span-1">
+          <aside className="bg-[#f2f2f7] rounded-[14px] p-1.5 flex flex-col gap-2 w-full lg:col-span-2 xl:col-span-1 xl:sticky xl:top-[116px]">
             <h2 className="text-[15px] font-bold text-black px-2 pt-1 leading-snug truncate">
               More from {product.store_name}
             </h2>
@@ -554,140 +570,120 @@ function ProductDetailContent({
         )}
       </section>
 
-      <section className="bg-white border border-[#ececec] p-3.5 flex flex-col gap-3 rounded-[24px]">
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: 'specs' as const, label: 'Specifications' },
-            {
-              id: 'reviews' as const,
-              label: `Customer Reviews (${reviews.length})`,
-            },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-2 rounded-full text-[12.5px] transition-colors ${
-                activeTab === tab.id
-                  ? 'bg-[#ff6e20] text-white font-semibold'
-                  : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+      <section className="bg-white border border-[#ececec] p-4 sm:p-5 flex flex-col gap-3.5 rounded-[24px]">
+        <h2 className="text-[18px] font-bold text-black">
+          Summary &amp; Specifications
+        </h2>
+
+        <div className="flex flex-col gap-3 max-w-[860px]">
+          {product.short_description?.trim() && (
+            <div className="bg-[#fff9f5] border border-[#ffefe6] rounded-[10px] px-4 py-3.5 flex flex-col gap-1">
+              <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#ff6e20]">
+                Short summary
+              </span>
+              <p className="text-[14px] text-[#222222] leading-[1.6] whitespace-pre-line">
+                {product.short_description.trim()}
+              </p>
+            </div>
+          )}
+
+          {Object.keys(product.specifications).length > 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              {Object.entries(product.specifications).map(([k, v]) => (
+                <div
+                  key={k}
+                  className="bg-[#f7f7f7] px-4 py-3 flex items-center justify-between gap-4 rounded-[10px]"
+                >
+                  <span className="text-[13px] font-medium text-[#767676]">
+                    {k}
+                  </span>
+                  <span className="text-[13.5px] font-semibold text-black text-right">
+                    {v}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            !product.short_description?.trim() && (
+              <p className="text-[13.5px] text-[#767676]">
+                No summary or specifications listed.
+              </p>
+            )
+          )}
         </div>
+      </section>
 
-        {activeTab === 'specs' && (
-          <div className="flex flex-col gap-3 max-w-[860px]">
-            {product.short_description?.trim() && (
-              <div className="bg-[#fff9f5] border border-[#ffefe6] rounded-[10px] px-4 py-3.5 flex flex-col gap-1">
-                <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#ff6e20]">
-                  Short summary
-                </span>
-                <p className="text-[14px] text-[#222222] leading-[1.6] whitespace-pre-line">
-                  {product.short_description.trim()}
-                </p>
-              </div>
-            )}
-
-            {Object.keys(product.specifications).length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                {Object.entries(product.specifications).map(([k, v]) => (
-                  <div
-                    key={k}
-                    className="bg-[#f7f7f7] px-4 py-3 flex items-center justify-between gap-4 rounded-[10px]"
-                  >
-                    <span className="text-[13px] font-medium text-[#767676]">
-                      {k}
-                    </span>
-                    <span className="text-[13.5px] font-semibold text-black text-right">
-                      {v}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              !product.short_description?.trim() && (
-                <p className="text-[13.5px] text-[#767676]">
-                  No specifications listed.
-                </p>
-              )
+      <section className="bg-white border border-[#ececec] p-4 sm:p-5 flex flex-col gap-3.5 rounded-[24px]">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-[18px] font-bold text-black">
+              Customer Reviews ({reviews.length})
+            </h2>
+            {product.reviews_count > 0 && product.rating > 0 && (
+              <span className="bg-[#ffefe6] text-[#ff6e20] text-[12.5px] font-semibold px-3 py-1 rounded-full tabular-nums">
+                ★ {product.rating.toFixed(1)}
+              </span>
             )}
           </div>
-        )}
+          <Link
+            to={`/account/reviews/write?productId=${product.id}`}
+            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13px] font-semibold px-5 py-2 rounded-full"
+          >
+            Write a review
+          </Link>
+        </div>
 
-        {activeTab === 'reviews' && (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-[#f7f7f7] p-2.5 rounded-[10px]">
-              <p className="text-[14px] font-semibold text-black pl-1">
-                {reviews.length} customer review
-                {reviews.length === 1 ? '' : 's'}
-              </p>
-              <Link
-                to={`/account/reviews/write?productId=${product.id}`}
-                className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13px] font-semibold px-5 py-2 rounded-full"
+        {reviews.length === 0 ? (
+          <p className="text-[13.5px] text-[#767676]">
+            No reviews yet for this product.
+          </p>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            {reviews.map((rev) => (
+              <div
+                key={rev.id}
+                className="border border-[#ececec] rounded-[10px] p-3.5 flex flex-col gap-2"
               >
-                Write a review
-              </Link>
-            </div>
-
-            {reviews.length === 0 ? (
-              <p className="text-[13.5px] text-[#767676]">
-                No reviews yet for this product.
-              </p>
-            ) : (
-              <div className="flex flex-col gap-2.5">
-                {reviews.map((rev) => (
-                  <div
-                    key={rev.id}
-                    className="border border-[#ececec] rounded-[10px] p-3.5 flex flex-col gap-2"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="w-9 h-9 rounded-full border border-[#ececec] bg-[#ffefe6] text-[#ff6e20] overflow-hidden shrink-0 flex items-center justify-center text-[13px] font-bold">
-                          {rev.author_avatar ? (
-                            <img
-                              src={rev.author_avatar}
-                              alt={rev.author}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            (rev.author?.charAt(0) || 'C').toUpperCase()
-                          )}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[14px] font-semibold text-black inline-flex items-center gap-1.5 max-w-full">
-                            <span className="truncate">{rev.author}</span>
-                            {rev.is_verified_purchase && (
-                              <VerifiedBadge
-                                size="xs"
-                                label="Verified purchase"
-                              />
-                            )}
-                          </p>
-                          <p className="text-[13px] text-[#ff6e20] leading-tight">
-                            {'★'.repeat(rev.rating)}
-                            {'☆'.repeat(5 - rev.rating)}
-                          </p>
-                        </div>
-                      </div>
-                      <span className="text-[12px] text-[#767676] shrink-0">
-                        {formatShortDate(rev.created_at)}
-                      </span>
-                    </div>
-                    {rev.title && (
-                      <p className="text-[13.5px] font-semibold text-black">
-                        {rev.title}
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="w-9 h-9 rounded-full border border-[#ececec] bg-[#ffefe6] text-[#ff6e20] overflow-hidden shrink-0 flex items-center justify-center text-[13px] font-bold">
+                      {rev.author_avatar ? (
+                        <img
+                          src={rev.author_avatar}
+                          alt={rev.author}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        (rev.author?.charAt(0) || 'C').toUpperCase()
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-[14px] font-semibold text-black inline-flex items-center gap-1.5 max-w-full">
+                        <span className="truncate">{rev.author}</span>
+                        {rev.is_verified_purchase && (
+                          <VerifiedBadge size="xs" label="Verified purchase" />
+                        )}
                       </p>
-                    )}
-                    <p className="text-[14px] text-black/85 leading-[1.5]">
-                      {rev.comment}
-                    </p>
+                      <p className="text-[13px] text-[#ff6e20] leading-tight">
+                        {'★'.repeat(rev.rating)}
+                        {'☆'.repeat(5 - rev.rating)}
+                      </p>
+                    </div>
                   </div>
-                ))}
+                  <span className="text-[12px] text-[#767676] shrink-0">
+                    {formatShortDate(rev.created_at)}
+                  </span>
+                </div>
+                {rev.title && (
+                  <p className="text-[13.5px] font-semibold text-black">
+                    {rev.title}
+                  </p>
+                )}
+                <p className="text-[14px] text-black/85 leading-[1.5]">
+                  {rev.comment}
+                </p>
               </div>
-            )}
+            ))}
           </div>
         )}
       </section>
