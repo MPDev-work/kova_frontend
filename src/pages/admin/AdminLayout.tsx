@@ -12,6 +12,7 @@ import {
   SellerShellSkeleton,
 } from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
+import { usePresenceTransition } from '../../components/TransitionPrimitives';
 
 interface AdminNavItem {
   label: string;
@@ -79,6 +80,7 @@ export function AdminLayout() {
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const mobileSidebar = usePresenceTransition(mobileSidebarOpen, 370);
   const [quickQuery, setQuickQuery] = useState('');
   const [notifModalOpen, setNotifModalOpen] = useState(false);
   const { isDark, toggleTheme } = useDashboardTheme('admin');
@@ -511,11 +513,15 @@ export function AdminLayout() {
           : 'relative min-h-screen'
       }`}
     >
-      {mobileSidebarOpen && (
+      {mobileSidebar.shouldRender && (
         <div
           role="presentation"
           onClick={() => setMobileSidebarOpen(false)}
-          className="lg:hidden fixed inset-0 z-30 bg-black/25 backdrop-blur-[1px] touch-none cursor-pointer"
+          className={`t-panel-backdrop ${
+            mobileSidebar.isOpen ? 'is-open' : ''
+          } ${
+            !mobileSidebarOpen ? 'pointer-events-none' : ''
+          } lg:hidden fixed inset-0 z-30 bg-black/25 backdrop-blur-[1px] touch-none cursor-pointer`}
         />
       )}
 
@@ -527,7 +533,7 @@ export function AdminLayout() {
             : '-translate-x-full pointer-events-none'
         } lg:hidden fixed inset-y-0 left-0 z-40 w-[248px] px-3 py-3 bg-[#F7F7F8] border-r border-[#EAEAEA] overscroll-contain`}
       >
-        {mobileSidebarOpen ? renderSidebarBody(true) : null}
+        {mobileSidebar.shouldRender ? renderSidebarBody(true) : null}
       </aside>
 
       <aside

@@ -321,6 +321,8 @@ function AddressFormModal({
 }) {
   const { addAddress, updateAddress, user, showToast } = useStore();
   const isEdit = Boolean(editingAddress);
+  const syncKey = open ? String(editingAddress?.id ?? 'new') : null;
+  const [prevSyncKey, setPrevSyncKey] = useState<string | null>(syncKey);
 
   const [fullName, setFullName] = useState(
     editingAddress?.full_name || user?.name || '',
@@ -343,6 +345,21 @@ function AddressFormModal({
   );
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+
+  if (open && syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
+    setFullName(editingAddress?.full_name || user?.name || '');
+    setPhone(editingAddress?.phone || user?.phone || '');
+    setProvince(editingAddress?.province || 'Phnom Penh');
+    setDistrict(editingAddress ? editingAddress.district || '' : 'Chamkar Mon');
+    setCommune(editingAddress ? editingAddress.commune || '' : 'Tonle Basak');
+    setStreet(editingAddress?.address_line_1 || '');
+    setIsDefault(editingAddress ? Boolean(editingAddress.is_default) : true);
+    setFieldErrors({});
+    setSaving(false);
+  } else if (!open && prevSyncKey !== null) {
+    setPrevSyncKey(null);
+  }
 
   const clearFieldError = (field: string) => {
     setFieldErrors((prev) => {
@@ -736,14 +753,11 @@ export function AddressBookPage() {
         </div>
       )}
 
-      {effectiveModalOpen && (
-        <AddressFormModal
-          key={effectiveEditingAddress?.id ?? 'new'}
-          open
-          editingAddress={effectiveEditingAddress}
-          onClose={closeModal}
-        />
-      )}
+      <AddressFormModal
+        open={effectiveModalOpen}
+        editingAddress={effectiveEditingAddress}
+        onClose={closeModal}
+      />
     </div>
   );
 }

@@ -2158,32 +2158,29 @@ export function SellerProductsPage() {
         </SkeletonReveal>
       </DashboardModal>
 
-      {effectiveFormModalOpen && (
-        <SellerProductFormModal
-          key={effectiveEditingProductId ?? 'new'}
-          open
-          productId={effectiveEditingProductId}
-          onClose={closeProductFormModal}
-          onOptimisticSave={(optimisticItem, isEditing) => {
-            const prevProducts = products;
-            if (isEditing) {
-              setProducts((prev) =>
-                prev.map((item) =>
-                  item.id === optimisticItem.id
-                    ? { ...item, ...optimisticItem }
-                    : item,
-                ),
-              );
-            } else {
-              setProducts((prev) => [optimisticItem, ...prev]);
-            }
-            return () => setProducts(prevProducts);
-          }}
-          onSaved={async () => {
-            await loadProducts();
-          }}
-        />
-      )}
+      <SellerProductFormModal
+        open={effectiveFormModalOpen}
+        productId={effectiveEditingProductId}
+        onClose={closeProductFormModal}
+        onOptimisticSave={(optimisticItem, isEditing) => {
+          const prevProducts = products;
+          if (isEditing) {
+            setProducts((prev) =>
+              prev.map((item) =>
+                item.id === optimisticItem.id
+                  ? { ...item, ...optimisticItem }
+                  : item,
+              ),
+            );
+          } else {
+            setProducts((prev) => [optimisticItem, ...prev]);
+          }
+          return () => setProducts(prevProducts);
+        }}
+        onSaved={async () => {
+          await loadProducts();
+        }}
+      />
     </div>
   );
 }
@@ -2206,6 +2203,8 @@ function SellerProductFormModal({
 }) {
   const isEdit = Boolean(productId);
   const { user, categories, showToast, refreshCatalog } = useStore();
+  const syncKey = open ? String(productId ?? 'new') : null;
+  const [prevSyncKey, setPrevSyncKey] = useState<string | null>(syncKey);
 
   const [loading, setLoading] = useState(Boolean(productId));
   const [draggingImages, setDraggingImages] = useState(false);
@@ -2235,6 +2234,29 @@ function SellerProductFormModal({
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
 
+  if (open && syncKey !== prevSyncKey) {
+    setPrevSyncKey(syncKey);
+    setLoading(Boolean(productId));
+    setDraggingImages(false);
+    setName('');
+    setSku('');
+    setCategoryId('');
+    setRegularPrice('');
+    setDiscountPrice('');
+    setStockQuantity('10');
+    setLowStockThreshold('5');
+    setStatus('published');
+    setIsFeatured(false);
+    setFreeShipping(false);
+    setShortDescription('');
+    setDescription('');
+    setImages([]);
+    setUploadingImg(false);
+    setSaving(false);
+  } else if (!open && prevSyncKey !== null) {
+    setPrevSyncKey(null);
+  }
+
   const unsavedUploadsRef = useRef<{ media_id: number; image_url: string }[]>(
     [],
   );
@@ -2259,6 +2281,15 @@ function SellerProductFormModal({
     flushUnsavedUploads();
     onClose();
   }, [flushUnsavedUploads, onClose]);
+
+  useEffect(() => {
+    if (open) {
+      savedSuccessfullyRef.current = false;
+      savingRef.current = false;
+    } else {
+      flushUnsavedUploads();
+    }
+  }, [open, flushUnsavedUploads]);
 
   useEffect(() => {
     isMountedRef.current = true;

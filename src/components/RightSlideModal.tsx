@@ -7,9 +7,10 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { FigmaIcon } from './FigmaIcon';
+import { usePresenceTransition } from './TransitionPrimitives';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
-const EXIT_DURATION_MS = 370;
+const EXIT_DURATION_MS = 380;
 
 interface RightSlideModalProps {
   open: boolean;
@@ -64,8 +65,10 @@ export function RightSlideModal({
   bodyClassName = 'p-3',
   ariaLabel,
 }: RightSlideModalProps) {
-  const [rendered, setRendered] = useState(open);
-  const [visible, setVisible] = useState(false);
+  const { shouldRender, isOpen } = usePresenceTransition(
+    open,
+    EXIT_DURATION_MS,
+  );
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const [dragPanelWidth, setDragPanelWidth] = useState(440);
   const [isDragging, setIsDragging] = useState(false);
@@ -79,48 +82,15 @@ export function RightSlideModal({
     blocked: boolean;
   } | null>(null);
 
-  useBodyScrollLock(rendered);
+  useBodyScrollLock(shouldRender);
 
   useEffect(() => {
-    if (open) {
-      const mountTimer = window.setTimeout(() => {
-        setRendered(true);
-        setDragOffsetX(0);
-        setIsDragging(false);
-      }, 0);
-      return () => {
-        window.clearTimeout(mountTimer);
-      };
-    }
-
-    const hideTimer = window.setTimeout(() => {
-      setVisible(false);
+    const raf = window.requestAnimationFrame(() => {
       setIsDragging(false);
       setDragOffsetX(0);
-    }, 0);
-    const unmountTimer = window.setTimeout(() => {
-      setRendered(false);
-    }, EXIT_DURATION_MS);
-
-    return () => {
-      window.clearTimeout(hideTimer);
-      window.clearTimeout(unmountTimer);
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open || !rendered) return;
-    let raf2 = 0;
-    const raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        setVisible(true);
-      });
     });
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-    };
-  }, [open, rendered]);
+    return () => window.cancelAnimationFrame(raf);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -201,7 +171,7 @@ export function RightSlideModal({
     }
   };
 
-  if (!rendered || typeof document === 'undefined') return null;
+  if (!shouldRender || typeof document === 'undefined') return null;
 
   const dragBackdropOpacity = isDragging
     ? Math.max(0, 1 - dragOffsetX / dragPanelWidth)
@@ -209,7 +179,9 @@ export function RightSlideModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[60] flex justify-end overflow-hidden"
+      className={`fixed inset-0 z-[60] flex justify-end overflow-hidden ${
+        !open ? 'pointer-events-none' : ''
+      }`}
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel || title || 'Panel'}
@@ -225,7 +197,7 @@ export function RightSlideModal({
         className={`fixed inset-0 bg-black/45 backdrop-blur-[3px] touch-none ${
           isDragging
             ? 'transition-none'
-            : `t-panel-backdrop ${visible ? 'is-open' : ''}`
+            : `t-panel-backdrop ${isOpen ? 'is-open' : ''}`
         }`}
       />
 
@@ -243,7 +215,7 @@ export function RightSlideModal({
         className={`relative z-10 h-dvh ${widthClass} bg-[#f5f5f5] ${panelRadiusClass} shadow-[-16px_0_48px_rgba(0,0,0,0.18)] flex flex-col overflow-hidden will-change-transform ${
           isDragging
             ? 'transition-none'
-            : `t-panel-drawer ${visible ? 'is-open' : ''}`
+            : `t-panel-drawer ${isOpen ? 'is-open' : ''}`
         }`}
       >
         {!hideHeader && (

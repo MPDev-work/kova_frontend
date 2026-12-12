@@ -349,7 +349,7 @@ export function KhqrModal({
   const activeOrders = useLastNonNull(isVisible ? payableOrders : null);
   const { shouldRender, isOpen, isClosing } = usePresenceTransition(
     isVisible,
-    170,
+    180,
   );
   useBodyScrollLock(isVisible);
   if (!shouldRender || !activeOrders || typeof document === 'undefined') {
@@ -817,14 +817,20 @@ function KhqrModalContent({
     return (
       <div
         data-khqr-modal="true"
-        className={`t-modal-backdrop ${isOpen ? 'is-open' : ''} ${
-          isClosing ? 'is-closing' : ''
-        } fixed inset-0 z-[70] bg-black/60 backdrop-blur-[4px] overflow-y-auto flex flex-col px-3.5 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]`}
+        className={`fixed inset-0 z-[70] overflow-y-auto flex flex-col px-3.5 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${
+          isClosing ? 'pointer-events-none' : ''
+        }`}
       >
+        <div
+          role="presentation"
+          className={`t-modal-backdrop fixed inset-0 bg-black/60 backdrop-blur-[4px] ${
+            isOpen ? 'is-open' : ''
+          } ${isClosing ? 'is-closing' : ''}`}
+        />
         <div
           className={`t-modal ${isOpen ? 'is-open' : ''} ${
             isClosing ? 'is-closing' : ''
-          } relative w-full max-w-[364px] sm:max-w-[392px] mx-auto my-auto drop-shadow-[0_20px_50px_rgba(0,0,0,0.32)]`}
+          } relative z-10 w-full max-w-[364px] sm:max-w-[392px] mx-auto my-auto drop-shadow-[0_20px_50px_rgba(0,0,0,0.32)]`}
         >
           <div className="rounded-t-[22px] sm:rounded-t-[24px] overflow-hidden">
             <div className="bg-white px-4 sm:px-6 pt-6 sm:pt-8 pb-5 sm:pb-6 flex flex-col items-center text-center">
@@ -976,23 +982,34 @@ function KhqrModalContent({
   return (
     <div
       data-khqr-modal="true"
-      className={`t-modal-backdrop ${isOpen ? 'is-open' : ''} ${
-        isClosing ? 'is-closing' : ''
-      } fixed inset-0 z-[70] bg-black/55 backdrop-blur-[4px] overflow-y-auto flex flex-col px-3.5 sm:px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]`}
-      onClick={() => {
-        if (allowBackdropClose && !cancelling) {
+      className={`fixed inset-0 z-[70] overflow-y-auto flex flex-col px-3.5 sm:px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && allowBackdropClose && !cancelling) {
           onClose();
         }
       }}
     >
       <div
+        role="presentation"
+        onClick={() => {
+          if (allowBackdropClose && !cancelling) {
+            onClose();
+          }
+        }}
+        className={`t-modal-backdrop fixed inset-0 bg-black/55 backdrop-blur-[4px] ${
+          isOpen ? 'is-open' : ''
+        } ${isClosing ? 'is-closing' : ''}`}
+      />
+      <div
         className={`t-modal ${isOpen ? 'is-open' : ''} ${
           isClosing ? 'is-closing' : ''
-        } w-full ${
+        } relative z-10 w-full ${
           isTimeoutState
             ? 'max-w-[460px]'
             : 'max-w-[420px] sm:max-w-[440px] lg:max-w-[740px]'
-        } bg-white rounded-[22px] sm:rounded-[24px] shadow-[0_24px_64px_rgba(0,0,0,0.22)] px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9 mx-auto my-auto transition-[max-width] duration-300`}
+        } bg-white rounded-[22px] sm:rounded-[24px] shadow-[0_24px_64px_rgba(0,0,0,0.22)] px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9 mx-auto my-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         {isTimeoutState ? (

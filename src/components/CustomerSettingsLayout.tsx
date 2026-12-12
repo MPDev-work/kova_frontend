@@ -16,6 +16,7 @@ import {
   CustomerSettingsSkeleton,
 } from './Skeleton';
 import { VerifiedBadge } from './VerifiedBadge';
+import { usePresenceTransition } from './TransitionPrimitives';
 
 interface NavGroup {
   title: string;
@@ -82,6 +83,7 @@ export function CustomerSettingsLayout() {
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const mobileSidebar = usePresenceTransition(mobileSidebarOpen, 370);
   const [quickQuery, setQuickQuery] = useState('');
 
   useEffect(() => {
@@ -380,7 +382,7 @@ export function CustomerSettingsLayout() {
             : '-translate-x-full pointer-events-none'
         }`}
       >
-        {mobileSidebarOpen ? renderSidebarBody(true) : null}
+        {mobileSidebar.shouldRender ? renderSidebarBody(true) : null}
       </aside>
 
       <aside
@@ -400,11 +402,15 @@ export function CustomerSettingsLayout() {
             : 'translate-x-0'
         }`}
       >
-        {mobileSidebarOpen && (
+        {mobileSidebar.shouldRender && (
           <div
             role="presentation"
             onClick={() => setMobileSidebarOpen(false)}
-            className="lg:hidden absolute inset-0 z-40 bg-black/20 cursor-pointer"
+            className={`t-panel-backdrop ${
+              mobileSidebar.isOpen ? 'is-open' : ''
+            } ${
+              !mobileSidebarOpen ? 'pointer-events-none' : ''
+            } lg:hidden absolute inset-0 z-40 bg-black/20 cursor-pointer`}
           />
         )}
 

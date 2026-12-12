@@ -722,8 +722,43 @@ export function SlideOverDrawer({
   footer?: ReactNode;
   widthClass?: string;
 }) {
-  const { shouldRender, isOpen, isClosing } = usePresenceTransition(open, 170);
+  const { shouldRender, isOpen, isClosing } = usePresenceTransition(open, 180);
+  const [closingSnapshot, setClosingSnapshot] = useState<{
+    title: string;
+    subtitle?: string;
+    children: ReactNode;
+    footer?: ReactNode;
+    widthClass: string;
+  } | null>(null);
   useBodyScrollLock(open);
+
+  useEffect(() => {
+    let raf = 0;
+    if (open) {
+      raf = requestAnimationFrame(() => {
+        setClosingSnapshot((prev) => {
+          if (
+            prev &&
+            Object.is(prev.title, title) &&
+            Object.is(prev.subtitle, subtitle) &&
+            Object.is(prev.children, children) &&
+            Object.is(prev.footer, footer) &&
+            Object.is(prev.widthClass, widthClass)
+          ) {
+            return prev;
+          }
+          return { title, subtitle, children, footer, widthClass };
+        });
+      });
+    } else if (!shouldRender) {
+      raf = requestAnimationFrame(() => {
+        setClosingSnapshot((prev) => (prev === null ? prev : null));
+      });
+    }
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [open, shouldRender, title, subtitle, children, footer, widthClass]);
 
   useEffect(() => {
     if (!open) return;
@@ -736,30 +771,51 @@ export function SlideOverDrawer({
 
   if (!shouldRender || typeof document === 'undefined') return null;
 
+  const displayTitle = open ? title : (closingSnapshot?.title ?? title);
+  const displaySubtitle = open
+    ? subtitle
+    : (closingSnapshot?.subtitle ?? subtitle);
+  const displayChildren = open
+    ? children
+    : (closingSnapshot?.children ?? children);
+  const displayFooter = open ? footer : (closingSnapshot?.footer ?? footer);
+  const displayWidthClass = open
+    ? widthClass
+    : (closingSnapshot?.widthClass ?? widthClass);
+
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={title || 'Dialog'}
-      className={`t-modal-backdrop fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-5 bg-black/50 backdrop-blur-[3px] overflow-y-auto ${
-        isOpen ? 'is-open' : ''
-      } ${isClosing ? 'is-closing' : ''}`}
-      onClick={onClose}
+      aria-label={displayTitle || 'Dialog'}
+      className={`fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
+      <div
+        role="presentation"
+        className={`t-modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-[3px] ${
+          isOpen ? 'is-open' : ''
+        } ${isClosing ? 'is-closing' : ''}`}
+        onClick={onClose}
+      />
       <div
         className={`t-modal ${isOpen ? 'is-open' : ''} ${
           isClosing ? 'is-closing' : ''
-        } relative w-full ${widthClass} bg-white rounded-[24px] max-h-[88vh] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden my-auto`}
+        } relative z-10 w-full ${displayWidthClass} bg-white rounded-[24px] max-h-[88vh] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden my-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 sm:px-5 py-3.5 border-b border-[#ececec] flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
             <h2 className="text-[17px] sm:text-[18px] font-bold text-black leading-snug truncate">
-              {title}
+              {displayTitle}
             </h2>
-            {subtitle && (
+            {displaySubtitle && (
               <p className="text-[12.5px] text-[#767676] mt-0.5 truncate">
-                {subtitle}
+                {displaySubtitle}
               </p>
             )}
           </div>
@@ -773,11 +829,13 @@ export function SlideOverDrawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">{children}</div>
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">
+          {displayChildren}
+        </div>
 
-        {footer && (
+        {displayFooter && (
           <div className="px-3.5 sm:px-5 py-3 border-t border-[#ececec] bg-[#fafafa] flex flex-nowrap items-center justify-end gap-2 overflow-x-auto shrink-0">
-            {footer}
+            {displayFooter}
           </div>
         )}
       </div>

@@ -31,7 +31,7 @@ export function AvatarCropModal({
 }: AvatarCropModalProps) {
   const active = open && Boolean(file);
   const retainedFile = useLastNonNull(active ? file : null);
-  const { shouldRender, isOpen, isClosing } = usePresenceTransition(active, 170);
+  const { shouldRender, isOpen, isClosing } = usePresenceTransition(active, 180);
   useBodyScrollLock(active);
 
   if (!shouldRender || !retainedFile) return null;
@@ -279,18 +279,27 @@ function AvatarCropModalDialog({
       role="dialog"
       aria-modal="true"
       aria-label="Crop avatar"
-      className={`t-modal-backdrop ${isOpen ? 'is-open' : ''} ${
-        isClosing ? 'is-closing' : ''
-      } fixed inset-0 z-[90] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4`}
-      onClick={() => {
-        if (!busy) onCancel();
+      className={`fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 ${
+        isClosing ? 'pointer-events-none' : ''
+      }`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !busy) onCancel();
       }}
     >
+      <div
+        role="presentation"
+        onClick={() => {
+          if (!busy) onCancel();
+        }}
+        className={`t-modal-backdrop fixed inset-0 bg-black/60 backdrop-blur-[2px] ${
+          isOpen ? 'is-open' : ''
+        } ${isClosing ? 'is-closing' : ''}`}
+      />
       <div
         onClick={(e) => e.stopPropagation()}
         className={`t-modal ${isOpen ? 'is-open' : ''} ${
           isClosing ? 'is-closing' : ''
-        } ${
+        } relative z-10 ${
           isSeller
             ? 'w-full max-w-[420px] kova-seller-card bg-white border border-[#EAEAEA] rounded-[14px] p-4 sm:p-5 shadow-2xl flex flex-col gap-4'
             : 'w-full max-w-[400px] bg-white border border-[#ececec] rounded-[24px] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-3.5'

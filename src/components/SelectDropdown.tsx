@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -32,13 +33,16 @@ export interface SelectDropdownProps {
   menuClassName?: string;
   align?: 'left' | 'right';
   minMenuWidth?: number;
+  maxMenuWidth?: number;
 }
 
 interface MenuPlacement {
   top: number;
   left: number;
-  width: number;
+  minWidth: number;
+  maxWidth: number;
   maxHeight: number;
+  openUp: boolean;
   origin: DropdownOrigin;
 }
 
@@ -54,21 +58,24 @@ export function SelectDropdown({
   menuClassName = '',
   align = 'left',
   minMenuWidth,
+  maxMenuWidth = 200,
 }: SelectDropdownProps) {
   const [open, setOpen] = useState(false);
   const [highlightedIdx, setHighlightedIdx] = useState(-1);
   const [placement, setPlacement] = useState<MenuPlacement>({
     top: 0,
     left: 0,
-    width: 160,
+    minWidth: 160,
+    maxWidth: 200,
     maxHeight: 240,
+    openUp: false,
     origin: align === 'right' ? 'top-right' : 'top-left',
   });
 
   const listboxId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { shouldRender, isOpen, isClosing } = usePresenceTransition(open, 170);
+  const { shouldRender, isOpen, isClosing } = usePresenceTransition(open, 180);
 
   const selectedOption = useMemo(
     () => options.find((opt) => opt.value === value) ?? null,
@@ -83,10 +90,8 @@ export function SelectDropdown({
     const gap = 6;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const menuWidth = Math.min(
-      vw - 16,
-      Math.max(rect.width, minMenuWidth ?? 0),
-    );
+    const minWidth = Math.min(vw - 16, Math.max(rect.width, minMenuWidth ?? 0));
+    const maxWidth = Math.min(vw - 16, Math.max(minWidth, maxMenuWidth));
     const spaceBelow = vh - rect.bottom - gap - 8;
     const spaceAbove = rect.top - gap - 8;
     const openUp = spaceBelow < 200 && spaceAbove > spaceBelow;
@@ -99,8 +104,8 @@ export function SelectDropdown({
     const top = openUp
       ? Math.max(8, rect.top - gap - estHeight)
       : Math.min(vh - estHeight - 8, rect.bottom + gap);
-    const rawLeft = align === 'right' ? rect.right - menuWidth : rect.left;
-    const left = Math.max(8, Math.min(vw - menuWidth - 8, rawLeft));
+    const rawLeft = align === 'right' ? rect.right - minWidth : rect.left;
+    const left = Math.max(8, Math.min(vw - minWidth - 8, rawLeft));
     const origin: DropdownOrigin = openUp
       ? align === 'right'
         ? 'bottom-right'
@@ -112,11 +117,36 @@ export function SelectDropdown({
     return {
       top,
       left,
-      width: menuWidth,
+      minWidth,
+      maxWidth,
       maxHeight,
+      openUp,
       origin,
     };
-  }, [align, minMenuWidth, options.length]);
+  }, [align, maxMenuWidth, minMenuWidth, options.length]);
+
+  useLayoutEffect(() => {
+    if (!open || !shouldRender) return;
+    const menuEl = menuRef.current;
+    const triggerEl = triggerRef.current;
+    if (!menuEl || !triggerEl || typeof window === 'undefined') return;
+
+    const rect = triggerEl.getBoundingClientRect();
+    const gap = 6;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const menuW = menuEl.offsetWidth;
+    const menuH = menuEl.offsetHeight;
+
+    const rawLeft = align === 'right' ? rect.right - menuW : rect.left;
+    const clampedLeft = Math.max(8, Math.min(vw - menuW - 8, rawLeft));
+    const clampedTop = placement.openUp
+      ? Math.max(8, rect.top - gap - menuH)
+      : Math.max(8, Math.min(vh - menuH - 8, rect.bottom + gap));
+
+    menuEl.style.left = `${clampedLeft}px`;
+    menuEl.style.top = `${clampedTop}px`;
+  }, [open, shouldRender, align, placement.openUp, options]);
 
   const openMenu = useCallback(() => {
     if (disabled) return;
@@ -318,7 +348,9 @@ export function SelectDropdown({
             style={{
               top: `${placement.top}px`,
               left: `${placement.left}px`,
-              width: `${placement.width}px`,
+              minWidth: `${placement.minWidth}px`,
+              maxWidth: `${placement.maxWidth}px`,
+              width: 'max-content',
               maxHeight: `${placement.maxHeight}px`,
             }}
             className={`t-dropdown ${isOpen ? 'is-open' : ''} ${
@@ -341,9 +373,11 @@ export function SelectDropdown({
                     if (!opt.disabled) setHighlightedIdx(idx);
                   }}
                   onClick={() => commitOption(opt)}
-                  className="kova-select-option w-full px-2.5 py-2 rounded-[8px] text-left text-[12.5px] leading-snug flex items-center justify-between gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="kova-select-option w-full px-2.5 py-2 rounded-[8px] text-left text-[12.5px] leading-snug flex items-center justify-between gap-3 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  <span className="truncate">{opt.label}</span>
+                  <span className="whitespace-normal break-words">
+                    {opt.label}
+                  </span>
                   {isSelected && (
                     <FigmaIcon
                       name="check"

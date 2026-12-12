@@ -569,7 +569,7 @@ export function ChatMessageBody({
       : null;
   const retainedPreviewUrl = useLastNonNull(activePreviewUrl);
   const retainedPreviewIndex = useLastNonNull(previewIndex);
-  const lightbox = usePresenceTransition(Boolean(activePreviewUrl), 170);
+  const lightbox = usePresenceTransition(Boolean(activePreviewUrl), 180);
   useBodyScrollLock(Boolean(activePreviewUrl));
 
   useEffect(() => {
@@ -677,7 +677,7 @@ export function ChatMessageBody({
             className={`kova-chat-lightbox t-modal-backdrop ${
               lightbox.isOpen ? 'is-open' : ''
             } ${
-              lightbox.isClosing ? 'is-closing' : ''
+              lightbox.isClosing ? 'is-closing pointer-events-none' : ''
             } fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6`}
             onClick={() => setPreviewIndex(null)}
           >

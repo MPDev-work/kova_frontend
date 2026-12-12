@@ -512,11 +512,15 @@
 }
 
 .t-sidebar-mobile {
-  transition: transform var(--panel-close-dur) var(--panel-ease);
-  will-change: transform;
+  transition:
+    translate var(--panel-close-dur) var(--panel-ease),
+    transform var(--panel-close-dur) var(--panel-ease);
+  will-change: translate, transform;
 }
 .t-sidebar-mobile.is-open {
-  transition: transform var(--panel-open-dur) var(--panel-ease);
+  transition:
+    translate var(--panel-open-dur) var(--panel-ease),
+    transform var(--panel-open-dur) var(--panel-ease);
 }
 
 .t-sidebar-desktop {
@@ -533,6 +537,38 @@
     padding-left var(--panel-open-dur) var(--panel-ease),
     padding-right var(--panel-open-dur) var(--panel-ease),
     opacity var(--modal-open-dur) var(--panel-ease);
+}
+
+.t-catalog-panel {
+  transition:
+    translate var(--panel-close-dur) var(--panel-ease),
+    transform var(--panel-close-dur) var(--panel-ease),
+    opacity var(--panel-close-dur) var(--panel-ease),
+    background-color var(--duration-quick) var(--ease-out),
+    color var(--duration-quick) var(--ease-out);
+  will-change: translate, transform, opacity;
+}
+.t-catalog-panel.is-open {
+  transition:
+    translate var(--panel-open-dur) var(--panel-ease),
+    transform var(--panel-open-dur) var(--panel-ease),
+    opacity var(--panel-open-dur) var(--panel-ease),
+    background-color var(--duration-quick) var(--ease-out),
+    color var(--duration-quick) var(--ease-out);
+}
+
+.t-catalog-push {
+  transition:
+    translate var(--panel-close-dur) var(--panel-ease),
+    transform var(--panel-close-dur) var(--panel-ease),
+    padding-left var(--panel-close-dur) var(--panel-ease);
+  will-change: translate, transform;
+}
+.t-catalog-push.is-open {
+  transition:
+    translate var(--panel-open-dur) var(--panel-ease),
+    transform var(--panel-open-dur) var(--panel-ease),
+    padding-left var(--panel-open-dur) var(--panel-ease);
 }
 
 /* ── 10. Success check ──────────────────────────────────────── */
@@ -1309,6 +1345,8 @@ html.kova-dashboard-dark .t-toggle[data-on='false'] {
   .t-panel-drawer,
   .t-sidebar-mobile,
   .t-sidebar-desktop,
+  .t-catalog-panel,
+  .t-catalog-push,
   .t-skel-skeleton,
   .t-skel-content,
   .t-skel-stack-skeleton,

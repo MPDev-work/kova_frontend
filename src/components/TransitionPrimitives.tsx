@@ -11,8 +11,8 @@ type PresencePhase = 'closed' | 'opening' | 'open' | 'closing';
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function usePresenceTransition(open: boolean, closeMs: number) {
-  const [phase, setPhase] = useState<PresencePhase>(open ? 'open' : 'closed');
-  const wasOpenRef = useRef(open);
+  const [phase, setPhase] = useState<PresencePhase>('closed');
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     let raf1 = 0;
@@ -29,9 +29,6 @@ export function usePresenceTransition(open: boolean, closeMs: number) {
       });
     } else if (wasOpenRef.current) {
       wasOpenRef.current = false;
-      raf1 = requestAnimationFrame(() => {
-        setPhase((prev) => (prev === 'closed' ? 'closed' : 'closing'));
-      });
       timer = window.setTimeout(() => {
         setPhase('closed');
       }, closeMs);

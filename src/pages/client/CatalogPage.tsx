@@ -752,9 +752,9 @@ export function CatalogPage({ mode }: CatalogPageProps) {
         aria-label="Open filters"
         aria-hidden={desktopFilterOpen}
         tabIndex={desktopFilterOpen ? -1 : 0}
-        className={`hidden lg:flex fixed left-0 top-[calc(50%+48px)] -translate-y-1/2 z-40 bg-white border border-l-0 border-[#ececec] rounded-r-[17px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] py-3 px-2.5 flex-col items-center gap-1.5 text-[#222222] hover:bg-[#ffefe6] hover:text-[#ff6e20] transition-[transform,opacity,background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+        className={`t-catalog-panel hidden lg:flex fixed left-0 top-[calc(50%+48px)] -translate-y-1/2 z-40 bg-white border border-l-0 border-[#ececec] rounded-r-[17px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] py-3 px-2.5 flex-col items-center gap-1.5 text-[#222222] hover:bg-[#ffefe6] hover:text-[#ff6e20] cursor-pointer ${
           !desktopFilterOpen
-            ? 'translate-x-0 opacity-100 pointer-events-auto'
+            ? 'is-open translate-x-0 opacity-100 pointer-events-auto'
             : '-translate-x-full opacity-0 pointer-events-none'
         }`}
       >
@@ -769,9 +769,9 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       <aside
         aria-label="Catalog filters"
         aria-hidden={!mobileCatalogFilterOpen}
-        className={`lg:hidden fixed left-0 top-[104px] md:top-[101px] z-30 w-[min(292px,82vw)] h-[calc(100dvh-114px-61px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-101px)] overflow-y-auto kova-thin-scrollbar bg-white border border-l-0 border-[#ececec] rounded-r-[24px] p-4 sm:p-5 shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex flex-col gap-4 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+        className={`t-catalog-panel lg:hidden fixed left-0 top-[104px] md:top-[101px] z-30 w-[min(292px,82vw)] h-[calc(100dvh-114px-61px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-101px)] overflow-y-auto kova-thin-scrollbar bg-white border border-l-0 border-[#ececec] rounded-r-[24px] p-4 sm:p-5 shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex flex-col gap-4 ${
           mobileCatalogFilterOpen
-            ? 'translate-x-0 opacity-100 pointer-events-auto'
+            ? 'is-open translate-x-0 opacity-100 pointer-events-auto'
             : '-translate-x-full opacity-0 pointer-events-none'
         }`}
       >
@@ -781,9 +781,9 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       <aside
         aria-label="Catalog filters"
         aria-hidden={!desktopFilterOpen}
-        className={`hidden lg:flex fixed left-0 top-[calc(50%+48px)] -translate-y-1/2 z-40 w-[320px] max-h-[calc(100vh-116px)] overflow-y-auto kova-thin-scrollbar bg-white border border-l-0 border-[#ececec] rounded-r-[24px] p-5 shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex-col gap-4 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+        className={`t-catalog-panel hidden lg:flex fixed left-0 top-[calc(50%+48px)] -translate-y-1/2 z-40 w-[320px] max-h-[calc(100vh-116px)] overflow-y-auto kova-thin-scrollbar bg-white border border-l-0 border-[#ececec] rounded-r-[24px] p-5 shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex-col gap-4 ${
           desktopFilterOpen
-            ? 'translate-x-0 opacity-100 pointer-events-auto'
+            ? 'is-open translate-x-0 opacity-100 pointer-events-auto'
             : '-translate-x-full opacity-0 pointer-events-none'
         }`}
       >
@@ -791,7 +791,9 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       </aside>
 
       <div
-        className={`relative w-full transition-[transform,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+        className={`t-catalog-push relative w-full ${
+          mobileCatalogFilterOpen || desktopFilterOpen ? 'is-open' : ''
+        } ${
           mobileCatalogFilterOpen
             ? 'translate-x-[min(300px,calc(82vw+8px))] lg:translate-x-0'
             : 'translate-x-0'

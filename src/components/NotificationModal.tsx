@@ -124,7 +124,7 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
   const { openMessages } = useClientDrawer();
   const { confirmDelete } = useConfirmDelete();
   const isDesktop = useIsDesktopViewport();
-  const mobileModal = usePresenceTransition(open && !isDesktop, 170);
+  const mobileModal = usePresenceTransition(open && !isDesktop, 180);
 
   useBodyScrollLock(open && !isDesktop);
 
@@ -450,15 +450,24 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
         role="dialog"
         aria-modal="true"
         aria-label="Notifications"
-        className={`t-modal-backdrop ${mobileModal.isOpen ? 'is-open' : ''} ${
-          mobileModal.isClosing ? 'is-closing' : ''
-        } fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-5 bg-black/50 backdrop-blur-[3px] overflow-y-auto touch-none`}
-        onClick={onClose}
+        className={`fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto touch-none ${
+          mobileModal.isClosing ? 'pointer-events-none' : ''
+        }`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) onClose();
+        }}
       >
+        <div
+          role="presentation"
+          onClick={onClose}
+          className={`t-modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-[3px] ${
+            mobileModal.isOpen ? 'is-open' : ''
+          } ${mobileModal.isClosing ? 'is-closing' : ''}`}
+        />
         <div
           className={`t-modal ${mobileModal.isOpen ? 'is-open' : ''} ${
             mobileModal.isClosing ? 'is-closing' : ''
-          } relative w-full max-w-[540px] bg-white rounded-[24px] max-h-[85dvh] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden my-auto touch-auto`}
+          } relative z-10 w-full max-w-[540px] bg-white rounded-[24px] max-h-[85dvh] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden my-auto touch-auto`}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="px-4 py-3.5 border-b border-[#ececec] flex items-start justify-between gap-3 shrink-0">

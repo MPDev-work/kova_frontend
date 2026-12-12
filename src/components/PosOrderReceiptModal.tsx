@@ -3,6 +3,7 @@ import { Loader2 } from 'lucide-react';
 import type { jsPDF as JsPDFType } from 'jspdf';
 import type { SellerOrderItem } from '../services/dashboardApi';
 import { DashboardModal } from './DashboardPrimitives';
+import { useLastNonNull } from './TransitionPrimitives';
 import { FigmaIcon, ICON_STROKE_WIDTH } from './FigmaIcon';
 import { formatKhr, formatRiel } from '../utils/currency';
 
@@ -1008,10 +1009,13 @@ export function PosOrderReceiptModal({
   const [sendingToChat, setSendingToChat] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  if (!order) return null;
+  const effectiveOpen = open && Boolean(order);
+  const activeOrder = useLastNonNull(effectiveOpen ? order : null);
+
+  if (!activeOrder) return null;
 
   const model = buildReceiptModel(
-    order,
+    activeOrder,
     store,
     operatorName,
     khrRate,
@@ -1059,7 +1063,7 @@ export function PosOrderReceiptModal({
 
   return (
     <DashboardModal
-      open={open}
+      open={effectiveOpen}
       onClose={onClose}
       title="Order Receipt (80mm POS Slip)"
       subtitle={`Order #${model.orderNumber} · Thermal POS format ready for PDF export, printing, or chat`}
