@@ -19,6 +19,7 @@ import { ProductCard } from '../../components/ProductCard';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
 import { ToggleSwitch } from '../../components/ToggleSwitch';
+import { SelectDropdown } from '../../components/SelectDropdown';
 import { PasswordInput } from '../../components/PasswordInput';
 import { AvatarCropModal } from '../../components/AvatarCropModal';
 import { validateUploadFile } from '../../utils/mediaUpload';
@@ -1406,17 +1407,16 @@ export function WriteReviewPage() {
             <span className="text-[12px] font-semibold text-black">
               Select product
             </span>
-            <select
-              value={productId}
-              onChange={(e) => setProductId(Number(e.target.value))}
+            <SelectDropdown
+              ariaLabel="Select product"
+              value={String(productId)}
+              onChange={(val) => setProductId(Number(val))}
+              options={products.map((p) => ({
+                value: String(p.id),
+                label: p.name,
+              }))}
               className="h-[42px] border border-[#ececec] rounded-full px-4 text-[13px] bg-white"
-            >
-              {products.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
+            />
           </label>
 
           <div className="flex flex-col gap-1.5">

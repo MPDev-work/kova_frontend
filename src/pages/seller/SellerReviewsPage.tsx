@@ -11,11 +11,9 @@ import {
   SellerToolbar,
   SellerToolbarButton,
 } from '../../components/SellerUiPrimitives';
-import {
-  SellerStatsStripSkeleton,
-  SellerTableSkeleton,
-} from '../../components/Skeleton';
+import { SellerTableSkeleton, SellerStatsStripSkeleton } from '../../components/Skeleton';
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
+import { SelectDropdown } from '../../components/SelectDropdown';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { useStore } from '../../context/StoreContext';
 import { ApiError } from '../../services/api';
@@ -169,32 +167,38 @@ export function SellerReviewsPage() {
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            <select
-              aria-label="Filter by star rating"
+            <SelectDropdown
+              ariaLabel="Filter by star rating"
               value={ratingFilter}
-              onChange={(e) => {
-                setRatingFilter(e.target.value as RatingTab);
+              onChange={(val) => {
+                setRatingFilter(val as RatingTab);
                 setPage(1);
               }}
-              className="kova-seller-select w-full sm:w-auto h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12.5px] font-medium text-[#111111] outline-none focus:border-[#FF6E20] cursor-pointer"
-            >
-              <option value="">All Ratings ({stats.total_reviews})</option>
-              <option value="5">
-                5 Stars ({stats.rating_breakdown?.[5] ?? 0})
-              </option>
-              <option value="4">
-                4 Stars ({stats.rating_breakdown?.[4] ?? 0})
-              </option>
-              <option value="3">
-                3 Stars ({stats.rating_breakdown?.[3] ?? 0})
-              </option>
-              <option value="2">
-                2 Stars ({stats.rating_breakdown?.[2] ?? 0})
-              </option>
-              <option value="1">
-                1 Star ({stats.rating_breakdown?.[1] ?? 0})
-              </option>
-            </select>
+              options={[
+                { value: '', label: `All Ratings (${stats.total_reviews})` },
+                {
+                  value: '5',
+                  label: `5 Stars (${stats.rating_breakdown?.[5] ?? 0})`,
+                },
+                {
+                  value: '4',
+                  label: `4 Stars (${stats.rating_breakdown?.[4] ?? 0})`,
+                },
+                {
+                  value: '3',
+                  label: `3 Stars (${stats.rating_breakdown?.[3] ?? 0})`,
+                },
+                {
+                  value: '2',
+                  label: `2 Stars (${stats.rating_breakdown?.[2] ?? 0})`,
+                },
+                {
+                  value: '1',
+                  label: `1 Star (${stats.rating_breakdown?.[1] ?? 0})`,
+                },
+              ]}
+              className="kova-seller-select w-full sm:w-auto h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12.5px] font-medium text-[#111111] outline-none"
+            />
 
             <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#E6E6E8] focus-within:border-[#FF6E20] rounded-[10px] px-2.5 h-[34px] w-full sm:w-[250px] min-w-0">
               <FigmaIcon

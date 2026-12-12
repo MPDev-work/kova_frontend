@@ -2012,6 +2012,9 @@ html.kova-dashboard-dark
     [type='range']
   ),
 html.kova-dashboard-dark .kova-seller-card select:not([disabled]),
+html.kova-dashboard-dark
+  .kova-seller-card
+  .kova-select-trigger:not([disabled]),
 html.kova-dashboard-dark .kova-seller-card textarea:not([disabled]) {
   background-color: var(--tertiary-system-background) !important;
   border-color: var(--border) !important;
@@ -2069,4 +2072,89 @@ html.kova-dashboard-dark .border-\[\#e5322d\]\/20 {
 .kova-chat-lightbox-img {
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   background-color: rgba(18, 18, 22, 0.65) !important;
+}
+
+.kova-select-trigger {
+  transition:
+    border-color var(--duration-quick) var(--ease-out),
+    background-color var(--duration-quick) var(--ease-out),
+    color var(--duration-quick) var(--ease-out);
+}
+
+.kova-select-trigger[data-open='true'] {
+  border-color: var(--brand-primary) !important;
+}
+
+.kova-select-chevron {
+  transition: transform var(--dropdown-open-dur) var(--dropdown-ease);
+}
+
+.kova-select-trigger[data-open='true'] .kova-select-chevron {
+  transform: scaleY(-1);
+}
+
+.kova-select-menu {
+  background-color: #ffffff;
+  border: 1px solid #eaeaea;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+  color: #111111;
+}
+
+.kova-select-option {
+  color: #111111;
+  transition:
+    background-color var(--duration-quick) var(--ease-out),
+    color var(--duration-quick) var(--ease-out);
+}
+
+.kova-select-option:hover:not([disabled]),
+.kova-select-option[data-highlighted='true']:not([disabled]) {
+  background-color: #f5f5f5;
+}
+
+.kova-select-option[data-selected='true'] {
+  background-color: #fff3ec;
+  color: #ff6e20;
+  font-weight: 600;
+}
+
+html.kova-dashboard-dark .kova-select-trigger {
+  background-color: var(--color-gluon-grey) !important;
+  border-color: var(--border) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-select-trigger[data-open='true'] {
+  border-color: var(--color-liquid-lava) !important;
+}
+
+html.kova-dashboard-dark .kova-select-menu {
+  background-color: var(--color-gluon-grey);
+  border-color: var(--border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  color: var(--color-snow);
+}
+
+html.kova-dashboard-dark .kova-select-option {
+  color: var(--color-snow);
+}
+
+html.kova-dashboard-dark .kova-select-option:hover:not([disabled]),
+html.kova-dashboard-dark
+  .kova-select-option[data-highlighted='true']:not([disabled]) {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+html.kova-dashboard-dark .kova-select-option[data-selected='true'] {
+  background-color: rgba(255, 110, 32, 0.16);
+  color: #ff8547;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kova-select-trigger,
+  .kova-select-chevron,
+  .kova-select-option {
+    transition: none !important;
+  }
 }

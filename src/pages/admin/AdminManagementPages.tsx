@@ -43,6 +43,7 @@ import {
   SellerTableSkeleton,
 } from '../../components/Skeleton';
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
+import { SelectDropdown } from '../../components/SelectDropdown';
 
 const TOOLBAR_SELECT_CLASS =
   'kova-seller-select h-[34px] rounded-[10px] border border-[#ececec] bg-white px-2.5 text-[12.5px] font-medium text-[#111111] outline-none focus:border-[#ff6e20] cursor-pointer w-full sm:w-auto';
@@ -296,31 +297,22 @@ export function AdminUsersPage() {
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            <select
-              aria-label="Filter users by role or status"
+            <SelectDropdown
+              ariaLabel="Filter users by role or status"
               value={tab}
-              onChange={(e) => {
-                setTab(e.target.value as UserFilterTab);
+              onChange={(val) => {
+                setTab(val as UserFilterTab);
                 setPage(1);
               }}
               className={TOOLBAR_SELECT_CLASS}
-            >
-              <option value="all">
-                All users{tab === 'all' ? ` (${total})` : ''}
-              </option>
-              <option value="customer">
-                Customers{tab === 'customer' ? ` (${total})` : ''}
-              </option>
-              <option value="store_owner">
-                Store owners{tab === 'store_owner' ? ` (${total})` : ''}
-              </option>
-              <option value="admin">
-                Admins{tab === 'admin' ? ` (${total})` : ''}
-              </option>
-              <option value="suspended">
-                Suspended{tab === 'suspended' ? ` (${total})` : ''}
-              </option>
-            </select>
+              options={[
+                { value: 'all', label: `All users${tab === 'all' ? ` (${total})` : ''}` },
+                { value: 'customer', label: `Customers${tab === 'customer' ? ` (${total})` : ''}` },
+                { value: 'store_owner', label: `Store owners${tab === 'store_owner' ? ` (${total})` : ''}` },
+                { value: 'admin', label: `Admins${tab === 'admin' ? ` (${total})` : ''}` },
+                { value: 'suspended', label: `Suspended${tab === 'suspended' ? ` (${total})` : ''}` },
+              ]}
+            />
 
             <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
               <FigmaIcon
@@ -941,22 +933,19 @@ export function AdminCatalogPage() {
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            <select
-              aria-label="Filter categories by status"
+            <SelectDropdown
+              ariaLabel="Filter categories by status"
               value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value as 'all' | 'active' | 'hidden')
+              onChange={(val) =>
+                setStatusFilter(val as 'all' | 'active' | 'hidden')
               }
               className={TOOLBAR_SELECT_CLASS}
-            >
-              <option value="all">All categories ({categories.length})</option>
-              <option value="active">
-                Active ({categories.filter((c) => c.is_active).length})
-              </option>
-              <option value="hidden">
-                Hidden ({categories.filter((c) => !c.is_active).length})
-              </option>
-            </select>
+              options={[
+                { value: 'all', label: `All categories (${categories.length})` },
+                { value: 'active', label: `Active (${categories.filter((c) => c.is_active).length})` },
+                { value: 'hidden', label: `Hidden (${categories.filter((c) => !c.is_active).length})` },
+              ]}
+            />
 
             <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
               <FigmaIcon
@@ -1372,35 +1361,37 @@ export function AdminBakongPage() {
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            <select
-              aria-label="Filter Bakong ledger"
+            <SelectDropdown
+              ariaLabel="Filter Bakong ledger"
               value={tab}
-              onChange={(e) => {
-                setTab(e.target.value as BakongTab);
+              onChange={(val) => {
+                setTab(val as BakongTab);
                 setTxPage(1);
               }}
               className={TOOLBAR_SELECT_CLASS}
-            >
-              <option value="all">
-                All transactions{overview ? ` (${totalTxCount})` : ''}
-              </option>
-              <option value="successful">
-                Successful
-                {overview ? ` (${overview.transactions.successful_count})` : ''}
-              </option>
-              <option value="pending">
-                Pending
-                {overview ? ` (${overview.transactions.pending_count})` : ''}
-              </option>
-              <option value="expired">
-                Failed / Expired
-                {overview ? ` (${overview.transactions.failed_count})` : ''}
-              </option>
-              <option value="merchants">
-                Connected merchants
-                {overview ? ` (${accTotal || accounts.length})` : ''}
-              </option>
-            </select>
+              options={[
+                {
+                  value: 'all',
+                  label: `All transactions${overview ? ` (${totalTxCount})` : ''}`,
+                },
+                {
+                  value: 'successful',
+                  label: `Successful${overview ? ` (${overview.transactions.successful_count})` : ''}`,
+                },
+                {
+                  value: 'pending',
+                  label: `Pending${overview ? ` (${overview.transactions.pending_count})` : ''}`,
+                },
+                {
+                  value: 'expired',
+                  label: `Failed / Expired${overview ? ` (${overview.transactions.failed_count})` : ''}`,
+                },
+                {
+                  value: 'merchants',
+                  label: `Connected merchants${overview ? ` (${accTotal || accounts.length})` : ''}`,
+                },
+              ]}
+            />
 
             {tab !== 'merchants' && (
               <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
@@ -1729,23 +1720,20 @@ export function AdminDisputesPage() {
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            <select
-              aria-label="Filter disputes by status"
+            <SelectDropdown
+              ariaLabel="Filter disputes by status"
               value={filter}
-              onChange={(e) => {
-                setFilter(e.target.value as 'all' | 'open' | 'resolved');
+              onChange={(val) => {
+                setFilter(val as 'all' | 'open' | 'resolved');
                 setPage(1);
               }}
               className={TOOLBAR_SELECT_CLASS}
-            >
-              <option value="all">
-                All disputes{filter === 'all' ? ` (${total})` : ''}
-              </option>
-              <option value="open">Open ({openCount})</option>
-              <option value="resolved">
-                Resolved ({resolvedCustomer + resolvedStore})
-              </option>
-            </select>
+              options={[
+                { value: 'all', label: `All disputes${filter === 'all' ? ` (${total})` : ''}` },
+                { value: 'open', label: `Open (${openCount})` },
+                { value: 'resolved', label: `Resolved (${resolvedCustomer + resolvedStore})` },
+              ]}
+            />
           </div>
         }
       />
@@ -1923,26 +1911,23 @@ export function AdminDisputesPage() {
               <span className="text-[12px] font-semibold text-black">
                 Mediation decision
               </span>
-              <select
+              <SelectDropdown
                 value={resolutionStatus}
-                onChange={(e) =>
+                onChange={(val) =>
                   setResolutionStatus(
-                    e.target.value as
+                    val as
                       | 'resolved_customer'
                       | 'resolved_store'
                       | 'closed',
                   )
                 }
                 className={FIELD_INPUT_CLASS}
-              >
-                <option value="resolved_customer">
-                  Approve refund (favor customer)
-                </option>
-                <option value="resolved_store">
-                  Reject refund (favor store)
-                </option>
-                <option value="closed">Close dispute</option>
-              </select>
+                options={[
+                  { value: 'resolved_customer', label: 'Approve refund (favor customer)' },
+                  { value: 'resolved_store', label: 'Reject refund (favor store)' },
+                  { value: 'closed', label: 'Close dispute' },
+                ]}
+              />
             </label>
 
             <label className="flex flex-col gap-1.5">
@@ -2608,29 +2593,27 @@ export function AdminSettingsPage() {
                             <span className="text-[12px] font-semibold text-black capitalize">
                               Default currency
                             </span>
-                            <select
+                            <SelectDropdown
                               value={currentVal}
-                              onChange={(e) =>
+                              onChange={(val) =>
                                 setDraftValues((prev) => ({
                                   ...prev,
-                                  [item.key]: e.target.value,
+                                  [item.key]: val,
                                 }))
                               }
                               className={FIELD_INPUT_CLASS}
-                            >
-                              {selectableCodes.map((code) => {
+                              options={selectableCodes.map((code) => {
                                 const meta = CURRENCY_OPTIONS.find(
                                   (c) => c.code === code,
                                 );
-                                return (
-                                  <option key={code} value={code}>
-                                    {meta
-                                      ? `${meta.code} (${meta.symbol}) — ${meta.label}`
-                                      : code}
-                                  </option>
-                                );
+                                return {
+                                  value: code,
+                                  label: meta
+                                    ? `${meta.code} (${meta.symbol}) — ${meta.label}`
+                                    : code,
+                                };
                               })}
-                            </select>
+                            />
                             {item.description && (
                               <span className="text-[11px] text-[#8a8a8a]">
                                 {item.description}

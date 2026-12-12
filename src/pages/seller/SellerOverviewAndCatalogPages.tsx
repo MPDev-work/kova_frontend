@@ -52,6 +52,7 @@ import {
   SellerTableSkeleton,
 } from '../../components/Skeleton';
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
+import { SelectDropdown } from '../../components/SelectDropdown';
 
 type SellerRange = '7d' | '30d' | '90d' | 'all' | 'custom';
 
@@ -1249,21 +1250,22 @@ export function SellerProductsPage() {
               )}
             </SellerToolbarButton>
 
-            <select
-              aria-label="Sort products"
+            <SelectDropdown
+              ariaLabel="Sort products"
               value={sortBy}
-              onChange={(e) => {
-                setSortBy(e.target.value as ProductSort);
+              onChange={(val) => {
+                setSortBy(val as ProductSort);
                 setPage(1);
               }}
-              className="kova-seller-select h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12.5px] font-medium text-[#111111] outline-none focus:border-[#FF6E20] cursor-pointer"
-            >
-              <option value="newest">Sort: Newest</option>
-              <option value="name_asc">Sort: Name A–Z</option>
-              <option value="price_asc">Sort: Price Low–High</option>
-              <option value="price_desc">Sort: Price High–Low</option>
-              <option value="stock_asc">Sort: Stock Low–High</option>
-            </select>
+              options={[
+                { value: 'newest', label: 'Sort: Newest' },
+                { value: 'name_asc', label: 'Sort: Name A–Z' },
+                { value: 'price_asc', label: 'Sort: Price Low–High' },
+                { value: 'price_desc', label: 'Sort: Price High–Low' },
+                { value: 'stock_asc', label: 'Sort: Stock Low–High' },
+              ]}
+              className="kova-seller-select h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12.5px] font-medium text-[#111111] outline-none"
+            />
           </>
         }
         right={
@@ -1370,22 +1372,22 @@ export function SellerProductsPage() {
               )}
             </div>
 
-            <select
+            <SelectDropdown
+              ariaLabel="Filter by category"
               value={categoryFilter}
-              onChange={(e) => {
-                setCategoryFilter(e.target.value);
+              onChange={(val) => {
+                setCategoryFilter(val);
                 setPage(1);
               }}
-              aria-label="Filter by category"
-              className="kova-seller-select w-full sm:w-[210px] h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white px-3 text-[12.5px] font-medium text-[#111111] outline-none focus:border-[#FF6E20] cursor-pointer"
-            >
-              <option value="">All categories</option>
-              {categories.map((c) => (
-                <option key={c.id} value={String(c.id)}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: 'All categories' },
+                ...categories.map((c) => ({
+                  value: String(c.id),
+                  label: c.name,
+                })),
+              ]}
+              className="kova-seller-select w-full sm:w-[210px] h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white px-3 text-[12.5px] font-medium text-[#111111] outline-none"
+            />
           </div>
         </SellerCard>
       )}
@@ -2926,21 +2928,25 @@ function SellerProductFormModal({
                   <span className="text-[12px] font-semibold text-[#111111]">
                     Visibility
                   </span>
-                  <select
+                  <SelectDropdown
+                    ariaLabel="Product visibility status"
                     value={status}
-                    onChange={(e) =>
-                      setStatus(
-                        e.target.value as 'draft' | 'published' | 'archived',
-                      )
+                    onChange={(val) =>
+                      setStatus(val as 'draft' | 'published' | 'archived')
                     }
-                    className="kova-seller-select h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] bg-white outline-none"
-                  >
-                    <option value="published">
-                      Published — Visible on Marketplace
-                    </option>
-                    <option value="draft">Draft — Hidden from buyers</option>
-                    <option value="archived">Archived</option>
-                  </select>
+                    options={[
+                      {
+                        value: 'published',
+                        label: 'Published — Visible on Marketplace',
+                      },
+                      {
+                        value: 'draft',
+                        label: 'Draft — Hidden from buyers',
+                      },
+                      { value: 'archived', label: 'Archived' },
+                    ]}
+                    className="kova-seller-select h-[38px] border border-[#ececec] rounded-[10px] px-3 text-[13px] bg-white outline-none"
+                  />
                 </label>
                 <div className="pt-0.5">
                   <SellerStatusBadge
@@ -2996,18 +3002,19 @@ function SellerProductFormModal({
                   <span className="text-[12px] font-semibold text-[#111111]">
                     Category (optional)
                   </span>
-                  <select
+                  <SelectDropdown
+                    ariaLabel="Category"
                     value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
-                    className="kova-seller-select h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] bg-white outline-none"
-                  >
-                    <option value="">No category</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={String(c.id)}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setCategoryId}
+                    options={[
+                      { value: '', label: 'No category' },
+                      ...categories.map((c) => ({
+                        value: String(c.id),
+                        label: c.name,
+                      })),
+                    ]}
+                    className="kova-seller-select h-[38px] border border-[#ececec] rounded-[10px] px-3 text-[13px] bg-white outline-none"
+                  />
                 </label>
               </SellerCard>
 
@@ -3640,37 +3647,43 @@ export function SellerInventoryPage() {
               <span className="text-[12px] font-semibold text-[#111111]">
                 Product
               </span>
-              <select
+              <SelectDropdown
                 required
-                value={selectedProductId}
-                onChange={(e) => setSelectedProductId(Number(e.target.value))}
-                className="kova-seller-select h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] bg-white outline-none"
-              >
-                {products.length === 0 && (
-                  <option value={0}>No products yet</option>
-                )}
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.stock_quantity} left)
-                  </option>
-                ))}
-              </select>
+                ariaLabel="Product"
+                value={String(selectedProductId)}
+                onChange={(val) => setSelectedProductId(Number(val))}
+                options={
+                  products.length === 0
+                    ? [{ value: '0', label: 'No products yet' }]
+                    : products.map((p) => ({
+                        value: String(p.id),
+                        label: `${p.name} (${p.stock_quantity} left)`,
+                      }))
+                }
+                className="kova-seller-select h-[38px] border border-[#ececec] rounded-[10px] px-3 text-[13px] bg-white outline-none"
+              />
             </label>
 
             <label className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold text-[#111111]">
                 Adjustment type
               </span>
-              <select
+              <SelectDropdown
+                ariaLabel="Adjustment type"
                 value={type}
-                onChange={(e) =>
-                  setType(e.target.value as 'restock' | 'adjustment')
-                }
-                className="kova-seller-select h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] bg-white outline-none"
-              >
-                <option value="restock">Add stock (+ Incoming shipment)</option>
-                <option value="adjustment">Manual adjustment (+/-)</option>
-              </select>
+                onChange={(val) => setType(val as 'restock' | 'adjustment')}
+                options={[
+                  {
+                    value: 'restock',
+                    label: 'Add stock (+ Incoming shipment)',
+                  },
+                  {
+                    value: 'adjustment',
+                    label: 'Manual adjustment (+/-)',
+                  },
+                ]}
+                className="kova-seller-select h-[38px] border border-[#ececec] rounded-[10px] px-3 text-[13px] bg-white outline-none"
+              />
             </label>
 
             <label className="flex flex-col gap-1.5">

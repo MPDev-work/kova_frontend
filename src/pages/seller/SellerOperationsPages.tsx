@@ -42,6 +42,7 @@ import {
   SellerTableSkeleton,
 } from '../../components/Skeleton';
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
+import { SelectDropdown } from '../../components/SelectDropdown';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
 import { OrderStatusStepper } from '../../components/OrderStatusStepper';
@@ -484,25 +485,24 @@ export function SellerOrdersPage() {
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            <select
-              aria-label="Filter orders by status"
+            <SelectDropdown
+              ariaLabel="Filter orders by status"
               value={statusFilter}
-              onChange={(e) => {
-                setStatusFilter(e.target.value as OrderStatusTab);
+              onChange={(val) => {
+                setStatusFilter(val as OrderStatusTab);
                 setPage(1);
               }}
               className={TOOLBAR_SELECT_CLASS}
-            >
-              <option value="">All orders ({counts.all})</option>
-              <option value="pending">Pending ({counts.pending})</option>
-              <option value="processing">
-                Processing ({counts.processing})
-              </option>
-              <option value="shipped">Shipped ({counts.shipped})</option>
-              <option value="delivered">Delivered ({counts.delivered})</option>
-              <option value="completed">Completed ({counts.completed})</option>
-              <option value="cancelled">Cancelled ({counts.cancelled})</option>
-            </select>
+              options={[
+                { value: '', label: `All orders (${counts.all})` },
+                { value: 'pending', label: `Pending (${counts.pending})` },
+                { value: 'processing', label: `Processing (${counts.processing})` },
+                { value: 'shipped', label: `Shipped (${counts.shipped})` },
+                { value: 'delivered', label: `Delivered (${counts.delivered})` },
+                { value: 'completed', label: `Completed (${counts.completed})` },
+                { value: 'cancelled', label: `Cancelled (${counts.cancelled})` },
+              ]}
+            />
 
             <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
               <FigmaIcon
@@ -882,11 +882,11 @@ export function SellerOrdersPage() {
                   <span className="text-[12px] font-semibold text-black">
                     Next status
                   </span>
-                  <select
+                  <SelectDropdown
                     value={nextStatus}
-                    onChange={(e) =>
+                    onChange={(val) =>
                       setNextStatus(
-                        e.target.value as
+                        val as
                           | 'processing'
                           | 'shipped'
                           | 'delivered'
@@ -895,13 +895,14 @@ export function SellerOrdersPage() {
                       )
                     }
                     className={FIELD_INPUT_CLASS}
-                  >
-                    <option value="processing">Processing (Confirmed)</option>
-                    <option value="shipped">Shipped (Handed to courier)</option>
-                    <option value="delivered">Delivered</option>
-                    <option value="completed">Completed</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
+                    options={[
+                      { value: 'processing', label: 'Processing (Confirmed)' },
+                      { value: 'shipped', label: 'Shipped (Handed to courier)' },
+                      { value: 'delivered', label: 'Delivered' },
+                      { value: 'completed', label: 'Completed' },
+                      { value: 'cancelled', label: 'Cancelled' },
+                    ]}
+                  />
                 </label>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1513,11 +1514,11 @@ function SellerShippingPanel({
             <span className="text-[12px] font-semibold text-black">
               Rate calculation
             </span>
-            <select
+            <SelectDropdown
               value={calcType}
-              onChange={(e) =>
+              onChange={(val) =>
                 setCalcType(
-                  e.target.value as
+                  val as
                     | 'fixed'
                     | 'weight_based'
                     | 'free'
@@ -1525,12 +1526,13 @@ function SellerShippingPanel({
                 )
               }
               className={FIELD_INPUT_CLASS}
-            >
-              <option value="fixed">Fixed rate</option>
-              <option value="free">Free delivery</option>
-              <option value="weight_based">Weight based</option>
-              <option value="distance_based">Distance based</option>
-            </select>
+              options={[
+                { value: 'fixed', label: 'Fixed rate' },
+                { value: 'free', label: 'Free delivery' },
+                { value: 'weight_based', label: 'Weight based' },
+                { value: 'distance_based', label: 'Distance based' },
+              ]}
+            />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5">
@@ -2031,20 +2033,21 @@ export function SellerPromotionsPage() {
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            <select
-              aria-label="Filter promotions"
+            <SelectDropdown
+              ariaLabel="Filter promotions"
               value={tab}
-              onChange={(e) => {
-                setTab(e.target.value as PromoFilterTab);
+              onChange={(val) => {
+                setTab(val as PromoFilterTab);
                 setPromoPage(1);
               }}
               className={TOOLBAR_SELECT_CLASS}
-            >
-              <option value="all">All ({promos.length})</option>
-              <option value="active">Active ({activeCount})</option>
-              <option value="percentage">Percentage ({percentageCount})</option>
-              <option value="fixed_amount">Fixed price ({fixedCount})</option>
-            </select>
+              options={[
+                { value: 'all', label: `All (${promos.length})` },
+                { value: 'active', label: `Active (${activeCount})` },
+                { value: 'percentage', label: `Percentage (${percentageCount})` },
+                { value: 'fixed_amount', label: `Fixed price (${fixedCount})` },
+              ]}
+            />
 
             <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[230px] min-w-0 transition-colors">
               <FigmaIcon
@@ -2359,16 +2362,17 @@ export function SellerPromotionsPage() {
             <span className="text-[12px] font-semibold text-black">
               Discount type
             </span>
-            <select
+            <SelectDropdown
               value={discountType}
-              onChange={(e) =>
-                setDiscountType(e.target.value as 'percentage' | 'fixed_amount')
+              onChange={(val) =>
+                setDiscountType(val as 'percentage' | 'fixed_amount')
               }
               className={FIELD_INPUT_CLASS}
-            >
-              <option value="percentage">Percentage (%)</option>
-              <option value="fixed_amount">Fixed price (USD)</option>
-            </select>
+              options={[
+                { value: 'percentage', label: 'Percentage (%)' },
+                { value: 'fixed_amount', label: 'Fixed price (USD)' },
+              ]}
+            />
           </label>
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5">
@@ -2671,12 +2675,12 @@ export function SellerBakongPage() {
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-            <select
-              aria-label="Filter KHQR transactions"
+            <SelectDropdown
+              ariaLabel="Filter KHQR transactions"
               value={txFilter}
-              onChange={(e) => {
+              onChange={(val) => {
                 setTxFilter(
-                  e.target.value as
+                  val as
                     | 'all'
                     | 'successful'
                     | 'pending'
@@ -2685,18 +2689,13 @@ export function SellerBakongPage() {
                 setTxPage(1);
               }}
               className={TOOLBAR_SELECT_CLASS}
-            >
-              <option value="all">All transactions ({allTxCount})</option>
-              <option value="successful">
-                Successful ({txStats?.successful_count ?? 0})
-              </option>
-              <option value="pending">
-                Pending ({txStats?.pending_count ?? 0})
-              </option>
-              <option value="expired">
-                Expired / Failed ({txStats?.failed_count ?? 0})
-              </option>
-            </select>
+              options={[
+                { value: 'all', label: `All transactions (${allTxCount})` },
+                { value: 'successful', label: `Successful (${txStats?.successful_count ?? 0})` },
+                { value: 'pending', label: `Pending (${txStats?.pending_count ?? 0})` },
+                { value: 'expired', label: `Expired / Failed (${txStats?.failed_count ?? 0})` },
+              ]}
+            />
           </div>
         }
         right={
@@ -3375,16 +3374,17 @@ export function SellerPayoutsPage() {
             <span className="text-[12px] font-semibold text-black">
               Payout destination
             </span>
-            <select
+            <SelectDropdown
               value={method}
-              onChange={(e) =>
-                setMethod(e.target.value as 'bakong' | 'bank_transfer')
+              onChange={(val) =>
+                setMethod(val as 'bakong' | 'bank_transfer')
               }
               className={FIELD_INPUT_CLASS}
-            >
-              <option value="bakong">Bakong Account</option>
-              <option value="bank_transfer">Cambodia Bank Transfer</option>
-            </select>
+              options={[
+                { value: 'bakong', label: 'Bakong Account' },
+                { value: 'bank_transfer', label: 'Cambodia Bank Transfer' },
+              ]}
+            />
           </label>
         </form>
       </SlideOverDrawer>

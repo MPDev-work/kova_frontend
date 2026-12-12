@@ -16,6 +16,7 @@ import {
   SellerTableSkeleton,
 } from '../../components/Skeleton';
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
+import { SelectDropdown } from '../../components/SelectDropdown';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { useStore } from '../../context/StoreContext';
@@ -592,18 +593,16 @@ export function AdminShippingPage() {
               </div>
 
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
-                <select
-                  aria-label="Filter shipments by status"
+                <SelectDropdown
+                  ariaLabel="Filter shipments by status"
                   value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
+                  onChange={setStatusFilter}
+                  options={SHIPMENT_FILTERS.map((f) => ({
+                    value: f.id,
+                    label: f.id === '' ? 'All statuses' : f.label,
+                  }))}
                   className={TOOLBAR_SELECT_CLASS}
-                >
-                  {SHIPMENT_FILTERS.map((f) => (
-                    <option key={f.id || 'all'} value={f.id}>
-                      {f.id === '' ? 'All statuses' : f.label}
-                    </option>
-                  ))}
-                </select>
+                />
 
                 <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#ececec] focus-within:border-[#ff6e20] rounded-[10px] px-3 h-[34px] flex-1 sm:flex-none sm:w-[250px] min-w-0 transition-colors">
                   <FigmaIcon
@@ -747,24 +746,26 @@ export function AdminShippingPage() {
             <span className="text-[12px] font-semibold text-black">
               Rate calculation
             </span>
-            <select
+            <SelectDropdown
+              ariaLabel="Rate calculation"
               value={calcType}
-              onChange={(e) =>
+              onChange={(val) =>
                 setCalcType(
-                  e.target.value as
+                  val as
                     | 'fixed'
                     | 'weight_based'
                     | 'free'
                     | 'distance_based',
                 )
               }
+              options={[
+                { value: 'fixed', label: 'Fixed rate' },
+                { value: 'free', label: 'Free delivery' },
+                { value: 'weight_based', label: 'Weight based' },
+                { value: 'distance_based', label: 'Distance based' },
+              ]}
               className={FIELD_INPUT_CLASS}
-            >
-              <option value="fixed">Fixed rate</option>
-              <option value="free">Free delivery</option>
-              <option value="weight_based">Weight based</option>
-              <option value="distance_based">Distance based</option>
-            </select>
+            />
           </label>
 
           <div className="grid grid-cols-2 gap-3">
@@ -858,24 +859,22 @@ export function AdminShippingPage() {
             <span className="text-[12px] font-semibold text-black">
               Delivery status
             </span>
-            <select
+            <SelectDropdown
+              ariaLabel="Delivery status"
               value={shipStatus}
-              onChange={(e) =>
+              onChange={(val) =>
                 setShipStatus(
-                  e.target.value as
-                    | 'processing'
-                    | 'shipped'
-                    | 'delivered'
-                    | 'completed',
+                  val as 'processing' | 'shipped' | 'delivered' | 'completed',
                 )
               }
+              options={[
+                { value: 'processing', label: 'Processing' },
+                { value: 'shipped', label: 'Shipped (In transit)' },
+                { value: 'delivered', label: 'Delivered' },
+                { value: 'completed', label: 'Completed' },
+              ]}
               className={FIELD_INPUT_CLASS}
-            >
-              <option value="processing">Processing</option>
-              <option value="shipped">Shipped (In transit)</option>
-              <option value="delivered">Delivered</option>
-              <option value="completed">Completed</option>
-            </select>
+            />
           </label>
 
           <label className="flex flex-col gap-1.5">

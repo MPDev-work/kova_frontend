@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from 'react';
 import { NumberPopIn } from './TransitionPrimitives';
+import { SelectDropdown } from './SelectDropdown';
 
 export type SellerStatBadgeTone =
   | 'green'
@@ -681,18 +682,17 @@ export function SellerPagination({
         {perPageOptions && perPageOptions.length > 0 && onPerPageChange && (
           <div className="flex items-center gap-1.5">
             <span className="whitespace-nowrap text-[#8E8E93]">· Per page</span>
-            <select
-              aria-label="Showing per page"
-              value={perPage}
-              onChange={(e) => onPerPageChange(Number(e.target.value))}
-              className="kova-seller-select h-[30px] rounded-[8px] border border-[#E5E5E7] bg-white px-2 text-[12px] font-medium text-[#111111] outline-none focus:border-[#FF6E20] cursor-pointer"
-            >
-              {perPageOptions.map((opt) => (
-                <option key={opt} value={opt}>
-                  {opt}
-                </option>
-              ))}
-            </select>
+            <SelectDropdown
+              ariaLabel="Showing per page"
+              value={String(perPage)}
+              onChange={(val) => onPerPageChange(Number(val))}
+              options={perPageOptions.map((opt) => ({
+                value: String(opt),
+                label: String(opt),
+              }))}
+              minMenuWidth={84}
+              className="kova-seller-select h-[30px] rounded-[8px] border border-[#E5E5E7] bg-white px-2 text-[12px] font-medium text-[#111111] outline-none"
+            />
           </div>
         )}
       </div>

@@ -4,6 +4,7 @@ import {
   getDistricts,
   getProvinces,
 } from '@sothikhorn/cambodia-gazetteer';
+import { SelectDropdown } from './SelectDropdown';
 
 interface CambodiaLocationSelectorProps {
   province: string;
@@ -116,61 +117,54 @@ export function CambodiaLocationSelector({
     <>
       <label className="flex flex-col gap-1.5">
         <span className={labelClassName}>Province / City</span>
-        <select
+        <SelectDropdown
           required={required}
+          ariaLabel="Province / City"
           value={selectedProvinceObj?.en_name || ''}
-          onChange={(e) => handleProvinceChange(e.target.value)}
+          onChange={handleProvinceChange}
+          options={ALL_PROVINCES.map((p) => ({
+            value: p.en_name,
+            label: `${p.en_name} (${p.name})`,
+          }))}
           className={inputClassName}
-        >
-          {ALL_PROVINCES.map((p) => (
-            <option key={p.code} value={p.en_name}>
-              {p.en_name} ({p.name})
-            </option>
-          ))}
-        </select>
+        />
       </label>
 
       <label className="flex flex-col gap-1.5">
         <span className={labelClassName}>District / Khan</span>
-        <select
+        <SelectDropdown
           required={required}
+          ariaLabel="District / Khan"
+          placeholder="Select district / khan"
           value={selectedDistrictObj?.en_name || ''}
-          onChange={(e) => handleDistrictChange(e.target.value)}
+          onChange={handleDistrictChange}
+          options={districts.map((d) => ({
+            value: d.en_name,
+            label: `${d.en_name} (${d.name})`,
+          }))}
           className={inputClassName}
-        >
-          <option value="" disabled>
-            Select district / khan
-          </option>
-          {districts.map((d) => (
-            <option key={d.code} value={d.en_name}>
-              {d.en_name} ({d.name})
-            </option>
-          ))}
-        </select>
+        />
       </label>
 
       <label className="flex flex-col gap-1.5">
         <span className={labelClassName}>Commune / Sangkat</span>
-        <select
+        <SelectDropdown
           required={required}
-          value={
-            communes.some((c) => c.en_name === commune) ? commune : ''
-          }
-          onChange={(e) => handleCommuneChange(e.target.value)}
-          disabled={communes.length === 0}
-          className={`${inputClassName} disabled:bg-[#f7f7f7] disabled:text-[#979797]`}
-        >
-          <option value="" disabled>
-            {communes.length === 0
+          ariaLabel="Commune / Sangkat"
+          placeholder={
+            communes.length === 0
               ? 'Select district first'
-              : 'Select commune / sangkat'}
-          </option>
-          {communes.map((c) => (
-            <option key={c.code} value={c.en_name}>
-              {c.en_name} ({c.name})
-            </option>
-          ))}
-        </select>
+              : 'Select commune / sangkat'
+          }
+          value={communes.some((c) => c.en_name === commune) ? commune : ''}
+          onChange={handleCommuneChange}
+          disabled={communes.length === 0}
+          options={communes.map((c) => ({
+            value: c.en_name,
+            label: `${c.en_name} (${c.name})`,
+          }))}
+          className={`${inputClassName} disabled:bg-[#f7f7f7] disabled:text-[#979797]`}
+        />
       </label>
     </>
   );
