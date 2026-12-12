@@ -404,15 +404,17 @@ export function SellerOverviewPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
-          <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#767676]">
-            <span className="font-semibold text-[#111111]">
-              {user?.store?.name || 'Your store'}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{activePeriodLabel}</span>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#111111] tracking-[-0.02em] leading-tight truncate">
+              Welcome, {user?.name || user?.store?.name || 'Seller'} 👋
+            </h2>
+            <p className="text-[12.5px] text-[#71717A] leading-snug">
+              An overview of customer insights, sales performance, and revenue
+              analytics.
+            </p>
           </div>
         }
         right={
@@ -426,14 +428,14 @@ export function SellerOverviewPage() {
       />
 
       <div
-        className={`flex flex-col gap-4 transition-opacity duration-200 ${
+        className={`flex flex-col gap-2.5 transition-opacity duration-200 ${
           refreshing ? 'opacity-65' : 'opacity-100'
         }`}
       >
         <SellerStatsStrip items={statItems} />
 
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4">
-          <div className="flex flex-col gap-3 min-w-0">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5">
+          <div className="flex flex-col gap-2.5 min-w-0">
             <SellerRevenueBarChart
               title="Revenue & sales performance"
               headlineValue={`$${f.gross_sales.toLocaleString('en-US', {
@@ -523,7 +525,7 @@ export function SellerOverviewPage() {
           </SellerCard>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5 items-start">
           <SellerCard padding="sm" className="flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2 px-0.5">
               <div>
@@ -608,7 +610,7 @@ export function SellerOverviewPage() {
             )}
           </SellerCard>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2.5">
             <SellerCard padding="sm" className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2 px-0.5">
                 <div>
@@ -1092,9 +1094,7 @@ export function SellerProductsPage() {
           err instanceof ApiError ? err.message : 'Bulk update failed.',
       });
       if (res.status === 'queued') {
-        showToast(
-          `Queued status update (${nextStatus}) for offline sync.`,
-        );
+        showToast(`Queued status update (${nextStatus}) for offline sync.`);
       }
     } finally {
       bulkBusyRef.current = false;
@@ -1197,7 +1197,7 @@ export function SellerProductsPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <>
@@ -2524,9 +2524,7 @@ function SellerProductFormModal({
       category: matchedCategory
         ? { id: matchedCategory.id, name: matchedCategory.name }
         : null,
-      primary_image: primaryImg
-        ? { image_url: primaryImg.image_url }
-        : null,
+      primary_image: primaryImg ? { image_url: primaryImg.image_url } : null,
       created_at: new Date().toISOString(),
     };
 
@@ -2604,7 +2602,9 @@ function SellerProductFormModal({
           99,
           Math.max(
             1,
-            Math.round(((parsedRegular - parsedDiscount) / parsedRegular) * 100),
+            Math.round(
+              ((parsedRegular - parsedDiscount) / parsedRegular) * 100,
+            ),
           ),
         )
       : 0;
@@ -2639,11 +2639,7 @@ function SellerProductFormModal({
             form={formId}
             disabled={saving || uploadingImg || loading}
           >
-            {saving
-              ? 'Saving...'
-              : isEdit
-                ? 'Save product'
-                : 'Publish product'}
+            {saving ? 'Saving...' : isEdit ? 'Save product' : 'Publish product'}
           </SellerPrimaryButton>
         </div>
       }
@@ -2657,10 +2653,10 @@ function SellerProductFormModal({
             e.preventDefault();
             void submitProduct();
           }}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-2.5"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] gap-4 items-start">
-            <div className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] gap-2.5 items-start">
+            <div className="flex flex-col gap-2.5">
               <SellerCard padding="md" className="flex flex-col gap-3">
                 <h2 className="text-[14.5px] font-semibold text-[#111111]">
                   Basic information
@@ -2901,7 +2897,7 @@ function SellerProductFormModal({
               </SellerCard>
             </div>
 
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2.5">
               <SellerCard padding="md" className="flex flex-col gap-3.5">
                 <h2 className="text-[14.5px] font-semibold text-[#111111]">
                   Product status
@@ -3120,7 +3116,8 @@ export function SellerInventoryPage() {
     const q = debouncedSearch.trim().toLowerCase();
     if (!q) return tierList;
     return tierList.filter(
-      (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q),
+      (p) =>
+        p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q),
     );
   }, [tab, products, lowProducts, outProducts, debouncedSearch]);
 
@@ -3197,7 +3194,9 @@ export function SellerInventoryPage() {
         applyOptimistic: () => {
           setProducts((prev) =>
             prev.map((p) =>
-              p.id === targetProductId ? { ...p, stock_quantity: nextStock } : p,
+              p.id === targetProductId
+                ? { ...p, stock_quantity: nextStock }
+                : p,
             ),
           );
         },
@@ -3303,7 +3302,7 @@ export function SellerInventoryPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <>
@@ -3388,7 +3387,7 @@ export function SellerInventoryPage() {
         <SellerStatsStrip items={statsItems} />
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5 items-start">
         <SellerCard padding="sm" className="flex flex-col gap-3">
           <div className="px-0.5">
             <h2 className="text-[15px] font-semibold text-[#111111]">
@@ -3645,9 +3644,7 @@ export function SellerInventoryPage() {
                 }
                 className="kova-seller-select h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] bg-white outline-none"
               >
-                <option value="restock">
-                  Add stock (+ Incoming shipment)
-                </option>
+                <option value="restock">Add stock (+ Incoming shipment)</option>
                 <option value="adjustment">Manual adjustment (+/-)</option>
               </select>
             </label>

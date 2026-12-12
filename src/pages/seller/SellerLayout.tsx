@@ -414,7 +414,8 @@ export function SellerLayout() {
     unreadNotificationsCount > 0 ? unreadNotificationsCount : openMessagesCount;
   const isFullBleedPage = location.pathname.startsWith('/seller/messages');
   const isMobileActiveChat =
-    isFullBleedPage && Boolean(new URLSearchParams(location.search).get('chat'));
+    isFullBleedPage &&
+    Boolean(new URLSearchParams(location.search).get('chat'));
 
   const renderNavLink = (item: SellerNavItem, isMobile: boolean) => {
     const active = isNavActive(item);
@@ -761,7 +762,7 @@ export function SellerLayout() {
           className={
             isFullBleedPage
               ? 'flex-1 min-h-0 min-w-0 w-full h-full p-0 overflow-hidden flex flex-col'
-              : 'flex-1 min-w-0 w-full px-2.5 sm:px-4 lg:px-6 py-4 lg:py-5 flex flex-col overflow-x-clip'
+              : 'flex-1 min-w-0 w-full p-4 flex flex-col overflow-x-clip'
           }
         >
           <Suspense

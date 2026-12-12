@@ -291,7 +291,7 @@ export function AdminUsersPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -933,7 +933,7 @@ export function AdminCatalogPage() {
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -1361,7 +1361,7 @@ export function AdminBakongPage() {
     : 0;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -1715,7 +1715,7 @@ export function AdminDisputesPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -2319,7 +2319,7 @@ export function AdminSettingsPage() {
   const maintenanceMode = parseBoolSetting(draftValues.maintenance_mode);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           !loading && groupKeys.length > 0 ? (
@@ -2357,8 +2357,8 @@ export function AdminSettingsPage() {
       {loading ? (
         <SellerTableSkeleton rows={6} />
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-4 items-start">
-          <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
+          <div className="flex flex-col gap-2.5">
             {visibleEntries.map(([groupName, items]) => {
               const editableItems = items.filter(
                 (item) => !isInstantSettingItem(item),
@@ -2988,7 +2988,7 @@ export function AdminAuditLogsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">

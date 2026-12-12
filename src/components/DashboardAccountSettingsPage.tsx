@@ -98,8 +98,8 @@ export function DashboardAccountSettingsPage({
   const [deactivateBusy, setDeactivateBusy] = useState(false);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleteChannel, setDeleteChannel] = useState<'email' | 'phone'>(
-    () => (user?.email ? 'email' : 'phone'),
+  const [deleteChannel, setDeleteChannel] = useState<'email' | 'phone'>(() =>
+    user?.email ? 'email' : 'phone',
   );
   const [deleteCodeSent, setDeleteCodeSent] = useState(false);
   const [deleteCode, setDeleteCode] = useState('');
@@ -192,7 +192,8 @@ export function DashboardAccountSettingsPage({
       const res = await customerApi.sendContactChangeCode('email', target);
       setEmailCodeSent(true);
       showToast(
-        res.message || `Verification code sent to ${res.data.sent_to || user.email}.`,
+        res.message ||
+          `Verification code sent to ${res.data.sent_to || user.email}.`,
       );
     } catch (err) {
       showToast(
@@ -224,9 +225,7 @@ export function DashboardAccountSettingsPage({
       showToast(res.message || 'Email address updated and verified.');
     } catch (err) {
       showToast(
-        err instanceof ApiError
-          ? err.message
-          : 'Unable to verify email code.',
+        err instanceof ApiError ? err.message : 'Unable to verify email code.',
       );
     } finally {
       setEmailBusy(false);
@@ -408,9 +407,7 @@ export function DashboardAccountSettingsPage({
       navigate('/login', { replace: true });
     } catch (err) {
       showToast(
-        err instanceof ApiError
-          ? err.message
-          : 'Unable to deactivate account.',
+        err instanceof ApiError ? err.message : 'Unable to deactivate account.',
       );
     } finally {
       setDeactivateBusy(false);
@@ -474,7 +471,7 @@ export function DashboardAccountSettingsPage({
     const showAvatarImg = Boolean(avatarSrc && avatarFailedUrl !== avatarSrc);
 
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2.5">
         <SellerToolbar
           left={
             <>
@@ -546,7 +543,9 @@ export function DashboardAccountSettingsPage({
             },
             {
               label: 'Member since',
-              value: user.created_at ? formatShortDate(user.created_at) : 'Active',
+              value: user.created_at
+                ? formatShortDate(user.created_at)
+                : 'Active',
               sub: 'Account status',
               badge: 'Active',
               badgeTone: 'green',
@@ -563,8 +562,8 @@ export function DashboardAccountSettingsPage({
           onConfirm={handleConfirmCroppedAvatar}
         />
 
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-4 items-start">
-          <div className="flex flex-col gap-4 min-w-0">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
+          <div className="flex flex-col gap-2.5 min-w-0">
             {sellerTab === 'profile' ? (
               <>
                 <SellerCard padding="md">
@@ -1239,7 +1238,7 @@ export function DashboardAccountSettingsPage({
             )}
           </div>
 
-          <div className="flex flex-col gap-4 min-w-0">
+          <div className="flex flex-col gap-2.5 min-w-0">
             <SellerCard padding="md" className="flex flex-col gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="w-8 h-8 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
@@ -1322,7 +1321,7 @@ export function DashboardAccountSettingsPage({
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-2.5">
       <DashboardPageHeader
         title="Account settings"
         subtitle={
@@ -1332,8 +1331,8 @@ export function DashboardAccountSettingsPage({
         }
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-5 items-start">
-        <div className="flex flex-col gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
+        <div className="flex flex-col gap-2.5">
           <form
             onSubmit={handleSaveProfile}
             className="bg-white border border-[#ececec] p-4 sm:p-5 flex flex-col gap-3.5 rounded-[24px]"
@@ -1444,8 +1443,7 @@ export function DashboardAccountSettingsPage({
                 number.
               </p>
               {(() => {
-                const isProfileDirty =
-                  name.trim() !== (user.name || '').trim();
+                const isProfileDirty = name.trim() !== (user.name || '').trim();
                 return (
                   <button
                     type="submit"
@@ -2002,7 +2000,9 @@ export function DashboardAccountSettingsPage({
                           onClick={() => void handleConfirmDelete()}
                           className="h-[42px] px-4 rounded-full bg-[#e5322d] hover:bg-[#c92823] disabled:opacity-60 text-white text-[12.5px] font-semibold"
                         >
-                          {deleteBusy ? 'Scheduling...' : 'Confirm 30-day delete'}
+                          {deleteBusy
+                            ? 'Scheduling...'
+                            : 'Confirm 30-day delete'}
                         </button>
                       </div>
                     )}
@@ -2013,7 +2013,7 @@ export function DashboardAccountSettingsPage({
           )}
         </div>
 
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-2.5">
           <section className="bg-white border border-[#ececec] p-4 sm:p-5 flex flex-col gap-3 rounded-[24px]">
             <div className="flex items-center gap-2">
               <ShieldCheck
@@ -2050,9 +2050,7 @@ export function DashboardAccountSettingsPage({
                 <dt className="text-[#767676]">Email verification</dt>
                 <dd
                   className={`font-semibold ${
-                    user.email_verified_at
-                      ? 'text-[#029500]'
-                      : 'text-[#ff6e20]'
+                    user.email_verified_at ? 'text-[#029500]' : 'text-[#ff6e20]'
                   }`}
                 >
                   {user.email_verified_at ? 'Verified' : 'Unverified'}
@@ -2062,9 +2060,7 @@ export function DashboardAccountSettingsPage({
                 <dt className="text-[#767676]">Phone verification</dt>
                 <dd
                   className={`font-semibold ${
-                    user.phone_verified_at
-                      ? 'text-[#029500]'
-                      : 'text-[#ff6e20]'
+                    user.phone_verified_at ? 'text-[#029500]' : 'text-[#ff6e20]'
                   }`}
                 >
                   {user.phone_verified_at ? 'Verified' : 'Unverified'}

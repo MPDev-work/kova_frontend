@@ -135,7 +135,7 @@ export function SellerFollowersPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <div className="kova-seller-search-box flex items-center gap-2 bg-white border border-[#E6E6E8] focus-within:border-[#FF6E20] rounded-[10px] px-2.5 h-[34px] w-full sm:w-[270px] min-w-0">

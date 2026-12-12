@@ -200,7 +200,7 @@ function StorefrontPreviewBody({
   const safeMapsUrl = toSafeHttpUrl(store.google_maps_url);
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-2.5">
       <SellerCard padding="compact" className="flex flex-col gap-3.5">
         <div className="h-[180px] sm:h-[230px] w-full overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[10px] border border-[#ececec]">
           {store.banner ? (
@@ -465,7 +465,7 @@ export function SellerStorePreviewPage() {
   } = useStorefrontPreviewData(true);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           previewProduct ? (

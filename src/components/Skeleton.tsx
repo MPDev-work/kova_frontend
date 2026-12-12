@@ -1065,18 +1065,18 @@ export function SellerTableSkeleton({ rows = 6 }: { rows?: number }) {
 
 export function SellerOverviewSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-4 min-w-0">
+    <div aria-hidden="true" className="flex flex-col gap-2.5 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Skeleton className="h-[34px] w-48 rounded-[10px]" />
-          <Skeleton className="h-[34px] w-24 rounded-[10px]" />
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <Skeleton className="h-6 w-48 max-w-full rounded-[8px]" />
+          <Skeleton className="h-3.5 w-72 max-w-full rounded-[6px]" />
         </div>
         <Skeleton className="h-[34px] w-36 rounded-[10px]" />
       </div>
 
       <SellerStatsStripSkeleton count={4} />
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5 items-start">
         <div className="kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col gap-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex flex-col gap-2">
@@ -1096,7 +1096,7 @@ export function SellerOverviewSkeleton() {
                   key={idx}
                   className="flex-1 h-full flex flex-col items-center justify-end gap-2"
                 >
-                  <div className="w-full max-w-[40px] flex-1 rounded-[10px] bg-[#F0F0F2] dark:bg-white/[0.06] flex items-end overflow-hidden">
+                  <div className="kova-seller-bar-track w-full max-w-[40px] flex-1 rounded-[10px] bg-[#F0F0F2] flex items-end overflow-hidden">
                     <div
                       style={{ height: `${pct}%` }}
                       className="w-full rounded-[10px] overflow-hidden"
@@ -1140,7 +1140,7 @@ export function SellerOverviewSkeleton() {
 
 export function SellerPageSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-4 min-w-0">
+    <div aria-hidden="true" className="flex flex-col gap-2.5 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <Skeleton className="h-[34px] w-44 rounded-[10px]" />

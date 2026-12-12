@@ -181,7 +181,9 @@ export function TableBadgePill({
 }) {
   const resolved = tone ?? inferStatusTone(label);
   return (
-    <span className={`kova-table-pill kova-table-pill-${resolved} ${className}`}>
+    <span
+      className={`kova-table-pill kova-table-pill-${resolved} ${className}`}
+    >
       {label.replace(/_/g, ' ')}
     </span>
   );

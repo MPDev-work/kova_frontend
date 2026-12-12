@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useClientDrawer } from '../context/ClientDrawerContext';
 import { useStore } from '../context/StoreContext';
 import { getAuthToken } from '../services/api';
@@ -129,8 +129,16 @@ export function Header() {
     signOut,
     showToast,
   } = useStore();
-  const { activeDrawer, openWishlist, openMessages, openNotifications } =
-    useClientDrawer();
+  const {
+    activeDrawer,
+    mobileCatalogFilterOpen,
+    toggleMobileCatalogFilter,
+    openWishlist,
+    openMessages,
+    openNotifications,
+  } = useClientDrawer();
+  const { pathname } = useLocation();
+  const isCatalogPage = pathname === '/products';
   const navigate = useNavigate();
 
   const [query, setQuery] = useState('');
@@ -585,13 +593,34 @@ export function Header() {
                 className="w-[22px] h-[22px] md:w-[24px] md:h-[24px]"
               />
             </button>
-            <button
-              type="submit"
-              aria-label="Search"
-              className="h-[36px] w-[64px] md:w-[76px] rounded-full bg-[#ff6e20] hover:bg-[#e85d12] transition-colors flex items-center justify-center shrink-0 text-white"
-            >
-              <FigmaIcon name="search" className="w-4 h-4 text-white" />
-            </button>
+            {isCatalogPage ? (
+              <>
+                <button
+                  type="button"
+                  onClick={toggleMobileCatalogFilter}
+                  aria-expanded={mobileCatalogFilterOpen}
+                  aria-label="Toggle filters"
+                  className="lg:hidden h-[36px] w-[64px] md:w-[76px] rounded-full bg-[#ff6e20] hover:bg-[#e85d12] transition-colors flex items-center justify-center shrink-0 text-white cursor-pointer"
+                >
+                  <FigmaIcon name="sliders" className="w-4 h-4 text-white" />
+                </button>
+                <button
+                  type="submit"
+                  aria-label="Search"
+                  className="hidden lg:flex h-[36px] w-[76px] rounded-full bg-[#ff6e20] hover:bg-[#e85d12] transition-colors items-center justify-center shrink-0 text-white"
+                >
+                  <FigmaIcon name="search" className="w-4 h-4 text-white" />
+                </button>
+              </>
+            ) : (
+              <button
+                type="submit"
+                aria-label="Search"
+                className="h-[36px] w-[64px] md:w-[76px] rounded-full bg-[#ff6e20] hover:bg-[#e85d12] transition-colors flex items-center justify-center shrink-0 text-white"
+              >
+                <FigmaIcon name="search" className="w-4 h-4 text-white" />
+              </button>
+            )}
           </form>
 
           {showSuggestions && query.trim().length > 0 && (

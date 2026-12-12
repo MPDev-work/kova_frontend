@@ -198,8 +198,7 @@ export function SellerOrdersPage() {
       .then((profile) => {
         if (active) setStoreProfile(profile);
       })
-      .catch(() => {
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -300,8 +299,7 @@ export function SellerOrdersPage() {
           openOrderDrawer(found);
         }
       })
-      .catch(() => {
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -481,7 +479,7 @@ export function SellerOrdersPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -632,51 +630,51 @@ export function SellerOrdersPage() {
                           </div>
                         </div>
                       </td>
-                        <td className="text-[#8a8a8a] whitespace-nowrap">
-                          {formatShortDate(ord.created_at)}
-                        </td>
-                        <td className="text-[#555555] whitespace-nowrap">
-                          <TableBadgePill
-                            label={`${ord.items?.length ?? 0} item${
-                              (ord.items?.length ?? 0) === 1 ? '' : 's'
-                            }`}
-                            tone="neutral"
-                            className="!normal-case"
-                          />
-                        </td>
-                        <td className="whitespace-nowrap">
-                          <p className="font-semibold text-[#ff6e20] tabular-nums">
-                            ${Number(ord.total_amount).toFixed(2)}
-                          </p>
-                        </td>
-                        <td>
-                          <SellerStatusBadge label={ord.payment_status} />
-                        </td>
-                        <td>
-                          <SellerStatusBadge label={ord.status} />
-                        </td>
-                        <td className="text-[#555555]">
-                          {ord.shipping_carrier ||
-                            ord.shipping_method_name ||
-                            'Standard'}
-                        </td>
-                        <td className="text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openOrderDrawer(ord);
-                            }}
-                            className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer rounded-[8px] px-2 py-1"
-                          >
-                            {ord.status === 'pending'
-                              ? 'Review'
-                              : ord.status === 'processing'
-                                ? 'Ship'
-                                : 'Details'}
-                          </button>
-                        </td>
-                      </tr>
+                      <td className="text-[#8a8a8a] whitespace-nowrap">
+                        {formatShortDate(ord.created_at)}
+                      </td>
+                      <td className="text-[#555555] whitespace-nowrap">
+                        <TableBadgePill
+                          label={`${ord.items?.length ?? 0} item${
+                            (ord.items?.length ?? 0) === 1 ? '' : 's'
+                          }`}
+                          tone="neutral"
+                          className="!normal-case"
+                        />
+                      </td>
+                      <td className="whitespace-nowrap">
+                        <p className="font-semibold text-[#ff6e20] tabular-nums">
+                          ${Number(ord.total_amount).toFixed(2)}
+                        </p>
+                      </td>
+                      <td>
+                        <SellerStatusBadge label={ord.payment_status} />
+                      </td>
+                      <td>
+                        <SellerStatusBadge label={ord.status} />
+                      </td>
+                      <td className="text-[#555555]">
+                        {ord.shipping_carrier ||
+                          ord.shipping_method_name ||
+                          'Standard'}
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openOrderDrawer(ord);
+                          }}
+                          className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer rounded-[8px] px-2 py-1"
+                        >
+                          {ord.status === 'pending'
+                            ? 'Review'
+                            : ord.status === 'processing'
+                              ? 'Ship'
+                              : 'Details'}
+                        </button>
+                      </td>
+                    </tr>
                   ))}
                 </tbody>
               </table>
@@ -835,7 +833,10 @@ export function SellerOrdersPage() {
                     {selectedOrder.customer_name}
                   </p>
                   <p className="text-[#767676] truncate">
-                    {[selectedOrder.customer_phone, selectedOrder.customer_email]
+                    {[
+                      selectedOrder.customer_phone,
+                      selectedOrder.customer_email,
+                    ]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
@@ -969,9 +970,7 @@ export function SellerOrdersPage() {
       >
         <p className="text-[13.5px] text-[#555555] leading-relaxed">
           Please confirm you want to cancel order{' '}
-          <strong className="text-black">
-            #{selectedOrder?.order_number}
-          </strong>
+          <strong className="text-black">#{selectedOrder?.order_number}</strong>
           . This action cannot be undone from Seller Center.
         </p>
       </DashboardModal>
@@ -1258,7 +1257,7 @@ function SellerShippingPanel({
     .slice(0, 10);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       {loading ? (
         <>
           <SellerStatsStripSkeleton count={4} />
@@ -1370,7 +1369,10 @@ function SellerShippingPanel({
                               aria-label={`Edit ${m.name}`}
                               className="w-7 h-7 rounded-[8px] bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
                             >
-                              <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                              <FigmaIcon
+                                name="edit-2"
+                                className="w-3.5 h-3.5"
+                              />
                             </button>
                             <button
                               type="button"
@@ -1576,7 +1578,7 @@ export function SellerShippingPage() {
   const shipping = useSellerShippingMethods();
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         right={
           <SellerPrimaryButton onClick={shipping.openNewDrawer}>
@@ -2018,7 +2020,7 @@ export function SellerPromotionsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -2184,7 +2186,9 @@ export function SellerPromotionsPage() {
                               </span>
                             </div>
                           ) : (
-                            <span className="text-[#8a8a8a]">Always active</span>
+                            <span className="text-[#8a8a8a]">
+                              Always active
+                            </span>
                           )}
                         </td>
                         <td className="whitespace-nowrap">
@@ -2219,7 +2223,10 @@ export function SellerPromotionsPage() {
                               aria-label={`Edit ${pr.code}`}
                               className="w-7 h-7 rounded-[8px] bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
                             >
-                              <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                              <FigmaIcon
+                                name="edit-2"
+                                className="w-3.5 h-3.5"
+                              />
                             </button>
                             <button
                               type="button"
@@ -2650,7 +2657,7 @@ export function SellerBakongPage() {
       (txStats?.failed_count ?? 0) || txs.length;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -2659,7 +2666,11 @@ export function SellerBakongPage() {
               value={txFilter}
               onChange={(e) => {
                 setTxFilter(
-                  e.target.value as 'all' | 'successful' | 'pending' | 'expired',
+                  e.target.value as
+                    | 'all'
+                    | 'successful'
+                    | 'pending'
+                    | 'expired',
                 );
                 setTxPage(1);
               }}
@@ -2744,12 +2755,9 @@ export function SellerBakongPage() {
             />
           )}
 
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-4 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
             <SellerCard padding="md">
-              <form
-                onSubmit={handleConnect}
-                className="flex flex-col gap-4"
-              >
+              <form onSubmit={handleConnect} className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-[15px] font-semibold text-black">
@@ -3108,7 +3116,7 @@ export function SellerPayoutsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         right={
           <SellerPrimaryButton
@@ -3165,7 +3173,7 @@ export function SellerPayoutsPage() {
             ]}
           />
 
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-4 items-start">
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
             <div className="flex flex-col gap-2.5 min-w-0">
               <div>
                 <h2 className="text-[14.5px] font-semibold text-black">
@@ -3447,9 +3455,7 @@ export function SellerStorefrontPage() {
     const rawMaps = googleMapsUrl.trim();
     const safeMaps = rawMaps ? toSafeHttpUrl(rawMaps) : null;
     if (rawMaps && !safeMaps) {
-      showToast(
-        'Google Maps link must be a valid http:// or https:// URL.',
-      );
+      showToast('Google Maps link must be a valid http:// or https:// URL.');
       return;
     }
     const addressParts = [
@@ -3579,7 +3585,7 @@ export function SellerStorefrontPage() {
 
   if (loading || !profile) {
     return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2.5">
         <SellerStatsStripSkeleton count={4} />
         <SellerTableSkeleton rows={6} />
       </div>
@@ -3622,7 +3628,7 @@ export function SellerStorefrontPage() {
     policies.trim() !== (profile.policies || '').trim();
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <>
@@ -3661,8 +3667,8 @@ export function SellerStorefrontPage() {
       {activeTab === 'shipping' ? (
         <SellerShippingPanel shipping={shipping} />
       ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-4 items-start">
-          <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
+          <div className="flex flex-col gap-2.5">
             <SellerCard padding="md">
               <form
                 onSubmit={handleSaveIdentity}
@@ -3895,7 +3901,7 @@ export function SellerStorefrontPage() {
             </SellerCard>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2.5">
             <SellerCard padding="sm" className="flex flex-col gap-3.5">
               <h2 className="text-[15px] font-semibold text-black">
                 Logo &amp; banner
@@ -3936,7 +3942,10 @@ export function SellerStorefrontPage() {
                   </div>
                 ) : (
                   <div className="w-full h-[128px] bg-[#f7f7f7] border border-dashed border-[#dcdcdc] flex flex-col items-center justify-center gap-1 text-[#8a8a8a] rounded-[10px]">
-                    <FigmaIcon name="upload" className="w-5 h-5 text-[#979797]" />
+                    <FigmaIcon
+                      name="upload"
+                      className="w-5 h-5 text-[#979797]"
+                    />
                     <span className="text-[12px] font-medium">
                       {draggingBanner
                         ? 'Drop cover banner here'

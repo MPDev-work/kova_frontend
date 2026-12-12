@@ -57,6 +57,9 @@ export interface OpenMessagesOptions {
 
 interface ClientDrawerContextValue {
   activeDrawer: ClientDrawerType;
+  mobileCatalogFilterOpen: boolean;
+  setMobileCatalogFilterOpen: (open: boolean) => void;
+  toggleMobileCatalogFilter: () => void;
   openWishlist: (options?: { toggle?: boolean }) => void;
   openCart: (options?: { toggle?: boolean }) => void;
   openCheckout: (options?: { mode?: 'cart' | 'buy_now' }) => void;
@@ -80,6 +83,7 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [activeDrawer, setActiveDrawer] = useState<ClientDrawerType>(null);
+  const [mobileCatalogFilterOpen, setMobileCatalogFilterOpen] = useState(false);
   const [visitedDrawers, setVisitedDrawers] = useState<
     Record<NonNullDrawer, boolean>
   >({
@@ -106,11 +110,16 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
     setActiveDrawer(null);
   }, []);
 
+  const toggleMobileCatalogFilter = useCallback(() => {
+    setMobileCatalogFilterOpen((prev) => !prev);
+  }, []);
+
   useEffect(() => {
     if (prevPathRef.current !== location.pathname) {
       prevPathRef.current = location.pathname;
       const t = window.setTimeout(() => {
         setActiveDrawer(null);
+        setMobileCatalogFilterOpen(false);
       }, 0);
       return () => window.clearTimeout(t);
     }
@@ -240,6 +249,9 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
   const contextValue = useMemo<ClientDrawerContextValue>(
     () => ({
       activeDrawer,
+      mobileCatalogFilterOpen,
+      setMobileCatalogFilterOpen,
+      toggleMobileCatalogFilter,
       openWishlist,
       openCart,
       openCheckout,
@@ -249,6 +261,8 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
     }),
     [
       activeDrawer,
+      mobileCatalogFilterOpen,
+      toggleMobileCatalogFilter,
       openWishlist,
       openCart,
       openCheckout,

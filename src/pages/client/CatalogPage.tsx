@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { FigmaIcon, type FigmaIconName } from '../../components/FigmaIcon';
 import { ProductCard } from '../../components/ProductCard';
-import { ProductGridSkeleton } from '../../components/Skeleton';
+import { ProductGridSkeleton, Skeleton } from '../../components/Skeleton';
+import { useClientDrawer } from '../../context/ClientDrawerContext';
 import { useStore } from '../../context/StoreContext';
 import type { Category } from '../../types/marketplace';
-import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 const PER_PAGE = 20;
 
@@ -86,11 +86,12 @@ interface CatalogPageProps {
 
 export function CatalogPage({ mode }: CatalogPageProps) {
   const { bootstrapping, products, categories, stores } = useStore();
+  const { mobileCatalogFilterOpen, setMobileCatalogFilterOpen } =
+    useClientDrawer();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [desktopFilterOpen, setDesktopFilterOpen] = useState(true);
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
   const [lastLocationKey, setLastLocationKey] = useState(location.key);
 
   const fromFilterBar = Boolean(
@@ -101,26 +102,39 @@ export function CatalogPage({ mode }: CatalogPageProps) {
     setLastLocationKey(location.key);
     if (!fromFilterBar) {
       setDesktopFilterOpen(true);
-      setMobileFilterOpen(false);
     }
   }
 
-  useBodyScrollLock(mobileFilterOpen);
-
   useEffect(() => {
-    if (!mobileFilterOpen) return;
+    if (!mobileCatalogFilterOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setMobileFilterOpen(false);
+        setMobileCatalogFilterOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileFilterOpen]);
+  }, [mobileCatalogFilterOpen, setMobileCatalogFilterOpen]);
 
   const initialQuery = searchParams.get('q') || '';
   const similarQuery = (searchParams.get('similar') || '').trim();
-  const selectedCategory = searchParams.get('category') || '';
+  const selectedCategories = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          searchParams
+            .getAll('category')
+            .flatMap((v) => v.split(','))
+            .map((s) => s.trim())
+            .filter(Boolean),
+        ),
+      ),
+    [searchParams],
+  );
+  const selectedCategorySet = useMemo(
+    () => new Set(selectedCategories),
+    [selectedCategories],
+  );
   const rawPrice = searchParams.get('price') || 'any';
   const priceRange = PRICE_RANGES.some((r) => r.id === rawPrice)
     ? rawPrice
@@ -138,17 +152,35 @@ export function CatalogPage({ mode }: CatalogPageProps) {
   const requestedPage =
     Number.isFinite(parsedPage) && parsedPage >= 1 ? Math.floor(parsedPage) : 1;
 
-  const updateParams = (
-    updater: (next: URLSearchParams) => void,
-    resetPage = true,
-  ) => {
-    const next = new URLSearchParams(searchParams);
-    updater(next);
-    if (resetPage) {
-      next.delete('page');
-    }
-    setSearchParams(next, { state: { fromFilterBar: true } });
-  };
+  const updateParams = useCallback(
+    (updater: (next: URLSearchParams) => void, resetPage = true) => {
+      const next = new URLSearchParams(searchParams);
+      updater(next);
+      if (resetPage) {
+        next.delete('page');
+      }
+      setSearchParams(next, { state: { fromFilterBar: true } });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const toggleCategory = useCallback(
+    (slug: string) => {
+      updateParams((next) => {
+        const nextSet = new Set(selectedCategories);
+        if (nextSet.has(slug)) {
+          nextSet.delete(slug);
+        } else {
+          nextSet.add(slug);
+        }
+        next.delete('category');
+        if (nextSet.size > 0) {
+          next.set('category', Array.from(nextSet).join(','));
+        }
+      });
+    },
+    [selectedCategories, updateParams],
+  );
 
   const clearAllFilters = () => {
     setSearchParams({}, { state: { fromFilterBar: true } });
@@ -159,23 +191,19 @@ export function CatalogPage({ mode }: CatalogPageProps) {
     [stores],
   );
 
-  const matchedCategory = useMemo(
-    () =>
-      selectedCategory
-        ? findCategoryBySlug(categories, selectedCategory)
-        : undefined,
-    [categories, selectedCategory],
-  );
-
   const categoryFilterSets = useMemo(() => {
-    if (!selectedCategory) return null;
-    const slugs = new Set<string>([selectedCategory]);
+    if (selectedCategories.length === 0) return null;
+    const slugs = new Set<string>();
     const ids = new Set<number>();
-    if (matchedCategory) {
-      collectCategorySlugsAndIds(matchedCategory, slugs, ids);
+    for (const slug of selectedCategories) {
+      slugs.add(slug);
+      const found = findCategoryBySlug(categories, slug);
+      if (found) {
+        collectCategorySlugsAndIds(found, slugs, ids);
+      }
     }
     return { slugs, ids };
-  }, [selectedCategory, matchedCategory]);
+  }, [selectedCategories, categories]);
 
   const filteredProducts = useMemo(() => {
     const q = initialQuery.trim().toLowerCase();
@@ -306,7 +334,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
   const activeFilterCount =
     (initialQuery.trim() ? 1 : 0) +
     (similarQuery ? 1 : 0) +
-    (selectedCategory ? 1 : 0) +
+    selectedCategories.length +
     (onlyVerified ? 1 : 0) +
     (onlyPromo ? 1 : 0) +
     (onlyFreeDelivery ? 1 : 0) +
@@ -382,54 +410,167 @@ export function CatalogPage({ mode }: CatalogPageProps) {
     },
   ];
 
-  const activeParentCategory = useMemo(() => {
-    if (!selectedCategory) return undefined;
-    return categories.find(
-      (cat) =>
-        cat.slug === selectedCategory || hasCategorySlug(cat, selectedCategory),
-    );
-  }, [categories, selectedCategory]);
+  const activeSubcategories = useMemo(() => {
+    if (selectedCategories.length === 0) return [];
+    const seenIds = new Set<number>();
+    const result: Category[] = [];
+    for (const cat of categories) {
+      const matches = selectedCategories.some(
+        (slug) => cat.slug === slug || hasCategorySlug(cat, slug),
+      );
+      if (matches && cat.children && cat.children.length > 0) {
+        for (const child of cat.children) {
+          if (!seenIds.has(child.id)) {
+            seenIds.add(child.id);
+            result.push(child);
+          }
+        }
+      }
+    }
+    return result;
+  }, [categories, selectedCategories]);
 
-  const activeSubcategories = activeParentCategory?.children ?? [];
+  const activeFilterChips = useMemo(() => {
+    const chips: { id: string; label: string; onRemove: () => void }[] = [];
+
+    if (onlyVerified) {
+      chips.push({
+        id: 'verified',
+        label: 'Verified Stores',
+        onRemove: () => updateParams((next) => next.delete('verified')),
+      });
+    }
+    if (onlyPromo) {
+      chips.push({
+        id: 'promo',
+        label: 'Promotions',
+        onRemove: () => updateParams((next) => next.delete('promo')),
+      });
+    }
+    if (onlyFreeDelivery) {
+      chips.push({
+        id: 'free_delivery',
+        label: 'Free Delivery',
+        onRemove: () => updateParams((next) => next.delete('free_delivery')),
+      });
+    }
+    if (onlyInStock) {
+      chips.push({
+        id: 'in_stock',
+        label: 'In Stock Only',
+        onRemove: () => updateParams((next) => next.delete('in_stock')),
+      });
+    }
+    for (const slug of selectedCategories) {
+      const catLabel = findCategoryBySlug(categories, slug)?.name || slug;
+      chips.push({
+        id: `category:${slug}`,
+        label: catLabel,
+        onRemove: () => toggleCategory(slug),
+      });
+    }
+    if (priceRange !== 'any') {
+      const priceLabel =
+        PRICE_RANGES.find((pr) => pr.id === priceRange)?.label || priceRange;
+      chips.push({
+        id: 'price',
+        label: priceLabel,
+        onRemove: () => updateParams((next) => next.delete('price')),
+      });
+    }
+    if (initialQuery.trim()) {
+      chips.push({
+        id: 'q',
+        label: `Search: "${initialQuery.trim()}"`,
+        onRemove: () => updateParams((next) => next.delete('q')),
+      });
+    }
+    if (similarQuery) {
+      chips.push({
+        id: 'similar',
+        label: `Similar: "${similarQuery}"`,
+        onRemove: () => updateParams((next) => next.delete('similar')),
+      });
+    }
+    if (sortBy !== 'newest') {
+      const sortLabel =
+        SORT_OPTIONS.find((opt) => opt.id === sortBy)?.label || sortBy;
+      chips.push({
+        id: 'sort',
+        label: `Sort: ${sortLabel}`,
+        onRemove: () => updateParams((next) => next.delete('sort')),
+      });
+    }
+
+    return chips;
+  }, [
+    onlyVerified,
+    onlyPromo,
+    onlyFreeDelivery,
+    onlyInStock,
+    selectedCategories,
+    categories,
+    toggleCategory,
+    priceRange,
+    initialQuery,
+    similarQuery,
+    sortBy,
+    updateParams,
+  ]);
 
   const renderFilterSections = (isMobileDrawer = false) => (
     <>
-      <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#f0f0f0]">
+      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#f0f0f0]">
         <div className="flex items-center gap-2 min-w-0">
-          <h2 className="text-[15px] font-bold text-black">Filters</h2>
-          {activeFilterCount > 0 && (
-            <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-[#ff6e20] text-white text-[11px] font-bold inline-flex items-center justify-center">
-              {activeFilterCount}
-            </span>
-          )}
+          <h2 className="text-[16px] font-bold text-black tabular-nums">
+            Filter ({total})
+          </h2>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           {hasActiveFilters && (
             <button
               type="button"
               onClick={clearAllFilters}
-              className="text-[12px] font-semibold text-[#ff6e20] hover:underline cursor-pointer"
+              className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer"
             >
-              Reset
+              Clear all
             </button>
           )}
           <button
             type="button"
             onClick={() =>
               isMobileDrawer
-                ? setMobileFilterOpen(false)
+                ? setMobileCatalogFilterOpen(false)
                 : setDesktopFilterOpen(false)
             }
             aria-label={isMobileDrawer ? 'Close filters' : 'Hide filters'}
             className="w-7 h-7 rounded-full bg-[#f7f7f7] hover:bg-[#ffefe6] text-[#555555] hover:text-[#ff6e20] flex items-center justify-center transition-colors cursor-pointer"
           >
-            <FigmaIcon
-              name={isMobileDrawer ? 'x' : 'chevron-left'}
-              className="w-4 h-4"
-            />
+            <FigmaIcon name="chevron-left" className="w-4 h-4" />
           </button>
         </div>
       </div>
+
+      {activeFilterChips.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 pb-2.5 border-b border-[#f0f0f0]">
+          {activeFilterChips.map((chip) => (
+            <span
+              key={chip.id}
+              className="inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full bg-[#171717] text-white text-[12px] font-medium leading-none"
+            >
+              <span className="max-w-[210px] truncate">{chip.label}</span>
+              <button
+                type="button"
+                onClick={chip.onRemove}
+                aria-label={`Remove ${chip.label} filter`}
+                className="w-[18px] h-[18px] rounded-full bg-white text-[#171717] hover:bg-[#ffefe6] hover:text-[#ff6e20] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+              >
+                <FigmaIcon name="x" className="w-3 h-3" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#767676]">
@@ -441,7 +582,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
               key={item.id}
               type="button"
               onClick={item.onToggle}
-              className={`px-3 py-1.5 rounded-full text-[12px] inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-[12.5px] inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                 item.active
                   ? item.activeClass
                   : 'bg-[#f7f7f7] text-black border border-transparent font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
@@ -454,56 +595,71 @@ export function CatalogPage({ mode }: CatalogPageProps) {
         </div>
       </div>
 
-      {categories.length > 0 && (
+      {(categories.length > 0 || bootstrapping) && (
         <div className="flex flex-col gap-2 border-t border-[#f0f0f0] pt-3">
           <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#767676]">
             Categories
           </p>
           <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() =>
-                updateParams((next) => {
-                  next.delete('category');
-                })
-              }
-              className={`px-3 py-1.5 rounded-full text-[12px] transition-colors cursor-pointer ${
-                selectedCategory === ''
-                  ? 'bg-[#ff6e20] text-white font-semibold'
-                  : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
-              }`}
-            >
-              All
-            </button>
-            {categories.map((cat) => {
-              const isExact = selectedCategory === cat.slug;
-              const isAncestor =
-                !isExact &&
-                Boolean(
-                  selectedCategory && hasCategorySlug(cat, selectedCategory),
-                );
-
-              return (
+            {bootstrapping && categories.length === 0 ? (
+              [
+                'w-12',
+                'w-20',
+                'w-24',
+                'w-16',
+                'w-28',
+                'w-20',
+                'w-24',
+                'w-16',
+                'w-20',
+                'w-14',
+              ].map((w, idx) => (
+                <Skeleton key={idx} className={`h-[30px] rounded-full ${w}`} />
+              ))
+            ) : (
+              <>
                 <button
-                  key={cat.id}
                   type="button"
                   onClick={() =>
                     updateParams((next) => {
-                      next.set('category', cat.slug);
+                      next.delete('category');
                     })
                   }
-                  className={`px-3 py-1.5 rounded-full text-[12px] transition-colors cursor-pointer ${
-                    isExact
+                  className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                    selectedCategories.length === 0
                       ? 'bg-[#ff6e20] text-white font-semibold'
-                      : isAncestor
-                        ? 'bg-[#ffefe6] text-[#ff6e20] font-semibold'
-                        : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                      : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
                   }`}
                 >
-                  {cat.name}
+                  All
                 </button>
-              );
-            })}
+                {categories.map((cat) => {
+                  const isExact = selectedCategorySet.has(cat.slug);
+                  const isAncestor =
+                    !isExact &&
+                    selectedCategories.some((slug) =>
+                      hasCategorySlug(cat, slug),
+                    );
+
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => toggleCategory(cat.slug)}
+                      className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                        isExact
+                          ? 'bg-[#ff6e20] text-white font-semibold'
+                          : isAncestor
+                            ? 'bg-[#ffefe6] text-[#ff6e20] font-semibold'
+                            : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                      }`}
+                    >
+                      {cat.name}
+                    </button>
+                  );
+                })}
+              </>
+            )}
           </div>
           {activeSubcategories.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1">
@@ -511,13 +667,9 @@ export function CatalogPage({ mode }: CatalogPageProps) {
                 <button
                   key={child.id}
                   type="button"
-                  onClick={() =>
-                    updateParams((next) => {
-                      next.set('category', child.slug);
-                    })
-                  }
-                  className={`px-2.5 py-1 rounded-full text-[11.5px] transition-colors cursor-pointer ${
-                    selectedCategory === child.slug
+                  onClick={() => toggleCategory(child.slug)}
+                  className={`px-3 py-1 rounded-full text-[12px] transition-colors cursor-pointer ${
+                    selectedCategorySet.has(child.slug)
                       ? 'bg-[#ff6e20] text-white font-semibold'
                       : 'bg-[#f7f7f7] text-[#444444] font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
                   }`}
@@ -541,11 +693,14 @@ export function CatalogPage({ mode }: CatalogPageProps) {
               type="button"
               onClick={() =>
                 updateParams((next) => {
-                  if (pr.id === 'any') next.delete('price');
-                  else next.set('price', pr.id);
+                  if (pr.id === 'any' || priceRange === pr.id) {
+                    next.delete('price');
+                  } else {
+                    next.set('price', pr.id);
+                  }
                 })
               }
-              className={`px-3 py-1.5 rounded-full text-[12px] transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
                 priceRange === pr.id
                   ? 'bg-[#ff6e20] text-white font-semibold'
                   : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
@@ -568,11 +723,14 @@ export function CatalogPage({ mode }: CatalogPageProps) {
               type="button"
               onClick={() =>
                 updateParams((next) => {
-                  if (opt.id === 'newest') next.delete('sort');
-                  else next.set('sort', opt.id);
+                  if (opt.id === 'newest' || sortBy === opt.id) {
+                    next.delete('sort');
+                  } else {
+                    next.set('sort', opt.id);
+                  }
                 })
               }
-              className={`px-3 py-1.5 rounded-full text-[12px] transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
                 sortBy === opt.id
                   ? 'bg-[#ff6e20] text-white font-semibold'
                   : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
@@ -587,18 +745,18 @@ export function CatalogPage({ mode }: CatalogPageProps) {
   );
 
   return (
-    <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7">
+    <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 overflow-x-hidden">
       <button
         type="button"
-        onClick={() => {
-          if (window.matchMedia('(min-width: 1024px)').matches) {
-            setDesktopFilterOpen(true);
-          } else {
-            setMobileFilterOpen(true);
-          }
-        }}
+        onClick={() => setDesktopFilterOpen(true)}
         aria-label="Open filters"
-        className={`${!desktopFilterOpen ? 'lg:flex' : 'lg:hidden'} ${!mobileFilterOpen ? 'flex' : 'hidden'} fixed left-0 top-[calc(50%+50px)] -translate-y-1/2 z-40 bg-white border border-l-0 border-[#ececec] rounded-r-[17px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] py-3 px-2.5 flex-col items-center gap-1.5 text-[#222222] hover:bg-[#ffefe6] hover:text-[#ff6e20] transition-colors cursor-pointer`}
+        aria-hidden={desktopFilterOpen}
+        tabIndex={desktopFilterOpen ? -1 : 0}
+        className={`hidden lg:flex fixed left-0 top-[calc(50%+48px)] -translate-y-1/2 z-40 bg-white border border-l-0 border-[#ececec] rounded-r-[17px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] py-3 px-2.5 flex-col items-center gap-1.5 text-[#222222] hover:bg-[#ffefe6] hover:text-[#ff6e20] transition-[transform,opacity,background-color,color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer ${
+          !desktopFilterOpen
+            ? 'translate-x-0 opacity-100 pointer-events-auto'
+            : '-translate-x-full opacity-0 pointer-events-none'
+        }`}
       >
         <FigmaIcon name="chevron-right" className="w-5 h-5" />
         {activeFilterCount > 0 && (
@@ -608,65 +766,45 @@ export function CatalogPage({ mode }: CatalogPageProps) {
         )}
       </button>
 
-      {mobileFilterOpen && (
-        <div
-          className="lg:hidden fixed inset-0 z-50 flex"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Catalog filters"
-        >
-          <div
-            onClick={() => setMobileFilterOpen(false)}
-            className="fixed inset-0 bg-black/40 backdrop-blur-[1px] touch-none"
-          />
-          <aside className="relative z-10 w-[min(300px,86vw)] h-full bg-white border-r border-[#ececec] rounded-r-[24px] p-4 shadow-[0_12px_36px_rgba(0,0,0,0.16)] overflow-y-auto overscroll-contain no-scrollbar flex flex-col gap-3.5">
-            {renderFilterSections(true)}
-          </aside>
-        </div>
-      )}
+      <aside
+        aria-label="Catalog filters"
+        aria-hidden={!mobileCatalogFilterOpen}
+        className={`lg:hidden fixed left-0 top-[104px] md:top-[101px] z-30 w-[min(292px,82vw)] h-[calc(100dvh-114px-61px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-101px)] overflow-y-auto kova-thin-scrollbar bg-white border border-l-0 border-[#ececec] rounded-r-[24px] p-4 sm:p-5 shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex flex-col gap-4 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+          mobileCatalogFilterOpen
+            ? 'translate-x-0 opacity-100 pointer-events-auto'
+            : '-translate-x-full opacity-0 pointer-events-none'
+        }`}
+      >
+        {renderFilterSections(true)}
+      </aside>
 
-      {desktopFilterOpen && (
-        <aside
-          aria-label="Catalog filters"
-          className="hidden lg:flex fixed left-0 top-[calc(50%+50px)] -translate-y-1/2 z-40 w-[280px] max-h-[calc(100vh-132px)] overflow-y-auto no-scrollbar bg-white border border-l-0 border-[#ececec] rounded-r-[24px] p-4 shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex-col gap-3.5"
-        >
-          {renderFilterSections(false)}
-        </aside>
-      )}
+      <aside
+        aria-label="Catalog filters"
+        aria-hidden={!desktopFilterOpen}
+        className={`hidden lg:flex fixed left-0 top-[calc(50%+48px)] -translate-y-1/2 z-40 w-[320px] max-h-[calc(100vh-116px)] overflow-y-auto kova-thin-scrollbar bg-white border border-l-0 border-[#ececec] rounded-r-[24px] p-5 shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex-col gap-4 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+          desktopFilterOpen
+            ? 'translate-x-0 opacity-100 pointer-events-auto'
+            : '-translate-x-full opacity-0 pointer-events-none'
+        }`}
+      >
+        {renderFilterSections(false)}
+      </aside>
 
       <div
-        className={`w-full transition-[padding] duration-200 ${desktopFilterOpen ? 'lg:pl-[230px]' : ''}`}
+        className={`relative w-full transition-[transform,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+          mobileCatalogFilterOpen
+            ? 'translate-x-[min(300px,calc(82vw+8px))] lg:translate-x-0'
+            : 'translate-x-0'
+        } ${desktopFilterOpen ? 'lg:pl-[274px]' : 'lg:pl-0'}`}
       >
+        {mobileCatalogFilterOpen && (
+          <div
+            aria-hidden="true"
+            onClick={() => setMobileCatalogFilterOpen(false)}
+            className="lg:hidden absolute inset-0 z-10 cursor-pointer"
+          />
+        )}
         <div className="flex-1 min-w-0 flex flex-col gap-4">
-          {similarQuery && (
-            <div className="bg-white border border-[#ececec] rounded-[18px] px-4 py-2.5 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 min-w-0 text-[13px] text-[#222222]">
-                <FigmaIcon
-                  name="search"
-                  className="w-4 h-4 text-[#ff6e20] shrink-0"
-                />
-                <span className="truncate">
-                  Showing similar products for{' '}
-                  <strong className="font-semibold text-black">
-                    “{similarQuery}”
-                  </strong>
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  updateParams((next) => {
-                    next.delete('similar');
-                    next.delete('category');
-                  })
-                }
-                className="text-[12px] font-semibold text-[#ff6e20] hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                Clear
-              </button>
-            </div>
-          )}
-
           {isInitialLoading ? (
             <ProductGridSkeleton
               count={desktopFilterOpen ? 8 : 10}
@@ -745,11 +883,13 @@ export function CatalogPage({ mode }: CatalogPageProps) {
             </div>
           )}
 
-          {!isInitialLoading && paginatedProducts.length > 0 && page >= lastPage && (
-            <p className="py-6 text-center text-[12.5px] font-medium text-[#979797] tracking-[0.02em]">
-              -That all for now-
-            </p>
-          )}
+          {!isInitialLoading &&
+            paginatedProducts.length > 0 &&
+            page >= lastPage && (
+              <p className="py-6 text-center text-[12.5px] font-medium text-[#979797] tracking-[0.02em]">
+                -That all for now-
+              </p>
+            )}
         </div>
       </div>
     </div>

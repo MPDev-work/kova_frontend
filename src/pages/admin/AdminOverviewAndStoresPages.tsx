@@ -100,7 +100,7 @@ async function fetchAllAdminStoreApplications(): Promise<
 }
 
 export function AdminOverviewPage() {
-  const { showToast, refreshCatalog } = useStore();
+  const { user, showToast, refreshCatalog } = useStore();
   const defaultCustom = useMemo(() => getDefaultAdminCustomRange(), []);
   const [range, setRange] = useState<OverviewRange>('30d');
   const [customStart, setCustomStart] = useState(defaultCustom.start);
@@ -502,15 +502,17 @@ export function AdminOverviewPage() {
   const bestProducts = data.best_selling_products ?? [];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
-          <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#767676]">
-            <span className="font-semibold text-[#111111]">
-              Kova Marketplace
-            </span>
-            <span aria-hidden="true">·</span>
-            <span>{activePeriodLabel}</span>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#111111] tracking-[-0.02em] leading-tight truncate">
+              Welcome, {user?.name || 'Admin'} 👋
+            </h2>
+            <p className="text-[12.5px] text-[#71717A] leading-snug">
+              An overview of marketplace insights, store performance, and
+              revenue analytics.
+            </p>
           </div>
         }
         right={
@@ -522,15 +524,15 @@ export function AdminOverviewPage() {
       />
 
       <div
-        className={`flex flex-col gap-4 transition-opacity duration-200 ${
+        className={`flex flex-col gap-2.5 transition-opacity duration-200 ${
           refreshing ? 'opacity-65' : 'opacity-100'
         }`}
       >
         <SellerStatsStrip items={primaryStatItems} />
         <SellerStatsStrip items={secondaryStatItems} />
 
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4">
-          <div className="flex flex-col gap-3 min-w-0">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5">
+          <div className="flex flex-col gap-2.5 min-w-0">
             <SellerRevenueBarChart
               title="Platform GMV & commission revenue"
               headlineValue={`$${m.total_gross_revenue.toLocaleString('en-US', {
@@ -632,7 +634,7 @@ export function AdminOverviewPage() {
           </SellerCard>
         </div>
 
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-4 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5 items-start">
           <SellerCard padding="sm" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
               <div>
@@ -779,7 +781,7 @@ export function AdminOverviewPage() {
             )}
           </SellerCard>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2.5">
             <SellerCard padding="sm" className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2 px-0.5">
                 <div>
@@ -1453,7 +1455,7 @@ export function AdminStoresPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">

@@ -259,8 +259,7 @@ export function SellerRevenueBarChart({
             <div className="flex-1 min-w-0 flex flex-col">
               <div className="relative h-[196px] sm:h-[216px] flex items-end gap-1.5 sm:gap-2.5 min-w-0">
                 {safePoints.map((pt, idx) => {
-                  const rawPct =
-                    maxPrimary > 0 ? (pt.primary / yMax) * 100 : 0;
+                  const rawPct = maxPrimary > 0 ? (pt.primary / yMax) * 100 : 0;
                   const barHeightPct =
                     pt.primary > 0 ? Math.max(6, Math.min(100, rawPct)) : 0;
                   const isActive = activeIndex === idx;
@@ -313,7 +312,9 @@ export function SellerRevenueBarChart({
                             aria-hidden="true"
                             style={{ height: `${barHeightPct}%` }}
                             className={`kova-seller-bar-fill w-full rounded-[10px] transition-all duration-300 ${
-                              isActive ? 'brightness-105 ring-2 ring-[#FF6E20]/30' : ''
+                              isActive
+                                ? 'brightness-105 ring-2 ring-[#FF6E20]/30'
+                                : ''
                             }`}
                           />
                         )}
@@ -391,8 +392,7 @@ export function SellerToolbar({
   );
 }
 
-export interface SellerToolbarButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface SellerToolbarButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   active?: boolean;
   children: ReactNode;
 }
@@ -417,8 +417,7 @@ export function SellerToolbarButton({
   );
 }
 
-export interface SellerPrimaryButtonProps
-  extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface SellerPrimaryButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
 }
 
@@ -506,7 +505,9 @@ function inferSellerBadgeTone(label: string): SellerStatusBadgeTone {
     return 'amber';
   }
   if (
-    ['live', 'connected', 'delivered', 'healthy', 'success'].includes(normalized)
+    ['live', 'connected', 'delivered', 'healthy', 'success'].includes(
+      normalized,
+    )
   ) {
     return 'green';
   }
@@ -581,10 +582,7 @@ export function SellerFloatingBar({
       <span className="text-[12.5px] font-semibold text-[#111111] px-1 tabular-nums whitespace-nowrap">
         {count} {label}
       </span>
-      <span
-        aria-hidden="true"
-        className="h-4 w-px bg-[#E5E5E7] shrink-0"
-      />
+      <span aria-hidden="true" className="h-4 w-px bg-[#E5E5E7] shrink-0" />
       <div className="flex flex-wrap items-center gap-1.5">{children}</div>
       <button
         type="button"
@@ -680,9 +678,7 @@ export function SellerPagination({
         </span>
         {perPageOptions && perPageOptions.length > 0 && onPerPageChange && (
           <div className="flex items-center gap-1.5">
-            <span className="whitespace-nowrap text-[#8E8E93]">
-              · Per page
-            </span>
+            <span className="whitespace-nowrap text-[#8E8E93]">· Per page</span>
             <select
               aria-label="Showing per page"
               value={perPage}
@@ -896,7 +892,8 @@ export function SellerCustomerAvatar({
   className = '',
 }: SellerCustomerAvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const src = typeof avatar === 'string' && avatar.trim() ? avatar.trim() : null;
+  const src =
+    typeof avatar === 'string' && avatar.trim() ? avatar.trim() : null;
   const displayName = (name || 'Customer').trim() || 'Customer';
   const initials = displayName
     .split(/\s+/)
