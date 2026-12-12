@@ -286,7 +286,8 @@ export function SellerOverviewPage() {
       skeleton={<SellerOverviewSkeleton />}
     >
       {() => {
-        const activeData = data!;
+        if (!data) return null;
+        const activeData = data;
         const f = activeData.financials;
         const o = activeData.orders;
         const inv = activeData.inventory;

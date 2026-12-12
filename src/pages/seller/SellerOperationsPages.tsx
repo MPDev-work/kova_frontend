@@ -3619,7 +3619,8 @@ export function SellerStorefrontPage() {
       }
     >
       {() => {
-        const activeProfile = profile!;
+        if (!profile) return null;
+        const activeProfile = profile;
         const savedLocParts =
           activeProfile.province ||
           activeProfile.district ||

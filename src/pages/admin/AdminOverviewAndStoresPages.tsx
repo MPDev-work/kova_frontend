@@ -286,7 +286,8 @@ export function AdminOverviewPage() {
       skeleton={<SellerOverviewSkeleton />}
     >
       {() => {
-        const activeData = data!;
+        if (!data) return null;
+        const activeData = data;
         const m = activeData.metrics;
         const isFiltered = range !== 'all';
         const activePeriodLabel =
