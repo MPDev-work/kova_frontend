@@ -426,7 +426,7 @@ export function SellerLayout() {
         onClick={() => {
           if (isMobile) setMobileSidebarOpen(false);
         }}
-        className={`relative flex items-center justify-between gap-2 px-2.5 h-[34px] rounded-[10px] text-[13px] transition-all ${
+        className={`relative flex items-center justify-between gap-2 px-2.5 h-[34px] rounded-[10px] text-[13px] transition-[background-color,border-color,color,box-shadow] duration-150 ${
           active
             ? 'kova-seller-nav-active bg-white border border-[#E6E6E8] shadow-[0_1px_2px_rgba(0,0,0,0.04)] font-semibold text-[#111111]'
             : 'kova-seller-nav-link border border-transparent text-[#52525B] font-medium hover:bg-[#EFEFF1] hover:text-[#111111]'
@@ -619,19 +619,19 @@ export function SellerLayout() {
 
       <aside
         aria-hidden={!mobileSidebarOpen}
-        className={`kova-seller-sidebar-mobile lg:hidden fixed inset-y-0 left-0 z-40 w-[248px] px-3 py-3 bg-[#F7F7F8] border-r border-[#EAEAEA] overscroll-contain transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`kova-seller-sidebar-mobile t-sidebar-mobile ${
           mobileSidebarOpen
-            ? 'translate-x-0'
+            ? 'is-open translate-x-0'
             : '-translate-x-full pointer-events-none'
-        }`}
+        } lg:hidden fixed inset-y-0 left-0 z-40 w-[248px] px-3 py-3 bg-[#F7F7F8] border-r border-[#EAEAEA] overscroll-contain`}
       >
         {mobileSidebarOpen ? renderSidebarBody(true) : null}
       </aside>
 
       <aside
-        className={`kova-seller-sidebar hidden lg:flex flex-col sticky top-0 h-screen shrink-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`kova-seller-sidebar t-sidebar-desktop hidden lg:flex flex-col sticky top-0 h-screen shrink-0 ${
           sidebarOpen
-            ? 'w-[240px] px-3 py-3 opacity-100'
+            ? 'is-open w-[240px] px-3 py-3 opacity-100'
             : 'w-0 px-0 py-3 overflow-hidden opacity-0 pointer-events-none'
         }`}
       >
@@ -729,7 +729,7 @@ export function SellerLayout() {
             >
               <FigmaIcon name="bell" className="w-4 h-4" />
               {bellCount > 0 && (
-                <span className="bg-[#FF6E20] text-white text-[10px] font-bold px-1.5 py-[1px] rounded-[6px] leading-tight tabular-nums">
+                <span className="t-badge-pop bg-[#FF6E20] text-white text-[10px] font-bold px-1.5 py-[1px] rounded-[6px] leading-tight tabular-nums">
                   {bellCount}
                 </span>
               )}

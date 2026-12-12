@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { FigmaIcon } from './FigmaIcon';
+import {
+  useLastNonNull,
+  usePresenceTransition,
+} from './TransitionPrimitives';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import type {
   ChatContextCard,
@@ -563,6 +567,9 @@ export function ChatMessageBody({
     previewIndex !== null && previewIndex >= 0 && previewIndex < images.length
       ? images[previewIndex]
       : null;
+  const retainedPreviewUrl = useLastNonNull(activePreviewUrl);
+  const retainedPreviewIndex = useLastNonNull(previewIndex);
+  const lightbox = usePresenceTransition(Boolean(activePreviewUrl), 170);
   useBodyScrollLock(Boolean(activePreviewUrl));
 
   useEffect(() => {
@@ -660,26 +667,31 @@ export function ChatMessageBody({
         )}
       </div>
 
-      {activePreviewUrl &&
+      {lightbox.shouldRender &&
+        retainedPreviewUrl &&
         createPortal(
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Image preview"
-            className="kova-chat-lightbox fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6"
+            className={`kova-chat-lightbox t-modal-backdrop ${
+              lightbox.isOpen ? 'is-open' : ''
+            } ${
+              lightbox.isClosing ? 'is-closing' : ''
+            } fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6`}
             onClick={() => setPreviewIndex(null)}
           >
             <div className="fixed top-0 inset-x-0 z-10 px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 pointer-events-none">
               {images.length > 1 ? (
                 <span className="kova-chat-lightbox-pill pointer-events-auto h-9 px-3 rounded-[10px] inline-flex items-center text-[12.5px] font-semibold tabular-nums">
-                  {previewIndex! + 1} / {images.length}
+                  {(retainedPreviewIndex ?? 0) + 1} / {images.length}
                 </span>
               ) : (
                 <span />
               )}
               <div className="flex items-center gap-2 pointer-events-auto">
                 <a
-                  href={activePreviewUrl}
+                  href={retainedPreviewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => e.stopPropagation()}
@@ -747,10 +759,14 @@ export function ChatMessageBody({
             )}
 
             <img
-              src={activePreviewUrl}
+              src={retainedPreviewUrl}
               alt="Full size attachment"
               onClick={(e) => e.stopPropagation()}
-              className="kova-chat-lightbox-img max-w-[92vw] max-h-[82dvh] rounded-[14px] object-contain shadow-[0_24px_64px_rgba(0,0,0,0.45)] select-none"
+              className={`kova-chat-lightbox-img t-modal ${
+                lightbox.isOpen ? 'is-open' : ''
+              } ${
+                lightbox.isClosing ? 'is-closing' : ''
+              } max-w-[92vw] max-h-[82dvh] rounded-[14px] object-contain shadow-[0_24px_64px_rgba(0,0,0,0.45)] select-none`}
             />
           </div>,
           document.body,

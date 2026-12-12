@@ -374,9 +374,9 @@ export function CustomerSettingsLayout() {
     <div className="relative min-h-screen w-full overflow-x-clip bg-[#f7f7f7] text-black flex">
       <aside
         aria-hidden={!mobileSidebarOpen}
-        className={`lg:hidden fixed inset-y-0 left-0 z-40 w-[240px] px-[14px] py-[16px] flex flex-col justify-between bg-white border-r border-[#ececec] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`t-sidebar-mobile lg:hidden fixed inset-y-0 left-0 z-40 w-[240px] px-[14px] py-[16px] flex flex-col justify-between bg-white border-r border-[#ececec] ${
           mobileSidebarOpen
-            ? 'translate-x-0'
+            ? 'is-open translate-x-0'
             : '-translate-x-full pointer-events-none'
         }`}
       >
@@ -384,19 +384,19 @@ export function CustomerSettingsLayout() {
       </aside>
 
       <aside
-        className={`${
+        className={`t-sidebar-desktop ${
           sidebarOpen
-            ? 'w-[260px] px-[14px]'
-            : 'w-0 px-0 overflow-hidden border-r-0'
-        } hidden lg:flex flex-col justify-between bg-white border-r border-[#ececec] py-[16px] sticky top-0 h-screen shrink-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]`}
+            ? 'is-open w-[260px] px-[14px] opacity-100'
+            : 'w-0 px-0 overflow-hidden border-r-0 opacity-0 pointer-events-none'
+        } hidden lg:flex flex-col justify-between bg-white border-r border-[#ececec] py-[16px] sticky top-0 h-screen shrink-0`}
       >
         {renderSidebarBody(false)}
       </aside>
 
       <div
-        className={`relative flex-1 min-w-0 flex flex-col min-h-screen transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`t-sidebar-mobile relative flex-1 min-w-0 flex flex-col min-h-screen ${
           mobileSidebarOpen
-            ? 'translate-x-[240px] lg:translate-x-0'
+            ? 'is-open translate-x-[240px] lg:translate-x-0'
             : 'translate-x-0'
         }`}
       >
@@ -472,7 +472,7 @@ export function CustomerSettingsLayout() {
             >
               <FigmaIcon name="heart" className="w-4 h-4" />
               {wishlistIds.length > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
+                <span className="t-badge-pop absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
                   {wishlistIds.length}
                 </span>
               )}
@@ -491,7 +491,7 @@ export function CustomerSettingsLayout() {
             >
               <FigmaIcon name="message-circle" className="w-4 h-4" />
               {unreadMessagesCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
+                <span className="t-badge-pop absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
                   {unreadMessagesCount}
                 </span>
               )}
@@ -510,7 +510,7 @@ export function CustomerSettingsLayout() {
             >
               <FigmaIcon name="bell" className="w-4 h-4" />
               {unreadNotificationsCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
+                <span className="t-badge-pop absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
                   {unreadNotificationsCount}
                 </span>
               )}
@@ -529,7 +529,7 @@ export function CustomerSettingsLayout() {
             >
               <FigmaIcon name="shopping-cart" className="w-4 h-4" />
               {cartCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
+                <span className="t-badge-pop absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
                   {cartCount}
                 </span>
               )}

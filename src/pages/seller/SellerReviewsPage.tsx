@@ -15,6 +15,7 @@ import {
   SellerStatsStripSkeleton,
   SellerTableSkeleton,
 } from '../../components/Skeleton';
+import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { useStore } from '../../context/StoreContext';
 import { ApiError } from '../../services/api';
@@ -238,9 +239,10 @@ export function SellerReviewsPage() {
         }
       />
 
-      {loading && stats.total_reviews === 0 ? (
-        <SellerStatsStripSkeleton count={4} />
-      ) : (
+      <SkeletonReveal
+        loading={loading && stats.total_reviews === 0}
+        skeleton={<SellerStatsStripSkeleton count={4} />}
+      >
         <SellerStatsStrip
           items={[
             {
@@ -284,11 +286,13 @@ export function SellerReviewsPage() {
             },
           ]}
         />
-      )}
+      </SkeletonReveal>
 
-      {loading ? (
-        <SellerTableSkeleton rows={6} />
-      ) : errorMsg ? (
+      <SkeletonReveal
+        loading={loading}
+        skeleton={<SellerTableSkeleton rows={6} />}
+      >
+        {errorMsg ? (
         <div className="rounded-[14px] border border-[#fdecec] bg-[#fdecec] p-5 sm:p-6 text-center flex flex-col items-center gap-3">
           <p className="text-[14.5px] font-semibold text-[#e5322d]">
             {errorMsg}
@@ -438,6 +442,7 @@ export function SellerReviewsPage() {
           </table>
         </SellerTableFrame>
       )}
+      </SkeletonReveal>
 
       <SellerPagination
         page={safePage}

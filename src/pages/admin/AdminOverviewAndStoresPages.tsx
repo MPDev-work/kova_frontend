@@ -39,6 +39,7 @@ import {
   SellerStatsStripSkeleton,
   SellerTableSkeleton,
 } from '../../components/Skeleton';
+import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 
 type OverviewRange = 'today' | '7d' | '30d' | 'ytd' | 'all' | 'custom';
@@ -279,39 +280,48 @@ export function AdminOverviewPage() {
 
   const todayIso = toLocalIsoDate(new Date());
 
-  if (loading || !data) {
-    return <SellerOverviewSkeleton />;
-  }
+  return (
+    <SkeletonReveal
+      loading={loading || !data}
+      skeleton={<SellerOverviewSkeleton />}
+    >
+      {() => {
+        const activeData = data!;
+        const m = activeData.metrics;
+        const isFiltered = range !== 'all';
+        const activePeriodLabel =
+          activeData.range?.label ||
+          (range === 'today'
+            ? 'Today'
+            : range === '7d'
+              ? 'Last 7 days'
+              : range === '30d'
+                ? 'Last 30 days'
+                : range === 'ytd'
+                  ? 'Year to date'
+                  : range === 'custom'
+                    ? formatAdminCompactRange(
+                        appliedCustom.start,
+                        appliedCustom.end,
+                      )
+                    : 'All time');
 
-  const m = data.metrics;
-  const isFiltered = range !== 'all';
-  const activePeriodLabel =
-    data.range?.label ||
-    (range === 'today'
-      ? 'Today'
-      : range === '7d'
-        ? 'Last 7 days'
-        : range === '30d'
-          ? 'Last 30 days'
-          : range === 'ytd'
-            ? 'Year to date'
-            : range === 'custom'
-              ? formatAdminCompactRange(appliedCustom.start, appliedCustom.end)
-              : 'All time');
+        const avgTakeRate =
+          m.total_gross_revenue > 0
+            ? (
+                (m.total_platform_commission / m.total_gross_revenue) *
+                100
+              ).toFixed(1)
+            : '0.0';
 
-  const avgTakeRate =
-    m.total_gross_revenue > 0
-      ? ((m.total_platform_commission / m.total_gross_revenue) * 100).toFixed(1)
-      : '0.0';
+        const pendingQueueTotal =
+          (m.pending_store_applications_all ?? m.pending_store_applications) +
+          openDisputes.length;
 
-  const pendingQueueTotal =
-    (m.pending_store_applications_all ?? m.pending_store_applications) +
-    openDisputes.length;
-
-  const primaryStatItems: SellerStatItem[] = [
-    {
-      label: 'Marketplace GMV',
-      value: `$${m.total_gross_revenue.toLocaleString('en-US', {
+        const primaryStatItems: SellerStatItem[] = [
+          {
+            label: 'Marketplace GMV',
+            value: `$${m.total_gross_revenue.toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`,
@@ -934,6 +944,9 @@ export function AdminOverviewPage() {
         </p>
       </DashboardModal>
     </div>
+        );
+      }}
+    </SkeletonReveal>
   );
 }
 
@@ -1526,15 +1539,18 @@ export function AdminStoresPage() {
         }
       />
 
-      {loading ? (
-        <SellerStatsStripSkeleton count={4} />
-      ) : (
-        <SellerStatsStrip items={statItems} />
-      )}
-
-      {loading ? (
-        <SellerTableSkeleton rows={6} />
-      ) : isAppTab ? (
+      <SkeletonReveal
+        loading={loading}
+        skeleton={
+          <div className="flex flex-col gap-2.5">
+            <SellerStatsStripSkeleton count={4} />
+            <SellerTableSkeleton rows={6} />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
+          <SellerStatsStrip items={statItems} />
+          {isAppTab ? (
         pagedApps.length === 0 ? (
           <SellerCard className="py-12 text-center flex flex-col items-center gap-2.5">
             <FigmaIcon name="shopping-bag" className="w-8 h-8 text-[#979797]" />
@@ -1739,6 +1755,8 @@ export function AdminStoresPage() {
           </table>
         </SellerTableFrame>
       )}
+        </div>
+      </SkeletonReveal>
 
       {!loading && activeListLen > 0 && (
         <SellerPagination

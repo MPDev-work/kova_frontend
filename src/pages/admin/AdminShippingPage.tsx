@@ -15,6 +15,7 @@ import {
   SellerStatsStripSkeleton,
   SellerTableSkeleton,
 } from '../../components/Skeleton';
+import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { useStore } from '../../context/StoreContext';
@@ -425,13 +426,16 @@ export function AdminShippingPage() {
         }
       />
 
-      {loading ? (
-        <>
-          <SellerStatsStripSkeleton count={4} />
-          <SellerTableSkeleton rows={4} />
-        </>
-      ) : (
-        <>
+      <SkeletonReveal
+        loading={loading}
+        skeleton={
+          <div className="flex flex-col gap-2.5">
+            <SellerStatsStripSkeleton count={4} />
+            <SellerTableSkeleton rows={4} />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
           <SellerStatsStrip
             items={[
               {
@@ -687,8 +691,8 @@ export function AdminShippingPage() {
               </SellerTableFrame>
             )}
           </div>
-        </>
-      )}
+        </div>
+      </SkeletonReveal>
 
       <SlideOverDrawer
         open={drawerOpen}

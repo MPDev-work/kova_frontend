@@ -6,7 +6,7 @@ import { FigmaIcon, ICON_STROKE_WIDTH } from './FigmaIcon';
 
 function DockTooltip({ label }: { label: string }) {
   return (
-    <span className="pointer-events-none absolute right-[calc(100%+12px)] top-1/2 -translate-y-1/2 opacity-0 translate-x-1.5 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50">
+    <span className="t-tt-dock pointer-events-none absolute right-[calc(100%+12px)] top-1/2 z-50">
       <span className="inline-flex items-center bg-[#1c1c1c] text-white text-[12px] font-medium px-3 py-1.5 rounded-[10px] whitespace-nowrap shadow-[0_8px_20px_rgba(0,0,0,0.18)]">
         {label}
       </span>
@@ -17,7 +17,7 @@ function DockTooltip({ label }: { label: string }) {
 function DockBadge({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
-    <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] leading-none font-semibold flex items-center justify-center border border-white">
+    <span className="t-badge-pop absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] leading-none font-semibold flex items-center justify-center border border-white">
       {count > 99 ? '99+' : count}
     </span>
   );
@@ -220,7 +220,7 @@ export function FloatingSideDock() {
                 className="w-[20px] h-[20px]"
               />
               {!bootstrapping && isSignedIn && unreadMessagesCount > 0 && (
-                <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
+                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
                   {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
                 </span>
               )}
@@ -246,7 +246,7 @@ export function FloatingSideDock() {
                 className="w-[20px] h-[20px]"
               />
               {!bootstrapping && cartCount > 0 && (
-                <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
+                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
                   {cartCount > 99 ? '99+' : cartCount}
                 </span>
               )}
@@ -272,7 +272,7 @@ export function FloatingSideDock() {
                 className="w-[20px] h-[20px]"
               />
               {!bootstrapping && isSignedIn && wishlistIds.length > 0 && (
-                <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
+                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
                   {wishlistIds.length > 99 ? '99+' : wishlistIds.length}
                 </span>
               )}
@@ -298,7 +298,7 @@ export function FloatingSideDock() {
                 strokeWidth={ICON_STROKE_WIDTH}
               />
               {!bootstrapping && isSignedIn && followedStores.length > 0 && (
-                <span className="absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
+                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
                   {followedStores.length > 99 ? '99+' : followedStores.length}
                 </span>
               )}

@@ -13,6 +13,7 @@ import {
   SellerStatsStripSkeleton,
   SellerTableSkeleton,
 } from '../../components/Skeleton';
+import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { useStore } from '../../context/StoreContext';
 import { ApiError } from '../../services/api';
 import {
@@ -191,9 +192,10 @@ export function SellerFollowersPage() {
         }
       />
 
-      {loading && stats.total_followers === 0 ? (
-        <SellerStatsStripSkeleton count={4} />
-      ) : (
+      <SkeletonReveal
+        loading={loading && stats.total_followers === 0}
+        skeleton={<SellerStatsStripSkeleton count={4} />}
+      >
         <SellerStatsStrip
           items={[
             {
@@ -229,11 +231,13 @@ export function SellerFollowersPage() {
             },
           ]}
         />
-      )}
+      </SkeletonReveal>
 
-      {loading ? (
-        <SellerTableSkeleton rows={6} />
-      ) : errorMsg ? (
+      <SkeletonReveal
+        loading={loading}
+        skeleton={<SellerTableSkeleton rows={6} />}
+      >
+        {errorMsg ? (
         <div className="rounded-[14px] border border-[#fdecec] bg-[#fdecec] p-5 sm:p-6 text-center flex flex-col items-center gap-3">
           <p className="text-[14.5px] font-semibold text-[#e5322d]">
             {errorMsg}
@@ -334,6 +338,7 @@ export function SellerFollowersPage() {
           </table>
         </SellerTableFrame>
       )}
+      </SkeletonReveal>
 
       <SellerPagination
         page={safePage}

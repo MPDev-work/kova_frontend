@@ -4,6 +4,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
+import { NumberPopIn } from './TransitionPrimitives';
 
 export type SellerStatBadgeTone =
   | 'green'
@@ -96,8 +97,8 @@ export function SellerStatsStrip({
               )}
             </div>
 
-            <p className="text-[24px] font-semibold text-[#111111] tracking-[-0.025em] leading-[1.15] truncate tabular-nums">
-              {item.value}
+            <p className="text-[24px] font-semibold text-[#111111] tracking-[-0.025em] leading-[1.15] whitespace-nowrap tabular-nums">
+              <NumberPopIn value={item.value} />
             </p>
 
             {(item.sub || item.badge) && (
@@ -215,13 +216,13 @@ export function SellerRevenueBarChart({
           </p>
           <div className="flex flex-wrap items-center gap-2.5 mt-1">
             <p className="text-[26px] sm:text-[30px] font-bold text-[#111111] tracking-[-0.03em] leading-[1.1] tabular-nums">
-              {headlineValue}
+              <NumberPopIn value={headlineValue} ariaLive="polite" />
             </p>
             {subBadge && (
               <span
                 className={`inline-flex items-center rounded-[8px] px-2 py-[3px] text-[11.5px] font-semibold leading-[1.3] whitespace-nowrap ${STAT_BADGE_CLASSES[subBadgeTone]}`}
               >
-                {subBadge}
+                <NumberPopIn value={subBadge} ariaLive="off" />
               </span>
             )}
           </div>
@@ -251,7 +252,7 @@ export function SellerRevenueBarChart({
             <div className="flex flex-col justify-between text-right text-[11px] font-medium text-[#8E8E93] tabular-nums select-none shrink-0 h-[196px] sm:h-[216px] py-0.5">
               {yTicks.map((tick, idx) => (
                 <span key={idx} className="leading-none">
-                  {formatAxisTick(tick)}
+                  <NumberPopIn value={formatAxisTick(tick)} ariaLive="off" />
                 </span>
               ))}
             </div>
@@ -311,7 +312,7 @@ export function SellerRevenueBarChart({
                           <span
                             aria-hidden="true"
                             style={{ height: `${barHeightPct}%` }}
-                            className={`kova-seller-bar-fill w-full rounded-[10px] transition-all duration-300 ${
+                            className={`kova-seller-bar-fill w-full rounded-[10px] transition-[height,filter,box-shadow] duration-[var(--duration-medium)] ease-[var(--ease-smooth-out)] ${
                               isActive
                                 ? 'brightness-105 ring-2 ring-[#FF6E20]/30'
                                 : ''
@@ -674,7 +675,8 @@ export function SellerPagination({
     >
       <div className="flex flex-wrap items-center gap-2.5">
         <span className="tabular-nums">
-          Showing {start}–{end} of {total} {itemLabel}
+          Showing <NumberPopIn value={`${start}–${end}`} ariaLive="off" /> of{' '}
+          <NumberPopIn value={total} ariaLive="off" /> {itemLabel}
         </span>
         {perPageOptions && perPageOptions.length > 0 && onPerPageChange && (
           <div className="flex items-center gap-1.5">

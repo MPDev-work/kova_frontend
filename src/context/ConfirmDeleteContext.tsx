@@ -9,6 +9,10 @@ import {
 import { createPortal } from 'react-dom';
 import { FigmaIcon } from '../components/FigmaIcon';
 import { useStore } from './StoreContext';
+import {
+  useLastNonNull,
+  usePresenceTransition,
+} from '../components/TransitionPrimitives';
 import { ApiError } from '../services/api';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
@@ -35,6 +39,11 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
   const { showToast } = useStore();
   const [modalRequest, setModalRequest] = useState<ConfirmDeleteRequest | null>(
     null,
+  );
+  const activeRequest = useLastNonNull(modalRequest);
+  const { shouldRender, isOpen, isClosing } = usePresenceTransition(
+    Boolean(modalRequest),
+    170,
   );
 
   useBodyScrollLock(Boolean(modalRequest));
@@ -83,7 +92,8 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
     <ConfirmDeleteContext.Provider value={{ confirmDelete }}>
       {children}
 
-      {modalRequest &&
+      {shouldRender &&
+        activeRequest &&
         typeof document !== 'undefined' &&
         createPortal(
           <div
@@ -93,10 +103,16 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
             aria-labelledby="kova-confirm-delete-title"
           >
             <div
-              className="fixed inset-0 bg-black/50 backdrop-blur-[2px]"
+              className={`t-modal-backdrop ${isOpen ? 'is-open' : ''} ${
+                isClosing ? 'is-closing' : ''
+              } fixed inset-0 bg-black/50 backdrop-blur-[2px]`}
               onClick={() => setModalRequest(null)}
             />
-            <div className="relative z-10 w-full max-w-[420px] bg-white border border-[#ececec] rounded-[24px] shadow-2xl overflow-hidden flex flex-col">
+            <div
+              className={`t-modal ${isOpen ? 'is-open' : ''} ${
+                isClosing ? 'is-closing' : ''
+              } relative z-10 w-full max-w-[420px] bg-white border border-[#ececec] rounded-[24px] shadow-2xl overflow-hidden flex flex-col`}
+            >
               <div className="px-6 pt-6 pb-4 flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3.5 min-w-0">
                   <span className="w-10 h-10 rounded-full bg-[#fdecec] text-[#e5322d] flex items-center justify-center shrink-0 mt-0.5">
@@ -107,10 +123,10 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
                       id="kova-confirm-delete-title"
                       className="text-[16.5px] font-bold text-black leading-snug"
                     >
-                      {modalRequest.title}
+                      {activeRequest.title}
                     </h2>
                     <p className="text-[13px] text-[#767676] mt-1.5 leading-relaxed">
-                      {modalRequest.description ||
+                      {activeRequest.description ||
                         'Are you sure you want to delete this item?'}
                     </p>
                   </div>
@@ -132,7 +148,7 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
                   className="inline-flex items-center gap-1.5 bg-[#e5322d] hover:bg-[#c8231e] text-white text-[13px] font-semibold px-5 py-2 rounded-full transition-colors cursor-pointer"
                 >
                   <FigmaIcon name="trash" className="w-3.5 h-3.5" />
-                  <span>{modalRequest.confirmLabel || 'Delete'}</span>
+                  <span>{activeRequest.confirmLabel || 'Delete'}</span>
                 </button>
               </div>
             </div>

@@ -10,6 +10,7 @@ import {
   SellerToolbarButton,
 } from '../../components/SellerUiPrimitives';
 import { StorefrontSkeleton } from '../../components/Skeleton';
+import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { VoucherCard } from '../../components/VoucherCard';
 import { useStore } from '../../context/StoreContext';
@@ -122,67 +123,69 @@ function StorefrontPreviewBody({
   onShowToast,
   onNavigateAway,
 }: StorefrontPreviewBodyProps) {
-  if (loading) {
-    return <StorefrontSkeleton />;
-  }
+  return (
+    <SkeletonReveal loading={loading} skeleton={<StorefrontSkeleton />}>
+      {() => {
+        if (previewProduct) {
+          return (
+            <SellerCard padding="sm">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                <div className="aspect-square w-full overflow-hidden bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center rounded-[10px]">
+                  {previewProduct.image ? (
+                    <img
+                      src={previewProduct.image}
+                      alt={previewProduct.name}
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <FigmaIcon
+                      name="package"
+                      className="w-12 h-12 text-[#979797]"
+                    />
+                  )}
+                </div>
+                <div className="flex flex-col gap-3 p-1">
+                  <span className="self-start bg-[#ffefe6] text-[#ff6e20] text-[11px] font-semibold px-2.5 py-1 rounded-[8px]">
+                    {previewProduct.category_name || 'Product'}
+                  </span>
+                  <h2 className="text-[22px] font-bold text-[#111111] leading-snug">
+                    {previewProduct.name}
+                  </h2>
+                  <div className="flex items-baseline gap-2.5">
+                    <span className="text-[28px] font-bold text-[#ff6e20] tabular-nums">
+                      ${Number(previewProduct.price || 0).toFixed(2)}
+                    </span>
+                    {Number(previewProduct.regular_price || 0) >
+                      Number(previewProduct.price || 0) && (
+                      <span className="text-[14px] text-[#979797] line-through tabular-nums">
+                        ${Number(previewProduct.regular_price || 0).toFixed(2)}
+                      </span>
+                    )}
+                  </div>
+                  {previewProduct.description && (
+                    <p className="text-[13.5px] text-[#555555] leading-relaxed whitespace-pre-line pt-3 border-t border-[#f0f0f0]">
+                      {previewProduct.description}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </SellerCard>
+          );
+        }
 
-  if (previewProduct) {
-    return (
-      <SellerCard padding="sm">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-          <div className="aspect-square w-full overflow-hidden bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center rounded-[10px]">
-            {previewProduct.image ? (
-              <img
-                src={previewProduct.image}
-                alt={previewProduct.name}
-                className="w-full h-full object-contain"
-              />
-            ) : (
-              <FigmaIcon name="package" className="w-12 h-12 text-[#979797]" />
-            )}
-          </div>
-          <div className="flex flex-col gap-3 p-1">
-            <span className="self-start bg-[#ffefe6] text-[#ff6e20] text-[11px] font-semibold px-2.5 py-1 rounded-[8px]">
-              {previewProduct.category_name || 'Product'}
-            </span>
-            <h2 className="text-[22px] font-bold text-[#111111] leading-snug">
-              {previewProduct.name}
-            </h2>
-            <div className="flex items-baseline gap-2.5">
-              <span className="text-[28px] font-bold text-[#ff6e20] tabular-nums">
-                ${Number(previewProduct.price || 0).toFixed(2)}
+        if (!store) {
+          return (
+            <SellerCard
+              padding="lg"
+              className="py-12 text-center flex flex-col items-center gap-3"
+            >
+              <span className="w-11 h-11 rounded-[10px] bg-[#f7f7f7] text-[#979797] flex items-center justify-center">
+                <FigmaIcon name="home" className="w-5 h-5" />
               </span>
-              {Number(previewProduct.regular_price || 0) >
-                Number(previewProduct.price || 0) && (
-                <span className="text-[14px] text-[#979797] line-through tabular-nums">
-                  ${Number(previewProduct.regular_price || 0).toFixed(2)}
-                </span>
-              )}
-            </div>
-            {previewProduct.description && (
-              <p className="text-[13.5px] text-[#555555] leading-relaxed whitespace-pre-line pt-3 border-t border-[#f0f0f0]">
-                {previewProduct.description}
+              <p className="text-[15.5px] font-semibold text-[#111111]">
+                Storefront preview unavailable
               </p>
-            )}
-          </div>
-        </div>
-      </SellerCard>
-    );
-  }
-
-  if (!store) {
-    return (
-      <SellerCard
-        padding="lg"
-        className="py-12 text-center flex flex-col items-center gap-3"
-      >
-        <span className="w-11 h-11 rounded-[10px] bg-[#f7f7f7] text-[#979797] flex items-center justify-center">
-          <FigmaIcon name="home" className="w-5 h-5" />
-        </span>
-        <p className="text-[15.5px] font-semibold text-[#111111]">
-          Storefront preview unavailable
-        </p>
-        <p className="text-[12.5px] text-[#767676] max-w-[380px]">
+              <p className="text-[12.5px] text-[#767676] max-w-[380px]">
           Configure your store name, branding, and storefront details to preview
           the live buyer experience.
         </p>
@@ -337,6 +340,9 @@ function StorefrontPreviewBody({
         )}
       </SellerCard>
     </div>
+        );
+      }}
+    </SkeletonReveal>
   );
 }
 

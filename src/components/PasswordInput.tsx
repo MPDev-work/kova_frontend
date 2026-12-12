@@ -21,7 +21,7 @@ export function useShakeAnimation(active: boolean, triggerKey: number): boolean 
         setShaking(true);
         timerId = window.setTimeout(() => {
           setShaking(false);
-        }, 420);
+        }, 300);
       });
     });
 

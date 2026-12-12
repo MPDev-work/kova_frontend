@@ -51,6 +51,7 @@ import {
   SellerStatsStripSkeleton,
   SellerTableSkeleton,
 } from '../../components/Skeleton';
+import { SkeletonReveal } from '../../components/TransitionPrimitives';
 
 type SellerRange = '7d' | '30d' | '90d' | 'all' | 'custom';
 
@@ -279,39 +280,45 @@ export function SellerOverviewPage() {
 
   const todayIso = toLocalIsoDate(new Date());
 
-  if (loading || !data) {
-    return <SellerOverviewSkeleton />;
-  }
+  return (
+    <SkeletonReveal
+      loading={loading || !data}
+      skeleton={<SellerOverviewSkeleton />}
+    >
+      {() => {
+        const activeData = data!;
+        const f = activeData.financials;
+        const o = activeData.orders;
+        const inv = activeData.inventory;
+        const activePeriodLabel =
+          range === '90d'
+            ? 'Last 90 days'
+            : activeData.range?.label ||
+              (range === '7d'
+                ? 'Last 7 days'
+                : range === '30d'
+                  ? 'Last 30 days'
+                  : range === 'custom'
+                    ? formatCompactRangeLabel(
+                        appliedCustom.start,
+                        appliedCustom.end,
+                      )
+                    : 'All time');
 
-  const f = data.financials;
-  const o = data.orders;
-  const inv = data.inventory;
-  const activePeriodLabel =
-    range === '90d'
-      ? 'Last 90 days'
-      : data.range?.label ||
-        (range === '7d'
-          ? 'Last 7 days'
-          : range === '30d'
-            ? 'Last 30 days'
-            : range === 'custom'
-              ? formatCompactRangeLabel(appliedCustom.start, appliedCustom.end)
-              : 'All time');
+        const avgOrder = o.total > 0 ? f.gross_sales / o.total : 0;
+        const publishedCount =
+          inv.published_products ??
+          products.filter((p) => p.status === 'published').length;
+        const outOfStockCount =
+          inv.out_of_stock_count ??
+          products.filter((p) => p.stock_quantity === 0).length;
+        const lifetimeWithdrawable =
+          f.lifetime_available_balance ?? f.available_balance;
 
-  const avgOrder = o.total > 0 ? f.gross_sales / o.total : 0;
-  const publishedCount =
-    inv.published_products ??
-    products.filter((p) => p.status === 'published').length;
-  const outOfStockCount =
-    inv.out_of_stock_count ??
-    products.filter((p) => p.stock_quantity === 0).length;
-  const lifetimeWithdrawable =
-    f.lifetime_available_balance ?? f.available_balance;
-
-  const statItems: SellerStatItem[] = [
-    {
-      label: 'Revenue',
-      value: `$${f.gross_sales.toLocaleString('en-US', {
+        const statItems: SellerStatItem[] = [
+          {
+            label: 'Revenue',
+            value: `$${f.gross_sales.toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`,
@@ -745,6 +752,9 @@ export function SellerOverviewPage() {
         </div>
       </div>
     </div>
+        );
+      }}
+    </SkeletonReveal>
   );
 }
 
@@ -1379,15 +1389,18 @@ export function SellerProductsPage() {
         </SellerCard>
       )}
 
-      {loading ? (
-        <SellerStatsStripSkeleton count={4} />
-      ) : (
-        <SellerStatsStrip items={statsItems} />
-      )}
-
-      {loading ? (
-        <SellerTableSkeleton rows={6} />
-      ) : paged.length === 0 ? (
+      <SkeletonReveal
+        loading={loading}
+        skeleton={
+          <div className="flex flex-col gap-2.5">
+            <SellerStatsStripSkeleton count={4} />
+            <SellerTableSkeleton rows={6} />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
+          <SellerStatsStrip items={statsItems} />
+          {paged.length === 0 ? (
         <SellerCard className="py-12 text-center flex flex-col items-center gap-3">
           <FigmaIcon name="package" className="w-8 h-8 text-[#979797]" />
           <div>
@@ -1707,6 +1720,8 @@ export function SellerProductsPage() {
           </table>
         </SellerTableFrame>
       )}
+        </div>
+      </SkeletonReveal>
 
       <SellerFloatingBar
         count={selectedIds.length}
@@ -1795,9 +1810,11 @@ export function SellerProductsPage() {
           ) : undefined
         }
       >
-        {detailLoading && !detailProduct ? (
-          <SellerTableSkeleton rows={4} />
-        ) : detailProduct ? (
+        <SkeletonReveal
+          loading={detailLoading && !detailProduct}
+          skeleton={<SellerTableSkeleton rows={4} />}
+        >
+          {detailProduct ? (
           (() => {
             const p = detailProduct;
             const regular = Number(p.regular_price || 0);
@@ -2135,6 +2152,7 @@ export function SellerProductsPage() {
             );
           })()
         ) : null}
+        </SkeletonReveal>
       </DashboardModal>
 
       {effectiveFormModalOpen && (
@@ -2644,9 +2662,10 @@ function SellerProductFormModal({
         </div>
       }
     >
-      {loading ? (
-        <SellerTableSkeleton rows={5} />
-      ) : (
+      <SkeletonReveal
+        loading={loading}
+        skeleton={<SellerTableSkeleton rows={5} />}
+      >
         <form
           id={formId}
           onSubmit={(e) => {
@@ -3011,7 +3030,7 @@ function SellerProductFormModal({
             </div>
           </div>
         </form>
-      )}
+      </SkeletonReveal>
     </DashboardModal>
   );
 }
@@ -3381,11 +3400,12 @@ export function SellerInventoryPage() {
         }
       />
 
-      {loading ? (
-        <SellerStatsStripSkeleton count={4} />
-      ) : (
+      <SkeletonReveal
+        loading={loading}
+        skeleton={<SellerStatsStripSkeleton count={4} />}
+      >
         <SellerStatsStrip items={statsItems} />
-      )}
+      </SkeletonReveal>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5 items-start">
         <SellerCard padding="sm" className="flex flex-col gap-3">
@@ -3402,9 +3422,11 @@ export function SellerInventoryPage() {
             </p>
           </div>
 
-          {loading ? (
-            <SellerTableSkeleton rows={5} />
-          ) : tab === 'history' ? (
+          <SkeletonReveal
+            loading={loading}
+            skeleton={<SellerTableSkeleton rows={5} />}
+          >
+            {tab === 'history' ? (
             displayedMovements.length === 0 ? (
               <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[10px]">
                 No stock movements recorded yet.
@@ -3582,6 +3604,7 @@ export function SellerInventoryPage() {
               />
             </>
           )}
+          </SkeletonReveal>
         </SellerCard>
 
         <SellerCard padding="md" className="border-[#ff6e20]/50">

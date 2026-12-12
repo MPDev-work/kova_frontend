@@ -9,7 +9,7 @@ import { createPortal } from 'react-dom';
 import { FigmaIcon } from './FigmaIcon';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
-const EXIT_DURATION_MS = 320;
+const EXIT_DURATION_MS = 370;
 
 interface RightSlideModalProps {
   open: boolean;
@@ -203,11 +203,9 @@ export function RightSlideModal({
 
   if (!rendered || typeof document === 'undefined') return null;
 
-  const backdropOpacity = visible
-    ? isDragging
-      ? Math.max(0, 1 - dragOffsetX / dragPanelWidth)
-      : 1
-    : 0;
+  const dragBackdropOpacity = isDragging
+    ? Math.max(0, 1 - dragOffsetX / dragPanelWidth)
+    : undefined;
 
   return createPortal(
     <div
@@ -219,11 +217,15 @@ export function RightSlideModal({
       <div
         role="presentation"
         onClick={onClose}
-        style={{ opacity: backdropOpacity }}
+        style={
+          dragBackdropOpacity !== undefined
+            ? { opacity: dragBackdropOpacity }
+            : undefined
+        }
         className={`fixed inset-0 bg-black/45 backdrop-blur-[3px] touch-none ${
           isDragging
             ? 'transition-none'
-            : 'transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+            : `t-panel-backdrop ${visible ? 'is-open' : ''}`
         }`}
       />
 
@@ -241,8 +243,8 @@ export function RightSlideModal({
         className={`relative z-10 h-dvh ${widthClass} bg-[#f5f5f5] ${panelRadiusClass} shadow-[-16px_0_48px_rgba(0,0,0,0.18)] flex flex-col overflow-hidden will-change-transform ${
           isDragging
             ? 'transition-none'
-            : 'transition-[transform,width,max-width,border-radius] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
-        } ${visible ? 'translate-x-0' : 'translate-x-full'}`}
+            : `t-panel-drawer ${visible ? 'is-open' : ''}`
+        }`}
       >
         {!hideHeader && (
           <div className="bg-white px-4 py-3.5 border-b border-[#ececec] flex items-center justify-between gap-2.5 shrink-0">

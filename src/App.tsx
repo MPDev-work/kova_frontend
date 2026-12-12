@@ -12,6 +12,10 @@ import {
 } from './utils/messengerSync';
 import { FigmaIcon } from './components/FigmaIcon';
 import {
+  useLastNonNull,
+  usePresenceTransition,
+} from './components/TransitionPrimitives';
+import {
   BrowserRouter,
   Navigate,
   Route,
@@ -455,15 +459,24 @@ function GlobalToast() {
     });
   }, []);
 
-  if (!toast || hasActiveMessenger || isInMessageView(location.pathname)) {
+  const canShow =
+    Boolean(toast) && !hasActiveMessenger && !isInMessageView(location.pathname);
+  const displayToast = useLastNonNull(canShow ? toast : null);
+  const { shouldRender, isOpen, isClosing } = usePresenceTransition(
+    canShow,
+    270,
+  );
+
+  if (!shouldRender || !displayToast) {
     return null;
   }
   return (
     <div
-      key={toast}
       role="status"
       aria-live="polite"
-      className="kova-toast-in fixed bottom-[68px] md:bottom-6 right-3 md:right-6 z-[80] max-w-[calc(100vw-1.5rem)] sm:max-w-[calc(100vw-2rem)] bg-[#ff6e20] text-white pl-1.5 pr-3.5 py-1.5 sm:pl-2.5 sm:pr-5 sm:py-2.5 rounded-full border border-white/15 text-[12px] sm:text-[13.5px] font-medium flex items-center gap-1.5 sm:gap-2.5"
+      className={`t-toast ${isOpen ? 'is-open' : ''} ${
+        isClosing ? 'is-closing' : ''
+      } fixed bottom-[68px] md:bottom-6 right-3 md:right-6 z-[80] max-w-[calc(100vw-1.5rem)] sm:max-w-[calc(100vw-2rem)] bg-[#ff6e20] text-white pl-1.5 pr-3.5 py-1.5 sm:pl-2.5 sm:pr-5 sm:py-2.5 rounded-full border border-white/15 text-[12px] sm:text-[13.5px] font-medium flex items-center gap-1.5 sm:gap-2.5`}
     >
       <span className="w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
         <FigmaIcon
@@ -471,7 +484,7 @@ function GlobalToast() {
           className="w-3 h-3 sm:w-4 sm:h-4 text-white"
         />
       </span>
-      <span className="leading-snug">{toast}</span>
+      <span className="leading-snug">{displayToast}</span>
     </div>
   );
 }

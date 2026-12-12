@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './styles/transitions.css';
 
 :root {
   /* ========================================================================
@@ -258,40 +259,11 @@
   .kova-skeleton,
   .khqr-success-ring,
   .khqr-success-ring-delay,
-  .khqr-success-circle,
-  .khqr-success-check,
   .khqr-success-spark,
   .khqr-fade-up,
-  .khqr-redirect-bar,
-  .kova-input-shake {
+  .khqr-redirect-bar {
     animation: none !important;
   }
-}
-
-@keyframes kova-input-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  16% {
-    transform: translateX(-6px);
-  }
-  32% {
-    transform: translateX(6px);
-  }
-  48% {
-    transform: translateX(-5px);
-  }
-  64% {
-    transform: translateX(4px);
-  }
-  80% {
-    transform: translateX(-2px);
-  }
-}
-
-.kova-input-shake {
-  animation: kova-input-shake 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
 
 .kova-input-error {
@@ -315,7 +287,7 @@
     var(--client-skeleton-base) 75%
   );
   background-size: 200% 100%;
-  animation: kova-shimmer 1.4s ease-in-out infinite;
+  animation: kova-shimmer 1.4s var(--ease-linear) infinite;
 }
 
 @keyframes khqr-ring-expand {
@@ -325,47 +297,6 @@
   }
   100% {
     transform: scale(1.45);
-    opacity: 0;
-  }
-}
-
-@keyframes khqr-circle-pop {
-  0% {
-    transform: scale(0.35);
-    opacity: 0;
-  }
-  65% {
-    transform: scale(1.08);
-    opacity: 1;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 1;
-  }
-}
-
-@keyframes khqr-check-draw {
-  0% {
-    stroke-dashoffset: 64;
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  42% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  82% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  96% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-  100% {
-    stroke-dashoffset: 64;
     opacity: 0;
   }
 }
@@ -386,7 +317,7 @@
 
 @keyframes khqr-fade-up {
   0% {
-    transform: translateY(12px);
+    transform: translateY(var(--distance-medium));
     opacity: 0;
   }
   100% {
@@ -405,49 +336,36 @@
 }
 
 .khqr-success-ring {
-  animation: khqr-ring-expand 1.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: khqr-ring-expand 900ms var(--ease-smooth-out) both;
 }
 
 .khqr-success-ring-delay {
-  animation: khqr-ring-expand 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.35s infinite;
-}
-
-.khqr-success-circle {
-  animation: khqr-circle-pop 0.52s cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
-}
-
-.khqr-success-check {
-  stroke-dasharray: 64;
-  stroke-dashoffset: 0;
-  animation: khqr-check-draw 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  animation: khqr-ring-expand 900ms var(--ease-smooth-out) var(--duration-quick) both;
 }
 
 .khqr-success-spark {
-  animation: khqr-spark-burst 0.85s cubic-bezier(0.16, 1, 0.3, 1) 0.18s both;
+  animation: khqr-spark-burst 850ms var(--ease-smooth-out) 180ms both;
 }
 
 .khqr-fade-up {
-  animation: khqr-fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: khqr-fade-up var(--duration-slow) var(--ease-smooth-out) both;
 }
 
 .khqr-redirect-bar {
   transform-origin: left center;
-  animation: khqr-progress-fill 3s linear both;
+  animation: khqr-progress-fill 3s var(--ease-linear) both;
 }
 
-@keyframes kova-toast-in {
-  0% {
-    transform: translateY(12px) scale(0.96);
-    opacity: 0;
-  }
-  100% {
-    transform: translateY(0) scale(1);
-    opacity: 1;
-  }
-}
-
-.kova-toast-in {
-  animation: kova-toast-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+.khqr-receipt-notch {
+  background-color: #ffffff;
+  -webkit-mask-image:
+    radial-gradient(circle 11px at 0 50%, transparent 10.5px, #000 11px),
+    radial-gradient(circle 11px at 100% 50%, transparent 10.5px, #000 11px);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    radial-gradient(circle 11px at 0 50%, transparent 10.5px, #000 11px),
+    radial-gradient(circle 11px at 100% 50%, transparent 10.5px, #000 11px);
+  mask-composite: intersect;
 }
 
 html.kova-dashboard-light {
@@ -1220,7 +1138,9 @@ html.kova-dashboard-dark .kova-stepper-line-muted {
   align-items: center;
   justify-content: center;
   color: var(--dash-on-primary);
-  transition: all 140ms ease;
+  transition:
+    background-color var(--check-box) var(--check-ease),
+    border-color var(--check-box) var(--check-ease);
   cursor: pointer;
   flex-shrink: 0;
 }

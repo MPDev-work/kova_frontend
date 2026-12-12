@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { FigmaIcon } from './FigmaIcon';
+import { LikeHeartButton } from './TransitionPrimitives';
 import { useStore } from '../context/StoreContext';
 import { formatKhr } from '../utils/currency';
 import { optimizeImageUrl } from '../utils/imageOptimization';
@@ -29,7 +30,7 @@ export const ProductCard = memo(function ProductCard({
   return (
     <div
       onClick={previewOnly ? () => onPreviewClick?.(product) : undefined}
-      className={`group bg-white border border-transparent hover:border-[#ff6e20]/60 hover:shadow-md transition-all rounded-[20px] flex flex-col gap-2.5 overflow-hidden ${
+      className={`group bg-white border border-transparent hover:border-[#ff6e20]/60 hover:shadow-md transition-[border-color,box-shadow,transform] duration-[var(--duration-fast)] ease-[var(--ease-out)] rounded-[20px] flex flex-col gap-2.5 overflow-hidden ${
         previewOnly ? 'cursor-pointer' : ''
       }`}
     >
@@ -73,24 +74,19 @@ export const ProductCard = memo(function ProductCard({
         )}
 
         {!previewOnly && (
-          <button
-            type="button"
+          <LikeHeartButton
+            liked={isSaved}
             onClick={(e) => {
               e.preventDefault();
               void toggleWishlist(product.id);
             }}
-            aria-label={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
-            className={`absolute top-2.5 left-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm transition-all ${
+            ariaLabel={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
+            className={`absolute top-2.5 left-2.5 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-sm transition-[opacity,background-color,color] duration-150 cursor-pointer ${
               isSaved
-                ? 'bg-[#ff6e20] text-white'
+                ? 'bg-white/95 shadow-sm text-[#ff6e20] opacity-100'
                 : 'bg-white/85 text-[#767676] opacity-0 group-hover:opacity-100 hover:text-[#ff6e20]'
             }`}
-          >
-            <FigmaIcon
-              name={isSaved ? 'heart-filled' : 'heart'}
-              className="w-4 h-4"
-            />
-          </button>
+          />
         )}
 
         {product.discount_percent > 0 && (

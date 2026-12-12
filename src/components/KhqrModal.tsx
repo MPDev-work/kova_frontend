@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import { FigmaIcon } from './FigmaIcon';
+import {
+  useLastNonNull,
+  usePresenceTransition,
+} from './TransitionPrimitives';
 import { ApiError, checkoutApi } from '../services/api';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import type { ChildOrderRecord } from '../types/marketplace';
@@ -337,17 +341,29 @@ export function KhqrModal({
   onAllPaid,
   allowBackdropClose = true,
 }: KhqrModalProps) {
-  const payableOrders = storeOrders.filter((o) => Boolean(o.khqr?.khqr_payload));
+  const payableOrders = useMemo(
+    () => storeOrders.filter((o) => Boolean(o.khqr?.khqr_payload)),
+    [storeOrders],
+  );
   const isVisible = open && payableOrders.length > 0;
+  const activeOrders = useLastNonNull(isVisible ? payableOrders : null);
+  const { shouldRender, isOpen, isClosing } = usePresenceTransition(
+    isVisible,
+    170,
+  );
   useBodyScrollLock(isVisible);
-  if (!isVisible || typeof document === 'undefined') return null;
+  if (!shouldRender || !activeOrders || typeof document === 'undefined') {
+    return null;
+  }
 
   return createPortal(
     <KhqrModalContent
-      key={payableOrders
+      key={activeOrders
         .map((o) => `${o.khqr?.bill_number ?? ''}-${o.khqr?.expires_at ?? ''}`)
         .join('|')}
-      payableOrders={payableOrders}
+      payableOrders={activeOrders}
+      isOpen={isOpen}
+      isClosing={isClosing}
       onClose={onClose}
       onCancel={onCancel}
       onTimeout={onTimeout}
@@ -360,6 +376,8 @@ export function KhqrModal({
 
 function KhqrModalContent({
   payableOrders,
+  isOpen,
+  isClosing,
   onClose,
   onCancel,
   onTimeout,
@@ -367,6 +385,8 @@ function KhqrModalContent({
   allowBackdropClose,
 }: {
   payableOrders: ChildOrderRecord[];
+  isOpen: boolean;
+  isClosing: boolean;
   onClose: () => void;
   onCancel?: () => Promise<void> | void;
   onTimeout?: (orderNumber?: string) => void;
@@ -463,13 +483,18 @@ function KhqrModalContent({
     setActiveIndex(nextUnpaidIndex);
   }, [allCompleted, payableOrders, paidMap, onAllPaid]);
 
+  const handleContinueAfterPaidRef = useRef(handleContinueAfterPaid);
+  useEffect(() => {
+    handleContinueAfterPaidRef.current = handleContinueAfterPaid;
+  }, [handleContinueAfterPaid]);
+
   useEffect(() => {
     if (statusTone !== 'paid') return;
     const timer = window.setTimeout(() => {
-      handleContinueAfterPaid();
+      handleContinueAfterPaidRef.current();
     }, 3000);
     return () => window.clearTimeout(timer);
-  }, [statusTone, handleContinueAfterPaid]);
+  }, [statusTone]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -792,11 +817,17 @@ function KhqrModalContent({
     return (
       <div
         data-khqr-modal="true"
-        className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-[4px] overflow-y-auto flex flex-col px-3.5 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className={`t-modal-backdrop ${isOpen ? 'is-open' : ''} ${
+          isClosing ? 'is-closing' : ''
+        } fixed inset-0 z-[70] bg-black/60 backdrop-blur-[4px] overflow-y-auto flex flex-col px-3.5 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]`}
       >
-        <div className="relative w-full max-w-[364px] sm:max-w-[392px] mx-auto my-auto drop-shadow-[0_20px_50px_rgba(0,0,0,0.32)]">
-          <div className="bg-white rounded-t-[22px] sm:rounded-t-[24px] overflow-hidden">
-            <div className="px-4 sm:px-6 pt-6 sm:pt-8 pb-5 sm:pb-6 flex flex-col items-center text-center">
+        <div
+          className={`t-modal ${isOpen ? 'is-open' : ''} ${
+            isClosing ? 'is-closing' : ''
+          } relative w-full max-w-[364px] sm:max-w-[392px] mx-auto my-auto drop-shadow-[0_20px_50px_rgba(0,0,0,0.32)]`}
+        >
+          <div className="rounded-t-[22px] sm:rounded-t-[24px] overflow-hidden">
+            <div className="bg-white px-4 sm:px-6 pt-6 sm:pt-8 pb-5 sm:pb-6 flex flex-col items-center text-center">
               <div className="relative w-20 h-20 sm:w-[92px] sm:h-[92px] flex items-center justify-center">
                 <span
                   className="khqr-success-ring absolute inset-1.5 rounded-full bg-[#389B3C]/20 pointer-events-none"
@@ -806,7 +837,10 @@ function KhqrModalContent({
                   className="khqr-success-ring-delay absolute inset-1.5 rounded-full border-2 border-[#389B3C]/30 pointer-events-none"
                   aria-hidden="true"
                 />
-                <div className="khqr-success-circle relative w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-[#389B3C] ring-[3px] ring-[#E8F5E9] flex items-center justify-center">
+                <span
+                  data-state="in"
+                  className="t-success-check relative w-16 h-16 sm:w-[74px] sm:h-[74px] rounded-full bg-[#389B3C] ring-[3px] ring-[#E8F5E9] items-center justify-center"
+                >
                   <svg
                     viewBox="0 0 42 42"
                     fill="none"
@@ -820,10 +854,9 @@ function KhqrModalContent({
                       strokeWidth="4.2"
                       strokeLinecap="round"
                       strokeLinejoin="round"
-                      className="khqr-success-check"
                     />
                   </svg>
-                </div>
+                </span>
               </div>
 
               <p className="khqr-fade-up mt-2.5 sm:mt-3 text-[28px] sm:text-[34px] font-extrabold text-[#111111] leading-tight tracking-[-0.025em] tabular-nums">
@@ -838,19 +871,11 @@ function KhqrModalContent({
               </p>
             </div>
 
-            <div className="relative flex items-center">
-              <span
-                aria-hidden="true"
-                className="w-4 h-7 rounded-r-full bg-black/55 -ml-2 shrink-0"
-              />
-              <div className="flex-1 border-t-[1.5px] border-dashed border-[#D8D8D8]" />
-              <span
-                aria-hidden="true"
-                className="w-4 h-7 rounded-l-full bg-black/55 -mr-2 shrink-0"
-              />
+            <div className="khqr-receipt-notch relative z-[1] h-7 -my-px flex items-center px-3.5">
+              <div className="w-full border-t-[1.5px] border-dashed border-[#D8D8D8]" />
             </div>
 
-            <div className="px-4 sm:px-6 pt-2 pb-4 sm:pb-5 text-[12px] sm:text-[13px] leading-[1.45]">
+            <div className="bg-white px-4 sm:px-6 pt-2 pb-4 sm:pb-5 text-[12px] sm:text-[13px] leading-[1.45]">
               <div className="flex items-center gap-2 sm:gap-2.5 py-2.5 sm:py-3 border-b border-[#EFEFEF]">
                 <span className="w-[96px] sm:w-[114px] shrink-0 font-bold text-[#171717] whitespace-nowrap">
                   Order ID
@@ -951,7 +976,9 @@ function KhqrModalContent({
   return (
     <div
       data-khqr-modal="true"
-      className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[4px] overflow-y-auto flex flex-col px-3.5 sm:px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+      className={`t-modal-backdrop ${isOpen ? 'is-open' : ''} ${
+        isClosing ? 'is-closing' : ''
+      } fixed inset-0 z-[70] bg-black/55 backdrop-blur-[4px] overflow-y-auto flex flex-col px-3.5 sm:px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]`}
       onClick={() => {
         if (allowBackdropClose && !cancelling) {
           onClose();
@@ -959,7 +986,9 @@ function KhqrModalContent({
       }}
     >
       <div
-        className={`w-full ${
+        className={`t-modal ${isOpen ? 'is-open' : ''} ${
+          isClosing ? 'is-closing' : ''
+        } w-full ${
           isTimeoutState
             ? 'max-w-[460px]'
             : 'max-w-[420px] sm:max-w-[440px] lg:max-w-[740px]'

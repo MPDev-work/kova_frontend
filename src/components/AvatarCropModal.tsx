@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2 } from 'lucide-react';
 import { FigmaIcon, ICON_STROKE_WIDTH } from './FigmaIcon';
+import {
+  useLastNonNull,
+  usePresenceTransition,
+} from './TransitionPrimitives';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 export interface AvatarCropModalProps {
@@ -25,16 +29,21 @@ export function AvatarCropModal({
   onCancel,
   onConfirm,
 }: AvatarCropModalProps) {
-  useBodyScrollLock(open);
+  const active = open && Boolean(file);
+  const retainedFile = useLastNonNull(active ? file : null);
+  const { shouldRender, isOpen, isClosing } = usePresenceTransition(active, 170);
+  useBodyScrollLock(active);
 
-  if (!open || !file) return null;
+  if (!shouldRender || !retainedFile) return null;
 
   return (
     <AvatarCropModalDialog
-      key={`${file.name}-${file.size}-${file.lastModified}`}
-      file={file}
+      key={`${retainedFile.name}-${retainedFile.size}-${retainedFile.lastModified}`}
+      file={retainedFile}
       uploading={uploading}
       variant={variant}
+      isOpen={isOpen}
+      isClosing={isClosing}
       onCancel={onCancel}
       onConfirm={onConfirm}
     />
@@ -45,12 +54,16 @@ function AvatarCropModalDialog({
   file,
   uploading,
   variant = 'default',
+  isOpen,
+  isClosing,
   onCancel,
   onConfirm,
 }: {
   file: File;
   uploading: boolean;
   variant?: 'default' | 'seller';
+  isOpen: boolean;
+  isClosing: boolean;
   onCancel: () => void;
   onConfirm: (croppedFile: File) => void | Promise<void>;
 }) {
@@ -266,18 +279,22 @@ function AvatarCropModalDialog({
       role="dialog"
       aria-modal="true"
       aria-label="Crop avatar"
-      className="fixed inset-0 z-[90] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4"
+      className={`t-modal-backdrop ${isOpen ? 'is-open' : ''} ${
+        isClosing ? 'is-closing' : ''
+      } fixed inset-0 z-[90] bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4`}
       onClick={() => {
         if (!busy) onCancel();
       }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={
+        className={`t-modal ${isOpen ? 'is-open' : ''} ${
+          isClosing ? 'is-closing' : ''
+        } ${
           isSeller
             ? 'w-full max-w-[420px] kova-seller-card bg-white border border-[#EAEAEA] rounded-[14px] p-4 sm:p-5 shadow-2xl flex flex-col gap-4'
             : 'w-full max-w-[400px] bg-white border border-[#ececec] rounded-[24px] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-3.5'
-        }
+        }`}
       >
         <div className="flex items-center justify-between gap-2">
           <div>

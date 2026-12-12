@@ -116,23 +116,38 @@ export function HelpCenterPage() {
           return (
             <div
               key={faq.q}
-              className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3 rounded-[24px]"
+              data-open={isOpen ? 'true' : 'false'}
+              className="t-acc bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col rounded-[24px]"
             >
               <button
                 type="button"
+                aria-expanded={isOpen}
                 onClick={() => setOpenIdx(isOpen ? null : idx)}
-                className="w-full flex items-center justify-between text-left text-[17px] font-medium text-black"
+                className="w-full flex items-center justify-between text-left text-[17px] font-medium text-black cursor-pointer"
               >
                 <span>{faq.q}</span>
-                <span className="text-[#ff6e20] font-bold ml-4">
-                  {isOpen ? '−' : '+'}
+                <span
+                  className="t-acc-chevron text-[#ff6e20] ml-4 shrink-0"
+                  aria-hidden="true"
+                >
+                  <svg viewBox="0 0 16 16" fill="none" className="w-4 h-4">
+                    <path
+                      d="M4 6.5L8 10.5L12 6.5"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </span>
               </button>
-              {isOpen && (
-                <p className="text-[14.5px] text-[#767676] leading-[1.55]">
-                  {faq.a}
-                </p>
-              )}
+              <div className="t-acc-panel">
+                <div className="t-acc-panel-inner">
+                  <p className="pt-2.5 text-[14.5px] text-[#767676] leading-[1.55]">
+                    {faq.a}
+                  </p>
+                </div>
+              </div>
             </div>
           );
         })}

@@ -42,6 +42,7 @@ import {
   SellerStatsStripSkeleton,
   SellerTableSkeleton,
 } from '../../components/Skeleton';
+import { SkeletonReveal } from '../../components/TransitionPrimitives';
 
 const TOOLBAR_SELECT_CLASS =
   'kova-seller-select h-[34px] rounded-[10px] border border-[#ececec] bg-white px-2.5 text-[12.5px] font-medium text-[#111111] outline-none focus:border-[#ff6e20] cursor-pointer w-full sm:w-auto';
@@ -358,9 +359,11 @@ export function AdminUsersPage() {
         }
       />
 
-      {loading ? (
-        <SellerTableSkeleton rows={6} />
-      ) : paged.length === 0 ? (
+      <SkeletonReveal
+        loading={loading}
+        skeleton={<SellerTableSkeleton rows={6} />}
+      >
+        {paged.length === 0 ? (
         <SellerCard className="py-12 text-center">
           <p className="text-[13.5px] text-[#767676]">
             No matching user accounts found.
@@ -447,6 +450,7 @@ export function AdminUsersPage() {
           </table>
         </SellerTableFrame>
       )}
+      </SkeletonReveal>
 
       <SellerPagination
         page={safePage}
@@ -1021,9 +1025,11 @@ export function AdminCatalogPage() {
         </form>
       </SellerCard>
 
-      {loading ? (
-        <SellerTableSkeleton rows={6} />
-      ) : filteredCats.length === 0 ? (
+      <SkeletonReveal
+        loading={loading}
+        skeleton={<SellerTableSkeleton rows={6} />}
+      >
+        {filteredCats.length === 0 ? (
         <SellerCard className="py-12 text-center flex flex-col items-center gap-3">
           <p className="text-[13.5px] text-[#767676]">No categories found.</p>
           <SellerPrimaryButton onClick={openNewCategory}>
@@ -1113,6 +1119,7 @@ export function AdminCatalogPage() {
           </table>
         </SellerTableFrame>
       )}
+      </SkeletonReveal>
 
       <SlideOverDrawer
         open={catDrawerOpen}
@@ -1423,13 +1430,16 @@ export function AdminBakongPage() {
         }
       />
 
-      {loading || !overview ? (
-        <>
-          <SellerStatsStripSkeleton count={4} />
-          <SellerTableSkeleton rows={6} />
-        </>
-      ) : (
-        <>
+      <SkeletonReveal
+        loading={loading || !overview}
+        skeleton={
+          <div className="flex flex-col gap-2.5">
+            <SellerStatsStripSkeleton count={4} />
+            <SellerTableSkeleton rows={6} />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
           <SellerStatsStrip items={statItems} />
 
           {tab === 'merchants' ? (
@@ -1561,8 +1571,8 @@ export function AdminBakongPage() {
               />
             </>
           )}
-        </>
-      )}
+        </div>
+      </SkeletonReveal>
     </div>
   );
 }
@@ -1740,13 +1750,16 @@ export function AdminDisputesPage() {
         }
       />
 
-      {loading ? (
-        <>
-          <SellerStatsStripSkeleton count={4} />
-          <SellerTableSkeleton rows={5} />
-        </>
-      ) : (
-        <>
+      <SkeletonReveal
+        loading={loading}
+        skeleton={
+          <div className="flex flex-col gap-2.5">
+            <SellerStatsStripSkeleton count={4} />
+            <SellerTableSkeleton rows={5} />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
           <SellerStatsStrip
             items={[
               {
@@ -1851,8 +1864,8 @@ export function AdminDisputesPage() {
               </table>
             </SellerTableFrame>
           )}
-        </>
-      )}
+        </div>
+      </SkeletonReveal>
 
       <SellerPagination
         page={Math.min(page, Math.max(1, lastPage))}
@@ -2354,9 +2367,10 @@ export function AdminSettingsPage() {
         }
       />
 
-      {loading ? (
-        <SellerTableSkeleton rows={6} />
-      ) : (
+      <SkeletonReveal
+        loading={loading}
+        skeleton={<SellerTableSkeleton rows={6} />}
+      >
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
           <div className="flex flex-col gap-2.5">
             {visibleEntries.map(([groupName, items]) => {
@@ -2914,7 +2928,7 @@ export function AdminSettingsPage() {
             </dl>
           </SellerCard>
         </div>
-      )}
+      </SkeletonReveal>
     </div>
   );
 }
@@ -3028,9 +3042,11 @@ export function AdminAuditLogsPage() {
         }
       />
 
-      {loading ? (
-        <SellerTableSkeleton rows={6} />
-      ) : logs.length === 0 ? (
+      <SkeletonReveal
+        loading={loading}
+        skeleton={<SellerTableSkeleton rows={6} />}
+      >
+        {logs.length === 0 ? (
         <SellerCard className="py-12 text-center">
           <p className="text-[13.5px] text-[#767676]">
             No audit log entries recorded yet.
@@ -3120,6 +3136,7 @@ export function AdminAuditLogsPage() {
           </table>
         </SellerTableFrame>
       )}
+      </SkeletonReveal>
 
       <SellerPagination
         page={Math.min(page, Math.max(1, lastPage))}

@@ -8,6 +8,7 @@ import { useDebouncedValue } from '../utils/useDebouncedValue';
 import { FigmaIcon, type FigmaIconName } from './FigmaIcon';
 import { KovaLogo } from './KovaLogo';
 import { ProfilePillSkeleton } from './Skeleton';
+import { TransitionDropdown } from './TransitionPrimitives';
 import { VerifiedBadge } from './VerifiedBadge';
 
 interface ProfileMenuEntry {
@@ -404,48 +405,47 @@ export function Header() {
                 />
               </button>
 
-              {showLangMenu && (
-                <div
-                  role="menu"
-                  className="absolute left-0 top-[30px] w-[164px] bg-white border border-[#ececec] rounded-[14px] shadow-xl p-1.5 z-50 text-black flex flex-col gap-0.5"
+              <TransitionDropdown
+                open={showLangMenu}
+                origin="top-left"
+                className="absolute left-0 top-[30px] w-[164px] bg-white border border-[#ececec] rounded-[14px] shadow-xl p-1.5 z-50 text-black flex flex-col gap-0.5"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setLanguage('English');
+                    setShowLangMenu(false);
+                  }}
+                  className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors inline-flex items-center gap-2 ${
+                    language === 'English'
+                      ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
+                      : 'hover:bg-[#f7f7f7] text-black'
+                  }`}
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setLanguage('English');
-                      setShowLangMenu(false);
-                    }}
-                    className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors inline-flex items-center gap-2 ${
-                      language === 'English'
-                        ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
-                        : 'hover:bg-[#f7f7f7] text-black'
-                    }`}
-                  >
-                    <LocaleFlag code="gb" />
-                    <span>English</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setLanguage('ខ្មែរ');
-                      setShowLangMenu(false);
-                      showToast(
-                        'Khmer translation is coming soon — English remains available.',
-                      );
-                    }}
-                    className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors inline-flex items-center gap-2 ${
-                      language === 'ខ្មែរ'
-                        ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
-                        : 'hover:bg-[#f7f7f7] text-black'
-                    }`}
-                  >
-                    <LocaleFlag code="kh" />
-                    <span>ខ្មែរ (Khmer)</span>
-                  </button>
-                </div>
-              )}
+                  <LocaleFlag code="gb" />
+                  <span>English</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setLanguage('ខ្មែរ');
+                    setShowLangMenu(false);
+                    showToast(
+                      'Khmer translation is coming soon — English remains available.',
+                    );
+                  }}
+                  className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors inline-flex items-center gap-2 ${
+                    language === 'ខ្មែរ'
+                      ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
+                      : 'hover:bg-[#f7f7f7] text-black'
+                  }`}
+                >
+                  <LocaleFlag code="kh" />
+                  <span>ខ្មែរ (Khmer)</span>
+                </button>
+              </TransitionDropdown>
             </div>
 
             <div ref={currencyRef} className="flex items-center relative">
@@ -466,46 +466,45 @@ export function Header() {
                 />
               </button>
 
-              {showCurrencyMenu && (
-                <div
-                  role="menu"
-                  className="absolute left-0 top-[30px] w-[164px] bg-white border border-[#ececec] rounded-[14px] shadow-xl p-1.5 z-50 text-black flex flex-col gap-0.5"
+              <TransitionDropdown
+                open={showCurrencyMenu}
+                origin="top-left"
+                className="absolute left-0 top-[30px] w-[164px] bg-white border border-[#ececec] rounded-[14px] shadow-xl p-1.5 z-50 text-black flex flex-col gap-0.5"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCurrency('USD');
+                    setShowCurrencyMenu(false);
+                  }}
+                  className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors ${
+                    currency === 'USD'
+                      ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
+                      : 'hover:bg-[#f7f7f7] text-black'
+                  }`}
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setCurrency('USD');
-                      setShowCurrencyMenu(false);
-                    }}
-                    className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors ${
-                      currency === 'USD'
-                        ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
-                        : 'hover:bg-[#f7f7f7] text-black'
-                    }`}
-                  >
-                    $ USD
-                  </button>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setCurrency('KHR');
-                      setShowCurrencyMenu(false);
-                      showToast(
-                        'KHR storefront display is coming soon — checkout supports Bakong KHQR in KHR.',
-                      );
-                    }}
-                    className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors ${
-                      currency === 'KHR'
-                        ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
-                        : 'hover:bg-[#f7f7f7] text-black'
-                    }`}
-                  >
-                    ៛ KHR
-                  </button>
-                </div>
-              )}
+                  $ USD
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setCurrency('KHR');
+                    setShowCurrencyMenu(false);
+                    showToast(
+                      'KHR storefront display is coming soon — checkout supports Bakong KHQR in KHR.',
+                    );
+                  }}
+                  className={`w-full px-3 py-2 rounded-[10px] text-left text-[13px] transition-colors ${
+                    currency === 'KHR'
+                      ? 'bg-[#ffefe6] text-[#ff6e20] font-medium'
+                      : 'hover:bg-[#f7f7f7] text-black'
+                  }`}
+                >
+                  ៛ KHR
+                </button>
+              </TransitionDropdown>
             </div>
           </div>
 
@@ -623,62 +622,66 @@ export function Header() {
             )}
           </form>
 
-          {showSuggestions && query.trim().length > 0 && (
-            <div className="absolute left-0 right-0 top-[48px] bg-white border border-[#ececec] rounded-[24px] shadow-xl p-3.5 z-50">
-              {matchedProducts.length > 0 ? (
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-[12px] text-[#767676] px-2">
-                    <span>Matching products</span>
-                    <button
-                      type="button"
-                      onClick={() => handleSearch()}
-                      className="text-[#ff6e20] font-semibold hover:underline"
-                    >
-                      View all results
-                    </button>
-                  </div>
-                  {matchedProducts.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        setShowSuggestions(false);
-                        navigate(`/product/${p.slug}`);
-                      }}
-                      className="flex items-center gap-3 p-2 rounded-[14px] hover:bg-[#f7f7f7] text-left transition-colors"
-                    >
-                      {p.image ? (
-                        <img
-                          src={optimizeImageUrl(p.image, 120)}
-                          alt={p.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-10 h-10 rounded-[10px] object-cover shrink-0 border border-[#ececec]"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded-[10px] bg-[#f7f7f7] border border-[#ececec] shrink-0" />
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[13.5px] font-medium text-black truncate">
-                          {p.name}
-                        </p>
-                        <p className="text-[11.5px] text-[#767676] truncate">
-                          {p.store_name}
-                        </p>
-                      </div>
-                      <span className="text-[14px] font-bold text-[#ff6e20] shrink-0">
-                        ${p.price.toFixed(2)}
-                      </span>
-                    </button>
-                  ))}
+          <TransitionDropdown
+            open={showSuggestions && query.trim().length > 0}
+            origin="top-center"
+            role="region"
+            ariaLabel="Search suggestions"
+            className="absolute left-0 right-0 top-[48px] bg-white border border-[#ececec] rounded-[24px] shadow-xl p-3.5 z-50"
+          >
+            {matchedProducts.length > 0 ? (
+              <div className="flex flex-col gap-2">
+                <div className="flex items-center justify-between text-[12px] text-[#767676] px-2">
+                  <span>Matching products</span>
+                  <button
+                    type="button"
+                    onClick={() => handleSearch()}
+                    className="text-[#ff6e20] font-semibold hover:underline"
+                  >
+                    View all results
+                  </button>
                 </div>
-              ) : (
-                <p className="text-[13px] text-[#767676] px-2 py-1">
-                  Press Enter to search “{query}”
-                </p>
-              )}
-            </div>
-          )}
+                {matchedProducts.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => {
+                      setShowSuggestions(false);
+                      navigate(`/product/${p.slug}`);
+                    }}
+                    className="flex items-center gap-3 p-2 rounded-[14px] hover:bg-[#f7f7f7] text-left transition-colors"
+                  >
+                    {p.image ? (
+                      <img
+                        src={optimizeImageUrl(p.image, 120)}
+                        alt={p.name}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-10 h-10 rounded-[10px] object-cover shrink-0 border border-[#ececec]"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-[10px] bg-[#f7f7f7] border border-[#ececec] shrink-0" />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[13.5px] font-medium text-black truncate">
+                        {p.name}
+                      </p>
+                      <p className="text-[11.5px] text-[#767676] truncate">
+                        {p.store_name}
+                      </p>
+                    </div>
+                    <span className="text-[14px] font-bold text-[#ff6e20] shrink-0">
+                      ${p.price.toFixed(2)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="text-[13px] text-[#767676] px-2 py-1">
+                Press Enter to search “{query}”
+              </p>
+            )}
+          </TransitionDropdown>
         </div>
 
         <div className="flex items-center gap-2.5 md:gap-5 lg:gap-[24px] shrink-0">
@@ -695,7 +698,7 @@ export function Header() {
           >
             <FigmaIcon name="bell" className="w-[18px] h-[18px]" />
             {!bootstrapping && isSignedIn && unreadNotificationsCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] leading-none font-bold flex items-center justify-center border border-white">
+              <span className="t-badge-pop absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] leading-none font-bold flex items-center justify-center border border-white">
                 {unreadNotificationsCount > 99
                   ? '99+'
                   : unreadNotificationsCount}
@@ -733,7 +736,7 @@ export function Header() {
                   aria-label="Account menu"
                   aria-expanded={showProfileMenu}
                   aria-haspopup="menu"
-                  className={`w-[42px] h-[42px] rounded-full overflow-hidden border border-[#ececec] transition-all flex items-center justify-center shrink-0 ${
+                  className={`w-[42px] h-[42px] rounded-full overflow-hidden border border-[#ececec] transition-[box-shadow,border-color] duration-150 flex items-center justify-center shrink-0 ${
                     showProfileMenu
                       ? 'ring-2 ring-[#ff6e20] ring-offset-2'
                       : 'hover:ring-2 hover:ring-[#ff6e20]/50 hover:ring-offset-2'
@@ -752,47 +755,46 @@ export function Header() {
                   )}
                 </button>
 
-                {showProfileMenu && (
-                  <div
-                    role="menu"
-                    aria-label="Account menu"
-                    className="absolute right-[32px] top-[54px] w-[264px] bg-white border border-[#ececec] rounded-[24px] shadow-[0_12px_36px_rgba(0,0,0,0.10)] z-50 overflow-hidden"
-                  >
-                    <div className="px-4 py-3 border-b border-[#f0f0f0]">
-                      <p className="text-[14.5px] font-semibold text-[#171717] flex items-center gap-1.5 leading-snug">
-                        <span className="truncate">{user.name}</span>
-                        {user.email_verified_at && <VerifiedBadge size="sm" />}
+                <TransitionDropdown
+                  open={showProfileMenu}
+                  origin="top-right"
+                  ariaLabel="Account menu"
+                  className="absolute right-[32px] top-[54px] w-[264px] bg-white border border-[#ececec] rounded-[24px] shadow-[0_12px_36px_rgba(0,0,0,0.10)] z-50 overflow-hidden"
+                >
+                  <div className="px-4 py-3 border-b border-[#f0f0f0]">
+                    <p className="text-[14.5px] font-semibold text-[#171717] flex items-center gap-1.5 leading-snug">
+                      <span className="truncate">{user.name}</span>
+                      {user.email_verified_at && <VerifiedBadge size="sm" />}
+                    </p>
+                    {(user.email || user.phone) && (
+                      <p className="text-[12px] text-[#767676] truncate mt-0.5">
+                        {user.email || user.phone}
                       </p>
-                      {(user.email || user.phone) && (
-                        <p className="text-[12px] text-[#767676] truncate mt-0.5">
-                          {user.email || user.phone}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="p-2 flex flex-col gap-0.5">
-                      {primaryMenuItems.map((item) => (
-                        <ProfileMenuItem
-                          key={item.key}
-                          item={item}
-                          onClose={() => setShowProfileMenu(false)}
-                        />
-                      ))}
-                    </div>
-
-                    <div className="border-t border-[#f0f0f0]" />
-
-                    <div className="p-2 flex flex-col gap-0.5">
-                      {utilityMenuItems.map((item) => (
-                        <ProfileMenuItem
-                          key={item.key}
-                          item={item}
-                          onClose={() => setShowProfileMenu(false)}
-                        />
-                      ))}
-                    </div>
+                    )}
                   </div>
-                )}
+
+                  <div className="p-2 flex flex-col gap-0.5">
+                    {primaryMenuItems.map((item) => (
+                      <ProfileMenuItem
+                        key={item.key}
+                        item={item}
+                        onClose={() => setShowProfileMenu(false)}
+                      />
+                    ))}
+                  </div>
+
+                  <div className="border-t border-[#f0f0f0]" />
+
+                  <div className="p-2 flex flex-col gap-0.5">
+                    {utilityMenuItems.map((item) => (
+                      <ProfileMenuItem
+                        key={item.key}
+                        item={item}
+                        onClose={() => setShowProfileMenu(false)}
+                      />
+                    ))}
+                  </div>
+                </TransitionDropdown>
               </div>
             ) : (
               <Link

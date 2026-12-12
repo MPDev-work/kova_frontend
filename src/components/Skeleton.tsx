@@ -57,7 +57,7 @@ export function SkeletonImage({
         fetchPriority={priority ? 'high' : undefined}
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(true)}
-        className={`${className} transition-opacity duration-300 ${
+        className={`${className} t-skel-img ${
           loaded ? 'opacity-100' : 'opacity-0'
         }`}
       />
@@ -67,7 +67,10 @@ export function SkeletonImage({
 
 export function HomeBannerDeckSkeleton() {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-2.5 lg:h-[460px] min-w-0">
+    <div
+      aria-hidden="true"
+      className="flex flex-col gap-2.5 lg:h-[460px] min-w-0"
+    >
       <Skeleton className="w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px]" />
       <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[136px]">
         <Skeleton className="w-full h-full rounded-[24px]" />
@@ -1169,11 +1172,7 @@ export function DashboardRouteSkeleton({
   return <SellerPageSkeleton />;
 }
 
-export function SellerShellSkeleton({
-  pathname = '',
-}: {
-  pathname?: string;
-}) {
+export function SellerShellSkeleton({ pathname = '' }: { pathname?: string }) {
   return (
     <div
       aria-hidden="true"

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
+import { LikeHeartButton } from '../../components/TransitionPrimitives';
 import { useClientDrawer } from '../../context/ClientDrawerContext';
 import { useStore } from '../../context/StoreContext';
 import { catalogApi, customerApi } from '../../services/api';
@@ -342,7 +343,7 @@ function ProductDetailContent({
                   onMouseEnter={() => setHoveredImg(idx)}
                   onFocus={() => setHoveredImg(idx)}
                   onBlur={() => setHoveredImg(null)}
-                  className={`w-[72px] h-[72px] shrink-0 snap-start rounded-[14px] overflow-hidden border-2 transition-all cursor-pointer ${
+                  className={`w-[72px] h-[72px] shrink-0 snap-start rounded-[14px] overflow-hidden border-2 transition-[border-color] duration-150 cursor-pointer ${
                     activeImg === idx
                       ? 'border-[#ff6e20]'
                       : hoveredImg === idx
@@ -362,13 +363,16 @@ function ProductDetailContent({
 
           <div className="flex items-center justify-between pt-1 px-1 text-[12.5px]">
             <div className="flex items-center gap-4 text-[#767676] font-medium">
-              <button
-                type="button"
+              <LikeHeartButton
+                liked={isSaved}
                 onClick={() => void toggleWishlist(product.id)}
-                className={`hover:text-[#ff6e20] ${isSaved ? 'text-[#ff6e20] font-semibold' : ''}`}
+                ariaLabel={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
+                className={`relative inline-flex items-center gap-1.5 hover:text-[#ff6e20] transition-colors cursor-pointer ${
+                  isSaved ? 'text-[#ff6e20] font-semibold' : ''
+                }`}
               >
-                {isSaved ? 'Saved in wishlist' : 'Save to wishlist'}
-              </button>
+                <span>{isSaved ? 'Saved in wishlist' : 'Save to wishlist'}</span>
+              </LikeHeartButton>
               <button
                 type="button"
                 onClick={() => {
@@ -461,7 +465,7 @@ function ProductDetailContent({
                           ),
                         );
                       }}
-                      className={`px-3.5 py-2 rounded-full text-[12.5px] transition-all ${
+                      className={`px-3.5 py-2 rounded-full text-[12.5px] transition-[border-color,background-color,color] duration-150 ${
                         selected
                           ? 'bg-[#ffefe6] border-2 border-[#ff6e20] text-[#ff6e20] font-semibold'
                           : 'bg-white border border-[#ececec] text-black font-medium hover:border-[#ff6e20]/60'

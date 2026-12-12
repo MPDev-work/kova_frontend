@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { FigmaIcon } from './FigmaIcon';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
+import { NumberPopIn, usePresenceTransition } from './TransitionPrimitives';
 
 export type BadgeTone = 'green' | 'orange' | 'red' | 'neutral' | 'blue';
 
@@ -128,24 +129,22 @@ export function TableCheckbox({
         e.stopPropagation();
         onChange();
       }}
-      className={`kova-table-checkbox ${checked ? 'is-checked' : ''}`}
+      className={`kova-table-checkbox t-check ${checked ? 'is-checked' : ''}`}
     >
-      {checked && (
-        <svg
-          viewBox="0 0 12 12"
-          fill="none"
-          className="w-3 h-3"
-          aria-hidden="true"
-        >
-          <path
-            d="M2.5 6.2L4.9 8.6L9.5 3.6"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
+      <svg
+        viewBox="0 0 12 12"
+        fill="none"
+        className="w-3 h-3"
+        aria-hidden="true"
+      >
+        <path
+          d="M2.5 6.2L4.9 8.6L9.5 3.6"
+          stroke="currentColor"
+          strokeWidth="1.9"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
     </button>
   );
 }
@@ -266,8 +265,8 @@ export function KpiCard({
         </p>
         {badge && <StatusPill label={badge} tone={tone} />}
       </div>
-      <p className="text-[24px] sm:text-[26px] font-bold text-black tracking-[-0.025em] leading-[1.1] truncate">
-        {value}
+      <p className="text-[24px] sm:text-[26px] font-bold text-black tracking-[-0.025em] leading-[1.1] whitespace-nowrap">
+        <NumberPopIn value={value} />
       </p>
       <p className="text-[11.5px] text-[#8a8a8a] truncate">{sub}</p>
     </div>
@@ -525,7 +524,7 @@ export function TrendAreaChart({
                 fill={hoveredIdx === idx ? '#ff6e20' : '#ffffff'}
                 stroke="#ff6e20"
                 strokeWidth="2"
-                className="transition-all cursor-pointer"
+                className="transition-[r,fill] duration-150 cursor-pointer"
                 onMouseEnter={() => setHoveredIdx(idx)}
                 onMouseLeave={() => setHoveredIdx(null)}
               />
@@ -604,12 +603,12 @@ export function ProgressBreakdownCard({
                   {item.label}
                 </span>
                 <span className="text-[#767676] font-medium shrink-0">
-                  {item.rightText}
+                  <NumberPopIn value={item.rightText} ariaLive="off" />
                 </span>
               </div>
               <div className="w-full h-[7px] rounded-full bg-[#f1f1f1] overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-all duration-300 ${BAR_COLORS[item.color]}`}
+                  className={`h-full rounded-full transition-[width] duration-300 ease-[var(--ease-smooth-out)] ${BAR_COLORS[item.color]}`}
                   style={{
                     width: `${Math.max(Math.min(item.percent, 100), item.percent > 0 ? 4 : 0)}%`,
                   }}
@@ -723,6 +722,7 @@ export function SlideOverDrawer({
   footer?: ReactNode;
   widthClass?: string;
 }) {
+  const { shouldRender, isOpen, isClosing } = usePresenceTransition(open, 170);
   useBodyScrollLock(open);
 
   useEffect(() => {
@@ -734,18 +734,22 @@ export function SlideOverDrawer({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!shouldRender || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title || 'Dialog'}
-      className="fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-5 bg-black/50 backdrop-blur-[3px] overflow-y-auto"
+      className={`t-modal-backdrop fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-5 bg-black/50 backdrop-blur-[3px] overflow-y-auto ${
+        isOpen ? 'is-open' : ''
+      } ${isClosing ? 'is-closing' : ''}`}
       onClick={onClose}
     >
       <div
-        className={`relative w-full ${widthClass} bg-white rounded-[24px] max-h-[88vh] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden my-auto`}
+        className={`t-modal ${isOpen ? 'is-open' : ''} ${
+          isClosing ? 'is-closing' : ''
+        } relative w-full ${widthClass} bg-white rounded-[24px] max-h-[88vh] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden my-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 sm:px-5 py-3.5 border-b border-[#ececec] flex items-start justify-between gap-3 shrink-0">

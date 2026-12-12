@@ -16,6 +16,7 @@ import {
 import { consumePendingChatCard } from '../utils/chatContextCard';
 import { validateUploadFile } from '../utils/mediaUpload';
 import { FigmaIcon, ICON_STROKE_WIDTH } from './FigmaIcon';
+import { TransitionDropdown } from './TransitionPrimitives';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useStore } from '../context/StoreContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
@@ -1850,70 +1851,69 @@ export function MessengerWorkspace({
                 <FigmaIcon name="more-horizontal" className="w-4 h-4" />
               </button>
 
-              {menuOpen && (
-                <div
-                  role="menu"
-                  className="absolute right-0 mt-2 w-[210px] bg-white border border-[#ececec] rounded-[14px] shadow-[0_12px_32px_rgba(0,0,0,0.12)] py-1.5 z-30"
+              <TransitionDropdown
+                open={menuOpen}
+                origin="top-right"
+                className="absolute right-0 mt-2 w-[210px] bg-white border border-[#ececec] rounded-[14px] shadow-[0_12px_32px_rgba(0,0,0,0.12)] py-1.5 z-30"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    if (selectionMode) {
+                      exitSelectionMode();
+                    } else {
+                      setSelectionMode(true);
+                      setSelectedChatIds([]);
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-black hover:bg-[#f7f7f7] flex items-center gap-2.5 transition-colors"
                 >
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      if (selectionMode) {
-                        exitSelectionMode();
-                      } else {
-                        setSelectionMode(true);
-                        setSelectedChatIds([]);
-                      }
-                    }}
-                    className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-black hover:bg-[#f7f7f7] flex items-center gap-2.5 transition-colors"
-                  >
-                    <FigmaIcon
-                      name="check-square"
-                      className="w-4 h-4 text-[#ff6e20] shrink-0"
-                    />
-                    <span>
-                      {selectionMode ? 'Cancel selection' : 'Select messages'}
-                    </span>
-                  </button>
+                  <FigmaIcon
+                    name="check-square"
+                    className="w-4 h-4 text-[#ff6e20] shrink-0"
+                  />
+                  <span>
+                    {selectionMode ? 'Cancel selection' : 'Select messages'}
+                  </span>
+                </button>
 
-                  <button
-                    type="button"
-                    role="menuitem"
-                    disabled={bulkBusy}
-                    onClick={() => void handleMarkAllAsRead()}
-                    className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-black hover:bg-[#f7f7f7] flex items-center gap-2.5 transition-colors disabled:opacity-50"
-                  >
-                    <CheckCheck
-                      className="w-4 h-4 text-[#ff6e20] shrink-0"
-                      strokeWidth={ICON_STROKE_WIDTH}
-                    />
-                    <span>Mark all as read</span>
-                  </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={bulkBusy}
+                  onClick={() => void handleMarkAllAsRead()}
+                  className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-black hover:bg-[#f7f7f7] flex items-center gap-2.5 transition-colors disabled:opacity-50"
+                >
+                  <CheckCheck
+                    className="w-4 h-4 text-[#ff6e20] shrink-0"
+                    strokeWidth={ICON_STROKE_WIDTH}
+                  />
+                  <span>Mark all as read</span>
+                </button>
 
-                  {mode === 'customer' && (
-                    <>
-                      <div className="my-1 border-t border-[#f0f0f0]" />
-                      <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                          setMenuOpen(false);
-                          void startDirectConversation({ storeId: null });
-                        }}
-                        className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-black hover:bg-[#f7f7f7] flex items-center gap-2.5 transition-colors"
-                      >
-                        <FigmaIcon
-                          name="edit"
-                          className="w-4 h-4 text-[#767676] shrink-0"
-                        />
-                        <span>Message Kova Support</span>
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
+                {mode === 'customer' && (
+                  <>
+                    <div className="my-1 border-t border-[#f0f0f0]" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        void startDirectConversation({ storeId: null });
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-black hover:bg-[#f7f7f7] flex items-center gap-2.5 transition-colors"
+                    >
+                      <FigmaIcon
+                        name="edit"
+                        className="w-4 h-4 text-[#767676] shrink-0"
+                      />
+                      <span>Message Kova Support</span>
+                    </button>
+                  </>
+                )}
+              </TransitionDropdown>
             </div>
 
             {drawerMode && onToggleMaximize && (
@@ -2379,55 +2379,54 @@ export function MessengerWorkspace({
                     <FigmaIcon name="more-horizontal" className="w-4 h-4" />
                   </button>
 
-                  {chatMenuOpen && (
-                    <div
-                      role="menu"
-                      className="absolute right-0 mt-2 w-[180px] bg-white border border-[#ececec] rounded-[14px] shadow-[0_12px_32px_rgba(0,0,0,0.12)] py-1.5 z-30"
-                    >
-                      {(!headerTicket.is_blocked ||
-                        headerTicket.blocked_by_me ||
-                        mode === 'admin') && (
-                        <button
-                          type="button"
-                          role="menuitem"
-                          disabled={bulkBusy}
-                          onClick={() => {
-                            setChatMenuOpen(false);
-                            void runBulkAction(
-                              headerTicket.is_blocked ? 'unblock' : 'block',
-                              [headerTicket.id],
-                            );
-                          }}
-                          className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-black hover:bg-[#f7f7f7] flex items-center gap-2.5 transition-colors disabled:opacity-50"
-                        >
-                          <FigmaIcon
-                            name="slash"
-                            className="w-4 h-4 text-[#767676] shrink-0"
-                          />
-                          <span>
-                            {headerTicket.is_blocked ? 'Unblock' : 'Block'}
-                          </span>
-                        </button>
-                      )}
-
+                  <TransitionDropdown
+                    open={chatMenuOpen}
+                    origin="top-right"
+                    className="absolute right-0 mt-2 w-[180px] bg-white border border-[#ececec] rounded-[14px] shadow-[0_12px_32px_rgba(0,0,0,0.12)] py-1.5 z-30"
+                  >
+                    {(!headerTicket.is_blocked ||
+                      headerTicket.blocked_by_me ||
+                      mode === 'admin') && (
                       <button
                         type="button"
                         role="menuitem"
                         disabled={bulkBusy}
                         onClick={() => {
                           setChatMenuOpen(false);
-                          requestDeleteConversations(
+                          void runBulkAction(
+                            headerTicket.is_blocked ? 'unblock' : 'block',
                             [headerTicket.id],
-                            activePeer?.name || headerTicket.subject,
                           );
                         }}
-                        className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-[#d93025] hover:bg-[#fff0f0] flex items-center gap-2.5 transition-colors disabled:opacity-50"
+                        className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-black hover:bg-[#f7f7f7] flex items-center gap-2.5 transition-colors disabled:opacity-50"
                       >
-                        <FigmaIcon name="trash" className="w-4 h-4 shrink-0" />
-                        <span>Delete</span>
+                        <FigmaIcon
+                          name="slash"
+                          className="w-4 h-4 text-[#767676] shrink-0"
+                        />
+                        <span>
+                          {headerTicket.is_blocked ? 'Unblock' : 'Block'}
+                        </span>
                       </button>
-                    </div>
-                  )}
+                    )}
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      disabled={bulkBusy}
+                      onClick={() => {
+                        setChatMenuOpen(false);
+                        requestDeleteConversations(
+                          [headerTicket.id],
+                          activePeer?.name || headerTicket.subject,
+                        );
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-[13px] font-medium text-[#d93025] hover:bg-[#fff0f0] flex items-center gap-2.5 transition-colors disabled:opacity-50"
+                    >
+                      <FigmaIcon name="trash" className="w-4 h-4 shrink-0" />
+                      <span>Delete</span>
+                    </button>
+                  </TransitionDropdown>
                 </div>
 
                 {drawerMode && onToggleMaximize && (

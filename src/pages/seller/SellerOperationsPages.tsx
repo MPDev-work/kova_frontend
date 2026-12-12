@@ -41,6 +41,7 @@ import {
   SellerStatsStripSkeleton,
   SellerTableSkeleton,
 } from '../../components/Skeleton';
+import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
 import { OrderStatusStepper } from '../../components/OrderStatusStepper';
@@ -529,13 +530,16 @@ export function SellerOrdersPage() {
         }
       />
 
-      {loading ? (
-        <>
-          <SellerStatsStripSkeleton count={4} />
-          <SellerTableSkeleton rows={6} />
-        </>
-      ) : (
-        <>
+      <SkeletonReveal
+        loading={loading}
+        skeleton={
+          <div className="flex flex-col gap-2.5">
+            <SellerStatsStripSkeleton count={4} />
+            <SellerTableSkeleton rows={6} />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
           <SellerStatsStrip
             items={[
               {
@@ -680,8 +684,8 @@ export function SellerOrdersPage() {
               </table>
             </SellerTableFrame>
           )}
-        </>
-      )}
+        </div>
+      </SkeletonReveal>
 
       <SellerPagination
         page={safePage}
@@ -1258,13 +1262,16 @@ function SellerShippingPanel({
 
   return (
     <div className="flex flex-col gap-2.5">
-      {loading ? (
-        <>
-          <SellerStatsStripSkeleton count={4} />
-          <SellerTableSkeleton rows={4} />
-        </>
-      ) : (
-        <>
+      <SkeletonReveal
+        loading={loading}
+        skeleton={
+          <div className="flex flex-col gap-2.5">
+            <SellerStatsStripSkeleton count={4} />
+            <SellerTableSkeleton rows={4} />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
           <SellerStatsStrip
             items={[
               {
@@ -1464,8 +1471,8 @@ function SellerShippingPanel({
               </SellerTableFrame>
             )}
           </div>
-        </>
-      )}
+        </div>
+      </SkeletonReveal>
 
       <SlideOverDrawer
         open={drawerOpen}
@@ -2065,13 +2072,16 @@ export function SellerPromotionsPage() {
         }
       />
 
-      {loading ? (
-        <>
-          <SellerStatsStripSkeleton count={4} />
-          <SellerTableSkeleton rows={5} />
-        </>
-      ) : (
-        <>
+      <SkeletonReveal
+        loading={loading}
+        skeleton={
+          <div className="flex flex-col gap-2.5">
+            <SellerStatsStripSkeleton count={4} />
+            <SellerTableSkeleton rows={5} />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
           <SellerStatsStrip
             items={[
               {
@@ -2246,8 +2256,8 @@ export function SellerPromotionsPage() {
               </table>
             </SellerTableFrame>
           )}
-        </>
-      )}
+        </div>
+      </SkeletonReveal>
 
       <SellerPagination
         page={safePromoPage}
@@ -2710,13 +2720,16 @@ export function SellerBakongPage() {
         }
       />
 
-      {loading ? (
-        <>
-          <SellerStatsStripSkeleton count={4} />
-          <SellerTableSkeleton rows={4} />
-        </>
-      ) : (
-        <>
+      <SkeletonReveal
+        loading={loading}
+        skeleton={
+          <div className="flex flex-col gap-2.5">
+            <SellerStatsStripSkeleton count={4} />
+            <SellerTableSkeleton rows={4} />
+          </div>
+        }
+      >
+        <div className="flex flex-col gap-2.5">
           {txStats && (
             <SellerStatsStrip
               items={[
@@ -2962,8 +2975,8 @@ export function SellerBakongPage() {
               onPageChange={setTxPage}
             />
           </div>
-        </>
-      )}
+        </div>
+      </SkeletonReveal>
 
       <DashboardModal
         open={confirmDisconnectOpen}
@@ -3131,47 +3144,57 @@ export function SellerPayoutsPage() {
         }
       />
 
-      {loading || !dash ? (
-        <>
-          <SellerStatsStripSkeleton count={4} />
-          <SellerTableSkeleton rows={4} />
-        </>
-      ) : (
-        <>
-          <SellerStatsStrip
-            items={[
-              {
-                label: 'Available Balance',
-                value: `$${dash.financials.available_balance.toFixed(2)}`,
-                sub: `Net earnings: $${dash.financials.net_earnings.toFixed(2)}`,
-                badge: avail >= 10 ? 'Ready' : 'Below min',
-                badgeTone: avail >= 10 ? 'green' : 'neutral',
-              },
-              {
-                label: 'Pending Payouts',
-                value: `$${dash.financials.pending_payouts.toFixed(2)}`,
-                sub: 'Processing settlement',
-                badge:
-                  dash.financials.pending_payouts > 0 ? 'In progress' : 'None',
-                badgeTone:
-                  dash.financials.pending_payouts > 0 ? 'orange' : 'neutral',
-              },
-              {
-                label: 'Total Paid Out',
-                value: `$${dash.financials.paid_payouts.toFixed(2)}`,
-                sub: `Platform fees: $${dash.financials.platform_commission.toFixed(2)}`,
-                badge: 'Settled',
-                badgeTone: 'green',
-              },
-              {
-                label: 'Min Withdrawal',
-                value: '$10.00',
-                sub: 'Bakong or Cambodia bank',
-                badge: 'Policy',
-                badgeTone: 'neutral',
-              },
-            ]}
-          />
+      <SkeletonReveal
+        loading={loading || !dash}
+        skeleton={
+          <div className="flex flex-col gap-2.5">
+            <SellerStatsStripSkeleton count={4} />
+            <SellerTableSkeleton rows={4} />
+          </div>
+        }
+      >
+        {() => {
+          const activeDash = dash!;
+          return (
+            <div className="flex flex-col gap-2.5">
+              <SellerStatsStrip
+                items={[
+                  {
+                    label: 'Available Balance',
+                    value: `$${activeDash.financials.available_balance.toFixed(2)}`,
+                    sub: `Net earnings: $${activeDash.financials.net_earnings.toFixed(2)}`,
+                    badge: avail >= 10 ? 'Ready' : 'Below min',
+                    badgeTone: avail >= 10 ? 'green' : 'neutral',
+                  },
+                  {
+                    label: 'Pending Payouts',
+                    value: `$${activeDash.financials.pending_payouts.toFixed(2)}`,
+                    sub: 'Processing settlement',
+                    badge:
+                      activeDash.financials.pending_payouts > 0
+                        ? 'In progress'
+                        : 'None',
+                    badgeTone:
+                      activeDash.financials.pending_payouts > 0
+                        ? 'orange'
+                        : 'neutral',
+                  },
+                  {
+                    label: 'Total Paid Out',
+                    value: `$${activeDash.financials.paid_payouts.toFixed(2)}`,
+                    sub: `Platform fees: $${activeDash.financials.platform_commission.toFixed(2)}`,
+                    badge: 'Settled',
+                    badgeTone: 'green',
+                  },
+                  {
+                    label: 'Min Withdrawal',
+                    value: '$10.00',
+                    sub: 'Bakong or Cambodia bank',
+                    badge: 'Policy',
+                    badgeTone: 'neutral',
+                  },
+                ]}
+              />
 
           <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
             <div className="flex flex-col gap-2.5 min-w-0">
@@ -3297,8 +3320,10 @@ export function SellerPayoutsPage() {
               </div>
             </SellerCard>
           </div>
-        </>
-      )}
+            </div>
+          );
+        }}
+      </SkeletonReveal>
 
       <SlideOverDrawer
         open={drawerOpen}
@@ -3583,52 +3608,59 @@ export function SellerStorefrontPage() {
     await uploadBrandingFile(kind, file);
   };
 
-  if (loading || !profile) {
-    return (
-      <div className="flex flex-col gap-2.5">
-        <SellerStatsStripSkeleton count={4} />
-        <SellerTableSkeleton rows={6} />
-      </div>
-    );
-  }
-
-  const savedLocParts =
-    profile.province || profile.district || profile.commune
-      ? {
-          province: profile.province || 'Phnom Penh',
-          district: profile.district || '',
-          commune: profile.commune || '',
-        }
-      : profile.address
-        ? (() => {
-            const parts = profile.address
-              .split(',')
-              .map((s) => s.trim())
-              .filter(Boolean);
-            return {
-              province: parts[parts.length - 1] || 'Phnom Penh',
-              district: parts.length >= 2 ? parts[parts.length - 2] : '',
-              commune: parts.length >= 3 ? parts[parts.length - 3] : '',
-            };
-          })()
-        : { province: 'Phnom Penh', district: '', commune: '' };
-
-  const isIdentityDirty =
-    name.trim() !== (profile.name || '').trim() ||
-    description.trim() !== (profile.description || '').trim() ||
-    phone.trim() !== (profile.phone || '').trim() ||
-    email.trim() !== (profile.email || '').trim() ||
-    province.trim() !== savedLocParts.province.trim() ||
-    district.trim() !== savedLocParts.district.trim() ||
-    commune.trim() !== savedLocParts.commune.trim() ||
-    googleMapsUrl.trim() !== (profile.google_maps_url || '').trim();
-
-  const isPoliciesDirty =
-    announcements.trim() !== (profile.announcements || '').trim() ||
-    policies.trim() !== (profile.policies || '').trim();
-
   return (
-    <div className="flex flex-col gap-2.5">
+    <SkeletonReveal
+      loading={loading || !profile}
+      skeleton={
+        <div className="flex flex-col gap-2.5">
+          <SellerStatsStripSkeleton count={4} />
+          <SellerTableSkeleton rows={6} />
+        </div>
+      }
+    >
+      {() => {
+        const activeProfile = profile!;
+        const savedLocParts =
+          activeProfile.province ||
+          activeProfile.district ||
+          activeProfile.commune
+            ? {
+                province: activeProfile.province || 'Phnom Penh',
+                district: activeProfile.district || '',
+                commune: activeProfile.commune || '',
+              }
+            : activeProfile.address
+              ? (() => {
+                  const parts = activeProfile.address
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+                  return {
+                    province: parts[parts.length - 1] || 'Phnom Penh',
+                    district:
+                      parts.length >= 2 ? parts[parts.length - 2] : '',
+                    commune: parts.length >= 3 ? parts[parts.length - 3] : '',
+                  };
+                })()
+              : { province: 'Phnom Penh', district: '', commune: '' };
+
+        const isIdentityDirty =
+          name.trim() !== (activeProfile.name || '').trim() ||
+          description.trim() !== (activeProfile.description || '').trim() ||
+          phone.trim() !== (activeProfile.phone || '').trim() ||
+          email.trim() !== (activeProfile.email || '').trim() ||
+          province.trim() !== savedLocParts.province.trim() ||
+          district.trim() !== savedLocParts.district.trim() ||
+          commune.trim() !== savedLocParts.commune.trim() ||
+          googleMapsUrl.trim() !==
+            (activeProfile.google_maps_url || '').trim();
+
+        const isPoliciesDirty =
+          announcements.trim() !== (activeProfile.announcements || '').trim() ||
+          policies.trim() !== (activeProfile.policies || '').trim();
+
+        return (
+          <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
           <>
@@ -4067,5 +4099,8 @@ export function SellerStorefrontPage() {
         onClose={() => setPreviewOpen(false)}
       />
     </div>
+        );
+      }}
+    </SkeletonReveal>
   );
 }
