@@ -164,8 +164,8 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
     };
 
     return (
-      <div className="kova-container px-4 lg:px-6 pt-6 pb-12 flex flex-col gap-6">
-        <div className="kova-gradient kova-floor-banner rounded-[24px] p-8 sm:p-10 text-white flex flex-col gap-4">
+      <div className="kova-container w-full px-4 lg:px-6 pt-6 pb-12 flex flex-col items-center gap-6">
+        <div className="kova-gradient w-full kova-floor-banner rounded-[24px] p-8 sm:p-10 text-white flex flex-col gap-4">
           <span className="self-start bg-white/20 px-3.5 py-1 rounded-full text-[12px] font-bold">
             KOVA SELLER APPLICATION
           </span>
@@ -232,7 +232,7 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
         ) : isSignedIn ? (
           <form
             onSubmit={handleSignedInApply}
-            className="bg-white border border-[#ececec] p-7 max-w-[760px] grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 rounded-[24px]"
+            className="bg-white border border-[#ececec] p-7 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 rounded-[24px]"
           >
             <div className="sm:col-span-2">
               <h2 className="text-[20px] font-semibold text-black">
@@ -375,7 +375,7 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
         ) : (
           <form
             onSubmit={handleGuestSellerRegister}
-            className="bg-white border border-[#ececec] p-7 max-w-[760px] grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 rounded-[24px]"
+            className="bg-white border border-[#ececec] p-7 w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 rounded-[24px]"
           >
             <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2">
               <div>
