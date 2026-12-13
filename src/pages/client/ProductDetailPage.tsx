@@ -242,7 +242,7 @@ function ProductDetailContent({
   const hasDescription = Boolean(product.description?.trim());
   const [colorViewMode, setColorViewMode] = useState<'list' | 'grid'>('list');
   const [heroMode, setHeroMode] = useState<'photos' | 'specs'>('photos');
-  const [rightPanelScrolled, setRightPanelScrolled] = useState(false);
+  // const [rightPanelScrolled, setRightPanelScrolled] = useState(false);
 
   const specEntries = useMemo(
     () =>
@@ -797,9 +797,9 @@ function ProductDetailContent({
               </div>
             )} */}
             <div
-              onScroll={(e) =>
-                setRightPanelScrolled(e.currentTarget.scrollTop > 110)
-              }
+              // onScroll={(e) =>
+              //   setRightPanelScrolled(e.currentTarget.scrollTop > 110)
+              // }
               className="flex-1 lg:overflow-y-auto kova-thin-scrollbar p-4 sm:p-5 flex flex-col gap-4"
             >
               <h1 className="text-[20px] sm:text-[22px] font-bold text-black leading-[1.35] shrink-0">
