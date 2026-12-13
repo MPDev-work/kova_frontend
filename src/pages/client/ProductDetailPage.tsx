@@ -776,7 +776,7 @@ function ProductDetailContent({
 
         <aside className="order-2 lg:col-start-2 lg:row-start-1 lg:row-span-5 lg:self-stretch min-w-0">
           <div className="flex flex-col overflow-hidden lg:sticky lg:top-[114px] lg:h-[calc(100vh-114px)] lg:max-h-[calc(100vh-114px)]">
-            {rightPanelScrolled && (
+            {/* {rightPanelScrolled && (
               <div className="hidden lg:flex flex-col gap-0.5 px-5 py-2.5 border-b border-[#ececec] bg-white/95 backdrop-blur-xs shrink-0">
                 <p className="text-[13px] font-semibold text-black truncate">
                   {product.name}
@@ -795,8 +795,7 @@ function ProductDetailContent({
                   )}
                 </div>
               </div>
-            )}
-
+            )} */}
             <div
               onScroll={(e) =>
                 setRightPanelScrolled(e.currentTarget.scrollTop > 110)
