@@ -104,7 +104,7 @@ export function HomePage() {
               alt="Shop Official Brands on Kova"
               priority
               wrapperClassName="absolute inset-0"
-              className="w-full h-full object-cover object-[center_58%] transition-transform duration-500 group-hover:scale-[1.02]"
+              className="w-full h-full object-cover object-[center_58%] transition-transform duration-200 group-hover:scale-[1.02]"
             />
           </Link>
 
@@ -117,7 +117,7 @@ export function HomePage() {
                 src={promoFlashImg}
                 alt="Flash Sale — Up to 70% Off"
                 wrapperClassName="absolute inset-0"
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
               />
             </Link>
             <Link
@@ -128,7 +128,7 @@ export function HomePage() {
                 src={promoVouchersImg}
                 alt="Store Vouchers — Extra Savings"
                 wrapperClassName="absolute inset-0"
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
               />
             </Link>
             <Link
@@ -139,7 +139,7 @@ export function HomePage() {
                 src={promoFreeDeliveryImg}
                 alt="Free Delivery — 25 Provinces"
                 wrapperClassName="absolute inset-0"
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
               />
             </Link>
           </div>

@@ -470,7 +470,7 @@ function GlobalToast() {
   const displayToast = useLastNonNull(canShow ? toast : null);
   const { shouldRender, isOpen, isClosing } = usePresenceTransition(
     canShow,
-    270,
+    170,
   );
 
   if (!shouldRender || !displayToast) {

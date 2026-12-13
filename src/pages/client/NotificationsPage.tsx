@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { groupNotifications } from '../../components/NotificationModal';
-import { useConfirmDelete } from '../../context/ConfirmDeleteContext';
 import { useStore } from '../../context/StoreContext';
 import { formatShortDate } from '../../utils/currency';
 import { NotificationsSkeleton } from '../../components/Skeleton';
@@ -20,7 +19,6 @@ export function NotificationsPage() {
     orders,
   } = useStore();
   const navigate = useNavigate();
-  const { confirmDelete } = useConfirmDelete();
 
   const groupedNotifications = useMemo(
     () => groupNotifications(notifications),
@@ -28,16 +26,7 @@ export function NotificationsPage() {
   );
 
   const handleClearAll = () => {
-    confirmDelete({
-      title: 'Clear all notifications?',
-      description:
-        'All notifications will be removed from your inbox. You can undo briefly after confirming.',
-      itemLabel: 'all notifications',
-      confirmLabel: 'Clear all',
-      onCommit: async () => {
-        await clearAllNotifications();
-      },
-    });
+    void clearAllNotifications().catch(() => {});
   };
 
   const hasAny = groupedNotifications.length > 0 || orders.length > 0;
@@ -196,7 +185,12 @@ export function NotificationsPage() {
                             void markNotificationRead(id);
                           });
                           if (isOrder) {
-                            const orderNum = notif.data?.order_number;
+                            const orderKey =
+                              notif.data?.order_number ||
+                              (notif.data?.order_id
+                                ? String(notif.data.order_id)
+                                : undefined) ||
+                              notif.title.match(/#([A-Za-z0-9-]+)/)?.[1];
                             const isSellerStore = Boolean(
                               user?.store?.id &&
                                 notif.data?.store_id &&
@@ -205,14 +199,14 @@ export function NotificationsPage() {
                             );
                             if (isSellerStore) {
                               navigate(
-                                orderNum
-                                  ? `/seller/orders?search=${encodeURIComponent(orderNum)}`
+                                orderKey
+                                  ? `/seller/orders?order=${encodeURIComponent(orderKey)}`
                                   : '/seller/orders',
                               );
                             } else {
                               navigate(
-                                orderNum
-                                  ? `/account/orders?order=${encodeURIComponent(orderNum)}`
+                                orderKey
+                                  ? `/account/orders?order=${encodeURIComponent(orderKey)}`
                                   : '/account/orders',
                               );
                             }

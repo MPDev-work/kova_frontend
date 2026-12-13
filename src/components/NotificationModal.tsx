@@ -5,7 +5,6 @@ import { FigmaIcon } from './FigmaIcon';
 import { RightSlideModal } from './RightSlideModal';
 import { usePresenceTransition } from './TransitionPrimitives';
 import { useClientDrawer } from '../context/ClientDrawerContext';
-import { useConfirmDelete } from '../context/ConfirmDeleteContext';
 import { useStore } from '../context/StoreContext';
 import { formatShortDate } from '../utils/currency';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
@@ -122,7 +121,6 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { openMessages } = useClientDrawer();
-  const { confirmDelete } = useConfirmDelete();
   const isDesktop = useIsDesktopViewport();
   const mobileModal = usePresenceTransition(open && !isDesktop, 180);
 
@@ -164,7 +162,10 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
       if (isAdminUser || location.pathname.startsWith('/admin')) {
         return '/admin/bakong';
       }
-      const orderNum = notif.data?.order_number;
+      const orderKey =
+        notif.data?.order_number ||
+        (notif.data?.order_id ? String(notif.data.order_id) : undefined) ||
+        notif.title.match(/#([A-Za-z0-9-]+)/)?.[1];
       const isStoreOwner = Boolean(
         user?.roles?.includes('store_owner') || user?.store,
       );
@@ -175,13 +176,13 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
           Number(notif.data.store_id) === Number(user.store.id)) ||
           location.pathname.startsWith('/seller'))
       ) {
-        return orderNum
-          ? `/seller/orders?search=${encodeURIComponent(orderNum)}`
+        return orderKey
+          ? `/seller/orders?order=${encodeURIComponent(orderKey)}`
           : '/seller/orders';
       }
       if (notif.action_url) return notif.action_url;
-      return orderNum
-        ? `/account/orders?order=${encodeURIComponent(orderNum)}`
+      return orderKey
+        ? `/account/orders?order=${encodeURIComponent(orderKey)}`
         : '/account/orders';
     }
 
@@ -237,16 +238,7 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
   };
 
   const handleClearAll = () => {
-    confirmDelete({
-      title: 'Clear all notifications?',
-      description:
-        'All notifications will be removed from your inbox. You can undo briefly after confirming.',
-      itemLabel: 'all notifications',
-      confirmLabel: 'Clear all',
-      onCommit: async () => {
-        await clearAllNotifications();
-      },
-    });
+    void clearAllNotifications().catch(() => {});
   };
 
   const subtitle =

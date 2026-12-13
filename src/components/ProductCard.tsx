@@ -43,7 +43,7 @@ export const ProductCard = memo(function ProductCard({
                 alt={product.name}
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-[#979797]">
@@ -63,7 +63,7 @@ export const ProductCard = memo(function ProductCard({
                 alt={product.name}
                 loading="lazy"
                 decoding="async"
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center text-[#979797]">

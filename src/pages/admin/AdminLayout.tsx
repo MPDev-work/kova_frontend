@@ -80,7 +80,7 @@ export function AdminLayout() {
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const mobileSidebar = usePresenceTransition(mobileSidebarOpen, 370);
+  const mobileSidebar = usePresenceTransition(mobileSidebarOpen, 180);
   const [quickQuery, setQuickQuery] = useState('');
   const [notifModalOpen, setNotifModalOpen] = useState(false);
   const { isDark, toggleTheme } = useDashboardTheme('admin');

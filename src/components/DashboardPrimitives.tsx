@@ -608,7 +608,7 @@ export function ProgressBreakdownCard({
               </div>
               <div className="w-full h-[7px] rounded-full bg-[#f1f1f1] overflow-hidden">
                 <div
-                  className={`h-full rounded-full transition-[width] duration-300 ease-[var(--ease-smooth-out)] ${BAR_COLORS[item.color]}`}
+                  className={`h-full rounded-full transition-[width] duration-200 ease-[var(--ease-smooth-out)] ${BAR_COLORS[item.color]}`}
                   style={{
                     width: `${Math.max(Math.min(item.percent, 100), item.percent > 0 ? 4 : 0)}%`,
                   }}

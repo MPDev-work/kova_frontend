@@ -282,17 +282,19 @@ export function SellerOrdersPage() {
 
     const existing = orders.find(matchOrder);
     if (existing) {
-      handledOrderParamRef.current = orderParam;
-      const t = window.setTimeout(() => openOrderDrawer(existing), 0);
+      const t = window.setTimeout(() => {
+        handledOrderParamRef.current = orderParam;
+        openOrderDrawer(existing);
+      }, 0);
       return () => window.clearTimeout(t);
     }
 
-    handledOrderParamRef.current = orderParam;
     let active = true;
     void storeOwnerApi
       .getOrders({ search: orderParam, page: 1 })
       .then((res) => {
         if (!active) return;
+        handledOrderParamRef.current = orderParam;
         const found = res.data.find(matchOrder) || res.data[0];
         if (found) {
           setOrders((prev) =>

@@ -1057,7 +1057,7 @@ export function MyReviewsPage() {
                     <img
                       src={rev.product_image}
                       alt={rev.product_name || 'Product'}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                     />
                   ) : (
                     <FigmaIcon
@@ -1130,7 +1130,7 @@ export function MyReviewsPage() {
                   <img
                     src={item.productImage}
                     alt={item.productName}
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
                   />
                 ) : (
                   <FigmaIcon
