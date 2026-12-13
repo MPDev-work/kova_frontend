@@ -760,7 +760,22 @@ export function SellerOrdersPage() {
                         <p className="font-semibold text-black truncate">
                           {it.product_name}
                         </p>
-                        <p className="text-[11px] text-[#8a8a8a]">
+                        {it.attributes_snapshot &&
+                          Object.keys(it.attributes_snapshot).length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-0.5">
+                              {Object.entries(it.attributes_snapshot).map(
+                                ([attrKey, attrVal]) => (
+                                  <span
+                                    key={attrKey}
+                                    className="inline-flex items-center px-2 py-[1px] rounded-full bg-[#f7f7f7] border border-[#ececec] text-[10.5px] text-[#555555]"
+                                  >
+                                    {attrKey}: {attrVal}
+                                  </span>
+                                ),
+                              )}
+                            </div>
+                          )}
+                        <p className="text-[11px] text-[#8a8a8a] mt-0.5">
                           Qty {it.quantity} × $
                           {Number(it.unit_price).toFixed(2)}
                           {it.product_sku ? ` · ${it.product_sku}` : ''}

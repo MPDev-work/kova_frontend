@@ -18,6 +18,7 @@ export interface BuyNowItemPayload {
   product_slug: string;
   product_image: string | null;
   variant_name: string | null;
+  variant_attributes?: Record<string, string> | null;
   unit_price: number;
   free_shipping: boolean;
   store: {
@@ -114,6 +115,7 @@ export function buildBuyNowStoreGroup(
         product_image: item.product_image,
         variant_id: item.variant_id,
         variant_name: item.variant_name,
+        variant_attributes: item.variant_attributes ?? null,
         unit_price: item.unit_price,
         quantity: item.quantity,
         subtotal: lineSubtotal,

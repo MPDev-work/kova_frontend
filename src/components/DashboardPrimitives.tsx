@@ -713,6 +713,7 @@ export function SlideOverDrawer({
   children,
   footer,
   widthClass = 'max-w-[620px]',
+  fullscreen = false,
 }: {
   open: boolean;
   title: string;
@@ -721,6 +722,7 @@ export function SlideOverDrawer({
   children: ReactNode;
   footer?: ReactNode;
   widthClass?: string;
+  fullscreen?: boolean;
 }) {
   const { shouldRender, isOpen, isClosing } = usePresenceTransition(open, 180);
   const [closingSnapshot, setClosingSnapshot] = useState<{
@@ -729,6 +731,7 @@ export function SlideOverDrawer({
     children: ReactNode;
     footer?: ReactNode;
     widthClass: string;
+    fullscreen: boolean;
   } | null>(null);
   useBodyScrollLock(open);
 
@@ -743,11 +746,12 @@ export function SlideOverDrawer({
             Object.is(prev.subtitle, subtitle) &&
             Object.is(prev.children, children) &&
             Object.is(prev.footer, footer) &&
-            Object.is(prev.widthClass, widthClass)
+            Object.is(prev.widthClass, widthClass) &&
+            Object.is(prev.fullscreen, fullscreen)
           ) {
             return prev;
           }
-          return { title, subtitle, children, footer, widthClass };
+          return { title, subtitle, children, footer, widthClass, fullscreen };
         });
       });
     } else if (!shouldRender) {
@@ -758,7 +762,7 @@ export function SlideOverDrawer({
     return () => {
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [open, shouldRender, title, subtitle, children, footer, widthClass]);
+  }, [open, shouldRender, title, subtitle, children, footer, widthClass, fullscreen]);
 
   useEffect(() => {
     if (!open) return;
@@ -782,15 +786,18 @@ export function SlideOverDrawer({
   const displayWidthClass = open
     ? widthClass
     : (closingSnapshot?.widthClass ?? widthClass);
+  const displayFullscreen = open
+    ? fullscreen
+    : (closingSnapshot?.fullscreen ?? fullscreen);
 
   return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={displayTitle || 'Dialog'}
-      className={`fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto ${
-        isClosing ? 'pointer-events-none' : ''
-      }`}
+      className={`fixed inset-0 z-[60] flex items-center justify-center ${
+        displayFullscreen ? 'p-0 overflow-hidden' : 'p-2.5 sm:p-5 overflow-y-auto'
+      } ${isClosing ? 'pointer-events-none' : ''}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -805,7 +812,11 @@ export function SlideOverDrawer({
       <div
         className={`t-modal ${isOpen ? 'is-open' : ''} ${
           isClosing ? 'is-closing' : ''
-        } relative z-10 w-full ${displayWidthClass} bg-white rounded-[24px] max-h-[88vh] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden my-auto`}
+        } relative z-10 w-full ${
+          displayFullscreen
+            ? 'h-[100dvh] max-w-none max-h-none rounded-none'
+            : `${displayWidthClass} rounded-[24px] max-h-[88vh] my-auto`
+        } bg-white shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-4 sm:px-5 py-3.5 border-b border-[#ececec] flex items-start justify-between gap-3 shrink-0">

@@ -54,14 +54,23 @@ export interface Store {
   shipping_methods?: ShippingMethod[];
 }
 
+export interface ProductAttributeOption {
+  id?: number;
+  name: string;
+  values: string[];
+}
+
 export interface ProductVariant {
   id: number;
   name: string;
   sku?: string | null;
   price: number;
+  compare_at_price?: number | null;
   stock_quantity: number;
   image_url?: string | null;
   attributes?: Record<string, string> | null;
+  is_active?: boolean;
+  sort_order?: number;
 }
 
 export interface Product {
@@ -70,10 +79,12 @@ export interface Product {
   sku?: string | null;
   name: string;
   description?: string | null;
-  short_description?: string | null;
   regular_price: number;
   discount_price: number | null;
   price: number;
+  min_price: number;
+  max_price: number;
+  has_price_range: boolean;
   discount_percent: number;
   stock_quantity: number;
   in_stock: boolean;
@@ -92,6 +103,7 @@ export interface Product {
   category_slug: string;
   rating: number;
   reviews_count: number;
+  attributes: ProductAttributeOption[];
   variants: ProductVariant[];
   specifications: Record<string, string>;
   seo_title?: string | null;
@@ -109,6 +121,8 @@ export interface CartItem {
   category_name?: string | null;
   variant_id: number | null;
   variant_name: string | null;
+  variant_sku?: string | null;
+  variant_attributes?: Record<string, string> | null;
   unit_price: number;
   quantity: number;
   subtotal: number;
@@ -207,12 +221,14 @@ export interface BakongKhqrData {
 export interface OrderItemRecord {
   id: number;
   product_id: number | null;
+  product_variant_id?: number | null;
   product_name: string;
   product_sku?: string | null;
   unit_price: number;
   quantity: number;
   subtotal: number;
   total: number;
+  attributes_snapshot?: Record<string, string> | null;
   image?: string | null;
 }
 

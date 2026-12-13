@@ -53,6 +53,58 @@ import {
 } from '../../components/Skeleton';
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { SelectDropdown } from '../../components/SelectDropdown';
+import {
+  SellerVariantBuilder,
+  type SellerVariantAttributeDraft,
+  type SellerVariantRowDraft,
+} from '../../components/seller/SellerVariantBuilder';
+import {
+  SellerSpecsEditor,
+  type SpecRowDraft,
+} from '../../components/seller/SellerSpecsEditor';
+import {
+  buildVariantKey,
+  generateClientSku,
+  getColorSwatchHex,
+  isColorAttributeName,
+  resolveCategoryPreset,
+} from '../../data/productPresets';
+
+function getSellerProductPriceInfo(p: SellerProductItem) {
+  const regular = Number(p.regular_price || 0);
+  const discount =
+    p.discount_price !== null &&
+    p.discount_price !== undefined &&
+    Number(p.discount_price) > 0 &&
+    Number(p.discount_price) < regular
+      ? Number(p.discount_price)
+      : null;
+  const effective = discount ?? regular;
+  const activeVariants = Array.isArray(p.variants)
+    ? p.variants.filter((v) => v.is_active !== false)
+    : [];
+  const variantPrices = activeVariants
+    .map((v) => Number(v.price))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const minPrice = variantPrices.length > 0 ? Math.min(...variantPrices) : effective;
+  const maxPrice = variantPrices.length > 0 ? Math.max(...variantPrices) : effective;
+  const hasRange = activeVariants.length > 1 && maxPrice > minPrice + 0.001;
+  const discountPct =
+    discount && regular > 0
+      ? Math.min(99, Math.max(1, Math.round(((regular - discount) / regular) * 100)))
+      : 0;
+
+  return {
+    regular,
+    discount,
+    effective: activeVariants.length > 0 ? minPrice : effective,
+    minPrice,
+    maxPrice,
+    hasRange,
+    activeVariantCount: activeVariants.length,
+    discountPct,
+  };
+}
 
 type SellerRange = '7d' | '30d' | '90d' | 'all' | 'custom';
 
@@ -1424,25 +1476,15 @@ export function SellerProductsPage() {
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
           {paged.map((p) => {
-            const regular = Number(p.regular_price || 0);
-            const discount =
-              p.discount_price !== null &&
-              p.discount_price !== undefined &&
-              Number(p.discount_price) > 0 &&
-              Number(p.discount_price) < regular
-                ? Number(p.discount_price)
-                : null;
-            const price = discount ?? regular;
-            const discountPct =
-              discount && regular > 0
-                ? Math.min(
-                    99,
-                    Math.max(
-                      1,
-                      Math.round(((regular - discount) / regular) * 100),
-                    ),
-                  )
-                : 0;
+            const {
+              regular,
+              effective: price,
+              minPrice,
+              maxPrice,
+              hasRange,
+              activeVariantCount,
+              discountPct,
+            } = getSellerProductPriceInfo(p);
             const isChecked = selectedIds.includes(p.id);
             const rating = p.reviews_avg_rating
               ? Number(p.reviews_avg_rating)
@@ -1513,19 +1555,27 @@ export function SellerProductsPage() {
 
                   <div className="flex items-center justify-between gap-1.5 text-[11px] text-[#8a8a8a]">
                     <span className="font-mono truncate">{p.sku}</span>
-                    {reviewsCount > 0 && (
-                      <span className="shrink-0">
-                        ★ {rating.toFixed(1)} ({reviewsCount})
+                    {activeVariantCount > 0 ? (
+                      <span className="shrink-0 bg-[#ffefe6] text-[#ff6e20] text-[10px] font-semibold px-1.5 py-[1px] rounded-full">
+                        {activeVariantCount} options
                       </span>
+                    ) : (
+                      reviewsCount > 0 && (
+                        <span className="shrink-0">
+                          ★ {rating.toFixed(1)} ({reviewsCount})
+                        </span>
+                      )
                     )}
                   </div>
 
                   <div className="flex items-center justify-between gap-2 mt-auto pt-1 flex-wrap">
                     <div className="flex items-baseline gap-1.5 min-w-0">
-                      <span className="text-[16px] sm:text-[18px] font-semibold text-[#111111] tabular-nums">
-                        ${price.toFixed(2)}
+                      <span className="text-[15px] sm:text-[17px] font-semibold text-[#111111] tabular-nums">
+                        {hasRange
+                          ? `$${minPrice.toFixed(2)} – $${maxPrice.toFixed(2)}`
+                          : `$${price.toFixed(2)}`}
                       </span>
-                      {regular > price && (
+                      {!hasRange && regular > price && (
                         <span className="text-[11px] text-[#8a8a8a] line-through tabular-nums">
                           ${regular.toFixed(2)}
                         </span>
@@ -1597,15 +1647,15 @@ export function SellerProductsPage() {
             </thead>
             <tbody>
               {paged.map((p) => {
-                const regular = Number(p.regular_price || 0);
-                const discount =
-                  p.discount_price !== null &&
-                  p.discount_price !== undefined &&
-                  Number(p.discount_price) > 0 &&
-                  Number(p.discount_price) < regular
-                    ? Number(p.discount_price)
-                    : null;
-                const price = discount ?? regular;
+                const {
+                  regular,
+                  discount,
+                  effective: price,
+                  minPrice,
+                  maxPrice,
+                  hasRange,
+                  activeVariantCount,
+                } = getSellerProductPriceInfo(p);
                 const isChecked = selectedIds.includes(p.id);
                 const badge = getProductStockBadge(p);
                 return (
@@ -1641,9 +1691,16 @@ export function SellerProductsPage() {
                           </span>
                         )}
                         <div className="min-w-0">
-                          <p className="font-medium text-[#111111] leading-snug group-hover:text-[#ff6e20] transition-colors truncate max-w-[220px]">
-                            {p.name}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-medium text-[#111111] leading-snug group-hover:text-[#ff6e20] transition-colors truncate max-w-[200px]">
+                              {p.name}
+                            </p>
+                            {activeVariantCount > 0 && (
+                              <span className="shrink-0 bg-[#ffefe6] text-[#ff6e20] text-[10px] font-semibold px-1.5 py-[1px] rounded-full">
+                                {activeVariantCount} options
+                              </span>
+                            )}
+                          </div>
                           <p className="text-[11.5px] font-mono text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[220px]">
                             {p.sku}
                           </p>
@@ -1653,9 +1710,11 @@ export function SellerProductsPage() {
                     <td className="whitespace-nowrap tabular-nums">
                       <div className="flex items-baseline gap-1.5">
                         <span className="font-medium text-[#111111]">
-                          ${price.toFixed(2)}
+                          {hasRange
+                            ? `$${minPrice.toFixed(2)} – $${maxPrice.toFixed(2)}`
+                            : `$${price.toFixed(2)}`}
                         </span>
-                        {discount !== null && (
+                        {!hasRange && discount !== null && (
                           <span className="text-[11px] text-[#8a8a8a] line-through">
                             ${regular.toFixed(2)}
                           </span>
@@ -1820,19 +1879,15 @@ export function SellerProductsPage() {
           {detailProduct ? (
           (() => {
             const p = detailProduct;
-            const regular = Number(p.regular_price || 0);
-            const discount =
-              p.discount_price !== null &&
-              p.discount_price !== undefined &&
-              Number(p.discount_price) > 0 &&
-              Number(p.discount_price) < regular
-                ? Number(p.discount_price)
-                : null;
-            const effective = discount ?? regular;
-            const discountPct =
-              discount && regular > 0
-                ? Math.round(((regular - discount) / regular) * 100)
-                : 0;
+            const {
+              regular,
+              discount,
+              effective,
+              minPrice,
+              maxPrice,
+              hasRange,
+              discountPct,
+            } = getSellerProductPriceInfo(p);
             const low = p.stock_quantity <= (p.low_stock_threshold ?? 5);
             const rating = p.reviews_avg_rating
               ? Number(p.reviews_avg_rating)
@@ -1952,22 +2007,19 @@ export function SellerProductsPage() {
                       <h3 className="text-[20px] font-bold text-[#111111] leading-snug">
                         {p.name}
                       </h3>
-                      {p.short_description && (
-                        <p className="text-[13px] text-[#666666] mt-1 leading-relaxed">
-                          {p.short_description}
-                        </p>
-                      )}
                     </div>
 
                     <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 flex flex-wrap items-baseline justify-between gap-2 rounded-[10px]">
                       <div className="flex items-baseline gap-2 flex-wrap">
-                        <span className="text-[26px] font-bold text-[#ff6e20] leading-none">
-                          ${effective.toFixed(2)}
+                        <span className="text-[24px] sm:text-[26px] font-bold text-[#ff6e20] leading-none">
+                          {hasRange
+                            ? `$${minPrice.toFixed(2)} – $${maxPrice.toFixed(2)}`
+                            : `$${effective.toFixed(2)}`}
                         </span>
                         <span className="text-[12px] font-semibold text-[#ff6e20]">
                           USD
                         </span>
-                        {discount && (
+                        {!hasRange && discount && (
                           <span className="text-[13.5px] text-[#979797] line-through">
                             ${regular.toFixed(2)}
                           </span>
@@ -2049,31 +2101,65 @@ export function SellerProductsPage() {
                       Variants ({p.variants.length})
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {p.variants.map((v) => (
-                        <div
-                          key={v.id}
-                          className="bg-[#fafafa] border border-[#ececec] p-3 flex items-center justify-between gap-3 rounded-[10px]"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-[13px] font-semibold text-[#111111] truncate">
-                              {v.name}
-                            </p>
-                            {v.sku && (
-                              <p className="text-[11px] font-mono text-[#8a8a8a]">
-                                SKU: {v.sku}
+                      {p.variants.map((v) => {
+                        const vPrice = Number(v.price);
+                        const vCompare =
+                          v.compare_at_price !== null &&
+                          v.compare_at_price !== undefined &&
+                          Number(v.compare_at_price) > vPrice
+                            ? Number(v.compare_at_price)
+                            : null;
+                        return (
+                          <div
+                            key={v.id}
+                            className={`bg-[#fafafa] border border-[#ececec] p-3 flex items-center justify-between gap-3 rounded-[10px] ${
+                              v.is_active === false ? 'opacity-60' : ''
+                            }`}
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {v.image_url && (
+                                <img
+                                  src={v.image_url}
+                                  alt={v.name}
+                                  className="w-9 h-9 rounded-[8px] object-cover border border-[#ececec] shrink-0"
+                                />
+                              )}
+                              <div className="min-w-0">
+                                <div className="flex items-center gap-1.5">
+                                  <p className="text-[13px] font-semibold text-[#111111] truncate">
+                                    {v.name}
+                                  </p>
+                                  {v.is_active === false && (
+                                    <span className="text-[10px] font-semibold px-1.5 py-[1px] rounded-full bg-[#f1f1f1] text-[#767676]">
+                                      Paused
+                                    </span>
+                                  )}
+                                </div>
+                                {v.sku && (
+                                  <p className="text-[11px] font-mono text-[#8a8a8a] truncate">
+                                    SKU: {v.sku}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="flex items-baseline justify-end gap-1.5">
+                                <p className="text-[13px] font-bold text-[#ff6e20] tabular-nums">
+                                  ${vPrice.toFixed(2)}
+                                </p>
+                                {vCompare !== null && (
+                                  <span className="text-[11px] text-[#979797] line-through tabular-nums">
+                                    ${vCompare.toFixed(2)}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-[#767676]">
+                                {v.stock_quantity} in stock
                               </p>
-                            )}
+                            </div>
                           </div>
-                          <div className="text-right shrink-0">
-                            <p className="text-[13px] font-bold text-[#ff6e20]">
-                              ${Number(v.price).toFixed(2)}
-                            </p>
-                            <p className="text-[11px] text-[#767676]">
-                              {v.stock_quantity} in stock
-                            </p>
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -2220,7 +2306,6 @@ function SellerProductFormModal({
   );
   const [isFeatured, setIsFeatured] = useState(false);
   const [freeShipping, setFreeShipping] = useState(false);
-  const [shortDescription, setShortDescription] = useState('');
   const [description, setDescription] = useState('');
   const [images, setImages] = useState<
     {
@@ -2231,6 +2316,12 @@ function SellerProductFormModal({
     }[]
   >([]);
   const [uploadingImg, setUploadingImg] = useState(false);
+  const [hasVariants, setHasVariants] = useState(false);
+  const [variantAttributes, setVariantAttributes] = useState<
+    SellerVariantAttributeDraft[]
+  >([]);
+  const [variantRows, setVariantRows] = useState<SellerVariantRowDraft[]>([]);
+  const [specRows, setSpecRows] = useState<SpecRowDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
 
@@ -2248,10 +2339,13 @@ function SellerProductFormModal({
     setStatus('published');
     setIsFeatured(false);
     setFreeShipping(false);
-    setShortDescription('');
     setDescription('');
     setImages([]);
     setUploadingImg(false);
+    setHasVariants(false);
+    setVariantAttributes([]);
+    setVariantRows([]);
+    setSpecRows([]);
     setSaving(false);
   } else if (!open && prevSyncKey !== null) {
     setPrevSyncKey(null);
@@ -2322,7 +2416,6 @@ function SellerProductFormModal({
         setStatus(p.status);
         setIsFeatured(Boolean(p.is_featured));
         setFreeShipping(Boolean(p.free_shipping));
-        setShortDescription(p.short_description || '');
         setDescription(p.description || '');
         const rawImages = p.images || [];
         const hasPrimary = rawImages.some((img) => Boolean(img.is_primary));
@@ -2334,6 +2427,100 @@ function SellerProductFormModal({
             is_primary: hasPrimary ? Boolean(img.is_primary) : i === 0,
           })),
         );
+
+        const loadedSpecs =
+          p.specifications && typeof p.specifications === 'object'
+            ? Object.entries(p.specifications)
+                .filter(([k, v]) => k.trim() !== '' && String(v).trim() !== '')
+                .map(([key, value]) => ({ key, value: String(value) }))
+            : [];
+        setSpecRows(loadedSpecs);
+
+        const loadedVariants = Array.isArray(p.variants) ? p.variants : [];
+        if (loadedVariants.length > 0) {
+          setHasVariants(true);
+
+          const rawAttrs = Array.isArray(p.attributes)
+            ? p.attributes
+                .filter(
+                  (a) =>
+                    a.name &&
+                    Array.isArray(a.values) &&
+                    a.values.length > 0,
+                )
+                .map((a) => ({
+                  name: a.name,
+                  values: a.values as string[],
+                }))
+            : [];
+
+          if (rawAttrs.length > 0) {
+            setVariantAttributes(rawAttrs.slice(0, 2));
+          } else {
+            const inferredMap = new Map<string, Set<string>>();
+            loadedVariants.forEach((v) => {
+              if (v.attributes && typeof v.attributes === 'object') {
+                Object.entries(v.attributes).forEach(([k, val]) => {
+                  if (!inferredMap.has(k)) inferredMap.set(k, new Set());
+                  if (String(val).trim()) inferredMap.get(k)!.add(String(val).trim());
+                });
+              }
+            });
+            if (inferredMap.size > 0) {
+              setVariantAttributes(
+                Array.from(inferredMap.entries())
+                  .slice(0, 2)
+                  .map(([attrName, vals]) => ({
+                    name: attrName,
+                    values: Array.from(vals),
+                  })),
+              );
+            } else {
+              setVariantAttributes([
+                {
+                  name: 'Option',
+                  values: loadedVariants.map((v) => v.name),
+                },
+              ]);
+            }
+          }
+
+          setVariantRows(
+            loadedVariants.map((v) => {
+              const attrs =
+                v.attributes &&
+                typeof v.attributes === 'object' &&
+                Object.keys(v.attributes).length > 0
+                  ? Object.fromEntries(
+                      Object.entries(v.attributes).map(([k, val]) => [
+                        k,
+                        String(val),
+                      ]),
+                    )
+                  : { Option: v.name };
+              return {
+                id: v.id,
+                key: buildVariantKey(attrs),
+                name: v.name,
+                sku: v.sku || '',
+                price: String(v.price ?? ''),
+                compare_at_price:
+                  v.compare_at_price !== null &&
+                  v.compare_at_price !== undefined
+                    ? String(v.compare_at_price)
+                    : '',
+                stock_quantity: String(v.stock_quantity ?? 0),
+                attributes: attrs,
+                image_url: v.image_url ?? null,
+                is_active: v.is_active !== false,
+              };
+            }),
+          );
+        } else {
+          setHasVariants(false);
+          setVariantAttributes([]);
+          setVariantRows([]);
+        }
       })
       .catch((err) => {
         if (!active) return;
@@ -2468,45 +2655,38 @@ function SellerProductFormModal({
     });
   };
 
+  const handleUploadVariantImage = async (file: File): Promise<string | null> => {
+    try {
+      const media = await storeOwnerApi.uploadProductImage(file);
+      if (!isMountedRef.current) {
+        storeOwnerApi.cleanupMedia({
+          media_ids: [media.id],
+          urls: [media.secure_url],
+        });
+        return null;
+      }
+      unsavedUploadsRef.current.push({
+        media_id: media.id,
+        image_url: media.secure_url,
+      });
+      showToast('Variant image uploaded.');
+      return media.secure_url;
+    } catch (err) {
+      if (isMountedRef.current) {
+        showToast(
+          err instanceof ApiError ? err.message : 'Variant image upload failed.',
+        );
+      }
+      return null;
+    }
+  };
+
   const submitProduct = async (
     forcedStatus?: 'draft' | 'published' | 'archived',
   ) => {
     if (savingRef.current) return;
-    if (!name.trim() || !sku.trim() || !regularPrice.trim()) {
-      showToast('Please fill in Product name, SKU, and Regular price.');
-      return;
-    }
-
-    const regularNum = Number(regularPrice);
-    if (!Number.isFinite(regularNum) || regularNum <= 0) {
-      showToast('Regular price must be greater than $0.00.');
-      return;
-    }
-
-    let discountNum: number | null = null;
-    if (discountPrice.trim() !== '') {
-      const parsedDiscount = Number(discountPrice);
-      if (
-        !Number.isFinite(parsedDiscount) ||
-        parsedDiscount <= 0 ||
-        parsedDiscount >= regularNum
-      ) {
-        showToast(
-          'Discount price must be greater than $0.00 and less than regular price.',
-        );
-        return;
-      }
-      discountNum = parsedDiscount;
-    }
-
-    const stockNum = Number(stockQuantity);
-    if (
-      stockQuantity.trim() === '' ||
-      !Number.isFinite(stockNum) ||
-      !Number.isInteger(stockNum) ||
-      stockNum < 0
-    ) {
-      showToast('Stock quantity must be a non-negative whole number.');
+    if (!name.trim()) {
+      showToast('Please enter a Product name.');
       return;
     }
 
@@ -2521,19 +2701,193 @@ function SellerProductFormModal({
       return;
     }
 
+    let regularNum: number;
+    let discountNum: number | null = null;
+    let stockNum: number;
+
+    let normalizedAttributes: { name: string; values: string[] }[] = [];
+    const normalizedVariants: {
+      id?: number;
+      sku?: string | null;
+      name: string;
+      price: number;
+      compare_at_price?: number | null;
+      stock_quantity: number;
+      attributes?: Record<string, string> | null;
+      image_url?: string | null;
+      is_active?: boolean;
+      sort_order?: number;
+    }[] = [];
+
+    if (hasVariants) {
+      normalizedAttributes = variantAttributes
+        .slice(0, 2)
+        .map((g) => ({
+          name: g.name.trim(),
+          values: g.values.map((v) => v.trim()).filter(Boolean),
+        }))
+        .filter((g) => g.name.length > 0 && g.values.length > 0);
+
+      if (normalizedAttributes.length === 0 || variantRows.length === 0) {
+        showToast(
+          'Add at least one option name and value, or turn off product variants.',
+        );
+        return;
+      }
+
+      const activeRows = variantRows.filter((r) => r.is_active);
+      if (activeRows.length === 0) {
+        showToast('Keep at least one variant active.');
+        return;
+      }
+
+      for (let i = 0; i < variantRows.length; i += 1) {
+        const row = variantRows[i];
+        const pNum = Number(row.price);
+        if (!Number.isFinite(pNum) || pNum <= 0) {
+          showToast(`Enter a valid price greater than $0.00 for "${row.name}".`);
+          return;
+        }
+        let compareNum: number | null = null;
+        if (row.compare_at_price.trim() !== '') {
+          const parsedCompare = Number(row.compare_at_price);
+          if (!Number.isFinite(parsedCompare) || parsedCompare <= pNum) {
+            showToast(
+              `Compare-at price for "${row.name}" must be higher than $${pNum.toFixed(2)}.`,
+            );
+            return;
+          }
+          compareNum = parsedCompare;
+        }
+        const sNum = Number(row.stock_quantity);
+        if (
+          row.stock_quantity.trim() === '' ||
+          !Number.isFinite(sNum) ||
+          !Number.isInteger(sNum) ||
+          sNum < 0
+        ) {
+          showToast(
+            `Stock for "${row.name}" must be a non-negative whole number.`,
+          );
+          return;
+        }
+
+        normalizedVariants.push({
+          id: row.id,
+          sku: row.sku.trim() || null,
+          name: row.name,
+          price: pNum,
+          compare_at_price: compareNum,
+          stock_quantity: sNum,
+          attributes: row.attributes,
+          image_url: row.image_url,
+          is_active: row.is_active,
+          sort_order: i,
+        });
+      }
+
+      const activePrices = normalizedVariants
+        .filter((v) => v.is_active !== false)
+        .map((v) => v.price);
+      regularNum = Math.min(...activePrices);
+      stockNum = normalizedVariants
+        .filter((v) => v.is_active !== false)
+        .reduce((sum, v) => sum + v.stock_quantity, 0);
+    } else {
+      if (!regularPrice.trim()) {
+        showToast('Please enter a Regular price.');
+        return;
+      }
+      regularNum = Number(regularPrice);
+      if (!Number.isFinite(regularNum) || regularNum <= 0) {
+        showToast('Regular price must be greater than $0.00.');
+        return;
+      }
+
+      if (discountPrice.trim() !== '') {
+        const parsedDiscount = Number(discountPrice);
+        if (
+          !Number.isFinite(parsedDiscount) ||
+          parsedDiscount <= 0 ||
+          parsedDiscount >= regularNum
+        ) {
+          showToast(
+            'Discount price must be greater than $0.00 and less than regular price.',
+          );
+          return;
+        }
+        discountNum = parsedDiscount;
+      }
+
+      stockNum = Number(stockQuantity);
+      if (
+        stockQuantity.trim() === '' ||
+        !Number.isFinite(stockNum) ||
+        !Number.isInteger(stockNum) ||
+        stockNum < 0
+      ) {
+        showToast('Stock quantity must be a non-negative whole number.');
+        return;
+      }
+    }
+
+    const cleanSpecs: Record<string, string> = {};
+    for (const row of specRows) {
+      const k = row.key.trim();
+      const v = row.value.trim();
+      if (k && v) {
+        cleanSpecs[k] = v;
+      }
+    }
+
     const finalStatus = forcedStatus ?? status;
     const effectiveCategory = categoryId ? Number(categoryId) : null;
-    const normalizedImages = images.map((img, idx) => ({
-      id: img.id,
-      image_url: img.image_url,
-      media_id: img.media_id ?? null,
-      sort_order: idx,
-      is_primary: img.is_primary,
-    }));
+    const existingImageMetaByUrl = new Map(
+      images.map((img) => [img.image_url, img]),
+    );
+
+    const normalizedImages = hasVariants
+      ? (() => {
+          const orderedVariants = [
+            ...normalizedVariants.filter((v) => v.is_active !== false),
+            ...normalizedVariants.filter((v) => v.is_active === false),
+          ];
+          const seenUrls = new Set<string>();
+          const derived: {
+            id?: number;
+            image_url: string;
+            media_id?: number | null;
+            sort_order: number;
+            is_primary: boolean;
+          }[] = [];
+
+          for (const v of orderedVariants) {
+            const url = v.image_url?.trim();
+            if (!url || seenUrls.has(url)) continue;
+            seenUrls.add(url);
+            const matchedMeta = existingImageMetaByUrl.get(url);
+            derived.push({
+              id: matchedMeta?.id,
+              image_url: url,
+              media_id: matchedMeta?.media_id ?? null,
+              sort_order: derived.length,
+              is_primary: derived.length === 0,
+            });
+            if (derived.length >= 8) break;
+          }
+          return derived;
+        })()
+      : images.map((img, idx) => ({
+          id: img.id,
+          image_url: img.image_url,
+          media_id: img.media_id ?? null,
+          sort_order: idx,
+          is_primary: img.is_primary,
+        }));
 
     const payload = {
       name: name.trim(),
-      sku: sku.trim(),
+      sku: sku.trim() || null,
       category_id: effectiveCategory,
       regular_price: regularNum,
       discount_price: discountNum,
@@ -2542,9 +2896,11 @@ function SellerProductFormModal({
       status: finalStatus,
       is_featured: isFeatured,
       free_shipping: freeShipping,
-      short_description: shortDescription.trim() || null,
       description: description.trim() || null,
+      specifications: Object.keys(cleanSpecs).length > 0 ? cleanSpecs : null,
       images: normalizedImages,
+      attributes: hasVariants ? normalizedAttributes : [],
+      variants: hasVariants ? normalizedVariants : [],
     };
 
     const primaryImg =
@@ -2562,17 +2918,29 @@ function SellerProductFormModal({
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, ''),
-      sku: payload.sku,
-      regular_price: String(payload.regular_price),
-      discount_price:
-        payload.discount_price !== null ? String(payload.discount_price) : null,
-      stock_quantity: payload.stock_quantity,
+      sku: payload.sku || 'AUTO-SKU',
+      regular_price: String(regularNum),
+      discount_price: discountNum !== null ? String(discountNum) : null,
+      stock_quantity: stockNum,
       low_stock_threshold: payload.low_stock_threshold,
       status: payload.status,
       is_featured: payload.is_featured,
       free_shipping: payload.free_shipping,
-      short_description: payload.short_description,
       description: payload.description,
+      specifications: payload.specifications,
+      attributes: payload.attributes,
+      variants: payload.variants.map((v, idx) => ({
+        id: v.id ?? -(idx + 1),
+        name: v.name,
+        sku: v.sku ?? null,
+        price: v.price,
+        compare_at_price: v.compare_at_price ?? null,
+        stock_quantity: v.stock_quantity,
+        image_url: v.image_url ?? null,
+        attributes: v.attributes ?? null,
+        is_active: v.is_active !== false,
+        sort_order: v.sort_order ?? idx,
+      })),
       category: matchedCategory
         ? { id: matchedCategory.id, name: matchedCategory.name }
         : null,
@@ -2642,6 +3010,26 @@ function SellerProductFormModal({
     }
   };
 
+  const selectedCategoryObj = categories.find(
+    (c) => String(c.id) === categoryId,
+  );
+  const categoryPreset = resolveCategoryPreset(
+    selectedCategoryObj?.slug || selectedCategoryObj?.name,
+  );
+
+  const activeVariantDrafts = variantRows.filter((r) => r.is_active);
+  const activeVariantPrices = activeVariantDrafts
+    .map((r) => Number(r.price))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  const variantMinPrice =
+    activeVariantPrices.length > 0 ? Math.min(...activeVariantPrices) : 0;
+  const variantMaxPrice =
+    activeVariantPrices.length > 0 ? Math.max(...activeVariantPrices) : 0;
+  const variantTotalStock = activeVariantDrafts.reduce(
+    (sum, r) => sum + Math.max(0, Number(r.stock_quantity) || 0),
+    0,
+  );
+
   const parsedRegular = Number(regularPrice) || 0;
   const parsedDiscount = Number(discountPrice) || 0;
   const effectivePrice =
@@ -2673,8 +3061,8 @@ function SellerProductFormModal({
       open={open}
       onClose={handleCancelClose}
       title={isEdit ? 'Edit product' : 'Add new product'}
-      subtitle="Create a product listing with pricing, product media, inventory, and SEO preview."
-      widthClass="max-w-[960px]"
+      subtitle="Create a listing with options, pricing, photos, specs, and inventory."
+      fullscreen
       footer={
         <div className="w-full flex flex-nowrap items-center justify-end gap-2">
           <SellerToolbarButton disabled={saving} onClick={handleCancelClose}>
@@ -2706,9 +3094,9 @@ function SellerProductFormModal({
             e.preventDefault();
             void submitProduct();
           }}
-          className="flex flex-col gap-2.5"
+          className="flex flex-col gap-3 max-w-[1440px] mx-auto w-full"
         >
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)] gap-2.5 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,2.25fr)_minmax(320px,380px)] gap-4 items-start">
             <div className="flex flex-col gap-2.5">
               <SellerCard padding="md" className="flex flex-col gap-3">
                 <h2 className="text-[14.5px] font-semibold text-[#111111]">
@@ -2728,23 +3116,35 @@ function SellerProductFormModal({
                     className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
                   />
                 </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-[#111111]">
-                    Short summary
-                  </span>
-                  <input
-                    type="text"
-                    maxLength={255}
-                    value={shortDescription}
-                    onChange={(e) => setShortDescription(e.target.value)}
-                    placeholder="One-line highlight displayed on product cards"
-                    className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-[#111111]">
-                    Product description
-                  </span>
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[12px] font-semibold text-[#111111]">
+                      Product description
+                    </span>
+                    {categoryPreset.descriptionTemplates.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] text-[#8a8a8a]">
+                          Insert template:
+                        </span>
+                        {categoryPreset.descriptionTemplates.map((tpl) => (
+                          <button
+                            key={tpl.label}
+                            type="button"
+                            onClick={() =>
+                              setDescription((prev) =>
+                                prev.trim()
+                                  ? `${prev.trim()}\n\n${tpl.content}`
+                                  : tpl.content,
+                              )
+                            }
+                            className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#ffefe6] text-[#ff6e20] hover:bg-[#ff6e20] hover:text-white transition-colors cursor-pointer"
+                          >
+                            + {tpl.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                   <textarea
                     rows={4}
                     value={description}
@@ -2752,9 +3152,16 @@ function SellerProductFormModal({
                     placeholder="Detailed specifications, warranty coverage, what's in the box..."
                     className="border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] p-3 text-[13px] outline-none"
                   />
-                </label>
+                </div>
               </SellerCard>
 
+              <SellerSpecsEditor
+                specs={specRows}
+                onChangeSpecs={setSpecRows}
+                categoryPreset={categoryPreset}
+              />
+
+              {!hasVariants && (
               <SellerCard padding="sm" className="flex flex-col gap-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -2774,7 +3181,16 @@ function SellerProductFormModal({
                   {images.map((img, idx) => (
                     <div
                       key={`${img.id ?? 'new'}-${img.image_url}-${idx}`}
-                      className={`relative border rounded-[10px] p-1.5 w-[114px] flex flex-col gap-1.5 ${
+                      draggable
+                      onDragStart={(e) => {
+                        e.dataTransfer.setData(
+                          'application/x-kova-image-url',
+                          img.image_url,
+                        );
+                        e.dataTransfer.effectAllowed = 'copy';
+                      }}
+                      title="Drag onto a color option below to assign"
+                      className={`relative border rounded-[10px] p-1.5 w-[114px] flex flex-col gap-1.5 cursor-grab active:cursor-grabbing ${
                         img.is_primary
                           ? 'border-[#ff6e20] bg-[#fff8f4]'
                           : 'border-[#ececec] bg-white'
@@ -2854,86 +3270,148 @@ function SellerProductFormModal({
                   )}
                 </div>
               </SellerCard>
+              )}
 
-              <SellerCard padding="md" className="flex flex-col gap-3">
-                <div>
-                  <h2 className="text-[14.5px] font-semibold text-[#111111]">
-                    Pricing
-                  </h2>
-                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                    Set regular and optional promotional prices in USD.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-[#111111]">
-                      Regular price (USD)
-                    </span>
-                    <input
-                      type="number"
-                      required
-                      step="0.01"
-                      min={0}
-                      value={regularPrice}
-                      onChange={(e) => setRegularPrice(e.target.value)}
-                      placeholder="0.00"
-                      className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
-                    />
-                  </label>
+              <SellerVariantBuilder
+                enabled={hasVariants}
+                onToggleEnabled={setHasVariants}
+                attributes={variantAttributes}
+                onChangeAttributes={setVariantAttributes}
+                variants={variantRows}
+                onChangeVariants={setVariantRows}
+                productImages={[]}
+                onUploadVariantImage={handleUploadVariantImage}
+                categoryPreset={categoryPreset}
+                basePrice={regularPrice}
+                onShowToast={showToast}
+              />
 
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-[#111111]">
-                      Sale / Discount price (USD, optional)
+              {!hasVariants ? (
+                <SellerCard padding="md" className="flex flex-col gap-3">
+                  <div>
+                    <h2 className="text-[14.5px] font-semibold text-[#111111]">
+                      Pricing
+                    </h2>
+                    <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                      Set regular and optional promotional prices in USD.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-[12px] font-semibold text-[#111111]">
+                        Regular price (USD)
+                      </span>
+                      <input
+                        type="number"
+                        required
+                        step="0.01"
+                        min={0}
+                        value={regularPrice}
+                        onChange={(e) => setRegularPrice(e.target.value)}
+                        placeholder="0.00"
+                        className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
+                      />
+                    </label>
+
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-[12px] font-semibold text-[#111111]">
+                        Sale / Discount price (USD, optional)
+                      </span>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min={0}
+                        value={discountPrice}
+                        onChange={(e) => setDiscountPrice(e.target.value)}
+                        placeholder="Optional promo price"
+                        className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
+                      />
+                      <span className="text-[11px] text-[#029500] font-medium">
+                        {discountPct > 0
+                          ? `Shows -${discountPct}% discount ($${effectivePrice.toFixed(2)} USD)`
+                          : 'Leave blank if not on sale'}
+                      </span>
+                    </label>
+                  </div>
+                </SellerCard>
+              ) : (
+                <SellerCard padding="md" className="flex flex-col gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-[14.5px] font-semibold text-[#111111]">
+                        Pricing &amp; stock synced from variants
+                      </h2>
+                      <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                        Catalog price and inventory automatically reflect your
+                        active variant prices and stock.
+                      </p>
+                    </div>
+                    <span className="text-[15px] font-bold text-[#ff6e20] tabular-nums">
+                      {variantMinPrice > 0
+                        ? variantMaxPrice > variantMinPrice + 0.001
+                          ? `$${variantMinPrice.toFixed(2)} – $${variantMaxPrice.toFixed(2)}`
+                          : `$${variantMinPrice.toFixed(2)}`
+                        : '$0.00'}
                     </span>
-                    <input
-                      type="number"
-                      step="0.01"
-                      min={0}
-                      value={discountPrice}
-                      onChange={(e) => setDiscountPrice(e.target.value)}
-                      placeholder="Optional promo price"
-                      className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
-                    />
-                    <span className="text-[11px] text-[#029500] font-medium">
-                      {discountPct > 0
-                        ? `Shows -${discountPct}% discount ($${effectivePrice.toFixed(2)} USD)`
-                        : 'Leave blank if not on sale'}
-                    </span>
-                  </label>
-                </div>
-              </SellerCard>
+                  </div>
+                </SellerCard>
+              )}
 
               <SellerCard padding="md" className="flex flex-col gap-3">
                 <h2 className="text-[14.5px] font-semibold text-[#111111]">
                   Inventory &amp; SKU
                 </h2>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-[#111111]">
-                      SKU
-                    </span>
+                <div
+                  className={`grid grid-cols-1 ${hasVariants ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-4`}
+                >
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[12px] font-semibold text-[#111111]">
+                        Base SKU (optional)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSku(generateClientSku(name || 'PRODUCT'))
+                        }
+                        className="text-[11px] font-semibold text-[#ff6e20] hover:underline cursor-pointer"
+                      >
+                        Auto-generate
+                      </button>
+                    </div>
                     <input
                       type="text"
-                      required
                       value={sku}
                       onChange={(e) => setSku(e.target.value)}
-                      placeholder="e.g. KT-AUD-001"
+                      placeholder="Auto-generated if left blank"
                       className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] font-mono outline-none"
                     />
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-[#111111]">
-                      Stock quantity
-                    </span>
-                    <input
-                      type="number"
-                      required
-                      min={0}
-                      value={stockQuantity}
-                      onChange={(e) => setStockQuantity(e.target.value)}
-                      className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
-                    />
-                  </label>
+                  </div>
+                  {!hasVariants ? (
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-[12px] font-semibold text-[#111111]">
+                        Stock quantity
+                      </span>
+                      <input
+                        type="number"
+                        required
+                        min={0}
+                        value={stockQuantity}
+                        onChange={(e) => setStockQuantity(e.target.value)}
+                        className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
+                      />
+                    </label>
+                  ) : (
+                    <div className="flex flex-col gap-1.5">
+                      <span className="text-[12px] font-semibold text-[#111111]">
+                        Total variant stock
+                      </span>
+                      <div className="h-[38px] bg-[#fafafa] border border-[#ececec] rounded-[10px] px-3.5 flex items-center text-[13px] font-semibold text-[#111111] tabular-nums">
+                        {variantTotalStock} units across{' '}
+                        {activeVariantDrafts.length} active
+                      </div>
+                    </div>
+                  )}
                   <label className="flex flex-col gap-1.5">
                     <span className="text-[12px] font-semibold text-[#111111]">
                       Low stock threshold
@@ -3049,11 +3527,72 @@ function SellerProductFormModal({
                 </label>
               </SellerCard>
 
-              <SellerCard padding="md" className="flex flex-col gap-2">
+              <SellerCard padding="md" className="flex flex-col gap-2.5">
                 <h2 className="text-[14.5px] font-semibold text-[#111111]">
-                  Search engine preview
+                  Buyer &amp; search preview
                 </h2>
-                <p className="text-[13.5px] font-semibold text-[#ff6e20] truncate">
+                <div className="bg-[#fafafa] border border-[#ececec] rounded-[10px] p-2.5 flex items-center gap-2.5">
+                  <div className="w-12 h-12 rounded-[8px] bg-white border border-[#ececec] overflow-hidden shrink-0 flex items-center justify-center">
+                    {(() => {
+                      const previewImg = hasVariants
+                        ? activeVariantDrafts.find((v) => v.image_url)
+                            ?.image_url ??
+                          (images.find((i) => i.is_primary) ?? images[0])
+                            ?.image_url
+                        : (images.find((i) => i.is_primary) ?? images[0])
+                            ?.image_url;
+                      return previewImg ? (
+                        <img
+                          src={previewImg}
+                          alt=""
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <FigmaIcon
+                          name="package"
+                          className="w-5 h-5 text-[#979797]"
+                        />
+                      );
+                    })()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12.5px] font-semibold text-[#111111] truncate">
+                      {name.trim() || 'Your product title'}
+                    </p>
+                    <p className="text-[13px] font-bold text-[#ff6e20] tabular-nums">
+                      {hasVariants
+                        ? variantMinPrice > 0
+                          ? variantMaxPrice > variantMinPrice + 0.001
+                            ? `$${variantMinPrice.toFixed(2)} – $${variantMaxPrice.toFixed(2)}`
+                            : `$${variantMinPrice.toFixed(2)}`
+                          : '$0.00'
+                        : `$${effectivePrice.toFixed(2)}`}
+                    </p>
+                    {hasVariants && variantAttributes[0]?.values.length > 0 && (
+                      <div className="flex items-center gap-1 mt-1">
+                        {isColorAttributeName(variantAttributes[0].name)
+                          ? variantAttributes[0].values
+                              .slice(0, 5)
+                              .map((val) => {
+                                const hex = getColorSwatchHex(val);
+                                return hex ? (
+                                  <span
+                                    key={val}
+                                    title={val}
+                                    className="w-2.5 h-2.5 rounded-full border border-black/15"
+                                    style={{ backgroundColor: hex }}
+                                  />
+                                ) : null;
+                              })
+                          : null}
+                        <span className="text-[10.5px] text-[#767676]">
+                          {activeVariantDrafts.length} options
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <p className="text-[13px] font-semibold text-[#ff6e20] truncate">
                   {name.trim() || 'Your product title'} |{' '}
                   {user?.store?.name || 'Kova Store'}
                 </p>
@@ -3061,9 +3600,8 @@ function SellerProductFormModal({
                   www.kovashops.store/product/{previewSlug || 'product-slug'}
                 </p>
                 <p className="text-[12px] text-[#767676] line-clamp-2 leading-relaxed">
-                  {shortDescription.trim() ||
-                    description.trim() ||
-                    'Add a clear summary so Cambodia buyers find your listing faster.'}
+                  {description.trim() ||
+                    'Add a clear description so Cambodia buyers find your listing faster.'}
                 </p>
               </SellerCard>
             </div>
@@ -3107,6 +3645,7 @@ export function SellerInventoryPage() {
   const [loading, setLoading] = useState(true);
 
   const [selectedProductId, setSelectedProductId] = useState<number>(0);
+  const [selectedVariantId, setSelectedVariantId] = useState<number>(0);
   const [type, setType] = useState<'restock' | 'adjustment'>('restock');
   const [qtyChange, setQtyChange] = useState('10');
   const [notes, setNotes] = useState('');
@@ -3220,9 +3759,23 @@ export function SellerInventoryPage() {
     : filteredMovements;
 
   const selectedProduct = products.find((p) => p.id === selectedProductId);
+  const activeVariants = useMemo(
+    () =>
+      (selectedProduct?.variants || []).filter((v) => v.is_active !== false),
+    [selectedProduct],
+  );
+  const effectiveVariant =
+    activeVariants.find((v) => v.id === selectedVariantId) ??
+    activeVariants[0] ??
+    null;
   const deltaNum = Number(qtyChange) || 0;
+  const baseStockForProjection = effectiveVariant
+    ? effectiveVariant.stock_quantity
+    : selectedProduct
+      ? selectedProduct.stock_quantity
+      : 0;
   const projectedStock = selectedProduct
-    ? Math.max(0, selectedProduct.stock_quantity + deltaNum)
+    ? Math.max(0, baseStockForProjection + deltaNum)
     : 0;
 
   const handleAdjust = async (e: React.FormEvent) => {
@@ -3237,7 +3790,12 @@ export function SellerInventoryPage() {
       showToast('Enter a valid non-zero whole number for quantity change.');
       return;
     }
+    if (activeVariants.length > 0 && !effectiveVariant) {
+      showToast('Select a variant to adjust stock.');
+      return;
+    }
     const targetProductId = selectedProductId;
+    const targetVariantId = effectiveVariant ? effectiveVariant.id : null;
     const targetDelta = deltaNum;
     const targetType = type;
     const targetNotes = notes.trim() || undefined;
@@ -3251,16 +3809,31 @@ export function SellerInventoryPage() {
         label: 'Adjust inventory stock',
         applyOptimistic: () => {
           setProducts((prev) =>
-            prev.map((p) =>
-              p.id === targetProductId
-                ? { ...p, stock_quantity: nextStock }
-                : p,
-            ),
+            prev.map((p) => {
+              if (p.id !== targetProductId) return p;
+              if (targetVariantId && Array.isArray(p.variants)) {
+                const updatedVariants = p.variants.map((v) =>
+                  v.id === targetVariantId
+                    ? { ...v, stock_quantity: nextStock }
+                    : v,
+                );
+                const totalActiveStock = updatedVariants
+                  .filter((v) => v.is_active !== false)
+                  .reduce((sum, v) => sum + v.stock_quantity, 0);
+                return {
+                  ...p,
+                  variants: updatedVariants,
+                  stock_quantity: totalActiveStock,
+                };
+              }
+              return { ...p, stock_quantity: nextStock };
+            }),
           );
         },
         commit: () =>
           storeOwnerApi.adjustStock({
             product_id: targetProductId,
+            variant_id: targetVariantId,
             quantity_change: targetDelta,
             type: targetType,
             notes: targetNotes,
@@ -3280,11 +3853,12 @@ export function SellerInventoryPage() {
           method: 'POST',
           body: {
             product_id: targetProductId,
+            variant_id: targetVariantId,
             quantity_change: targetDelta,
             type: targetType,
             notes: targetNotes,
           },
-          dedupeKey: `seller-inventory-adjust-${targetProductId}`,
+          dedupeKey: `seller-inventory-adjust-${targetProductId}-${targetVariantId ?? 'base'}`,
         },
         onReconcileAfterOffline: () => {
           void loadData();
@@ -3489,9 +4063,10 @@ export function SellerInventoryPage() {
                           <td>
                             <p className="font-medium text-[#111111] leading-snug">
                               {m.product?.name || `Product #${m.product_id}`}
+                              {m.variant?.name ? ` (${m.variant.name})` : ''}
                             </p>
                             <p className="text-[11.5px] font-mono text-[#8a8a8a] leading-tight mt-0.5">
-                              {m.product?.sku}
+                              {m.variant?.sku || m.product?.sku}
                             </p>
                           </td>
                           <td>
@@ -3585,6 +4160,10 @@ export function SellerInventoryPage() {
                                 </p>
                                 <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
                                   {p.category?.name || 'General'}
+                                  {Array.isArray(p.variants) &&
+                                  p.variants.length > 0
+                                    ? ` · ${p.variants.filter((v) => v.is_active !== false).length} options`
+                                    : ''}
                                 </p>
                               </div>
                             </div>
@@ -3612,6 +4191,10 @@ export function SellerInventoryPage() {
                               type="button"
                               onClick={() => {
                                 setSelectedProductId(p.id);
+                                setSelectedVariantId(
+                                  p.variants?.find((v) => v.is_active !== false)
+                                    ?.id ?? 0,
+                                );
                                 setType(
                                   isOut || isLow ? 'restock' : 'adjustment',
                                 );
@@ -3682,7 +4265,15 @@ export function SellerInventoryPage() {
                 required
                 ariaLabel="Product"
                 value={String(selectedProductId)}
-                onChange={(val) => setSelectedProductId(Number(val))}
+                onChange={(val) => {
+                  const nextProdId = Number(val);
+                  setSelectedProductId(nextProdId);
+                  const nextProd = products.find((p) => p.id === nextProdId);
+                  setSelectedVariantId(
+                    nextProd?.variants?.find((v) => v.is_active !== false)
+                      ?.id ?? 0,
+                  );
+                }}
                 options={
                   products.length === 0
                     ? [{ value: '0', label: 'No products yet' }]
@@ -3694,6 +4285,25 @@ export function SellerInventoryPage() {
                 className="kova-seller-select h-[38px] border border-[#ececec] rounded-[10px] px-3 text-[13px] bg-white outline-none"
               />
             </label>
+
+            {activeVariants.length > 0 && (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12px] font-semibold text-[#111111]">
+                  Variant option
+                </span>
+                <SelectDropdown
+                  required
+                  ariaLabel="Variant option"
+                  value={String(effectiveVariant?.id ?? 0)}
+                  onChange={(val) => setSelectedVariantId(Number(val))}
+                  options={activeVariants.map((v) => ({
+                    value: String(v.id),
+                    label: `${v.name} (${v.stock_quantity} left)`,
+                  }))}
+                  className="kova-seller-select h-[38px] border border-[#ececec] rounded-[10px] px-3 text-[13px] bg-white outline-none"
+                />
+              </label>
+            )}
 
             <label className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold text-[#111111]">

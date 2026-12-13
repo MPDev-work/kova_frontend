@@ -6,6 +6,7 @@ import { CartDrawerSkeleton } from './Skeleton';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useStore } from '../context/StoreContext';
 import { useConfirmDelete } from '../context/ConfirmDeleteContext';
+import { formatVariantOptions } from '../data/productPresets';
 import { formatRiel } from '../utils/currency';
 import {
   computeCouponForSelection,
@@ -506,11 +507,17 @@ export function CartDrawer({
                             </button>
                           </div>
 
-                          {item.variant_name && (
-                            <p className="text-[11.5px] text-[#767676] truncate">
-                              Variant: {item.variant_name}
-                            </p>
-                          )}
+                          {(() => {
+                            const optLabel = formatVariantOptions(
+                              item.variant_attributes,
+                              item.variant_name,
+                            );
+                            return optLabel ? (
+                              <p className="text-[11.5px] text-[#767676] truncate">
+                                {optLabel}
+                              </p>
+                            ) : null;
+                          })()}
 
                           {outOfStock ? (
                             <p className="text-[11.5px] font-medium text-[#e5322d]">

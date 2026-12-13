@@ -12,17 +12,33 @@ export function Layout() {
   const { pathname, search } = useLocation();
   const dashboardPath = isSignedIn ? getUserDashboardPath(user) : null;
   const hideFooter = pathname === '/products';
+  const isProductDetailPage = pathname.startsWith('/product/');
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, search]);
+
+  useEffect(() => {
+    if (!isProductDetailPage) {
+      document.body.style.backgroundColor = '';
+      return;
+    }
+    document.body.style.backgroundColor = '#ffffff';
+    return () => {
+      document.body.style.backgroundColor = '';
+    };
+  }, [isProductDetailPage]);
 
   if (dashboardPath) {
     return <Navigate to={dashboardPath} replace />;
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F5F5F5] text-black pb-[60px] md:pb-0">
+    <div
+      className={`min-h-screen flex flex-col text-black pb-[60px] md:pb-0 ${
+        isProductDetailPage ? 'bg-white' : 'bg-[#F5F5F5]'
+      }`}
+    >
       <Header />
       <main className="flex-1 w-full md:px-[46px] min-[1560px]:pr-0">
         <Suspense fallback={<StorefrontRouteSkeleton pathname={pathname} />}>

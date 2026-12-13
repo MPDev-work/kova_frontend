@@ -221,8 +221,6 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       if (q) {
         const matchesQuery =
           p.name.toLowerCase().includes(q) ||
-          (p.short_description &&
-            p.short_description.toLowerCase().includes(q)) ||
           (p.description && p.description.toLowerCase().includes(q)) ||
           p.category_name.toLowerCase().includes(q) ||
           p.store_name.toLowerCase().includes(q) ||
@@ -238,14 +236,14 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       if (similarLower) {
         let score = 0;
         const nameLower = p.name.toLowerCase();
-        const shortLower = (p.short_description || '').toLowerCase();
+        const descLower = (p.description || '').toLowerCase();
 
         if (nameLower.includes(similarLower)) {
           score += 100;
         }
         for (const token of similarTokens) {
           if (nameLower.includes(token)) score += 15;
-          else if (shortLower.includes(token)) score += 6;
+          else if (descLower.includes(token)) score += 6;
         }
         if (matchesCat) {
           score += 20;

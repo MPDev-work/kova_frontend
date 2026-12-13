@@ -850,7 +850,22 @@ export function MyOrdersPage() {
                           <p className="text-[13.5px] font-medium text-black leading-snug">
                             {item.product_name}
                           </p>
-                          <p className="text-[11.5px] text-[#767676]">
+                          {item.attributes_snapshot &&
+                            Object.keys(item.attributes_snapshot).length > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {Object.entries(item.attributes_snapshot).map(
+                                  ([attrKey, attrVal]) => (
+                                    <span
+                                      key={attrKey}
+                                      className="inline-flex items-center px-2 py-[1px] rounded-full bg-[#f7f7f7] border border-[#ececec] text-[10.5px] text-[#555555]"
+                                    >
+                                      {attrKey}: {attrVal}
+                                    </span>
+                                  ),
+                                )}
+                              </div>
+                            )}
+                          <p className="text-[11.5px] text-[#767676] mt-0.5">
                             Qty {item.quantity} · ${item.unit_price.toFixed(2)}{' '}
                             each
                           </p>
@@ -1303,7 +1318,22 @@ export function OrderDetailsPage() {
                       <p className="text-[14px] font-medium text-black">
                         {item.product_name}
                       </p>
-                      <p className="text-[12px] text-[#767676]">
+                      {item.attributes_snapshot &&
+                        Object.keys(item.attributes_snapshot).length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {Object.entries(item.attributes_snapshot).map(
+                              ([attrKey, attrVal]) => (
+                                <span
+                                  key={attrKey}
+                                  className="inline-flex items-center px-2 py-[1px] rounded-full bg-[#f7f7f7] border border-[#ececec] text-[10.5px] text-[#555555]"
+                                >
+                                  {attrKey}: {attrVal}
+                                </span>
+                              ),
+                            )}
+                          </div>
+                        )}
+                      <p className="text-[12px] text-[#767676] mt-0.5">
                         Qty {item.quantity} · ${item.unit_price.toFixed(2)} each
                       </p>
                     </div>

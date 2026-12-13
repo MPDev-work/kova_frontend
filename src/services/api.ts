@@ -14,6 +14,7 @@ import type {
   OrderRecord,
   PlatformSettings,
   Product,
+  ProductAttributeOption,
   Promotion,
   Province,
   ReviewItem,
@@ -548,11 +549,39 @@ export function normalizeProduct(rawInput: unknown): Product {
         )
       : 0;
 
+  const variants = asArray(raw.variants).map((entry) => {
+    const v = asRecord(entry) ?? {};
+    const attrsRec = asRecord(v.attributes);
+    const attributes: Record<string, string> | null = attrsRec
+      ? Object.fromEntries(
+          Object.entries(attrsRec).map(([k, val]) => [k, String(val)]),
+        )
+      : null;
+    const compareRaw = asNumber(v.compare_at_price, 0);
+    return {
+      id: asNumber(v.id, 0),
+      name: asString(v.name, 'Default') || 'Default',
+      sku: asNullableString(v.sku),
+      price: asNumber(v.price, effectivePrice),
+      compare_at_price: compareRaw > 0 ? compareRaw : null,
+      stock_quantity: asNumber(v.stock_quantity, 0),
+      image_url: asNullableString(v.image_url),
+      attributes,
+      is_active: v.is_active !== false,
+      sort_order: asNumber(v.sort_order, 0),
+    };
+  });
+
   const rawImages = asArray(raw.images);
+  const firstVariantImg =
+    variants.find((v) => v.is_active !== false && v.image_url)?.image_url ??
+    variants.find((v) => v.image_url)?.image_url ??
+    null;
   const primaryImg: string | null =
     extractImageUrl(raw.primary_image) ||
     extractImageUrl(raw.primaryImage) ||
     extractImageUrl(rawImages[0]) ||
+    firstVariantImg ||
     null;
 
   const galleryUrls: string[] = rawImages
@@ -563,25 +592,7 @@ export function normalizeProduct(rawInput: unknown): Product {
     galleryUrls.unshift(primaryImg);
   }
 
-  const variants = asArray(raw.variants).map((entry) => {
-    const v = asRecord(entry) ?? {};
-    const attrsRec = asRecord(v.attributes);
-    const attributes: Record<string, string> | null = attrsRec
-      ? Object.fromEntries(
-          Object.entries(attrsRec).map(([k, val]) => [k, String(val)]),
-        )
-      : null;
-    return {
-      id: asNumber(v.id, 0),
-      name: asString(v.name, 'Default') || 'Default',
-      sku: asNullableString(v.sku),
-      price: asNumber(v.price, effectivePrice),
-      stock_quantity: asNumber(v.stock_quantity, 0),
-      image_url: asNullableString(v.image_url) ?? primaryImg,
-      attributes,
-    };
-  });
-
+  const attributeOptions: ProductAttributeOption[] = [];
   const specs: Record<string, string> = {};
   const specsRec = asRecord(raw.specifications);
   if (specsRec) {
@@ -591,10 +602,41 @@ export function normalizeProduct(rawInput: unknown): Product {
   }
   asArray(raw.attributes).forEach((entry) => {
     const a = asRecord(entry);
-    if (a?.name && a?.value) specs[String(a.name)] = String(a.value);
+    if (!a?.name) return;
+    if (Array.isArray(a.values)) {
+      const vals = a.values
+        .map((val) => String(val).trim())
+        .filter((val) => val.length > 0);
+      if (vals.length > 0) {
+        attributeOptions.push({
+          id: a.id ? asNumber(a.id, 0) || undefined : undefined,
+          name: String(a.name).trim(),
+          values: vals,
+        });
+      }
+    } else if (a.value) {
+      specs[String(a.name)] = String(a.value);
+    }
   });
 
+  const activeVariants = variants.filter((v) => v.is_active !== false);
+  const minPrice =
+    activeVariants.length > 0
+      ? Math.min(...activeVariants.map((v) => v.price))
+      : effectivePrice;
+  const maxPrice =
+    activeVariants.length > 0
+      ? Math.max(...activeVariants.map((v) => v.price))
+      : effectivePrice;
+  const hasPriceRange =
+    activeVariants.length > 1 && maxPrice > minPrice + 0.001;
+  const resolvedPrice = activeVariants.length > 0 ? minPrice : effectivePrice;
+
   const stock = asNumber(raw.stock_quantity, 0);
+  const inStock =
+    activeVariants.length > 0
+      ? activeVariants.some((v) => v.stock_quantity > 0)
+      : stock > 0;
   const storeRec = asRecord(raw.store);
   const catRec = asRecord(raw.category);
   const avgRating = asNumber(raw.reviews_avg_rating, 0);
@@ -605,13 +647,15 @@ export function normalizeProduct(rawInput: unknown): Product {
     sku: asNullableString(raw.sku),
     name: asString(raw.name),
     description: asNullableString(raw.description),
-    short_description: asNullableString(raw.short_description),
     regular_price: regular,
     discount_price: discount,
-    price: effectivePrice,
+    price: resolvedPrice,
+    min_price: minPrice,
+    max_price: maxPrice,
+    has_price_range: hasPriceRange,
     discount_percent: discountPercent,
     stock_quantity: stock,
-    in_stock: stock > 0,
+    in_stock: inStock,
     is_featured: Boolean(raw.is_featured),
     free_shipping: Boolean(raw.free_shipping),
     has_free_delivery: Boolean(raw.has_free_delivery ?? raw.free_shipping),
@@ -627,6 +671,7 @@ export function normalizeProduct(rawInput: unknown): Product {
     category_slug: asString(catRec?.slug),
     rating: avgRating > 0 ? Number(avgRating.toFixed(1)) : 0,
     reviews_count: asNumber(raw.reviews_count, 0),
+    attributes: attributeOptions,
     variants,
     specifications: specs,
     seo_title: asNullableString(raw.seo_title),
@@ -674,16 +719,28 @@ export function normalizeOrder(rawInput: unknown): OrderRecord {
       items: asArray(c.items).map((itemEntry) => {
         const i = asRecord(itemEntry) ?? {};
         const prodRec = asRecord(i.product);
+        const variantRec = asRecord(i.variant);
+        const snapRec = asRecord(i.attributes_snapshot);
+        const attributes_snapshot: Record<string, string> | null = snapRec
+          ? Object.fromEntries(
+              Object.entries(snapRec).map(([k, val]) => [k, String(val)]),
+            )
+          : null;
         return {
           id: asNumber(i.id, 0),
           product_id: i.product_id ? asNumber(i.product_id, 0) || null : null,
+          product_variant_id: i.product_variant_id
+            ? asNumber(i.product_variant_id, 0) || null
+            : null,
           product_name: asString(i.product_name),
           product_sku: asNullableString(i.product_sku),
           unit_price: asNumber(i.unit_price, 0),
           quantity: asNumber(i.quantity, 1),
           subtotal: asNumber(i.subtotal, 0),
           total: asNumber(i.total, 0),
+          attributes_snapshot,
           image:
+            extractImageUrl(variantRec?.image_url) ||
             extractImageUrl(prodRec?.primary_image) ||
             extractImageUrl(prodRec?.primaryImage) ||
             null,

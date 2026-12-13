@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
 import { ApiError, checkoutApi } from '../../services/api';
+import { formatVariantOptions } from '../../data/productPresets';
 import { formatRiel } from '../../utils/currency';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { KhqrModal } from '../../components/KhqrModal';
@@ -905,7 +906,13 @@ export function CheckoutPage() {
                             {item.product_name}
                           </p>
                           <p className="text-[12px] text-[#767676]">
-                            {item.variant_name ? `${item.variant_name} · ` : ''}
+                            {(() => {
+                              const optLabel = formatVariantOptions(
+                                item.variant_attributes,
+                                item.variant_name,
+                              );
+                              return optLabel ? `${optLabel} · ` : '';
+                            })()}
                             Qty {item.quantity}
                           </p>
                         </div>

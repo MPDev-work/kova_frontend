@@ -841,7 +841,6 @@ export interface SellerProductItem {
   category_id?: number | null;
   subcategory_id?: number | null;
   description?: string | null;
-  short_description?: string | null;
   regular_price: number | string;
   discount_price?: number | string | null;
   stock_quantity: number;
@@ -881,9 +880,12 @@ export interface SellerProductItem {
     name: string;
     sku?: string | null;
     price: number | string;
+    compare_at_price?: number | string | null;
     stock_quantity: number;
     image_url?: string | null;
     attributes?: Record<string, string> | null;
+    is_active?: boolean;
+    sort_order?: number;
   }[];
 }
 
@@ -949,11 +951,13 @@ export interface SellerOrderItem {
   created_at: string;
   items?: {
     id: number;
+    product_variant_id?: number | null;
     product_name: string;
     product_sku?: string | null;
     unit_price: number | string;
     quantity: number;
     total: number | string;
+    attributes_snapshot?: Record<string, string> | null;
   }[];
   bakong_transaction?: {
     bill_number: string;
@@ -1212,19 +1216,32 @@ export const storeOwnerApi = {
 
   async createProduct(payload: {
     name: string;
-    sku: string;
+    sku?: string | null;
     category_id?: number | null;
     brand_id?: number | null;
     description?: string | null;
-    short_description?: string | null;
-    regular_price: number;
+    regular_price?: number | null;
     discount_price?: number | null;
-    stock_quantity: number;
+    stock_quantity?: number | null;
     low_stock_threshold?: number;
     status: 'draft' | 'published' | 'archived';
     is_featured?: boolean;
     free_shipping?: boolean;
+    specifications?: Record<string, string> | null;
     images?: { image_url: string; media_id?: number | null; sort_order: number; is_primary: boolean }[];
+    attributes?: { name: string; values: string[] }[];
+    variants?: {
+      id?: number;
+      sku?: string | null;
+      name: string;
+      price: number;
+      compare_at_price?: number | null;
+      stock_quantity: number;
+      attributes?: Record<string, string> | null;
+      image_url?: string | null;
+      is_active?: boolean;
+      sort_order?: number;
+    }[];
   }) {
     return apiRequest<SellerProductItem>('/store-owner/products', {
       method: 'POST',
@@ -1236,24 +1253,37 @@ export const storeOwnerApi = {
     id: number,
     payload: {
       name?: string;
-      sku?: string;
+      sku?: string | null;
       category_id?: number | null;
       brand_id?: number | null;
       description?: string | null;
-      short_description?: string | null;
-      regular_price?: number;
+      regular_price?: number | null;
       discount_price?: number | null;
-      stock_quantity?: number;
+      stock_quantity?: number | null;
       low_stock_threshold?: number;
       status?: 'draft' | 'published' | 'archived';
       is_featured?: boolean;
       free_shipping?: boolean;
+      specifications?: Record<string, string> | null;
       images?: {
         id?: number;
         image_url: string;
         media_id?: number | null;
         sort_order: number;
         is_primary: boolean;
+      }[];
+      attributes?: { name: string; values: string[] }[];
+      variants?: {
+        id?: number;
+        sku?: string | null;
+        name: string;
+        price: number;
+        compare_at_price?: number | null;
+        stock_quantity: number;
+        attributes?: Record<string, string> | null;
+        image_url?: string | null;
+        is_active?: boolean;
+        sort_order?: number;
       }[];
     },
   ) {
@@ -1279,11 +1309,16 @@ export const storeOwnerApi = {
 
   async adjustStock(payload: {
     product_id: number;
+    variant_id?: number | null;
     quantity_change: number;
     type: 'restock' | 'adjustment';
     notes?: string;
   }) {
-    return apiRequest<{ movement: InventoryMovementItem; current_stock: number }>(
+    return apiRequest<{
+      movement: InventoryMovementItem;
+      current_stock: number;
+      variant_stock?: number | null;
+    }>(
       '/store-owner/inventory/adjust',
       {
         method: 'POST',

@@ -4,6 +4,7 @@ import { FigmaIcon } from '../../components/FigmaIcon';
 import { useClientDrawer } from '../../context/ClientDrawerContext';
 import { useStore } from '../../context/StoreContext';
 import { useConfirmDelete } from '../../context/ConfirmDeleteContext';
+import { formatVariantOptions } from '../../data/productPresets';
 import { formatRiel } from '../../utils/currency';
 import { CartSkeleton } from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
@@ -449,11 +450,17 @@ export function CartPage() {
                             {isVerified && <VerifiedBadge size="xs" />}
                           </div>
 
-                          {item.variant_name && (
-                            <p className="text-[11.5px] sm:text-[13px] text-[#767676] truncate">
-                              Variant: {item.variant_name}
-                            </p>
-                          )}
+                          {(() => {
+                            const optLabel = formatVariantOptions(
+                              item.variant_attributes,
+                              item.variant_name,
+                            );
+                            return optLabel ? (
+                              <p className="text-[11.5px] sm:text-[13px] text-[#767676] truncate">
+                                {optLabel}
+                              </p>
+                            ) : null;
+                          })()}
 
                           {outOfStock ? (
                             <p className="text-[11.5px] sm:text-[12px] font-medium text-[#e5322d]">
