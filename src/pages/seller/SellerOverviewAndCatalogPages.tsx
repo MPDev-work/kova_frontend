@@ -47,6 +47,7 @@ import { FigmaIcon, type FigmaIconName } from '../../components/FigmaIcon';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import {
   SellerOverviewSkeleton,
+  SellerProductDetailSkeleton,
   SellerStatsStripSkeleton,
   SellerTableSkeleton,
 } from '../../components/Skeleton';
@@ -1915,406 +1916,629 @@ export function SellerProductsPage() {
         open={Boolean(detailProduct) || detailLoading}
         onClose={closeProductDetail}
         title={detailProduct?.name || 'Product details'}
-        subtitle={
-          detailProduct
-            ? `SKU: ${detailProduct.sku} · ${detailProduct.category?.name || 'Uncategorized'}`
-            : 'Loading product information...'
-        }
-        widthClass="max-w-[860px]"
-        footer={
-          detailProduct ? (
-            <div className="w-full flex flex-wrap items-center justify-end gap-2">
-              <SellerPrimaryButton
-                onClick={() => {
-                  const targetId = detailProduct.id;
-                  closeProductDetail();
-                  openEditProductModal(targetId);
-                }}
-              >
-                <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
-                <span>Edit product</span>
-              </SellerPrimaryButton>
-              <SellerToolbarButton
-                disabled={deletingId === detailProduct.id}
-                onClick={() => handleDelete(detailProduct)}
-                className="!text-[#e5322d]"
-              >
-                <FigmaIcon name="trash" className="w-3.5 h-3.5" />
-                <span>Delete</span>
-              </SellerToolbarButton>
-            </div>
-          ) : undefined
+        fullscreen
+        hideCloseButton
+        headerActions={
+          <div className="flex flex-nowrap items-center gap-2">
+            <SellerToolbarButton
+              onClick={closeProductDetail}
+              className="!h-[32px] !px-3.5 !text-[12px] !rounded-full"
+            >
+              Close
+            </SellerToolbarButton>
+            {detailProduct && (
+              <>
+                <SellerToolbarButton
+                  disabled={deletingId === detailProduct.id}
+                  onClick={() => handleDelete(detailProduct)}
+                  className="!h-[32px] !px-3.5 !text-[12px] !rounded-full !text-[#e5322d]"
+                >
+                  <FigmaIcon name="trash" className="w-3.5 h-3.5" />
+                  <span>Delete</span>
+                </SellerToolbarButton>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetId = detailProduct.id;
+                    closeProductDetail();
+                    openEditProductModal(targetId);
+                  }}
+                  className="h-[32px] px-4 rounded-full bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                  <span>Edit Product</span>
+                </button>
+              </>
+            )}
+          </div>
         }
       >
         <SkeletonReveal
           loading={detailLoading && !detailProduct}
-          skeleton={<SellerTableSkeleton rows={4} />}
+          skeleton={<SellerProductDetailSkeleton />}
         >
-          {detailProduct ? (
-          (() => {
-            const p = detailProduct;
-            const {
-              regular,
-              discount,
-              effective,
-              minPrice,
-              maxPrice,
-              hasRange,
-              discountPct,
-            } = getSellerProductPriceInfo(p);
-            const low = p.stock_quantity <= (p.low_stock_threshold ?? 5);
-            const rating = p.reviews_avg_rating
-              ? Number(p.reviews_avg_rating)
-              : 0;
-            const reviewsCount = Number(p.reviews_count ?? 0);
-            const badge = getProductStockBadge(p);
+          {detailProduct
+            ? (() => {
+                const p = detailProduct;
+                const {
+                  regular,
+                  discount,
+                  effective,
+                  minPrice,
+                  maxPrice,
+                  hasRange,
+                  discountPct,
+                } = getSellerProductPriceInfo(p);
+                const low = p.stock_quantity <= (p.low_stock_threshold ?? 5);
+                const rating = p.reviews_avg_rating
+                  ? Number(p.reviews_avg_rating)
+                  : 0;
+                const reviewsCount = Number(p.reviews_count ?? 0);
+                const badge = getProductStockBadge(p);
+                const listingStatusBadge =
+                  p.status === 'published'
+                    ? { label: 'Active', tone: 'green' as const }
+                    : p.status === 'draft'
+                      ? { label: 'Draft', tone: 'amber' as const }
+                      : { label: 'Archived', tone: 'neutral' as const };
 
-            const gallery: { url: string; isPrimary?: boolean }[] = [];
-            if (Array.isArray(p.images) && p.images.length > 0) {
-              p.images.forEach((img) => {
-                if (
-                  img.image_url &&
-                  !gallery.some((g) => g.url === img.image_url)
-                ) {
+                const gallery: { url: string; isPrimary?: boolean }[] = [];
+                if (p.primary_image?.image_url) {
                   gallery.push({
-                    url: img.image_url,
-                    isPrimary: Boolean(img.is_primary),
+                    url: p.primary_image.image_url,
+                    isPrimary: true,
                   });
                 }
-              });
-            }
-            if (
-              p.primary_image?.image_url &&
-              !gallery.some((g) => g.url === p.primary_image?.image_url)
-            ) {
-              gallery.unshift({
-                url: p.primary_image.image_url,
-                isPrimary: true,
-              });
-            }
-            const currentImg = activeImageUrl || gallery[0]?.url || null;
+                if (Array.isArray(p.images)) {
+                  p.images.forEach((img) => {
+                    if (
+                      img.image_url &&
+                      !gallery.some((g) => g.url === img.image_url)
+                    ) {
+                      gallery.push({
+                        url: img.image_url,
+                        isPrimary: Boolean(img.is_primary),
+                      });
+                    }
+                  });
+                }
+                if (Array.isArray(p.variants)) {
+                  p.variants.forEach((v) => {
+                    if (
+                      v.image_url &&
+                      !gallery.some((g) => g.url === v.image_url)
+                    ) {
+                      gallery.push({ url: v.image_url });
+                    }
+                  });
+                }
+                const currentImg = activeImageUrl || gallery[0]?.url || null;
 
-            const specEntries =
-              p.specifications && typeof p.specifications === 'object'
-                ? Object.entries(p.specifications).filter(([, v]) => Boolean(v))
-                : [];
+                const supportMediaUrls = Array.isArray(p.support_media)
+                  ? p.support_media.filter(
+                      (u): u is string =>
+                        typeof u === 'string' && u.trim().length > 0,
+                    )
+                  : [];
 
-            return (
-              <div className="flex flex-col gap-5">
-                <div className="grid grid-cols-1 md:grid-cols-[310px_minmax(0,1fr)] gap-5">
-                  <div className="flex flex-col gap-2.5">
-                    <div className="relative aspect-square w-full overflow-hidden bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center rounded-[14px]">
-                      {currentImg ? (
-                        <img
-                          src={currentImg}
-                          alt={p.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <FigmaIcon
-                          name="package"
-                          className="w-12 h-12 text-[#979797]"
-                        />
-                      )}
-                      {discountPct > 0 && (
-                        <span className="absolute top-3 right-3 bg-[#e5322d] text-white text-[11.5px] font-bold px-2.5 py-0.5 rounded-[8px]">
-                          -{discountPct}%
-                        </span>
-                      )}
-                      {p.free_shipping && (
-                        <div className="absolute bottom-2 left-2 bg-green-600 text-white rounded-[8px] px-2.5 py-1 text-[11px] font-medium leading-none">
-                          Free Delivery
-                        </div>
-                      )}
-                    </div>
+                const specEntries =
+                  p.specifications && typeof p.specifications === 'object'
+                    ? Object.entries(p.specifications).filter(([, v]) =>
+                        Boolean(v),
+                      )
+                    : [];
 
-                    {gallery.length > 1 && (
-                      <div className="flex items-center gap-2 overflow-x-auto pb-1">
-                        {gallery.map((img, idx) => (
-                          <button
-                            key={`${img.url}-${idx}`}
-                            type="button"
-                            onClick={() => setActiveImageUrl(img.url)}
-                            className={`relative w-14 h-14 rounded-[10px] overflow-hidden border-2 shrink-0 transition-all cursor-pointer ${
-                              currentImg === img.url
-                                ? 'border-[#ff6e20]'
-                                : 'border-[#ececec] opacity-75 hover:opacity-100'
-                            }`}
-                          >
-                            <img
-                              src={img.url}
-                              alt={`${p.name} ${idx + 1}`}
-                              className="w-full h-full object-cover"
-                            />
-                            {img.isPrimary && (
-                              <span className="absolute bottom-0 inset-x-0 bg-[#ff6e20]/90 text-white text-[9px] font-bold text-center leading-tight py-[1px]">
-                                Main
-                              </span>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                const tagList = (p.seo_keywords || '')
+                  .split(',')
+                  .map((t) => t.trim())
+                  .filter(Boolean);
 
-                  <div className="flex flex-col gap-3.5 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <SellerStatusBadge
-                        label={badge.label}
-                        tone={badge.tone}
-                      />
-                      {p.is_featured && (
-                        <SellerStatusBadge label="Featured" tone="amber" />
-                      )}
-                      {p.free_shipping && (
-                        <SellerStatusBadge label="Free shipping" tone="green" />
-                      )}
-                      {reviewsCount > 0 && (
-                        <span className="text-[12px] font-semibold text-[#767676]">
-                          ★ {rating.toFixed(1)} ({reviewsCount} review
-                          {reviewsCount === 1 ? '' : 's'})
-                        </span>
-                      )}
-                    </div>
+                const activeVariants = Array.isArray(p.variants)
+                  ? p.variants
+                  : [];
 
-                    <div>
-                      <h3 className="text-[20px] font-bold text-[#111111] leading-snug">
-                        {p.name}
-                      </h3>
-                    </div>
-
-                    <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 flex flex-wrap items-baseline justify-between gap-2 rounded-[10px]">
-                      <div className="flex items-baseline gap-2 flex-wrap">
-                        <span className="text-[24px] sm:text-[26px] font-bold text-[#ff6e20] leading-none">
-                          {hasRange
-                            ? `$${minPrice.toFixed(2)} – $${maxPrice.toFixed(2)}`
-                            : `$${effective.toFixed(2)}`}
-                        </span>
-                        <span className="text-[12px] font-semibold text-[#ff6e20]">
-                          USD
-                        </span>
-                        {!hasRange && discount && (
-                          <span className="text-[13.5px] text-[#979797] line-through">
-                            ${regular.toFixed(2)}
-                          </span>
-                        )}
-                      </div>
-                      {user?.store?.name && (
-                        <span className="inline-flex items-center gap-1 text-[11.5px] text-[#767676]">
-                          <span>{user.store.name}</span>
-                          {user.store.is_verified && (
-                            <VerifiedBadge size="xs" />
-                          )}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5 text-[12.5px]">
-                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[10px]">
-                        <p className="text-[11px] text-[#8a8a8a]">SKU</p>
-                        <p className="font-mono font-semibold text-[#111111] mt-0.5 truncate">
-                          {p.sku}
-                        </p>
-                      </div>
-                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[10px]">
-                        <p className="text-[11px] text-[#8a8a8a]">Category</p>
-                        <p className="font-semibold text-[#111111] mt-0.5 truncate">
-                          {p.category?.name || 'Uncategorized'}
-                          {p.subcategory?.name
-                            ? ` / ${p.subcategory.name}`
-                            : ''}
-                        </p>
-                      </div>
-                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[10px]">
-                        <p className="text-[11px] text-[#8a8a8a]">Inventory</p>
-                        <p
-                          className={`font-semibold mt-0.5 ${
-                            p.stock_quantity === 0 || low
-                              ? 'text-[#e5322d]'
-                              : 'text-[#029500]'
-                          }`}
+                return (
+                  <div className="max-w-[1360px] mx-auto w-full pb-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] gap-2.5 items-start">
+                      <div className="flex flex-col gap-2.5 min-w-0">
+                        <SellerCard
+                          padding="none"
+                          className="overflow-hidden flex flex-col"
                         >
-                          {p.stock_quantity} in stock
-                          {p.low_stock_threshold !== undefined && (
-                            <span className="text-[11px] font-normal text-[#8a8a8a]">
-                              {' '}
-                              (alert ≤ {p.low_stock_threshold})
-                            </span>
-                          )}
-                        </p>
-                      </div>
-                      <div className="bg-[#fafafa] border border-[#ececec] px-3 py-2.5 rounded-[10px]">
-                        <p className="text-[11px] text-[#8a8a8a]">
-                          Listed / Updated
-                        </p>
-                        <p className="font-semibold text-[#111111] mt-0.5 truncate">
-                          {formatShortDate(p.created_at)}
-                          {p.updated_at
-                            ? ` · ${formatShortDate(p.updated_at)}`
-                            : ''}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {p.description && (
-                  <div className="bg-[#fafafa] border border-[#ececec] p-3 flex flex-col gap-1.5 rounded-[10px]">
-                    <h4 className="text-[13px] font-bold text-[#111111]">
-                      Description
-                    </h4>
-                    <p className="text-[13px] text-[#555555] leading-relaxed whitespace-pre-line">
-                      {p.description}
-                    </p>
-                  </div>
-                )}
-
-                {Array.isArray(p.variants) && p.variants.length > 0 && (
-                  <div className="flex flex-col gap-2">
-                    <h4 className="text-[13px] font-bold text-[#111111]">
-                      Variants ({p.variants.length})
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {p.variants.map((v) => {
-                        const vPrice = Number(v.price);
-                        const vCompare =
-                          v.compare_at_price !== null &&
-                          v.compare_at_price !== undefined &&
-                          Number(v.compare_at_price) > vPrice
-                            ? Number(v.compare_at_price)
-                            : null;
-                        return (
-                          <div
-                            key={v.id}
-                            className={`bg-[#fafafa] border border-[#ececec] p-3 flex items-center justify-between gap-3 rounded-[10px] ${
-                              v.is_active === false ? 'opacity-60' : ''
-                            }`}
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              {v.image_url && (
-                                <img
-                                  src={v.image_url}
-                                  alt={v.name}
-                                  className="w-9 h-9 rounded-[8px] object-cover border border-[#ececec] shrink-0"
-                                />
-                              )}
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <p className="text-[13px] font-semibold text-[#111111] truncate">
-                                    {v.name}
-                                  </p>
-                                  {v.is_active === false && (
-                                    <span className="text-[10px] font-semibold px-1.5 py-[1px] rounded-full bg-[#f1f1f1] text-[#767676]">
-                                      Paused
+                          <div className="p-4 sm:p-5 flex flex-col gap-4">
+                            <div className="flex flex-col sm:flex-row gap-4 items-start">
+                              <div className="w-full sm:w-[168px] shrink-0 flex flex-col gap-2">
+                                <div className="relative aspect-square w-full overflow-hidden bg-[#f7f7f7] border border-[#EAEAEA] flex items-center justify-center rounded-[12px]">
+                                  {currentImg ? (
+                                    <img
+                                      src={currentImg}
+                                      alt={p.name}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <FigmaIcon
+                                      name="package"
+                                      className="w-10 h-10 text-[#979797]"
+                                    />
+                                  )}
+                                  {discountPct > 0 && (
+                                    <span className="absolute top-2.5 right-2.5 bg-[#e5322d] text-white text-[11px] font-bold px-2 py-0.5 rounded-[8px]">
+                                      -{discountPct}%
                                     </span>
                                   )}
                                 </div>
-                                {v.sku && (
-                                  <p className="text-[11px] font-mono text-[#8a8a8a] truncate">
-                                    SKU: {v.sku}
-                                  </p>
+
+                                {gallery.length > 1 && (
+                                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                                    {gallery.map((img, idx) => (
+                                      <button
+                                        key={`${img.url}-${idx}`}
+                                        type="button"
+                                        onClick={() =>
+                                          setActiveImageUrl(img.url)
+                                        }
+                                        className={`relative w-11 h-11 rounded-[8px] overflow-hidden border-2 shrink-0 transition-all cursor-pointer ${
+                                          currentImg === img.url
+                                            ? 'border-[#ff6e20]'
+                                            : 'border-[#EAEAEA] opacity-75 hover:opacity-100'
+                                        }`}
+                                      >
+                                        <img
+                                          src={img.url}
+                                          alt={`${p.name} ${idx + 1}`}
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+                                <h3 className="text-[18px] sm:text-[20px] font-bold text-[#111111] leading-snug">
+                                  {p.name}
+                                </h3>
+
+                                <div className="flex items-baseline gap-2 flex-wrap">
+                                  <span className="text-[22px] sm:text-[24px] font-bold text-[#ff6e20] leading-none tabular-nums">
+                                    {hasRange
+                                      ? `$${minPrice.toFixed(2)} – $${maxPrice.toFixed(2)}`
+                                      : `$${effective.toFixed(2)}`}
+                                  </span>
+                                  <span className="text-[12px] font-semibold text-[#ff6e20]">
+                                    USD
+                                  </span>
+                                  {!hasRange && discount && (
+                                    <span className="text-[13px] text-[#8a8a8a] line-through tabular-nums">
+                                      ${regular.toFixed(2)}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {(user?.store?.name || reviewsCount > 0) && (
+                                  <div className="flex flex-wrap items-center gap-3">
+                                    {user?.store?.name && (
+                                      <span className="inline-flex items-center gap-1 text-[12px] text-[#71717A]">
+                                        <span>{user.store.name}</span>
+                                        {user.store.is_verified && (
+                                          <VerifiedBadge size="xs" />
+                                        )}
+                                      </span>
+                                    )}
+                                    {reviewsCount > 0 && (
+                                      <span className="text-[12px] font-semibold text-[#71717A]">
+                                        ★ {rating.toFixed(1)} ({reviewsCount}{' '}
+                                        review
+                                        {reviewsCount === 1 ? '' : 's'})
+                                      </span>
+                                    )}
+                                  </div>
                                 )}
                               </div>
                             </div>
-                            <div className="text-right shrink-0">
-                              <div className="flex items-baseline justify-end gap-1.5">
-                                <p className="text-[13px] font-bold text-[#ff6e20] tabular-nums">
-                                  ${vPrice.toFixed(2)}
+
+                            {p.description && (
+                              <div className="kova-seller-section-divider border-t border-[#EAEAEA] pt-3.5 flex flex-col gap-1.5">
+                                <span className="text-[12.5px] font-medium text-[#71717A]">
+                                  Description
+                                </span>
+                                <p className="text-[13px] text-[#555555] leading-relaxed whitespace-pre-line">
+                                  {p.description}
                                 </p>
-                                {vCompare !== null && (
-                                  <span className="text-[11px] text-[#979797] line-through tabular-nums">
-                                    ${vCompare.toFixed(2)}
+                              </div>
+                            )}
+                          </div>
+
+                          {specEntries.length > 0 && (
+                            <div className="kova-seller-section-divider border-t border-[#EAEAEA] flex flex-col">
+                              <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2">
+                                <h4 className="text-[15px] font-semibold text-[#111111]">
+                                  Specification
+                                </h4>
+                                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#F4F4F5] text-[#71717A] tabular-nums">
+                                  {specEntries.length}
+                                </span>
+                              </div>
+                              <SellerTableFrame className="kova-flush-table border-t border-[#EAEAEA]">
+                                <table>
+                                  <thead>
+                                    <tr>
+                                      <th className="w-[38%] sm:w-[34%]">
+                                        Specification
+                                      </th>
+                                      <th>Value</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {specEntries.map(([k, v]) => (
+                                      <tr key={k}>
+                                        <td className="font-medium text-[#111111]">
+                                          {k}
+                                        </td>
+                                        <td className="text-[#52525B]">{v}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </SellerTableFrame>
+                            </div>
+                          )}
+                        </SellerCard>
+
+                        {activeVariants.length > 0 && (
+                          <SellerCard
+                            padding="none"
+                            className="overflow-hidden flex flex-col"
+                          >
+                            <div className="p-4 sm:p-5 flex flex-col gap-3">
+                              <h4 className="text-[15px] font-semibold text-[#111111] tabular-nums">
+                                Variants ({activeVariants.length})
+                              </h4>
+
+                              {Array.isArray(p.attributes) &&
+                                p.attributes.length > 0 && (
+                                  <div className="flex flex-col gap-2">
+                                    {p.attributes.map((attr, idx) => {
+                                      const vals = Array.isArray(attr.values)
+                                        ? attr.values
+                                        : attr.value
+                                          ? [attr.value]
+                                          : [];
+                                      return (
+                                        <div
+                                          key={`${attr.name}-${idx}`}
+                                          className="kova-chip-bar min-h-[42px] rounded-[10px] border border-[#E6E6E8] bg-white px-3 py-1.5 flex flex-wrap items-center gap-2"
+                                        >
+                                          <span className="text-[12.5px] font-semibold text-[#111111] shrink-0">
+                                            {attr.name}
+                                          </span>
+                                          {vals.length > 0 && (
+                                            <span
+                                              aria-hidden="true"
+                                              className="h-4 w-px bg-[#E5E5E7] shrink-0"
+                                            />
+                                          )}
+                                          {vals.map((val) => (
+                                            <span
+                                              key={val}
+                                              className="inline-flex items-center bg-[#F4F4F5] border border-[#EAEAEA] rounded-full px-2.5 py-0.5 text-[12px] font-medium text-[#111111]"
+                                            >
+                                              {val}
+                                            </span>
+                                          ))}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                            </div>
+
+                            <SellerTableFrame className="kova-flush-table border-t border-[#EAEAEA]">
+                              <table>
+                                <thead>
+                                  <tr>
+                                    <th>Variant</th>
+                                    <th className="w-[100px]">Price</th>
+                                    <th className="w-[100px]">Compare</th>
+                                    <th className="w-[84px]">Stock</th>
+                                    <th className="w-[140px]">SKU</th>
+                                    <th className="w-[110px]">Status</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {activeVariants.map((v) => {
+                                    const vPrice = Number(v.price);
+                                    const vCompare =
+                                      v.compare_at_price !== null &&
+                                      v.compare_at_price !== undefined &&
+                                      Number(v.compare_at_price) > vPrice
+                                        ? Number(v.compare_at_price)
+                                        : null;
+                                    const vStatusLabel =
+                                      v.is_active === false
+                                        ? 'Hidden'
+                                        : v.stock_quantity === 0
+                                          ? 'Out of Stock'
+                                          : 'Active';
+                                    const vStatusTone =
+                                      v.is_active === false
+                                        ? 'neutral'
+                                        : v.stock_quantity === 0
+                                          ? 'red'
+                                          : 'indigo';
+                                    return (
+                                      <tr
+                                        key={v.id}
+                                        className={
+                                          v.is_active === false
+                                            ? 'opacity-60'
+                                            : ''
+                                        }
+                                      >
+                                        <td>
+                                          <div className="flex items-center gap-2.5 min-w-0">
+                                            {v.image_url ? (
+                                              <img
+                                                src={v.image_url}
+                                                alt={v.name}
+                                                className="w-8 h-8 rounded-[8px] object-cover border border-[#EAEAEA] shrink-0"
+                                              />
+                                            ) : (
+                                              <span className="w-8 h-8 rounded-[8px] border border-dashed border-[#D4D4D8] bg-[#FAFAFB] flex items-center justify-center shrink-0">
+                                                <FigmaIcon
+                                                  name="image"
+                                                  className="w-3.5 h-3.5 text-[#A1A1AA]"
+                                                />
+                                              </span>
+                                            )}
+                                            <span className="font-medium text-[#111111] truncate">
+                                              {v.name}
+                                            </span>
+                                          </div>
+                                        </td>
+                                        <td className="font-semibold text-[#ff6e20] tabular-nums whitespace-nowrap">
+                                          ${vPrice.toFixed(2)}
+                                        </td>
+                                        <td className="text-[#8a8a8a] tabular-nums whitespace-nowrap">
+                                          {vCompare !== null ? (
+                                            <span className="line-through">
+                                              ${vCompare.toFixed(2)}
+                                            </span>
+                                          ) : (
+                                            '—'
+                                          )}
+                                        </td>
+                                        <td className="font-medium text-[#111111] tabular-nums">
+                                          {v.stock_quantity}
+                                        </td>
+                                        <td className="font-mono text-[12px] text-[#71717A]">
+                                          {v.sku || '—'}
+                                        </td>
+                                        <td>
+                                          <SellerStatusBadge
+                                            label={vStatusLabel}
+                                            tone={vStatusTone}
+                                          />
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </SellerTableFrame>
+                          </SellerCard>
+                        )}
+
+                        {supportMediaUrls.length > 0 && (
+                          <SellerCard padding="md" className="flex flex-col gap-3">
+                            <div className="flex items-center justify-between gap-2.5">
+                              <div>
+                                <h4 className="text-[15px] font-semibold text-[#111111]">
+                                  Support Media
+                                </h4>
+                                <p className="text-[12px] text-[#71717A] mt-0.5">
+                                  Supporting product images shown on your
+                                  product page.
+                                </p>
+                              </div>
+                              <span className="text-[11.5px] font-semibold text-[#8a8a8a] tabular-nums shrink-0">
+                                {supportMediaUrls.length} / 8
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap gap-2.5">
+                              {supportMediaUrls.map((url, idx) => (
+                                <a
+                                  key={`${url}-${idx}`}
+                                  href={url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title="Open full image"
+                                  className="relative w-[116px] h-[116px] rounded-[12px] border border-[#EAEAEA] overflow-hidden shrink-0 hover:border-[#ff6e20] transition-colors"
+                                >
+                                  <img
+                                    src={url}
+                                    alt={`Support media ${idx + 1}`}
+                                    className="w-full h-full object-cover"
+                                  />
+                                  <span className="pointer-events-none absolute bottom-1.5 left-1.5 bg-black/65 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-[6px] tabular-nums">
+                                    #{idx + 1}
+                                  </span>
+                                </a>
+                              ))}
+                            </div>
+                          </SellerCard>
+                        )}
+
+                        <SellerCard padding="md" className="flex flex-col gap-3">
+                          <div>
+                            <h4 className="text-[15px] font-semibold text-[#111111]">
+                              Inventory &amp; SKU
+                            </h4>
+                            <p className="text-[12px] text-[#71717A] mt-0.5">
+                              {activeVariants.length > 0
+                                ? `Total stock synced across ${activeVariants.filter((v) => v.is_active !== false).length} active variants.`
+                                : 'Single-SKU inventory and threshold overview.'}
+                            </p>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[12.5px]">
+                            <div className="border border-[#EAEAEA] rounded-[10px] px-3 py-2.5">
+                              <p className="text-[11px] text-[#8a8a8a]">
+                                Base SKU
+                              </p>
+                              <p className="font-mono font-semibold text-[#111111] mt-0.5 truncate">
+                                {p.sku}
+                              </p>
+                            </div>
+                            <div className="border border-[#EAEAEA] rounded-[10px] px-3 py-2.5">
+                              <p className="text-[11px] text-[#8a8a8a]">
+                                Total Stock
+                              </p>
+                              <p
+                                className={`font-semibold mt-0.5 tabular-nums ${
+                                  p.stock_quantity === 0 || low
+                                    ? 'text-[#e5322d]'
+                                    : 'text-[#029500]'
+                                }`}
+                              >
+                                {p.stock_quantity} units
+                                {p.low_stock_threshold !== undefined && (
+                                  <span className="text-[11px] font-normal text-[#8a8a8a]">
+                                    {' '}
+                                    · Threshold {p.low_stock_threshold}
                                   </span>
                                 )}
-                              </div>
-                              <p className="text-[11px] text-[#767676]">
-                                {v.stock_quantity} in stock
+                              </p>
+                            </div>
+                            <div className="border border-[#EAEAEA] rounded-[10px] px-3 py-2.5">
+                              <p className="text-[11px] text-[#8a8a8a]">
+                                Listed / Updated
+                              </p>
+                              <p className="font-semibold text-[#111111] mt-0.5 truncate">
+                                {formatShortDate(p.created_at)}
+                                {p.updated_at
+                                  ? ` · ${formatShortDate(p.updated_at)}`
+                                  : ''}
                               </p>
                             </div>
                           </div>
-                        );
-                      })}
+                        </SellerCard>
+                      </div>
+
+                      <div className="flex flex-col gap-2.5 lg:sticky lg:top-0 min-w-0">
+                        <SellerCard
+                          padding="md"
+                          className="flex flex-col gap-3.5"
+                        >
+                          <div className="flex flex-col gap-2">
+                            <span className="text-[12.5px] font-medium text-[#71717A]">
+                              Status
+                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <SellerStatusBadge
+                                label={listingStatusBadge.label}
+                                tone={listingStatusBadge.tone}
+                              />
+                              <SellerStatusBadge
+                                label={badge.label}
+                                tone={badge.tone}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="kova-seller-section-divider border-t border-[#EAEAEA]" />
+
+                          <div className="flex flex-col gap-1">
+                            <span className="text-[12.5px] font-medium text-[#71717A]">
+                              Category
+                            </span>
+                            <p className="text-[13px] font-semibold text-[#111111]">
+                              {p.category?.name || 'Uncategorized'}
+                              {p.subcategory?.name
+                                ? ` / ${p.subcategory.name}`
+                                : ''}
+                            </p>
+                          </div>
+
+                          <div className="kova-seller-section-divider border-t border-[#EAEAEA]" />
+
+                          <div className="flex flex-col gap-2">
+                            <span className="text-[12.5px] font-medium text-[#71717A]">
+                              Tags
+                            </span>
+                            {tagList.length > 0 ? (
+                              <div className="flex flex-wrap gap-1.5">
+                                {tagList.map((tag) => (
+                                  <span
+                                    key={tag}
+                                    className="inline-flex items-center bg-[#F4F4F5] border border-[#EAEAEA] rounded-full px-2.5 py-0.5 text-[12px] font-medium text-[#111111]"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <p className="text-[12px] text-[#8a8a8a]">
+                                No tags added
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="kova-seller-section-divider border-t border-[#EAEAEA]" />
+
+                          <div className="flex flex-col gap-2 text-[12px]">
+                            <span className="text-[12.5px] font-medium text-[#71717A]">
+                              Listing details
+                            </span>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[#8a8a8a]">Slug</span>
+                              <span className="font-mono text-[#111111] truncate max-w-[210px]">
+                                /product/{p.slug}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[#8a8a8a]">
+                                Free shipping
+                              </span>
+                              <span className="font-medium text-[#111111]">
+                                {p.free_shipping ? 'Enabled' : 'Standard'}
+                              </span>
+                            </div>
+                            {p.weight !== null && p.weight !== undefined && (
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[#8a8a8a]">Weight</span>
+                                <span className="font-medium text-[#111111]">
+                                  {p.weight} kg
+                                </span>
+                              </div>
+                            )}
+                            {p.seo_title && (
+                              <div className="pt-1">
+                                <p className="text-[11px] text-[#8a8a8a]">
+                                  SEO title
+                                </p>
+                                <p className="text-[#111111] font-medium mt-0.5">
+                                  {p.seo_title}
+                                </p>
+                              </div>
+                            )}
+                            {p.seo_description && (
+                              <div className="pt-1">
+                                <p className="text-[11px] text-[#8a8a8a]">
+                                  SEO description
+                                </p>
+                                <p className="text-[#52525B] mt-0.5">
+                                  {p.seo_description}
+                                </p>
+                              </div>
+                            )}
+                          </div>
+                        </SellerCard>
+                      </div>
                     </div>
                   </div>
-                )}
-
-                {(specEntries.length > 0 ||
-                  (Array.isArray(p.attributes) && p.attributes.length > 0)) && (
-                  <div className="flex flex-col gap-2">
-                    <h4 className="text-[13px] font-bold text-[#111111]">
-                      Specifications &amp; attributes
-                    </h4>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      {specEntries.map(([k, v]) => (
-                        <div
-                          key={k}
-                          className="bg-[#fafafa] border border-[#ececec] px-3 py-2 rounded-[10px]"
-                        >
-                          <p className="text-[11px] text-[#8a8a8a]">{k}</p>
-                          <p className="text-[12.5px] font-semibold text-[#111111] truncate">
-                            {v}
-                          </p>
-                        </div>
-                      ))}
-                      {p.attributes?.map((attr, idx) => (
-                        <div
-                          key={`${attr.name}-${idx}`}
-                          className="bg-[#fafafa] border border-[#ececec] px-3 py-2 rounded-[10px]"
-                        >
-                          <p className="text-[11px] text-[#8a8a8a]">
-                            {attr.name}
-                          </p>
-                          <p className="text-[12.5px] font-semibold text-[#111111] truncate">
-                            {Array.isArray(attr.values)
-                              ? attr.values.join(', ')
-                              : attr.values || attr.value || '—'}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="bg-[#fafafa] border border-[#ececec] p-3 flex flex-col gap-1.5 text-[12px] rounded-[10px]">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-bold text-[#111111]">
-                      Listing &amp; SEO details
-                    </span>
-                    <span className="font-mono text-[11px] text-[#8a8a8a]">
-                      /product/{p.slug}
-                    </span>
-                  </div>
-                  {p.weight !== null && p.weight !== undefined && (
-                    <p className="text-[#666666]">
-                      <strong className="text-[#111111]">Weight:</strong>{' '}
-                      {p.weight} kg
-                    </p>
-                  )}
-                  {p.seo_title && (
-                    <p className="text-[#666666]">
-                      <strong className="text-[#111111]">SEO title:</strong>{' '}
-                      {p.seo_title}
-                    </p>
-                  )}
-                  {p.seo_description && (
-                    <p className="text-[#666666]">
-                      <strong className="text-[#111111]">
-                        SEO description:
-                      </strong>{' '}
-                      {p.seo_description}
-                    </p>
-                  )}
-                  {!p.seo_title && !p.seo_description && (
-                    <p className="text-[#8a8a8a]">
-                      Using default product title and description for storefront
-                      search previews.
-                    </p>
-                  )}
-                </div>
-              </div>
-            );
-          })()
-        ) : null}
+                );
+              })()
+            : null}
         </SkeletonReveal>
       </DashboardModal>
 

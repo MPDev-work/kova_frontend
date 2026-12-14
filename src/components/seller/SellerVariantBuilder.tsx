@@ -671,43 +671,44 @@ export function SellerVariantBuilder({
 
   return (
     <div ref={cardHostRef}>
-      <SellerCard padding="md" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-2 min-w-0">
-          <h2 className="text-[15px] font-semibold text-[#111111]">
-            Variants
-          </h2>
-          {enabled && variants.length > 0 && (
-            <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ffefe6] text-[#ff6e20] tabular-nums">
-              {variants.length}
-            </span>
-          )}
-        </div>
-        <button
-          type="button"
-          disabled={enabled && attributes.length >= MAX_OPTION_GROUPS}
-          title={
-            enabled && attributes.length >= MAX_OPTION_GROUPS
-              ? `Maximum ${MAX_OPTION_GROUPS} option groups`
-              : 'Add option group'
-          }
-          onClick={handleAddOptionGroup}
-          className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.03em] uppercase text-[#ff6e20] hover:text-[#e85d12] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
-        >
-          <FigmaIcon name="plus" className="w-3.5 h-3.5" />
-          <span>Add option</span>
-        </button>
-      </div>
+      <SellerCard padding="none" className="overflow-hidden flex flex-col">
+        <div className="p-4 sm:p-5 flex flex-col gap-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-[15px] font-semibold text-[#111111]">
+                Variants
+              </h2>
+              {enabled && variants.length > 0 && (
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ffefe6] text-[#ff6e20] tabular-nums">
+                  {variants.length}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={enabled && attributes.length >= MAX_OPTION_GROUPS}
+              title={
+                enabled && attributes.length >= MAX_OPTION_GROUPS
+                  ? `Maximum ${MAX_OPTION_GROUPS} option groups`
+                  : 'Add option group'
+              }
+              onClick={handleAddOptionGroup}
+              className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.03em] uppercase text-[#ff6e20] hover:text-[#e85d12] disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+              <span>Add option</span>
+            </button>
+          </div>
 
-      {!enabled ? (
-        <p className="text-[12.5px] text-[#71717A]">
-          Click <span className="font-semibold text-[#ff6e20]">+ Add option</span>{' '}
-          to add options like Color, Size, RAM, or Storage with individual prices,
-          photos, and stock.
-        </p>
-      ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
+          {!enabled ? (
+            <p className="text-[12.5px] text-[#71717A]">
+              Click{' '}
+              <span className="font-semibold text-[#ff6e20]">+ Add option</span>{' '}
+              to add options like Color, Size, RAM, or Storage with individual
+              prices, photos, and stock.
+            </p>
+          ) : (
+            <div className="flex flex-col gap-2">
             <span className="text-[12.5px] font-medium text-[#71717A]">
               Variant name
             </span>
@@ -859,89 +860,92 @@ export function SellerVariantBuilder({
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
+        </div>
 
-          {validSelectedKeys.length > 0 &&
-            typeof document !== 'undefined' &&
-            createPortal(
-              <div
-                style={
-                  floatingBounds
-                    ? {
-                        left: `${floatingBounds.left}px`,
-                        width: `${floatingBounds.width}px`,
-                      }
-                    : { left: 0, right: 0 }
-                }
-                className="fixed bottom-[20px] z-[70] pointer-events-none flex justify-center px-3"
+        {enabled &&
+          validSelectedKeys.length > 0 &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            <div
+              style={
+                floatingBounds
+                  ? {
+                      left: `${floatingBounds.left}px`,
+                      width: `${floatingBounds.width}px`,
+                    }
+                  : { left: 0, right: 0 }
+              }
+              className="fixed bottom-[20px] z-[70] pointer-events-none flex justify-center px-3"
+            >
+              <SellerFloatingBar
+                count={validSelectedKeys.length}
+                label="Selected"
+                clearPosition="left"
+                nowrap
+                onClear={() => setSelectedKeys([])}
+                className="!static !mx-0 shrink-0 pointer-events-auto"
               >
-                <SellerFloatingBar
-                  count={validSelectedKeys.length}
-                  label="Selected"
-                  clearPosition="left"
-                  nowrap
-                  onClear={() => setSelectedKeys([])}
-                  className="!static !mx-0 shrink-0 pointer-events-auto"
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0.01}
+                  value={bulkPrice}
+                  onChange={(e) => setBulkPrice(e.target.value)}
+                  placeholder="Price ($)"
+                  aria-label="Bulk variant price"
+                  className="h-[30px] w-[92px] shrink-0 rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12px] outline-none focus:border-[#ff6e20]"
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  value={bulkCompareAt}
+                  onChange={(e) => setBulkCompareAt(e.target.value)}
+                  placeholder="Compare ($)"
+                  aria-label="Bulk variant compare price"
+                  className="h-[30px] w-[116px] shrink-0 rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12px] outline-none focus:border-[#ff6e20]"
+                />
+                <input
+                  type="number"
+                  min={0}
+                  value={bulkStock}
+                  onChange={(e) => setBulkStock(e.target.value)}
+                  placeholder="Stock"
+                  aria-label="Bulk variant stock"
+                  className="h-[30px] w-[78px] shrink-0 rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12px] outline-none focus:border-[#ff6e20]"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyBulkToSelected}
+                  className="h-[30px] px-3 shrink-0 rounded-[10px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold transition-colors cursor-pointer"
                 >
-                  <input
-                    type="number"
-                    step="0.01"
-                    min={0.01}
-                    value={bulkPrice}
-                    onChange={(e) => setBulkPrice(e.target.value)}
-                    placeholder="Price ($)"
-                    aria-label="Bulk variant price"
-                    className="h-[30px] w-[92px] shrink-0 rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12px] outline-none focus:border-[#ff6e20]"
-                  />
-                  <input
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    value={bulkCompareAt}
-                    onChange={(e) => setBulkCompareAt(e.target.value)}
-                    placeholder="Compare ($)"
-                    aria-label="Bulk variant compare price"
-                    className="h-[30px] w-[116px] shrink-0 rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12px] outline-none focus:border-[#ff6e20]"
-                  />
-                  <input
-                    type="number"
-                    min={0}
-                    value={bulkStock}
-                    onChange={(e) => setBulkStock(e.target.value)}
-                    placeholder="Stock"
-                    aria-label="Bulk variant stock"
-                    className="h-[30px] w-[78px] shrink-0 rounded-[10px] border border-[#E6E6E8] bg-white px-2.5 text-[12px] outline-none focus:border-[#ff6e20]"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleApplyBulkToSelected}
-                    className="h-[30px] px-3 shrink-0 rounded-[10px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold transition-colors cursor-pointer"
-                  >
-                    Apply
-                  </button>
-                  <SellerToolbarButton
-                    type="button"
-                    onClick={() => handleBulkToggleSelectedActive(true)}
-                    className="!h-[30px] !px-2.5 !text-[12px] shrink-0"
-                  >
-                    Enable
-                  </SellerToolbarButton>
-                  <SellerToolbarButton
-                    type="button"
-                    onClick={() => handleBulkToggleSelectedActive(false)}
-                    className="!h-[30px] !px-2.5 !text-[12px] shrink-0"
-                  >
-                    Disable
-                  </SellerToolbarButton>
-                </SellerFloatingBar>
-              </div>,
-              document.body,
-            )}
+                  Apply
+                </button>
+                <SellerToolbarButton
+                  type="button"
+                  onClick={() => handleBulkToggleSelectedActive(true)}
+                  className="!h-[30px] !px-2.5 !text-[12px] shrink-0"
+                >
+                  Enable
+                </SellerToolbarButton>
+                <SellerToolbarButton
+                  type="button"
+                  onClick={() => handleBulkToggleSelectedActive(false)}
+                  className="!h-[30px] !px-2.5 !text-[12px] shrink-0"
+                >
+                  Disable
+                </SellerToolbarButton>
+              </SellerFloatingBar>
+            </div>,
+            document.body,
+          )}
 
-          {variants.length > 0 && (
-            <>
-              <div className="hidden md:block">
-                <SellerTableFrame className="kova-nested-table">
+        {enabled && variants.length > 0 && (
+          <>
+            <div className="hidden md:block">
+              <SellerTableFrame className="kova-flush-table border-t border-[#EAEAEA]">
                   <table>
                     <thead>
                       <tr>
@@ -1217,7 +1221,7 @@ export function SellerVariantBuilder({
                 </SellerTableFrame>
               </div>
 
-              <div className="flex flex-col gap-2.5 md:hidden">
+              <div className="flex flex-col gap-2.5 px-4 pb-4 md:hidden">
                 {variants.map((row) => {
                   const isUploading = uploadingRowKey === row.key;
                   const stockNum = Number(row.stock_quantity) || 0;
@@ -1360,8 +1364,6 @@ export function SellerVariantBuilder({
               </div>
             </>
           )}
-        </div>
-      )}
 
       <PortalPopover
         open={Boolean(openGroupMenu && activeGroupMenuData)}

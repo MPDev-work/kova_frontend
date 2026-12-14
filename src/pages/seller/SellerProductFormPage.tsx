@@ -1088,40 +1088,42 @@ export function SellerProductFormModal({
             onSubmit={handleSubmitForm}
             className="max-w-[1360px] mx-auto w-full pb-6"
           >
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start">
-              <div className="flex flex-col gap-4 min-w-0">
-                <SellerCard padding="md" className="flex flex-col gap-4">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[12.5px] font-medium text-[#71717A]">
-                      Title
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      maxLength={150}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      placeholder='e.g. Xiaomi 18 Pro Max — 6.9" Flagship'
-                      className="h-[40px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13.5px] font-medium text-[#111111] outline-none"
-                    />
-                  </label>
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] gap-2.5 items-start">
+              <div className="flex flex-col gap-2.5 min-w-0">
+                <SellerCard padding="none" className="overflow-hidden flex flex-col">
+                  <div className="p-4 sm:p-5 flex flex-col gap-4">
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-[12.5px] font-medium text-[#71717A]">
+                        Title
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        maxLength={150}
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder='e.g. Xiaomi 18 Pro Max — 6.9" Flagship'
+                        className="h-[40px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13.5px] font-medium text-[#111111] outline-none"
+                      />
+                    </label>
 
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[12.5px] font-medium text-[#71717A]">
-                      Description
-                    </span>
-                    <textarea
-                      ref={descriptionRef}
-                      rows={4}
-                      value={description}
-                      onChange={(e) => {
-                        setDescription(e.target.value);
-                        syncDescriptionHeight();
-                      }}
-                      placeholder="Detailed specifications, warranty coverage, what's in the box..."
-                      className="min-h-[104px] resize-none overflow-hidden border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] p-3 text-[13px] text-[#111111] leading-relaxed outline-none"
-                    />
-                  </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-[12.5px] font-medium text-[#71717A]">
+                        Description
+                      </span>
+                      <textarea
+                        ref={descriptionRef}
+                        rows={4}
+                        value={description}
+                        onChange={(e) => {
+                          setDescription(e.target.value);
+                          syncDescriptionHeight();
+                        }}
+                        placeholder="Detailed specifications, warranty coverage, what's in the box..."
+                        className="min-h-[104px] resize-none overflow-hidden border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] p-3 text-[13px] text-[#111111] leading-relaxed outline-none"
+                      />
+                    </label>
+                  </div>
 
                   <SellerSpecsEditor
                     embedded
@@ -1430,7 +1432,7 @@ export function SellerProductFormModal({
                 </SellerCard>
               </div>
 
-              <div className="flex flex-col gap-4 lg:sticky lg:top-0 min-w-0">
+              <div className="flex flex-col gap-2.5 lg:sticky lg:top-0 min-w-0">
                 <SellerCard padding="md" className="flex flex-col gap-4">
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2">

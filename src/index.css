@@ -2134,6 +2134,47 @@ html.kova-dashboard-dark .kova-modal-fullscreen-body {
   background-color: var(--system-background) !important;
 }
 
+.kova-seller-table-frame.kova-flush-table {
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+}
+
+.kova-seller-table-frame.kova-flush-table tbody td.kova-cell-editable {
+  padding: 0 !important;
+}
+
+.kova-seller-table-frame.kova-flush-table
+  tbody
+  td.kova-cell-editable:focus-within {
+  background-color: rgba(255, 110, 32, 0.06) !important;
+  box-shadow: inset 0 0 0 1.5px var(--brand-primary);
+}
+
+html.kova-dashboard-dark .kova-seller-section-divider {
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-flush-table {
+  border-top-color: var(--border) !important;
+  background-color: transparent !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-flush-table thead tr {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  border-bottom-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-table-frame.kova-flush-table
+  tbody
+  td.kova-cell-editable:focus-within {
+  background-color: rgba(255, 110, 32, 0.1) !important;
+  box-shadow: inset 0 0 0 1.5px var(--color-liquid-lava);
+}
+
 .kova-seller-table-frame.kova-nested-table {
   background-color: #ffffff;
   border-color: #e6e6e8;

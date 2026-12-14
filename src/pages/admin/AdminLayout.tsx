@@ -225,15 +225,6 @@ export function AdminLayout() {
     );
   }
 
-  const initials =
-    (user.name || 'A')
-      .split(' ')
-      .filter(Boolean)
-      .map((s) => s[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase() || 'A';
-
   const totalAlerts =
     unreadNotificationsCount > 0
       ? unreadNotificationsCount
@@ -602,15 +593,6 @@ export function AdminLayout() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <Link
-              to="/"
-              title="View Marketplace"
-              aria-label="View Marketplace"
-              className="kova-seller-icon-btn w-8 h-8 rounded-[8px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] hover:text-[#111111] inline-flex items-center justify-center transition-colors"
-            >
-              <FigmaIcon name="external-link" className="w-4 h-4" />
-            </Link>
-
             <button
               type="button"
               onClick={toggleTheme}
@@ -641,27 +623,6 @@ export function AdminLayout() {
                 </span>
               )}
             </button>
-
-            <Link
-              to="/admin/account"
-              title={`${user.name} · Account Settings`}
-              className="kova-seller-icon-btn h-8 rounded-[8px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] pl-1 pr-1 sm:pr-2.5 inline-flex items-center gap-2 transition-colors"
-            >
-              {user.avatar ? (
-                <img
-                  src={user.avatar}
-                  alt={user.name}
-                  className="w-6 h-6 rounded-[6px] object-cover shrink-0"
-                />
-              ) : (
-                <span className="w-6 h-6 rounded-[6px] bg-[#FF6E20] text-white text-[10px] font-bold flex items-center justify-center shrink-0">
-                  {initials}
-                </span>
-              )}
-              <span className="hidden sm:inline text-[12.5px] font-medium text-[#111111] max-w-[104px] truncate">
-                {user.name}
-              </span>
-            </Link>
           </div>
         </header>
 
