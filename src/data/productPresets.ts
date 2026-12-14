@@ -27,7 +27,7 @@ export const COLOR_SWATCH_MAP: Record<string, string> = {
   'midnight black': '#18181b',
   'space black': '#1c1c1e',
   white: '#ffffff',
-  'starlight': '#f5f4ef',
+  starlight: '#f5f4ef',
   silver: '#d4d4d8',
   gray: '#71717a',
   grey: '#71717a',
@@ -103,7 +103,14 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
     optionGroups: [
       {
         name: 'Color',
-        suggestions: ['Black', 'White', 'Blue', 'Natural Titanium', 'Gold', 'Pink'],
+        suggestions: [
+          'Black',
+          'White',
+          'Blue',
+          'Natural Titanium',
+          'Gold',
+          'Pink',
+        ],
       },
       {
         name: 'Storage',
@@ -111,12 +118,40 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
       },
     ],
     specFields: [
-      { key: 'Brand', placeholder: 'e.g. Apple, Samsung', suggestions: ['Apple', 'Samsung', 'Xiaomi', 'OPPO', 'vivo'] },
-      { key: 'Condition', placeholder: 'e.g. Brand New Sealed', suggestions: ['Brand New Sealed', 'Like New (99%)', 'Official Global'] },
-      { key: 'Warranty', placeholder: 'e.g. 1 Year Official', suggestions: ['1 Year Official', '6 Months Store', '3 Months Store'] },
-      { key: 'RAM', placeholder: 'e.g. 8GB', suggestions: ['6GB', '8GB', '12GB', '16GB'] },
-      { key: 'Battery', placeholder: 'e.g. 5000mAh', suggestions: ['4500mAh', '5000mAh', 'Fast Charge'] },
-      { key: 'In the box', placeholder: 'e.g. Phone, USB-C cable', suggestions: ['Device + USB-C Cable', 'Full Original Box', 'Case Included'] },
+      {
+        key: 'Brand',
+        placeholder: 'e.g. Apple, Samsung',
+        suggestions: ['Apple', 'Samsung', 'Xiaomi', 'OPPO', 'vivo'],
+      },
+      {
+        key: 'Condition',
+        placeholder: 'e.g. Brand New Sealed',
+        suggestions: ['Brand New Sealed', 'Like New (99%)', 'Official Global'],
+      },
+      {
+        key: 'Warranty',
+        placeholder: 'e.g. 1 Year Official',
+        suggestions: ['1 Year Official', '6 Months Store', '3 Months Store'],
+      },
+      {
+        key: 'RAM',
+        placeholder: 'e.g. 8GB',
+        suggestions: ['6GB', '8GB', '12GB', '16GB'],
+      },
+      {
+        key: 'Battery',
+        placeholder: 'e.g. 5000mAh',
+        suggestions: ['4500mAh', '5000mAh', 'Fast Charge'],
+      },
+      {
+        key: 'In the box',
+        placeholder: 'e.g. Phone, USB-C cable',
+        suggestions: [
+          'Device + USB-C Cable',
+          'Full Original Box',
+          'Case Included',
+        ],
+      },
     ],
     descriptionTemplates: [
       {
@@ -156,7 +191,15 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
     optionGroups: [
       {
         name: 'Color',
-        suggestions: ['Black', 'White', 'Navy', 'Beige', 'Gray', 'Olive', 'Red'],
+        suggestions: [
+          'Black',
+          'White',
+          'Navy',
+          'Beige',
+          'Gray',
+          'Olive',
+          'Red',
+        ],
       },
       {
         name: 'Size',
@@ -164,11 +207,37 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
       },
     ],
     specFields: [
-      { key: 'Material', placeholder: 'e.g. 100% Cotton', suggestions: ['100% Cotton', 'Cotton Blend', 'Linen', 'Polyester', 'Denim'] },
-      { key: 'Fit', placeholder: 'e.g. Regular Fit', suggestions: ['Regular Fit', 'Oversized', 'Slim Fit', 'Relaxed Fit'] },
-      { key: 'Sleeve / Cut', placeholder: 'e.g. Short Sleeve', suggestions: ['Short Sleeve', 'Long Sleeve', 'Sleeveless'] },
-      { key: 'Care', placeholder: 'e.g. Machine wash cold', suggestions: ['Machine Wash Cold', 'Hand Wash Only', 'Do Not Bleach'] },
-      { key: 'Origin', placeholder: 'e.g. Imported', suggestions: ['Made in Cambodia', 'Imported', 'Local Brand'] },
+      {
+        key: 'Material',
+        placeholder: 'e.g. 100% Cotton',
+        suggestions: [
+          '100% Cotton',
+          'Cotton Blend',
+          'Linen',
+          'Polyester',
+          'Denim',
+        ],
+      },
+      {
+        key: 'Fit',
+        placeholder: 'e.g. Regular Fit',
+        suggestions: ['Regular Fit', 'Oversized', 'Slim Fit', 'Relaxed Fit'],
+      },
+      {
+        key: 'Sleeve / Cut',
+        placeholder: 'e.g. Short Sleeve',
+        suggestions: ['Short Sleeve', 'Long Sleeve', 'Sleeveless'],
+      },
+      {
+        key: 'Care',
+        placeholder: 'e.g. Machine wash cold',
+        suggestions: ['Machine Wash Cold', 'Hand Wash Only', 'Do Not Bleach'],
+      },
+      {
+        key: 'Origin',
+        placeholder: 'e.g. Imported',
+        suggestions: ['Made in Cambodia', 'Imported', 'Local Brand'],
+      },
     ],
     descriptionTemplates: [
       {
@@ -201,10 +270,26 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
       },
     ],
     specFields: [
-      { key: 'Upper Material', placeholder: 'e.g. Genuine Leather', suggestions: ['Genuine Leather', 'Canvas', 'Mesh', 'PU Leather'] },
-      { key: 'Sole / Lining', placeholder: 'e.g. Cushioned Rubber', suggestions: ['Cushioned Rubber', 'EVA Foam', 'Water-resistant'] },
-      { key: 'Condition', placeholder: 'e.g. Brand New with Box', suggestions: ['Brand New with Box', 'Brand New'] },
-      { key: 'Fit Note', placeholder: 'e.g. True to size', suggestions: ['True to size', 'Size up 1 if wide feet'] },
+      {
+        key: 'Upper Material',
+        placeholder: 'e.g. Genuine Leather',
+        suggestions: ['Genuine Leather', 'Canvas', 'Mesh', 'PU Leather'],
+      },
+      {
+        key: 'Sole / Lining',
+        placeholder: 'e.g. Cushioned Rubber',
+        suggestions: ['Cushioned Rubber', 'EVA Foam', 'Water-resistant'],
+      },
+      {
+        key: 'Condition',
+        placeholder: 'e.g. Brand New with Box',
+        suggestions: ['Brand New with Box', 'Brand New'],
+      },
+      {
+        key: 'Fit Note',
+        placeholder: 'e.g. True to size',
+        suggestions: ['True to size', 'Size up 1 if wide feet'],
+      },
     ],
     descriptionTemplates: [
       {
@@ -231,14 +316,40 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
       },
       {
         name: 'Configuration',
-        suggestions: ['8GB / 256GB', '16GB / 512GB', '16GB / 1TB', '32GB / 1TB'],
+        suggestions: [
+          '8GB / 256GB',
+          '16GB / 512GB',
+          '16GB / 1TB',
+          '32GB / 1TB',
+        ],
       },
     ],
     specFields: [
-      { key: 'Brand', placeholder: 'e.g. Apple, ASUS, Dell', suggestions: ['Apple', 'ASUS', 'Lenovo', 'Dell', 'HP'] },
-      { key: 'Processor', placeholder: 'e.g. Apple M3 / Core i7', suggestions: ['Apple M3', 'Intel Core i5', 'Intel Core i7', 'AMD Ryzen 7'] },
-      { key: 'Display', placeholder: 'e.g. 14" FHD IPS', suggestions: ['13.3" Retina', '14" FHD IPS', '15.6" 144Hz', '16" OLED'] },
-      { key: 'Warranty', placeholder: 'e.g. 1 Year Store + Official', suggestions: ['1 Year Official', '1 Year Store', '6 Months Store'] },
+      {
+        key: 'Brand',
+        placeholder: 'e.g. Apple, ASUS, Dell',
+        suggestions: ['Apple', 'ASUS', 'Lenovo', 'Dell', 'HP'],
+      },
+      {
+        key: 'Processor',
+        placeholder: 'e.g. Apple M3 / Core i7',
+        suggestions: [
+          'Apple M3',
+          'Intel Core i5',
+          'Intel Core i7',
+          'AMD Ryzen 7',
+        ],
+      },
+      {
+        key: 'Display',
+        placeholder: 'e.g. 14" FHD IPS',
+        suggestions: ['13.3" Retina', '14" FHD IPS', '15.6" 144Hz', '16" OLED'],
+      },
+      {
+        key: 'Warranty',
+        placeholder: 'e.g. 1 Year Store + Official',
+        suggestions: ['1 Year Official', '1 Year Store', '6 Months Store'],
+      },
     ],
     descriptionTemplates: [
       {
@@ -271,10 +382,26 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
       },
     ],
     specFields: [
-      { key: 'Net Weight', placeholder: 'e.g. 250g', suggestions: ['250g', '500g', '1kg', '330ml'] },
-      { key: 'Shelf Life', placeholder: 'e.g. 12 Months', suggestions: ['6 Months', '12 Months', 'Fresh Daily'] },
-      { key: 'Origin', placeholder: 'e.g. Kampot, Cambodia', suggestions: ['Kampot, Cambodia', 'Mondulkiri', 'Imported'] },
-      { key: 'Storage', placeholder: 'e.g. Cool dry place', suggestions: ['Cool dry place', 'Keep refrigerated'] },
+      {
+        key: 'Net Weight',
+        placeholder: 'e.g. 250g',
+        suggestions: ['250g', '500g', '1kg', '330ml'],
+      },
+      {
+        key: 'Shelf Life',
+        placeholder: 'e.g. 12 Months',
+        suggestions: ['6 Months', '12 Months', 'Fresh Daily'],
+      },
+      {
+        key: 'Origin',
+        placeholder: 'e.g. Kampot, Cambodia',
+        suggestions: ['Kampot, Cambodia', 'Mondulkiri', 'Imported'],
+      },
+      {
+        key: 'Storage',
+        placeholder: 'e.g. Cool dry place',
+        suggestions: ['Cool dry place', 'Keep refrigerated'],
+      },
     ],
     descriptionTemplates: [
       {
@@ -304,10 +431,26 @@ export const CATEGORY_PRESETS: Record<string, CategoryPreset> = {
       },
     ],
     specFields: [
-      { key: 'Brand', placeholder: 'e.g. Official Brand', suggestions: ['Original', 'OEM', 'Local Artisan'] },
-      { key: 'Condition', placeholder: 'e.g. Brand New', suggestions: ['Brand New', 'Sealed'] },
-      { key: 'Material', placeholder: 'e.g. Aluminum / Cotton', suggestions: ['Cotton', 'ABS Plastic', 'Stainless Steel', 'Wood'] },
-      { key: 'Warranty', placeholder: 'e.g. 6 Months', suggestions: ['No Warranty', '3 Months', '6 Months', '1 Year'] },
+      {
+        key: 'Brand',
+        placeholder: 'e.g. Official Brand',
+        suggestions: ['Original', 'OEM', 'Local Artisan'],
+      },
+      {
+        key: 'Condition',
+        placeholder: 'e.g. Brand New',
+        suggestions: ['Brand New', 'Sealed'],
+      },
+      {
+        key: 'Material',
+        placeholder: 'e.g. Aluminum / Cotton',
+        suggestions: ['Cotton', 'ABS Plastic', 'Stainless Steel', 'Wood'],
+      },
+      {
+        key: 'Warranty',
+        placeholder: 'e.g. 6 Months',
+        suggestions: ['No Warranty', '3 Months', '6 Months', '1 Year'],
+      },
     ],
     descriptionTemplates: DEFAULT_TEMPLATES,
   },
@@ -349,7 +492,11 @@ export function resolveCategoryPreset(
   if (CATEGORY_PRESETS[val]) {
     return CATEGORY_PRESETS[val];
   }
-  if (val.includes('phone') || val.includes('mobile') || val.includes('audio')) {
+  if (
+    val.includes('phone') ||
+    val.includes('mobile') ||
+    val.includes('audio')
+  ) {
     return CATEGORY_PRESETS['phones-accessories'];
   }
   if (
@@ -363,10 +510,19 @@ export function resolveCategoryPreset(
   if (val.includes('bag') || val.includes('shoe') || val.includes('sneaker')) {
     return CATEGORY_PRESETS['bags-shoes'];
   }
-  if (val.includes('computer') || val.includes('laptop') || val.includes('pc')) {
+  if (
+    val.includes('computer') ||
+    val.includes('laptop') ||
+    val.includes('pc')
+  ) {
     return CATEGORY_PRESETS['computers-laptops'];
   }
-  if (val.includes('food') || val.includes('beverage') || val.includes('drink') || val.includes('coffee')) {
+  if (
+    val.includes('food') ||
+    val.includes('beverage') ||
+    val.includes('drink') ||
+    val.includes('coffee')
+  ) {
     return CATEGORY_PRESETS['food-beverages'];
   }
 

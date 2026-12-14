@@ -119,8 +119,7 @@ export function formatUnableToSaveMessage(
   return `${base}.`;
 }
 
-let isOnlineState =
-  typeof navigator !== 'undefined' ? navigator.onLine : true;
+let isOnlineState = typeof navigator !== 'undefined' ? navigator.onLine : true;
 let inFlightCount = 0;
 let inFlightLabels: string[] = [];
 let flushingQueue = false;
@@ -149,8 +148,7 @@ function writeQueue(items: OfflineQueuedRequest[]): void {
         JSON.stringify(items),
       );
     }
-  } catch {
-  }
+  } catch {}
 }
 
 let cachedQueue: OfflineQueuedRequest[] = readQueue();
@@ -198,8 +196,7 @@ function notifySyncListeners(): void {
   syncListeners.forEach((listener) => {
     try {
       listener(snap);
-    } catch {
-    }
+    } catch {}
   });
 }
 
@@ -320,8 +317,7 @@ export async function flushOfflineQueue(
       try {
         await apiRequest<unknown>(item.path, {
           method: item.method,
-          body:
-            item.body !== undefined ? JSON.stringify(item.body) : undefined,
+          body: item.body !== undefined ? JSON.stringify(item.body) : undefined,
         });
         if (epochAtStart !== queueEpoch || activeQueueUserId !== userAtStart) {
           break;
@@ -333,8 +329,7 @@ export async function flushOfflineQueue(
           deferredReconcilers.delete(item.id);
           try {
             reconciler();
-          } catch {
-          }
+          } catch {}
         }
       } catch (err) {
         if (epochAtStart !== queueEpoch || activeQueueUserId !== userAtStart) {
@@ -377,8 +372,7 @@ export async function flushOfflineQueue(
       reconcileListeners.forEach((listener) => {
         try {
           listener({ syncedCount: synced, paths: syncedPaths });
-        } catch {
-        }
+        } catch {}
       });
       const notify = onToast ?? globalToastHandler;
       if (notify) {
@@ -476,8 +470,7 @@ export function runOptimisticMutation<T>(
 
   try {
     options.applyOptimistic();
-  } catch {
-  }
+  } catch {}
 
   if (
     typeof navigator !== 'undefined' &&
@@ -510,8 +503,7 @@ export function runOptimisticMutation<T>(
     .then((result) => {
       try {
         options.onSuccess?.(result);
-      } catch {
-      }
+      } catch {}
       if (options.onToast && options.successToast) {
         const msg =
           typeof options.successToast === 'function'
@@ -543,8 +535,7 @@ export function runOptimisticMutation<T>(
 
       try {
         options.rollback?.();
-      } catch {
-      }
+      } catch {}
 
       const notify = options.onToast ?? globalToastHandler;
       if (notify) {
