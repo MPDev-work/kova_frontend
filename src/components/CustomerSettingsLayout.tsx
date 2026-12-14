@@ -6,7 +6,6 @@ import {
   useLocation,
   useNavigate,
 } from 'react-router-dom';
-import { useClientDrawer } from '../context/ClientDrawerContext';
 import { useStore } from '../context/StoreContext';
 import { getUserDashboardPath } from '../utils/authRedirect';
 import { FigmaIcon, type FigmaIconName } from './FigmaIcon';
@@ -61,25 +60,11 @@ export function CustomerSettingsLayout() {
     orders,
     addresses,
     reviews,
-    wishlistIds,
     followedStores,
-    cartCount,
-    notifications,
-    unreadNotificationsCount,
     signOut,
   } = useStore();
-  const unreadMessagesCount = notifications.filter(
-    (n) => !n.read_at && n.type === 'message',
-  ).length;
   const location = useLocation();
   const navigate = useNavigate();
-  const {
-    activeDrawer,
-    openWishlist,
-    openCart,
-    openMessages,
-    openNotifications,
-  } = useClientDrawer();
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -257,7 +242,17 @@ export function CustomerSettingsLayout() {
     <>
       <div className="flex flex-col gap-3.5 overflow-y-auto no-scrollbar">
         <div className="flex items-center justify-between gap-2 px-1">
-          <KovaLogo size="sm" />
+          <Link
+            to="/"
+            state={{ allowStorefront: true }}
+            onClick={() => {
+              if (isMobile) setMobileSidebarOpen(false);
+            }}
+            className="inline-flex items-center gap-1 text-[13.5px] font-semibold text-[#ff6e20] hover:text-[#e85d12] transition-colors"
+          >
+            <FigmaIcon name="chevron-left" className="w-4 h-4 shrink-0" />
+            <span>Back to order</span>
+          </Link>
           {isMobile && (
             <button
               type="button"
@@ -433,12 +428,16 @@ export function CustomerSettingsLayout() {
             >
               <FigmaIcon name="sidebar" className="w-4 h-4" />
             </button>
-            <div className="lg:hidden">
-              <KovaLogo size="sm" />
-            </div>
-            <p className="hidden sm:block text-[13.5px] font-medium text-[#767676] truncate">
-              Kova Customer &nbsp;/&nbsp; Settings &nbsp;/&nbsp;{' '}
-              <span className="text-black font-semibold">{currentSection}</span>
+            <Link
+              to="/"
+              state={{ allowStorefront: true }}
+              className="lg:hidden inline-flex items-center gap-1 text-[13.5px] font-semibold text-[#ff6e20] hover:text-[#e85d12] transition-colors shrink-0"
+            >
+              <FigmaIcon name="chevron-left" className="w-4 h-4 shrink-0" />
+              <span>Back to order</span>
+            </Link>
+            <p className="hidden sm:block text-[15px] font-semibold text-black truncate">
+              {currentSection}
             </p>
           </div>
 
@@ -455,127 +454,6 @@ export function CustomerSettingsLayout() {
               className="flex-1 bg-transparent text-[13px] text-black placeholder:text-[#979797] outline-none min-w-0"
             />
           </form>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <Link
-              to="/"
-              state={{ allowStorefront: true }}
-              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold px-3.5 py-2 rounded-full transition-colors whitespace-nowrap"
-            >
-              Back to shop
-            </Link>
-
-            <button
-              type="button"
-              onClick={() => openWishlist({ toggle: true })}
-              title="Wishlist"
-              aria-label="Wishlist"
-              className={`hidden sm:inline-flex relative p-2 rounded-full transition-colors ${
-                activeDrawer === 'wishlist'
-                  ? 'bg-[#ffefe6] text-[#ff6e20]'
-                  : 'bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#767676]'
-              }`}
-            >
-              <FigmaIcon name="heart" className="w-4 h-4" />
-              {wishlistIds.length > 0 && (
-                <span className="t-badge-pop absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
-                  {wishlistIds.length}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openMessages({ toggle: true })}
-              title="Messages"
-              aria-label="Messages"
-              className={`hidden sm:inline-flex relative p-2 rounded-full transition-colors ${
-                activeDrawer === 'messages'
-                  ? 'bg-[#ffefe6] text-[#ff6e20]'
-                  : 'bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#767676]'
-              }`}
-            >
-              <FigmaIcon name="message-circle" className="w-4 h-4" />
-              {unreadMessagesCount > 0 && (
-                <span className="t-badge-pop absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
-                  {unreadMessagesCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openNotifications({ toggle: true })}
-              title="Notifications"
-              aria-label="Notifications"
-              className={`inline-flex relative p-2 rounded-full transition-colors ${
-                activeDrawer === 'notifications'
-                  ? 'bg-[#ffefe6] text-[#ff6e20]'
-                  : 'bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#767676]'
-              }`}
-            >
-              <FigmaIcon name="bell" className="w-4 h-4" />
-              {unreadNotificationsCount > 0 && (
-                <span className="t-badge-pop absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
-                  {unreadNotificationsCount}
-                </span>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openCart({ toggle: true })}
-              title="Shopping Cart"
-              aria-label="Shopping Cart"
-              className={`hidden sm:inline-flex relative p-2 rounded-full transition-colors ${
-                activeDrawer === 'cart'
-                  ? 'bg-[#ffefe6] text-[#ff6e20]'
-                  : 'bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#767676]'
-              }`}
-            >
-              <FigmaIcon name="shopping-cart" className="w-4 h-4" />
-              {cartCount > 0 && (
-                <span className="t-badge-pop absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-semibold flex items-center justify-center">
-                  {cartCount}
-                </span>
-              )}
-            </button>
-
-            <Link
-              to="/help"
-              title="Help Center"
-              aria-label="Help Center"
-              className="hidden sm:inline-flex bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#767676] p-2 rounded-full transition-colors"
-            >
-              <FigmaIcon name="help-circle" className="w-4 h-4" />
-            </Link>
-
-            <Link
-              to="/account/profile"
-              className="hidden sm:flex items-center gap-2 bg-[#f7f7f7] border border-[#ececec] rounded-full pl-1.5 pr-3 py-1"
-            >
-              {user.avatar ? (
-                <img
-                  src={user.avatar}
-                  alt={user.name}
-                  className="w-7 h-7 rounded-full object-cover"
-                />
-              ) : (
-                <span className="w-7 h-7 rounded-full bg-[#ff6e20] text-white text-[10.5px] font-bold flex items-center justify-center">
-                  {initials}
-                </span>
-              )}
-              <div className="leading-tight">
-                <p className="text-[12px] font-semibold text-black flex items-center gap-1">
-                  <span>{user.name}</span>
-                  {user.email_verified_at && <VerifiedBadge size="xs" />}
-                </p>
-                <p className="text-[10px] font-semibold text-[#ff6e20]">
-                  Customer
-                </p>
-              </div>
-            </Link>
-          </div>
         </header>
 
         <main className="flex-1 w-full max-w-[1220px] px-2.5 lg:px-[26px] pt-4 lg:pt-[22px] pb-[36px]">

@@ -369,8 +369,8 @@ export function StorefrontPreviewModal({
         previewProduct
           ? previewProduct.name
           : store
-            ? `${store.name} · Storefront Preview`
-            : 'Storefront Preview'
+            ? store.name
+            : 'Storefront'
       }
       subtitle={
         previewProduct

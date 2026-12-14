@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import {
   OG_IMAGE,
   OG_IMAGE_ALT,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_TYPE,
+  OG_IMAGE_WIDTH,
   ORG_NAME,
   SITE_NAME,
   SITE_URL,
@@ -65,6 +68,21 @@ function toAbsoluteUrl(rawPathOrUrl: string): string {
   return `${origin}${normalized}`;
 }
 
+function inferImageMimeType(url: string): string | null {
+  try {
+    const pathname = new URL(url, SITE_URL).pathname.toLowerCase();
+    if (pathname.endsWith('.jpg') || pathname.endsWith('.jpeg')) {
+      return 'image/jpeg';
+    }
+    if (pathname.endsWith('.png')) return 'image/png';
+    if (pathname.endsWith('.webp')) return 'image/webp';
+    if (pathname.endsWith('.gif')) return 'image/gif';
+  } catch {
+    // ignore malformed URLs
+  }
+  return null;
+}
+
 export function truncateDescription(
   raw: string | null | undefined,
   maxLen = 160,
@@ -114,6 +132,27 @@ export function applyPageMeta(meta: PageMetaInput): void {
   upsertMeta('property', 'og:description', cleanDescription);
   upsertMeta('property', 'og:url', canonical);
   upsertMeta('property', 'og:image', resolvedImage);
+  if (resolvedImage.startsWith('https://')) {
+    upsertMeta('property', 'og:image:secure_url', resolvedImage);
+  } else {
+    removeMeta('property', 'og:image:secure_url');
+  }
+  const imageType =
+    resolvedImage === OG_IMAGE
+      ? OG_IMAGE_TYPE
+      : inferImageMimeType(resolvedImage);
+  if (imageType) {
+    upsertMeta('property', 'og:image:type', imageType);
+  } else {
+    removeMeta('property', 'og:image:type');
+  }
+  if (resolvedImage === OG_IMAGE) {
+    upsertMeta('property', 'og:image:width', OG_IMAGE_WIDTH);
+    upsertMeta('property', 'og:image:height', OG_IMAGE_HEIGHT);
+  } else {
+    removeMeta('property', 'og:image:width');
+    removeMeta('property', 'og:image:height');
+  }
   upsertMeta('property', 'og:image:alt', resolvedImageAlt);
 
   upsertMeta('name', 'twitter:card', 'summary_large_image');

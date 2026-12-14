@@ -39,7 +39,9 @@ import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { PasswordInput } from '../../components/PasswordInput';
 import { telegramApi } from '../../services/telegramApi';
 import {
+  AdminCategoriesTableSkeleton,
   AdminSettingsSkeleton,
+  AdminUsersTableSkeleton,
   SellerStatsStripSkeleton,
   SellerTableSkeleton,
 } from '../../components/Skeleton';
@@ -354,7 +356,7 @@ export function AdminUsersPage() {
 
       <SkeletonReveal
         loading={loading}
-        skeleton={<AdminSettingsSkeleton />}
+        skeleton={<AdminUsersTableSkeleton rows={6} />}
       >
         {paged.length === 0 ? (
         <SellerCard className="py-12 text-center">
@@ -1017,7 +1019,7 @@ export function AdminCatalogPage() {
 
       <SkeletonReveal
         loading={loading}
-        skeleton={<AdminSettingsSkeleton />}
+        skeleton={<AdminCategoriesTableSkeleton rows={6} />}
       >
         {filteredCats.length === 0 ? (
         <SellerCard className="py-12 text-center flex flex-col items-center gap-3">
@@ -2866,7 +2868,7 @@ export function AdminAuditLogsPage() {
 
       <SkeletonReveal
         loading={loading}
-        skeleton={<AdminSettingsSkeleton />}
+        skeleton={<SellerTableSkeleton rows={6} showCheckbox={false} />}
       >
         {logs.length === 0 ? (
         <SellerCard className="py-12 text-center">

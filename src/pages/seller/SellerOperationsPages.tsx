@@ -3996,16 +3996,13 @@ export function SellerStorefrontPage() {
                       name="upload"
                       className="w-5 h-5 text-[#979797]"
                     />
-                    <span className="text-[12px] font-medium">
-                      {draggingBanner
-                        ? 'Drop cover banner here'
-                        : 'Drag & drop or upload cover banner'}
-                    </span>
+                    {draggingBanner && (
+                      <span className="text-[12px] font-medium text-[#ff6e20]">
+                        Drop cover banner here
+                      </span>
+                    )}
                   </div>
                 )}
-                <p className="text-[11px] text-[#8a8a8a]">
-                  Max 20MB · Drag &amp; drop supported
-                </p>
                 <label className="kova-seller-toolbar-btn inline-flex items-center justify-center bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-medium text-black px-3.5 h-[34px] rounded-[10px] cursor-pointer transition-colors w-full">
                   {uploading ? 'Uploading...' : 'Upload cover banner'}
                   <input
@@ -4053,11 +4050,11 @@ export function SellerStorefrontPage() {
                   <p className="text-[12.5px] font-semibold text-black">
                     Store logo
                   </p>
-                  <p className="text-[11px] text-[#8a8a8a]">
-                    {draggingLogo
-                      ? 'Drop logo image here'
-                      : 'Drag & drop or click · Max 20MB'}
-                  </p>
+                  {draggingLogo && (
+                    <p className="text-[11px] text-[#ff6e20] font-medium">
+                      Drop logo image here
+                    </p>
+                  )}
                   <label className="kova-seller-toolbar-btn inline-flex items-center justify-center bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-medium text-black px-3 h-[30px] rounded-[8px] cursor-pointer transition-colors w-fit">
                     {uploading ? 'Uploading...' : 'Upload new logo'}
                     <input

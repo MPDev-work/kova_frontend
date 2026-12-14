@@ -2,6 +2,9 @@ export const SITE_URL = 'https://www.kovashops.store';
 export const SITE_NAME = 'KOVA';
 export const ORG_NAME = 'KOVA Marketplace';
 export const OG_IMAGE = `${SITE_URL}/og-image.jpeg`;
+export const OG_IMAGE_TYPE = 'image/jpeg';
+export const OG_IMAGE_WIDTH = '1200';
+export const OG_IMAGE_HEIGHT = '630';
 export const OG_IMAGE_ALT =
   'KOVA Marketplace — Shop Official Stores in Cambodia with Instant Bakong KHQR';
 
@@ -256,8 +259,10 @@ export function renderSeoHead(route: RouteSeo): string {
     `<meta property="og:description" content="${description}" />`,
     `<meta property="og:url" content="${url}" />`,
     `<meta property="og:image" content="${OG_IMAGE}" />`,
-    `<meta property="og:image:width" content="1200" />`,
-    `<meta property="og:image:height" content="630" />`,
+    `<meta property="og:image:secure_url" content="${OG_IMAGE}" />`,
+    `<meta property="og:image:type" content="${OG_IMAGE_TYPE}" />`,
+    `<meta property="og:image:width" content="${OG_IMAGE_WIDTH}" />`,
+    `<meta property="og:image:height" content="${OG_IMAGE_HEIGHT}" />`,
     `<meta property="og:image:alt" content="${escapeHtml(OG_IMAGE_ALT)}" />`,
     `<meta name="twitter:card" content="summary_large_image" />`,
     `<meta name="twitter:title" content="${title}" />`,

@@ -649,9 +649,9 @@ export function CustomerSettingsSkeleton() {
     >
       <aside className="hidden lg:flex w-[260px] px-[14px] py-[16px] bg-white border-r border-[#ececec] flex-col justify-between shrink-0 h-screen sticky top-0">
         <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-2 px-1">
-            <Skeleton className="h-7 w-24 rounded-full" />
-            <Skeleton className="h-5 w-16 rounded-full" />
+          <div className="flex items-center gap-1.5 px-1">
+            <Skeleton className="w-4 h-4 rounded-full shrink-0" />
+            <Skeleton className="h-4 w-24 rounded-full" />
           </div>
 
           <div className="bg-[#f7f7f7] border border-[#ececec] p-2.5 flex items-center gap-2.5 rounded-[14px]">
@@ -684,17 +684,10 @@ export function CustomerSettingsSkeleton() {
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         <header className="h-[60px] sm:h-[68px] bg-white border-b border-[#ececec] px-2.5 lg:px-7 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <Skeleton className="w-8 h-8 rounded-full shrink-0" />
-            <Skeleton className="h-4 w-24 sm:w-48 max-w-full rounded-full" />
+            <Skeleton className="w-8 h-8 rounded-[10px] shrink-0" />
+            <Skeleton className="h-4 w-24 sm:w-32 max-w-full rounded-full" />
           </div>
           <Skeleton className="hidden md:block h-[38px] w-[280px] rounded-full shrink-0" />
-          <div className="flex items-center gap-2 shrink-0">
-            <Skeleton className="hidden sm:block h-8 w-24 rounded-full" />
-            <Skeleton className="h-8 w-8 rounded-full" />
-            <Skeleton className="h-8 w-8 rounded-full" />
-            <Skeleton className="hidden sm:block h-8 w-8 rounded-full" />
-            <Skeleton className="hidden md:block h-9 w-36 rounded-full" />
-          </div>
         </header>
 
         <main className="flex-1 w-full max-w-[1220px] px-2.5 lg:px-[26px] pt-4 lg:pt-[22px] pb-[36px] flex flex-col gap-4">
@@ -1115,9 +1108,11 @@ export function SellerStatsStripSkeleton({ count = 4 }: { count?: number }) {
 export function SellerTableSkeleton({
   rows = 6,
   withHeader = false,
+  showCheckbox = true,
 }: {
   rows?: number;
   withHeader?: boolean;
+  showCheckbox?: boolean;
 }) {
   return (
     <div
@@ -1135,7 +1130,9 @@ export function SellerTableSkeleton({
       )}
       <div className="px-4 py-3 border-b border-[#EAEAEA] bg-[#FAFAFB] flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Skeleton className="w-4 h-4 rounded-[5px] shrink-0" />
+          {showCheckbox && (
+            <Skeleton className="w-4 h-4 rounded-[5px] shrink-0" />
+          )}
           <Skeleton className="h-3 w-24 rounded-[6px]" />
         </div>
         <Skeleton className="h-3 w-16 rounded-[6px] hidden sm:block" />
@@ -1149,7 +1146,9 @@ export function SellerTableSkeleton({
           className="h-[46px] px-4 flex items-center justify-between gap-3 border-b border-[#F1F1F4] last:border-b-0 min-w-0"
         >
           <div className="flex items-center gap-3 flex-1 min-w-0">
-            <Skeleton className="w-4 h-4 rounded-[5px] shrink-0" />
+            {showCheckbox && (
+              <Skeleton className="w-4 h-4 rounded-[5px] shrink-0" />
+            )}
             <Skeleton className="w-7 h-7 rounded-[8px] shrink-0" />
             <Skeleton className="h-3.5 w-32 sm:w-44 max-w-full rounded-[6px]" />
           </div>
@@ -1157,6 +1156,89 @@ export function SellerTableSkeleton({
           <Skeleton className="h-3.5 w-20 rounded-[6px] hidden md:block shrink-0" />
           <Skeleton className="h-5 w-16 rounded-[8px] shrink-0" />
           <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+            <Skeleton className="w-7 h-7 rounded-[8px]" />
+            <Skeleton className="w-7 h-7 rounded-[8px]" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function AdminUsersTableSkeleton({ rows = 6 }: { rows?: number }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="kova-seller-table-frame rounded-[14px] border border-[#EAEAEA] bg-white overflow-hidden min-w-0"
+    >
+      <div className="px-4 py-3 border-b border-[#EAEAEA] bg-[#FAFAFB] flex items-center justify-between gap-4">
+        <Skeleton className="h-3 w-16 rounded-[6px] flex-1 max-w-[180px]" />
+        <Skeleton className="h-3 w-20 rounded-[6px] hidden md:block" />
+        <Skeleton className="h-3 w-14 rounded-[6px]" />
+        <Skeleton className="h-3 w-16 rounded-[6px] hidden lg:block" />
+        <Skeleton className="h-3 w-20 rounded-[6px] hidden xl:block" />
+        <Skeleton className="h-3 w-14 rounded-[6px]" />
+        <Skeleton className="h-3 w-14 rounded-[6px]" />
+      </div>
+      {Array.from({ length: rows }).map((_, idx) => (
+        <div
+          key={idx}
+          className="min-h-[56px] px-4 py-2.5 flex items-center justify-between gap-3 border-b border-[#F1F1F4] last:border-b-0 min-w-0"
+        >
+          <div className="flex items-center gap-2.5 flex-1 min-w-0 max-w-[230px]">
+            <Skeleton className="w-8 h-8 rounded-full shrink-0" />
+            <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+              <Skeleton className="h-3.5 w-28 max-w-full rounded-[6px]" />
+              <Skeleton className="h-2.5 w-36 max-w-full rounded-[6px]" />
+            </div>
+          </div>
+          <Skeleton className="h-3.5 w-24 rounded-[6px] hidden md:block shrink-0" />
+          <Skeleton className="h-5 w-16 rounded-full shrink-0" />
+          <Skeleton className="h-3.5 w-24 rounded-[6px] hidden lg:block shrink-0" />
+          <Skeleton className="h-3.5 w-20 rounded-[6px] hidden xl:block shrink-0" />
+          <Skeleton className="h-5 w-16 rounded-[8px] shrink-0" />
+          <Skeleton className="h-3.5 w-12 rounded-[6px] shrink-0" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function AdminCategoriesTableSkeleton({
+  rows = 6,
+}: {
+  rows?: number;
+}) {
+  return (
+    <div
+      aria-hidden="true"
+      className="kova-seller-table-frame rounded-[14px] border border-[#EAEAEA] bg-white overflow-hidden min-w-0"
+    >
+      <div className="px-4 py-3 border-b border-[#EAEAEA] bg-[#FAFAFB] flex items-center justify-between gap-4">
+        <Skeleton className="h-3 w-20 rounded-[6px] flex-1 max-w-[200px]" />
+        <Skeleton className="h-3 w-16 rounded-[6px] hidden sm:block" />
+        <Skeleton className="h-3 w-16 rounded-[6px] hidden md:block" />
+        <Skeleton className="h-3 w-20 rounded-[6px] hidden lg:block" />
+        <Skeleton className="h-3 w-14 rounded-[6px]" />
+        <Skeleton className="h-3 w-14 rounded-[6px]" />
+      </div>
+      {Array.from({ length: rows }).map((_, idx) => (
+        <div
+          key={idx}
+          className="min-h-[56px] px-4 py-2.5 flex items-center justify-between gap-3 border-b border-[#F1F1F4] last:border-b-0 min-w-0"
+        >
+          <div className="flex items-center gap-2.5 flex-1 min-w-0 max-w-[260px]">
+            <Skeleton className="w-8 h-8 rounded-[8px] shrink-0" />
+            <div className="flex flex-col gap-1.5 min-w-0 flex-1">
+              <Skeleton className="h-3.5 w-28 max-w-full rounded-[6px]" />
+              <Skeleton className="h-2.5 w-40 max-w-full rounded-[6px]" />
+            </div>
+          </div>
+          <Skeleton className="h-5 w-10 rounded-full hidden sm:block shrink-0" />
+          <Skeleton className="h-3.5 w-28 rounded-[6px] hidden md:block shrink-0" />
+          <Skeleton className="h-3.5 w-24 rounded-[6px] hidden lg:block shrink-0" />
+          <Skeleton className="h-5 w-16 rounded-[8px] shrink-0" />
+          <div className="flex items-center gap-1.5 shrink-0">
             <Skeleton className="w-7 h-7 rounded-[8px]" />
             <Skeleton className="w-7 h-7 rounded-[8px]" />
           </div>
@@ -1629,6 +1711,62 @@ export function DashboardRouteSkeleton({
   }
   if (normalized === '/admin/settings') {
     return <AdminSettingsSkeleton />;
+  }
+  if (normalized === '/admin/users') {
+    return (
+      <div aria-hidden="true" className="flex flex-col gap-2.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-[34px] w-40 rounded-[10px]" />
+            <Skeleton className="h-[34px] w-[230px] rounded-[10px]" />
+          </div>
+          <div className="flex items-center gap-2">
+            <Skeleton className="h-[34px] w-28 rounded-[10px]" />
+            <Skeleton className="h-[34px] w-24 rounded-[10px]" />
+          </div>
+        </div>
+        <AdminUsersTableSkeleton rows={6} />
+      </div>
+    );
+  }
+  if (normalized === '/admin/catalog') {
+    return (
+      <div aria-hidden="true" className="flex flex-col gap-2.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-[34px] w-40 rounded-[10px]" />
+            <Skeleton className="h-[34px] w-[230px] rounded-[10px]" />
+          </div>
+          <Skeleton className="h-[34px] w-28 rounded-[10px]" />
+        </div>
+        <div className="kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white p-3.5 flex flex-col sm:flex-row sm:items-end gap-3">
+          <div className="flex-1 flex flex-col gap-1.5 min-w-0">
+            <Skeleton className="h-3 w-28 rounded-[6px]" />
+            <Skeleton className="h-[40px] w-full rounded-[10px]" />
+          </div>
+          <div className="w-full sm:w-[170px] flex flex-col gap-1.5 shrink-0">
+            <Skeleton className="h-3 w-32 rounded-[6px]" />
+            <Skeleton className="h-[40px] w-full rounded-[10px]" />
+          </div>
+          <Skeleton className="h-[40px] w-28 rounded-[10px] shrink-0" />
+        </div>
+        <AdminCategoriesTableSkeleton rows={6} />
+      </div>
+    );
+  }
+  if (normalized === '/admin/audit-logs') {
+    return (
+      <div aria-hidden="true" className="flex flex-col gap-2.5 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <Skeleton className="h-[34px] w-40 rounded-[10px]" />
+            <Skeleton className="h-[34px] w-[230px] rounded-[10px]" />
+          </div>
+          <Skeleton className="h-[34px] w-32 rounded-[10px]" />
+        </div>
+        <SellerTableSkeleton rows={6} showCheckbox={false} />
+      </div>
+    );
   }
   if (
     normalized === '/seller/products/new' ||

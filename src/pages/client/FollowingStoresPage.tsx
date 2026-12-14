@@ -59,13 +59,6 @@ export function FollowingStoresPage() {
             Stores you follow for updates, new arrivals, and quick access.
           </p>
         </div>
-
-        <Link
-          to="/products?verified=1"
-          className="self-start sm:self-auto bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13px] font-semibold px-4 py-2.5 rounded-full transition-colors whitespace-nowrap"
-        >
-          Explore stores
-        </Link>
       </div>
 
       {followedStores.length > 0 && (

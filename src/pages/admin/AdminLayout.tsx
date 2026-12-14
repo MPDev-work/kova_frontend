@@ -388,9 +388,6 @@ export function AdminLayout() {
                 </p>
                 <VerifiedBadge size="xs" />
               </div>
-              <p className="text-[11px] text-[#71717A] truncate leading-tight mt-0.5">
-                Root Console · Global
-              </p>
             </div>
           </Link>
 

@@ -422,12 +422,6 @@ export function MyOrdersPage() {
             cancellations.
           </p>
         </div>
-        <Link
-          to="/products"
-          className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4 py-2 rounded-full transition-colors"
-        >
-          Continue shopping
-        </Link>
       </div>
 
       <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium">
