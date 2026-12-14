@@ -382,7 +382,10 @@ export function Header() {
       : 'Cambodia';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-[12px] border-b border-[#ececec]">
+    <header
+      data-kova-header="true"
+      className="sticky top-0 z-50 w-full bg-white/95 backdrop-blur-[12px] border-b border-[#ececec]"
+    >
       <div className="relative w-full bg-gradient-to-r from-[#d74012] via-[#eb5316] to-[#ff6e20] text-white">
         <div aria-hidden="true" className="kova-floor-layer" />
         <div className="relative z-10 kova-container px-3.5 md:px-5 h-[34px] md:h-[40px] flex items-center justify-center md:justify-between gap-4">

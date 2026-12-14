@@ -51,6 +51,7 @@ import micIcon from '../assets/icons - asset/mic.svg';
 import minusIcon from '../assets/icons - asset/minus.svg';
 import moonIcon from '../assets/icons - asset/moon.svg';
 import moreHorizontalIcon from '../assets/icons - asset/more-horizontal.svg';
+import moreVerticalIcon from '../assets/icons - asset/more-vertical.svg';
 import moveIcon from '../assets/icons - asset/move.svg';
 import packageIcon from '../assets/icons - asset/package.svg';
 import pauseIcon from '../assets/icons - asset/pause.svg';
@@ -144,6 +145,7 @@ export type FigmaIconName =
   | 'minus'
   | 'moon'
   | 'more-horizontal'
+  | 'more-vertical'
   | 'move'
   | 'package'
   | 'pause'
@@ -235,6 +237,7 @@ const ICON_URLS: Record<FigmaIconName, string> = {
   minus: minusIcon,
   moon: moonIcon,
   'more-horizontal': moreHorizontalIcon,
+  'more-vertical': moreVerticalIcon,
   move: moveIcon,
   package: packageIcon,
   pause: pauseIcon,

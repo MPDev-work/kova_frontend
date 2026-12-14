@@ -774,7 +774,7 @@ function ProductDetailContent({
           </section>
         </div>
 
-        <aside className="order-2 lg:col-start-2 lg:row-start-1 lg:row-span-5 lg:self-stretch min-w-0">
+        <aside className="order-2 lg:col-start-2 lg:row-start-1 lg:row-span-6 lg:self-stretch min-w-0">
           <div className="flex flex-col overflow-hidden lg:sticky lg:top-[114px] lg:h-[calc(100vh-114px)] lg:max-h-[calc(100vh-114px)]">
             {/* {rightPanelScrolled && (
               <div className="hidden lg:flex flex-col gap-0.5 px-5 py-2.5 border-b border-[#ececec] bg-white/95 backdrop-blur-xs shrink-0">
@@ -1457,6 +1457,27 @@ function ProductDetailContent({
             </div>
           )}
         </section>
+
+        {product.support_media && product.support_media.length > 0 && (
+          <section
+            id="pdp-section-support-media"
+            className="order-6 lg:col-start-1 scroll-mt-[144px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 flex flex-col gap-3 min-w-0"
+          >
+            {product.support_media.map((url, idx) => (
+              <div
+                key={`${url}-${idx}`}
+                className="w-full overflow-hidden rounded-[14px] border border-[#ececec] bg-[#f7f7f7]"
+              >
+                <img
+                  src={url}
+                  alt={`${product.name} detail ${idx + 1}`}
+                  loading="lazy"
+                  className="block w-full h-auto"
+                />
+              </div>
+            ))}
+          </section>
+        )}
       </div>
 
       {related.length > 0 && (

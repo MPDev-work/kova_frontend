@@ -592,6 +592,10 @@ export function normalizeProduct(rawInput: unknown): Product {
     galleryUrls.unshift(primaryImg);
   }
 
+  const supportMediaUrls: string[] = asArray(raw.support_media)
+    .map((u) => (typeof u === 'string' ? u.trim() : ''))
+    .filter((u) => u.length > 0);
+
   const attributeOptions: ProductAttributeOption[] = [];
   const specs: Record<string, string> = {};
   const specsRec = asRecord(raw.specifications);
@@ -674,6 +678,7 @@ export function normalizeProduct(rawInput: unknown): Product {
     attributes: attributeOptions,
     variants,
     specifications: specs,
+    support_media: supportMediaUrls,
     seo_title: asNullableString(raw.seo_title),
     seo_description: asNullableString(raw.seo_description),
     seo_keywords: asNullableString(raw.seo_keywords),

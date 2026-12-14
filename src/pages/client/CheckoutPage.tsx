@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
+import { DashboardModal } from '../../components/DashboardPrimitives';
 import { useStore } from '../../context/StoreContext';
 import { ApiError, checkoutApi } from '../../services/api';
 import { formatVariantOptions } from '../../data/productPresets';
@@ -612,10 +613,13 @@ export function CheckoutPage() {
               </div>
               <button
                 type="button"
-                onClick={() => setShowAddAddressForm((v) => !v)}
-                className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[13.5px] font-semibold text-black px-4 py-2.5 rounded-full transition-colors"
+                onClick={() => {
+                  setAddressErrors({});
+                  setShowAddAddressForm(true);
+                }}
+                className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[13.5px] font-semibold text-black px-4 py-2.5 rounded-full transition-colors cursor-pointer"
               >
-                {showAddAddressForm ? 'Close form' : 'Add new address'}
+                Add new address
               </button>
             </div>
 
@@ -671,142 +675,6 @@ export function CheckoutPage() {
                   );
                 })}
               </div>
-            )}
-
-            {showAddAddressForm && (
-              <form
-                onSubmit={handleSaveNewAddress}
-                noValidate
-                className="mt-2 pt-5 border-t border-[#ececec] grid grid-cols-1 sm:grid-cols-2 gap-4"
-              >
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-medium text-black">
-                    Full name
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    maxLength={100}
-                    value={newAddr.full_name}
-                    aria-invalid={Boolean(addressErrors.full_name) || undefined}
-                    onChange={(e) => {
-                      setNewAddr({ ...newAddr, full_name: e.target.value });
-                      clearAddressError('full_name');
-                    }}
-                    className={`h-[42px] border rounded-full px-4 text-[13.5px] outline-none ${
-                      addressErrors.full_name
-                        ? 'border-[#e5322d] focus:border-[#e5322d]'
-                        : 'border-[#ececec] focus:border-[#ff6e20]'
-                    }`}
-                  />
-                  {addressErrors.full_name && (
-                    <span
-                      role="alert"
-                      className="text-[11.5px] font-medium text-[#e5322d]"
-                    >
-                      {addressErrors.full_name}
-                    </span>
-                  )}
-                </label>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-medium text-black">
-                    Phone number
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={newAddr.phone}
-                    aria-invalid={Boolean(addressErrors.phone) || undefined}
-                    onChange={(e) => {
-                      setNewAddr({ ...newAddr, phone: e.target.value });
-                      clearAddressError('phone');
-                    }}
-                    placeholder="+855 ..."
-                    className={`h-[42px] border rounded-full px-4 text-[13.5px] outline-none ${
-                      addressErrors.phone
-                        ? 'border-[#e5322d] focus:border-[#e5322d]'
-                        : 'border-[#ececec] focus:border-[#ff6e20]'
-                    }`}
-                  />
-                  {addressErrors.phone && (
-                    <span
-                      role="alert"
-                      className="text-[11.5px] font-medium text-[#e5322d]"
-                    >
-                      {addressErrors.phone}
-                    </span>
-                  )}
-                </label>
-                <CambodiaLocationSelector
-                  province={newAddr.province}
-                  district={newAddr.district || ''}
-                  commune={newAddr.commune || ''}
-                  onChange={(loc) =>
-                    setNewAddr({
-                      ...newAddr,
-                      province: loc.province,
-                      district: loc.district,
-                      commune: loc.commune,
-                    })
-                  }
-                  inputClassName="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] bg-white outline-none"
-                  labelClassName="text-[12px] font-medium text-black"
-                />
-
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-medium text-black">
-                    Street address
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={newAddr.address_line_1}
-                    aria-invalid={
-                      Boolean(addressErrors.address_line_1) || undefined
-                    }
-                    onChange={(e) => {
-                      setNewAddr({
-                        ...newAddr,
-                        address_line_1: e.target.value,
-                      });
-                      clearAddressError('address_line_1');
-                    }}
-                    placeholder="House #, Street..."
-                    className={`h-[42px] border rounded-full px-4 text-[13.5px] outline-none ${
-                      addressErrors.address_line_1
-                        ? 'border-[#e5322d] focus:border-[#e5322d]'
-                        : 'border-[#ececec] focus:border-[#ff6e20]'
-                    }`}
-                  />
-                  {addressErrors.address_line_1 && (
-                    <span
-                      role="alert"
-                      className="text-[11.5px] font-medium text-[#e5322d]"
-                    >
-                      {addressErrors.address_line_1}
-                    </span>
-                  )}
-                </label>
-                <div className="sm:col-span-2 flex items-center gap-3 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowAddAddressForm(false);
-                      setAddressErrors({});
-                    }}
-                    className="bg-white border border-[#ececec] hover:border-black text-[13.5px] font-semibold text-black px-5 py-2.5 rounded-full transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingAddress}
-                    className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-full transition-colors"
-                  >
-                    {savingAddress ? 'Saving...' : 'Save address'}
-                  </button>
-                </div>
-              </form>
             )}
           </section>
 
@@ -1087,7 +955,7 @@ export function CheckoutPage() {
                 </span>
               </div>
 
-              <div className="flex flex-col gap-3 max-h-[220px] overflow-y-auto pr-1">
+              <div className="flex flex-col gap-3 h-max">
                 {checkoutStores.map((group) => {
                   const storeMeta = stores.find((s) => s.id === group.store.id);
                   const isStoreVerified = Boolean(
@@ -1530,6 +1398,153 @@ export function CheckoutPage() {
           });
         }}
       />
+
+      <DashboardModal
+        open={showAddAddressForm}
+        onClose={() => {
+          setShowAddAddressForm(false);
+          setAddressErrors({});
+        }}
+        title="Add new address"
+        subtitle="Enter your delivery details."
+        widthClass="max-w-[560px]"
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setShowAddAddressForm(false);
+                setAddressErrors({});
+              }}
+              className="bg-white border border-[#ececec] hover:border-black text-[13.5px] font-semibold text-black px-5 py-2.5 rounded-full transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="checkout-page-add-address-form"
+              disabled={savingAddress}
+              className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[13.5px] font-semibold px-6 py-2.5 rounded-full transition-colors cursor-pointer"
+            >
+              {savingAddress ? 'Saving...' : 'Save address'}
+            </button>
+          </>
+        }
+      >
+        <form
+          id="checkout-page-add-address-form"
+          onSubmit={handleSaveNewAddress}
+          noValidate
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+        >
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-medium text-black">
+              Full name
+            </span>
+            <input
+              type="text"
+              required
+              maxLength={100}
+              value={newAddr.full_name}
+              aria-invalid={Boolean(addressErrors.full_name) || undefined}
+              onChange={(e) => {
+                setNewAddr({ ...newAddr, full_name: e.target.value });
+                clearAddressError('full_name');
+              }}
+              className={`h-[42px] border rounded-full px-4 text-[13.5px] outline-none ${
+                addressErrors.full_name
+                  ? 'border-[#e5322d] focus:border-[#e5322d]'
+                  : 'border-[#ececec] focus:border-[#ff6e20]'
+              }`}
+            />
+            {addressErrors.full_name && (
+              <span
+                role="alert"
+                className="text-[11.5px] font-medium text-[#e5322d]"
+              >
+                {addressErrors.full_name}
+              </span>
+            )}
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-medium text-black">
+              Phone number
+            </span>
+            <input
+              type="text"
+              required
+              value={newAddr.phone}
+              aria-invalid={Boolean(addressErrors.phone) || undefined}
+              onChange={(e) => {
+                setNewAddr({ ...newAddr, phone: e.target.value });
+                clearAddressError('phone');
+              }}
+              placeholder="+855 ..."
+              className={`h-[42px] border rounded-full px-4 text-[13.5px] outline-none ${
+                addressErrors.phone
+                  ? 'border-[#e5322d] focus:border-[#e5322d]'
+                  : 'border-[#ececec] focus:border-[#ff6e20]'
+              }`}
+            />
+            {addressErrors.phone && (
+              <span
+                role="alert"
+                className="text-[11.5px] font-medium text-[#e5322d]"
+              >
+                {addressErrors.phone}
+              </span>
+            )}
+          </label>
+          <CambodiaLocationSelector
+            province={newAddr.province}
+            district={newAddr.district || ''}
+            commune={newAddr.commune || ''}
+            onChange={(loc) =>
+              setNewAddr({
+                ...newAddr,
+                province: loc.province,
+                district: loc.district,
+                commune: loc.commune,
+              })
+            }
+            inputClassName="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] bg-white outline-none"
+            labelClassName="text-[12px] font-medium text-black"
+          />
+
+          <label className="sm:col-span-2 flex flex-col gap-1.5">
+            <span className="text-[12px] font-medium text-black">
+              Street address
+            </span>
+            <input
+              type="text"
+              required
+              value={newAddr.address_line_1}
+              aria-invalid={Boolean(addressErrors.address_line_1) || undefined}
+              onChange={(e) => {
+                setNewAddr({
+                  ...newAddr,
+                  address_line_1: e.target.value,
+                });
+                clearAddressError('address_line_1');
+              }}
+              placeholder="House #, Street..."
+              className={`h-[42px] border rounded-full px-4 text-[13.5px] outline-none ${
+                addressErrors.address_line_1
+                  ? 'border-[#e5322d] focus:border-[#e5322d]'
+                  : 'border-[#ececec] focus:border-[#ff6e20]'
+              }`}
+            />
+            {addressErrors.address_line_1 && (
+              <span
+                role="alert"
+                className="text-[11.5px] font-medium text-[#e5322d]"
+              >
+                {addressErrors.address_line_1}
+              </span>
+            )}
+          </label>
+        </form>
+      </DashboardModal>
     </div>
   );
 }

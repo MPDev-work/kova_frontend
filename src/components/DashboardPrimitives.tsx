@@ -712,6 +712,8 @@ export function SlideOverDrawer({
   onClose,
   children,
   footer,
+  headerActions,
+  hideCloseButton = false,
   widthClass = 'max-w-[620px]',
   fullscreen = false,
 }: {
@@ -721,6 +723,8 @@ export function SlideOverDrawer({
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  headerActions?: ReactNode;
+  hideCloseButton?: boolean;
   widthClass?: string;
   fullscreen?: boolean;
 }) {
@@ -730,6 +734,8 @@ export function SlideOverDrawer({
     subtitle?: string;
     children: ReactNode;
     footer?: ReactNode;
+    headerActions?: ReactNode;
+    hideCloseButton: boolean;
     widthClass: string;
     fullscreen: boolean;
   } | null>(null);
@@ -746,12 +752,23 @@ export function SlideOverDrawer({
             Object.is(prev.subtitle, subtitle) &&
             Object.is(prev.children, children) &&
             Object.is(prev.footer, footer) &&
+            Object.is(prev.headerActions, headerActions) &&
+            Object.is(prev.hideCloseButton, hideCloseButton) &&
             Object.is(prev.widthClass, widthClass) &&
             Object.is(prev.fullscreen, fullscreen)
           ) {
             return prev;
           }
-          return { title, subtitle, children, footer, widthClass, fullscreen };
+          return {
+            title,
+            subtitle,
+            children,
+            footer,
+            headerActions,
+            hideCloseButton,
+            widthClass,
+            fullscreen,
+          };
         });
       });
     } else if (!shouldRender) {
@@ -762,7 +779,18 @@ export function SlideOverDrawer({
     return () => {
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [open, shouldRender, title, subtitle, children, footer, widthClass, fullscreen]);
+  }, [
+    open,
+    shouldRender,
+    title,
+    subtitle,
+    children,
+    footer,
+    headerActions,
+    hideCloseButton,
+    widthClass,
+    fullscreen,
+  ]);
 
   useEffect(() => {
     if (!open) return;
@@ -783,6 +811,12 @@ export function SlideOverDrawer({
     ? children
     : (closingSnapshot?.children ?? children);
   const displayFooter = open ? footer : (closingSnapshot?.footer ?? footer);
+  const displayHeaderActions = open
+    ? headerActions
+    : (closingSnapshot?.headerActions ?? headerActions);
+  const displayHideCloseButton = open
+    ? hideCloseButton
+    : (closingSnapshot?.hideCloseButton ?? hideCloseButton);
   const displayWidthClass = open
     ? widthClass
     : (closingSnapshot?.widthClass ?? widthClass);
@@ -795,6 +829,7 @@ export function SlideOverDrawer({
       role="dialog"
       aria-modal="true"
       aria-label={displayTitle || 'Dialog'}
+      data-kova-modal="true"
       className={`fixed inset-0 z-[60] flex items-center justify-center ${
         displayFullscreen ? 'p-0 overflow-hidden' : 'p-2.5 sm:p-5 overflow-y-auto'
       } ${isClosing ? 'pointer-events-none' : ''}`}
@@ -819,28 +854,51 @@ export function SlideOverDrawer({
         } bg-white shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 sm:px-5 py-3.5 border-b border-[#ececec] flex items-start justify-between gap-3 shrink-0">
+        <div
+          className={`border-b border-[#ececec] flex justify-between gap-[10px] shrink-0 ${
+            displayFullscreen
+              ? 'px-3.5 sm:px-4 py-2.5 items-center'
+              : 'px-4 sm:px-5 py-3.5 items-start'
+          }`}
+        >
           <div className="min-w-0">
-            <h2 className="text-[17px] sm:text-[18px] font-bold text-black leading-snug truncate">
+            <h2
+              className={`font-bold text-black leading-snug truncate ${
+                displayFullscreen
+                  ? 'text-[15.5px] sm:text-[16.5px]'
+                  : 'text-[17px] sm:text-[18px]'
+              }`}
+            >
               {displayTitle}
             </h2>
             {displaySubtitle && (
-              <p className="text-[12.5px] text-[#767676] mt-0.5 truncate">
+              <p className="text-[12px] text-[#767676] mt-0.5 truncate">
                 {displaySubtitle}
               </p>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="w-8 h-8 rounded-full bg-[#e8e8e8] hover:bg-[#dcdcdc] border border-[#d4d4d4] text-[#171717] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-          >
-            <FigmaIcon name="x" className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-[10px] shrink-0">
+            {displayHeaderActions}
+            {!displayHideCloseButton && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close modal"
+                className="w-8 h-8 rounded-full bg-[#e8e8e8] hover:bg-[#dcdcdc] border border-[#d4d4d4] text-[#171717] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                <FigmaIcon name="x" className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-5">
+        <div
+          className={`flex-1 overflow-y-auto ${
+            displayFullscreen
+              ? 'kova-modal-fullscreen-body bg-[#F7F7F8] p-3 sm:p-5'
+              : 'p-3.5 sm:p-5'
+          }`}
+        >
           {displayChildren}
         </div>
 

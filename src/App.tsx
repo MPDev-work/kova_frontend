@@ -199,7 +199,7 @@ const SellerOverviewPage = lazyPage(() =>
   ),
 );
 const SellerProductFormPage = lazyPage(() =>
-  import('./pages/seller/SellerOverviewAndCatalogPages').then(
+  import('./pages/seller/SellerProductFormPage').then(
     (m) => m.SellerProductFormPage,
   ),
 );

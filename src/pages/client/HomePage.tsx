@@ -97,49 +97,49 @@ export function HomePage() {
         <div className="flex flex-col gap-2.5 lg:h-[520px] min-w-0 md:order-2 order-3">
           <Link
             to="/products?promo=1"
-            className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px] overflow-hidden group"
+            className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px] overflow-hidden"
           >
             <SkeletonImage
               src={heroMainImg}
               alt="Shop Official Brands on Kova"
               priority
               wrapperClassName="absolute inset-0"
-              className="w-full h-full object-cover object-[center_58%] transition-transform duration-200 group-hover:scale-[1.02]"
+              className="w-full h-full object-cover object-[center_58%]"
             />
           </Link>
 
           <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[calc(520px-280px)] lg:h-[calc(520px-314px)]">
             <Link
               to="/products?promo=1"
-              className="block rounded-[24px] overflow-hidden relative group col-span-1"
+              className="block rounded-[24px] overflow-hidden relative col-span-1"
             >
               <SkeletonImage
                 src={promoFlashImg}
                 alt="Flash Sale — Up to 70% Off"
                 wrapperClassName="absolute inset-0"
-                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                className="w-full h-full object-cover"
               />
             </Link>
             <Link
               to="/products?promo=1"
-              className="block rounded-[24px] overflow-hidden relative group col-span-1"
+              className="block rounded-[24px] overflow-hidden relative col-span-1"
             >
               <SkeletonImage
                 src={promoVouchersImg}
                 alt="Store Vouchers — Extra Savings"
                 wrapperClassName="absolute inset-0"
-                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                className="w-full h-full object-cover"
               />
             </Link>
             <Link
               to="/products?free_delivery=1"
-              className="block rounded-[24px] overflow-hidden relative group col-span-1"
+              className="block rounded-[24px] overflow-hidden relative col-span-1"
             >
               <SkeletonImage
                 src={promoFreeDeliveryImg}
                 alt="Free Delivery — 25 Provinces"
                 wrapperClassName="absolute inset-0"
-                className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+                className="w-full h-full object-cover"
               />
             </Link>
           </div>

@@ -849,6 +849,7 @@ export interface SellerProductItem {
   dimensions?: Record<string, string | number> | null;
   video_url?: string | null;
   specifications?: Record<string, string> | null;
+  support_media?: string[] | null;
   seo_title?: string | null;
   seo_description?: string | null;
   seo_keywords?: string | null;
@@ -1228,6 +1229,8 @@ export const storeOwnerApi = {
     is_featured?: boolean;
     free_shipping?: boolean;
     specifications?: Record<string, string> | null;
+    support_media?: string[] | null;
+    seo_keywords?: string | null;
     images?: { image_url: string; media_id?: number | null; sort_order: number; is_primary: boolean }[];
     attributes?: { name: string; values: string[] }[];
     variants?: {
@@ -1265,6 +1268,8 @@ export const storeOwnerApi = {
       is_featured?: boolean;
       free_shipping?: boolean;
       specifications?: Record<string, string> | null;
+      support_media?: string[] | null;
+      seo_keywords?: string | null;
       images?: {
         id?: number;
         image_url: string;

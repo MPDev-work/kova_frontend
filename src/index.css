@@ -1004,7 +1004,7 @@ html.kova-dashboard-dark svg line[stroke='#f1f1f1'] {
 }
 
 html.kova-dashboard-dark
-  input:not([type='checkbox']):not([type='radio']):not(.bg-transparent),
+  input:not([type='checkbox']):not([type='radio']):not(.bg-transparent):not(.kova-inline-input),
 html.kova-dashboard-dark select,
 html.kova-dashboard-dark textarea {
   background-color: var(--secondary-system-background);
@@ -1842,6 +1842,16 @@ html.kova-dashboard-dark .kova-seller-floating-bar {
   box-shadow: 0 12px 32px var(--dash-shadow-color) !important;
 }
 
+html.kova-dashboard-dark .kova-seller-floating-bar input {
+  background-color: var(--tertiary-system-background) !important;
+  border-color: var(--border) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-floating-bar input:focus {
+  border-color: var(--color-liquid-lava) !important;
+}
+
 html.kova-dashboard-dark .kova-seller-select,
 html.kova-dashboard-dark .kova-seller-jump-input,
 html.kova-dashboard-dark .kova-seller-page-nav {
@@ -2010,7 +2020,7 @@ html.kova-dashboard-dark
   .kova-seller-card
   input:not([disabled]):not([type='checkbox']):not([type='radio']):not(
     [type='range']
-  ),
+  ):not(.kova-inline-input),
 html.kova-dashboard-dark .kova-seller-card select:not([disabled]),
 html.kova-dashboard-dark
   .kova-seller-card
@@ -2025,7 +2035,110 @@ html.kova-dashboard-dark
   .kova-seller-card
   input:not([disabled]):not([type='checkbox']):not([type='radio']):not(
     [type='range']
-  ):focus {
+  ):not(.kova-inline-input):focus {
+  border-color: var(--color-liquid-lava) !important;
+}
+
+.kova-inline-input {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: var(--dash-text-primary);
+}
+
+html.kova-dashboard-dark .kova-inline-input {
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-modal-fullscreen-body {
+  background-color: var(--system-background) !important;
+}
+
+.kova-seller-table-frame.kova-nested-table {
+  background-color: #ffffff;
+  border-color: #e6e6e8;
+}
+
+.kova-seller-table-frame.kova-nested-table thead tr {
+  background-color: #f4f4f6 !important;
+  border-bottom-color: #e6e6e8 !important;
+}
+
+.kova-seller-table-frame.kova-nested-table tbody tr {
+  background-color: #ffffff;
+}
+
+.kova-seller-table-frame.kova-nested-table tbody tr:hover {
+  background-color: #fafafb !important;
+}
+
+.kova-seller-table-frame.kova-nested-table tbody td.kova-cell-editable {
+  padding: 0 !important;
+}
+
+.kova-seller-table-frame.kova-nested-table
+  tbody
+  td.kova-cell-editable:focus-within {
+  background-color: rgba(255, 110, 32, 0.06) !important;
+  box-shadow: inset 0 0 0 1.5px var(--brand-primary);
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-nested-table {
+  background-color: #141416 !important;
+  border-color: #2f2f34 !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-nested-table thead tr {
+  background-color: #202024 !important;
+  border-bottom-color: #2f2f34 !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-nested-table thead th {
+  border-right-color: #2f2f34 !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-nested-table tbody tr {
+  background-color: #141416 !important;
+  border-bottom-color: #26262b !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-table-frame.kova-nested-table
+  tbody
+  tr:hover {
+  background-color: #1a1a1f !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-nested-table tbody td {
+  border-right-color: #26262b !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-table-frame.kova-nested-table
+  tbody
+  td.kova-cell-editable:focus-within {
+  background-color: rgba(255, 110, 32, 0.1) !important;
+  box-shadow: inset 0 0 0 1.5px var(--color-liquid-lava);
+}
+
+.kova-chip-bar {
+  background-color: #ffffff;
+  border: 1px solid #e6e6e8;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.kova-chip-bar:focus-within {
+  border-color: var(--brand-primary) !important;
+  box-shadow: 0 0 0 3px rgba(255, 110, 32, 0.12);
+}
+
+html.kova-dashboard-dark .kova-chip-bar {
+  background-color: var(--tertiary-system-background) !important;
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-chip-bar:focus-within {
   border-color: var(--color-liquid-lava) !important;
 }
 

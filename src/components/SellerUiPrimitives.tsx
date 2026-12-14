@@ -564,6 +564,8 @@ export interface SellerFloatingBarProps {
   children: ReactNode;
   label?: string;
   className?: string;
+  clearPosition?: 'left' | 'right';
+  nowrap?: boolean;
 }
 
 export function SellerFloatingBar({
@@ -572,41 +574,62 @@ export function SellerFloatingBar({
   children,
   label = 'Selected',
   className = '',
+  clearPosition = 'right',
+  nowrap = false,
 }: SellerFloatingBarProps) {
   if (count <= 0) return null;
+
+  const clearButton = (
+    <button
+      type="button"
+      onClick={onClear}
+      aria-label="Clear selection"
+      title="Clear selection"
+      className="w-8 h-8 rounded-[10px] text-[#71717A] hover:text-[#111111] hover:bg-[#F4F4F5] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+    >
+      <svg
+        viewBox="0 0 16 16"
+        fill="none"
+        className="w-3.5 h-3.5"
+        aria-hidden="true"
+      >
+        <path
+          d="M4 4L12 12M12 4L4 12"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      </svg>
+    </button>
+  );
 
   return (
     <div
       role="region"
       aria-label={`${count} ${label}`}
-      className={`kova-seller-floating-bar sticky bottom-4 mx-auto w-fit max-w-full bg-white border border-[#E5E5E7] shadow-[0_12px_32px_rgba(0,0,0,0.10)] rounded-[14px] p-2.5 pl-4 flex flex-wrap items-center gap-2 z-20 ${className}`}
+      className={`kova-seller-floating-bar sticky bottom-4 mx-auto bg-white border border-[#E5E5E7] shadow-[0_12px_32px_rgba(0,0,0,0.10)] rounded-[14px] ${
+        clearPosition === 'left' ? 'p-2.5 pr-3.5' : 'p-2.5 pl-4'
+      } ${
+        nowrap
+          ? 'w-max max-w-[calc(100vw-24px)] flex-nowrap overflow-x-auto'
+          : 'w-fit max-w-full flex-wrap'
+      } flex items-center gap-2 z-20 ${className}`}
     >
-      <span className="text-[12.5px] font-semibold text-[#111111] px-1 tabular-nums whitespace-nowrap">
+      {clearPosition === 'left' && clearButton}
+      <span className="text-[12.5px] font-semibold text-[#111111] px-1 tabular-nums whitespace-nowrap shrink-0">
         {count} {label}
       </span>
       <span aria-hidden="true" className="h-4 w-px bg-[#E5E5E7] shrink-0" />
-      <div className="flex flex-wrap items-center gap-1.5">{children}</div>
-      <button
-        type="button"
-        onClick={onClear}
-        aria-label="Clear selection"
-        title="Clear selection"
-        className="w-8 h-8 rounded-[10px] text-[#71717A] hover:text-[#111111] hover:bg-[#F4F4F5] inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+      <div
+        className={
+          nowrap
+            ? 'flex flex-nowrap items-center gap-1.5 shrink-0'
+            : 'flex flex-wrap items-center gap-1.5'
+        }
       >
-        <svg
-          viewBox="0 0 16 16"
-          fill="none"
-          className="w-3.5 h-3.5"
-          aria-hidden="true"
-        >
-          <path
-            d="M4 4L12 12M12 4L4 12"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        </svg>
-      </button>
+        {children}
+      </div>
+      {clearPosition === 'right' && clearButton}
     </div>
   );
 }

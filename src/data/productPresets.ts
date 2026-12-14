@@ -395,13 +395,23 @@ export function buildVariantKey(attributes: Record<string, string>): string {
     .join('|');
 }
 
-export function generateClientSku(productName: string): string {
-  const clean = productName
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-zA-Z0-9]/g, '')
-    .toUpperCase();
-  const prefix = (clean.slice(0, 5) || 'PRD').padEnd(3, 'X');
-  const suffix = Math.random().toString(36).slice(2, 6).toUpperCase();
-  return `KV-${prefix}-${suffix}`;
+export function generateClientSku(
+  storeId: number | string | null | undefined,
+  productOrder = 1,
+  existingSkus: string[] = [],
+): string {
+  const sid =
+    storeId !== null && storeId !== undefined && String(storeId).trim() !== ''
+      ? String(storeId).trim()
+      : '0';
+  const taken = new Set(
+    existingSkus.map((s) => s.trim().toUpperCase()).filter(Boolean),
+  );
+  let order = Math.max(1, Math.floor(productOrder || 1));
+  let candidate = `${sid}-PD-${String(order).padStart(3, '0')}`;
+  while (taken.has(candidate.toUpperCase())) {
+    order += 1;
+    candidate = `${sid}-PD-${String(order).padStart(3, '0')}`;
+  }
+  return candidate;
 }

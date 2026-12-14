@@ -98,7 +98,8 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
   const [messageStartRequest, setMessageStartRequest] =
     useState<MessengerStartRequest | null>(null);
   const startNonceRef = useRef(0);
-  const prevPathRef = useRef(location.pathname);
+  const currentRouteKey = `${location.pathname}${location.search}`;
+  const prevRouteRef = useRef(currentRouteKey);
 
   const markVisited = useCallback((drawer: NonNullDrawer) => {
     setVisitedDrawers((prev) =>
@@ -115,15 +116,15 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (prevPathRef.current !== location.pathname) {
-      prevPathRef.current = location.pathname;
+    if (prevRouteRef.current !== currentRouteKey) {
+      prevRouteRef.current = currentRouteKey;
       const t = window.setTimeout(() => {
         setActiveDrawer(null);
         setMobileCatalogFilterOpen(false);
       }, 0);
       return () => window.clearTimeout(t);
     }
-  }, [location.pathname]);
+  }, [currentRouteKey]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;

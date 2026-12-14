@@ -1245,6 +1245,65 @@ export function SellerPageSkeleton() {
   );
 }
 
+export function SellerProductFormSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-4 min-w-0 max-w-[1360px] w-full mx-auto">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-3.5 w-28 rounded-[6px]" />
+        <Skeleton className="h-7 w-40 rounded-[8px]" />
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start">
+        <div className="flex flex-col gap-4 min-w-0">
+          <div className="kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col gap-4">
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-16 rounded-[6px]" />
+              <Skeleton className="h-[40px] w-full rounded-[10px]" />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-24 rounded-[6px]" />
+              <Skeleton className="h-[104px] w-full rounded-[10px]" />
+            </div>
+            <div className="pt-4 border-t border-[#f1f1f1] flex items-center justify-between">
+              <Skeleton className="h-4 w-28 rounded-[6px]" />
+              <Skeleton className="h-4 w-36 rounded-[6px]" />
+            </div>
+          </div>
+
+          <div className="kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-4 w-24 rounded-[6px]" />
+              <Skeleton className="h-4 w-28 rounded-[6px]" />
+            </div>
+            <Skeleton className="h-[42px] w-full rounded-[10px]" />
+            <SellerTableSkeleton rows={4} />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-4 min-w-0">
+          <div className="kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col gap-4">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-3.5 w-16 rounded-[6px]" />
+              <Skeleton className="h-6 w-20 rounded-[8px]" />
+            </div>
+            <Skeleton className="h-[38px] w-full rounded-[10px]" />
+            <Skeleton className="h-[38px] w-full rounded-[10px]" />
+            <Skeleton className="h-[38px] w-full rounded-[10px]" />
+            <Skeleton className="h-[58px] w-full rounded-[10px]" />
+          </div>
+          <div className="kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white p-3.5 flex flex-col gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <Skeleton className="h-[38px] w-full rounded-[10px]" />
+              <Skeleton className="h-[38px] w-full rounded-[10px]" />
+            </div>
+            <Skeleton className="h-[36px] w-full rounded-[10px]" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function DashboardRouteSkeleton({
   pathname = '',
 }: {
@@ -1253,6 +1312,12 @@ export function DashboardRouteSkeleton({
   const normalized = pathname.replace(/\/+$/, '');
   if (normalized === '/seller' || normalized === '/admin') {
     return <SellerOverviewSkeleton />;
+  }
+  if (
+    normalized === '/seller/products/new' ||
+    /^\/seller\/products\/[^/]+\/edit$/.test(normalized)
+  ) {
+    return <SellerProductFormSkeleton />;
   }
   return <SellerPageSkeleton />;
 }

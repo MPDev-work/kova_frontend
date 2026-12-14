@@ -12,6 +12,17 @@ import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 const EXIT_DURATION_MS = 180;
 
+function measureHeaderBottom(): number {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return 0;
+  }
+  const header = document.querySelector<HTMLElement>(
+    'header[data-kova-header="true"]',
+  );
+  if (!header) return 0;
+  return Math.max(0, Math.round(header.getBoundingClientRect().bottom));
+}
+
 interface RightSlideModalProps {
   open: boolean;
   onClose: () => void;
@@ -69,6 +80,9 @@ export function RightSlideModal({
     open,
     EXIT_DURATION_MS,
   );
+  const [topOffset, setTopOffset] = useState<number>(() =>
+    measureHeaderBottom(),
+  );
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const [dragPanelWidth, setDragPanelWidth] = useState(440);
   const [isDragging, setIsDragging] = useState(false);
@@ -85,6 +99,21 @@ export function RightSlideModal({
   useBodyScrollLock(shouldRender);
 
   useEffect(() => {
+    if (!shouldRender) return;
+    const syncOffset = () => {
+      setTopOffset(measureHeaderBottom());
+    };
+    const raf = window.requestAnimationFrame(syncOffset);
+    window.addEventListener('resize', syncOffset);
+    window.addEventListener('scroll', syncOffset, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', syncOffset);
+      window.removeEventListener('scroll', syncOffset);
+    };
+  }, [shouldRender]);
+
+  useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
       setIsDragging(false);
       setDragOffsetX(0);
@@ -98,7 +127,8 @@ export function RightSlideModal({
       if (e.key !== 'Escape') return;
       if (
         document.getElementById('kova-confirm-delete-title') ||
-        document.querySelector('[data-khqr-modal="true"]')
+        document.querySelector('[data-khqr-modal="true"]') ||
+        document.querySelector('[data-kova-modal="true"]')
       ) {
         return;
       }
@@ -179,7 +209,8 @@ export function RightSlideModal({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[60] flex justify-end overflow-hidden ${
+      style={{ top: `${topOffset}px` }}
+      className={`fixed inset-x-0 bottom-0 z-[45] flex justify-end overflow-hidden ${
         !open ? 'pointer-events-none' : ''
       }`}
       role="dialog"
@@ -194,7 +225,7 @@ export function RightSlideModal({
             ? { opacity: dragBackdropOpacity }
             : undefined
         }
-        className={`fixed inset-0 bg-black/45 backdrop-blur-[3px] touch-none ${
+        className={`absolute inset-0 bg-black/45 backdrop-blur-[3px] touch-none ${
           isDragging
             ? 'transition-none'
             : `t-panel-backdrop ${isOpen ? 'is-open' : ''}`
@@ -212,7 +243,7 @@ export function RightSlideModal({
             ? { transform: `translate3d(${dragOffsetX}px, 0, 0)` }
             : undefined
         }
-        className={`relative z-10 h-dvh ${widthClass} bg-[#f5f5f5] ${panelRadiusClass} shadow-[-16px_0_48px_rgba(0,0,0,0.18)] flex flex-col overflow-hidden will-change-transform ${
+        className={`relative z-10 h-full ${widthClass} bg-[#f5f5f5] ${panelRadiusClass} shadow-[-16px_0_48px_rgba(0,0,0,0.18)] flex flex-col overflow-hidden will-change-transform ${
           isDragging
             ? 'transition-none'
             : `t-panel-drawer ${isOpen ? 'is-open' : ''}`

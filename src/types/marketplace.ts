@@ -106,6 +106,7 @@ export interface Product {
   attributes: ProductAttributeOption[];
   variants: ProductVariant[];
   specifications: Record<string, string>;
+  support_media?: string[];
   seo_title?: string | null;
   seo_description?: string | null;
   seo_keywords?: string | null;
