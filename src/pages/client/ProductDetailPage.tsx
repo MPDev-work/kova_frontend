@@ -558,7 +558,7 @@ function ProductDetailContent({
   };
 
   return (
-    <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4">
+    <div className="kova-container pt-4 sm:pt-2.5 pb-7 flex flex-col gap-4">
       <div className="bg-white grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(390px,1fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(430px,1fr)] gap-2.5 items-start">
         <div className="order-1 lg:col-start-1 lg:row-start-1 flex flex-col gap-2.5 min-w-0">
           <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
@@ -672,7 +672,7 @@ function ProductDetailContent({
                 </div>
               )}
 
-              <div className="relative flex-1 aspect-square lg:max-h-[520px] overflow-hidden bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center rounded-[14px]">
+              <div className="relative flex-1 aspect-square sm:aspect-[4/3] lg:aspect-square lg:max-h-[520px] overflow-hidden bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center rounded-[14px]">
                 {heroMode === 'specs' && specEntries.length > 0 ? (
                   <div className="w-full h-full bg-white p-4 sm:p-6 overflow-y-auto flex flex-col justify-between gap-4">
                     <div className="flex flex-col gap-3">
@@ -800,7 +800,7 @@ function ProductDetailContent({
               // onScroll={(e) =>
               //   setRightPanelScrolled(e.currentTarget.scrollTop > 110)
               // }
-              className="flex-1 lg:overflow-y-auto kova-thin-scrollbar p-4 sm:p-5 flex flex-col gap-4"
+              className="flex-1 lg:overflow-y-auto kova-thin-scrollbar p-4 sm:p-2.5 flex flex-col gap-4"
             >
               <h1 className="text-[20px] sm:text-[22px] font-bold text-black leading-[1.35] shrink-0">
                 {product.name}
