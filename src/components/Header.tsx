@@ -814,7 +814,7 @@ export function Header() {
                 to="/login"
                 className="h-[42px] px-[22px] rounded-full bg-[#ffefe6] hover:bg-[#ffdfcd] text-[#ff6e20] text-[14px] font-medium inline-flex items-center justify-center transition-colors whitespace-nowrap"
               >
-                Login
+                Sign in
               </Link>
             )}
           </div>
