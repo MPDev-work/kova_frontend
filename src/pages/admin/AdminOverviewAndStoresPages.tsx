@@ -16,10 +16,12 @@ import { exportRowsToCsv } from '../../utils/csv';
 import { runOptimisticMutation } from '../../utils/optimisticSync';
 import {
   DashboardModal,
-  ProgressBreakdownCard,
   SlideOverDrawer,
-  type BreakdownBarItem,
 } from '../../components/DashboardPrimitives';
+import {
+  DonutBreakdownCard,
+  type DonutBreakdownTab,
+} from '../../components/DonutBreakdownCard';
 import {
   SellerCard,
   SellerPagination,
@@ -283,7 +285,7 @@ export function AdminOverviewPage() {
   return (
     <SkeletonReveal
       loading={loading || !data}
-      skeleton={<SellerOverviewSkeleton />}
+      skeleton={<SellerOverviewSkeleton statsStrips={2} />}
     >
       {() => {
         if (!data) return null;
@@ -424,30 +426,98 @@ export function AdminOverviewPage() {
   const pct = (part: number, whole: number) =>
     whole > 0 ? Math.round((part / whole) * 100) : 0;
 
-  const breakdownItems: BreakdownBarItem[] = [
+  const connectedStores = bakong?.stores.connected ?? 0;
+  const disconnectedStores = bakong?.stores.disconnected_or_expired ?? 0;
+  const unconfiguredStores = bakong?.stores.not_configured ?? 0;
+  const [paidWholeRaw, paidCents] = m.successful_payments_volume
+    .toFixed(2)
+    .split('.');
+  const paidWhole = Number(paidWholeRaw).toLocaleString('en-US');
+
+  const paymentHealthTabs: DonutBreakdownTab[] = [
     {
-      label: 'KHQR Paid Payments',
-      rightText: `${pct(succTxCount, totalTxCount)}% · $${m.successful_payments_volume.toFixed(2)}`,
-      percent: pct(succTxCount, totalTxCount),
-      color: 'orange',
+      id: 'payments',
+      label: 'KHQR',
+      headlineLabel: `Paid volume · ${activePeriodLabel}`,
+      headlineMain: `$${paidWhole}`,
+      headlineDecimal: `.${paidCents}`,
+      headlineMeta: `${totalTxCount.toLocaleString('en-US')} total tx`,
+      centerDefaultCaption: 'Top status',
+      centerEmptyLabel: 'No KHQR tx',
+      items: [
+        {
+          id: 'paid',
+          label: 'Paid Payments',
+          shortLabel: 'Paid',
+          value: succTxCount,
+          valueText: `$${m.successful_payments_volume.toFixed(2)}`,
+          percent: pct(succTxCount, totalTxCount),
+          color: '#ff6e20',
+          icon: 'check-circle',
+        },
+        {
+          id: 'pending',
+          label: 'Pending Invoices',
+          shortLabel: 'Pending',
+          value: pendingTxCount,
+          valueText: `${pendingTxCount} tx`,
+          percent: pct(pendingTxCount, totalTxCount),
+          color: '#9CA3AF',
+          icon: 'clock',
+        },
+        {
+          id: 'failed',
+          label: 'Expired / Failed',
+          shortLabel: 'Expired',
+          value: failedTxCount,
+          valueText: `${failedTxCount} tx`,
+          percent: pct(failedTxCount, totalTxCount),
+          color: '#e5322d',
+          icon: 'alert-circle',
+        },
+      ],
     },
     {
-      label: 'Connected Bakong Stores',
-      rightText: `${pct(bakong?.stores.connected ?? 0, totalStoreConnections)}% · ${bakong?.stores.connected ?? 0} stores`,
-      percent: pct(bakong?.stores.connected ?? 0, totalStoreConnections),
-      color: 'green',
-    },
-    {
-      label: 'Pending KHQR Invoices',
-      rightText: `${pct(pendingTxCount, totalTxCount)}% · ${pendingTxCount} tx`,
-      percent: pct(pendingTxCount, totalTxCount),
-      color: 'neutral',
-    },
-    {
-      label: 'Expired / Failed KHQR',
-      rightText: `${pct(failedTxCount, totalTxCount)}% · ${failedTxCount} tx`,
-      percent: pct(failedTxCount, totalTxCount),
-      color: 'red',
+      id: 'stores',
+      label: 'Stores',
+      headlineLabel: 'Connected Bakong stores',
+      headlineMain: `${connectedStores}`,
+      headlineDecimal: ` / ${totalStoreConnections}`,
+      headlineMeta: `${pct(connectedStores, totalStoreConnections)}% connected`,
+      centerDefaultCaption: 'Store health',
+      centerEmptyLabel: 'No stores',
+      items: [
+        {
+          id: 'connected',
+          label: 'Connected Stores',
+          shortLabel: 'Connected',
+          value: connectedStores,
+          valueText: `${connectedStores} stores`,
+          percent: pct(connectedStores, totalStoreConnections),
+          color: '#16A34A',
+          icon: 'check-circle',
+        },
+        {
+          id: 'disconnected',
+          label: 'Disconnected / Expired',
+          shortLabel: 'Offline',
+          value: disconnectedStores,
+          valueText: `${disconnectedStores} stores`,
+          percent: pct(disconnectedStores, totalStoreConnections),
+          color: '#F59E0B',
+          icon: 'alert-triangle',
+        },
+        {
+          id: 'unconfigured',
+          label: 'Unconfigured Stores',
+          shortLabel: 'Unconfigured',
+          value: unconfiguredStores,
+          valueText: `${unconfiguredStores} stores`,
+          percent: pct(unconfiguredStores, totalStoreConnections),
+          color: '#9CA3AF',
+          icon: 'sliders',
+        },
+      ],
     },
   ];
 
@@ -542,8 +612,8 @@ export function AdminOverviewPage() {
         <SellerStatsStrip items={primaryStatItems} />
         <SellerStatsStrip items={secondaryStatItems} />
 
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5">
-          <div className="flex flex-col gap-2.5 min-w-0">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.75fr)_minmax(340px,1fr)] gap-2.5 items-stretch">
+          <div className="flex flex-col gap-2.5 min-w-0 h-full">
             <SellerRevenueBarChart
               title="Platform GMV & commission revenue"
               headlineValue={`$${m.total_gross_revenue.toLocaleString('en-US', {
@@ -566,6 +636,7 @@ export function AdminOverviewPage() {
               headerRight={rangeSwitcher}
               points={trendPoints}
               emptyHint={`No settled payments recorded for ${activePeriodLabel.toLowerCase()}.`}
+              className="flex-1"
             />
 
             <DashboardModal
@@ -619,63 +690,45 @@ export function AdminOverviewPage() {
             </DashboardModal>
           </div>
 
-          <SellerCard
-            padding="none"
-            className="overflow-hidden [&>section]:border-0 [&>section]:rounded-none [&>section]:bg-transparent"
-          >
-            <ProgressBreakdownCard
-              title="Payment & merchant health"
-              subtitle={`KHQR payment status · ${activePeriodLabel}`}
-              items={breakdownItems}
-              footerPills={[
-                {
-                  label: `${bakong?.stores.connected ?? 0} Connected`,
-                  tone: 'green',
-                },
-                {
-                  label: `${m.pending_payments_count} Pending`,
-                  tone: 'orange',
-                },
-                {
-                  label: `${bakong?.stores.not_configured ?? 0} Unconfigured`,
-                  tone: 'neutral',
-                },
-              ]}
-            />
-          </SellerCard>
+          <DonutBreakdownCard
+            title="Payment & merchant health"
+            tabs={paymentHealthTabs}
+          />
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5 items-start">
-          <SellerCard padding="sm" className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-              <div>
-                <h2 className="text-[15px] font-semibold text-[#111111]">
-                  Pending approvals &amp; system alerts
-                </h2>
-                <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                  Requires Root Admin review
-                </p>
+          <SellerTableFrame
+            header={
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[#111111]">
+                    Pending approvals &amp; system alerts
+                  </h2>
+                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                    Requires Root Admin review
+                  </p>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <SellerStatusBadge
+                    label={`${pendingApps.length} stores · ${openDisputes.length} disputes`}
+                    tone={
+                      pendingApps.length + openDisputes.length > 0
+                        ? 'amber'
+                        : 'green'
+                    }
+                  />
+                  <Link
+                    to="/admin/stores?tab=applications"
+                    className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
+                  >
+                    View all
+                  </Link>
+                </div>
               </div>
-              <div className="flex items-center gap-2.5">
-                <SellerStatusBadge
-                  label={`${pendingApps.length} stores · ${openDisputes.length} disputes`}
-                  tone={
-                    pendingApps.length + openDisputes.length > 0
-                      ? 'amber'
-                      : 'green'
-                  }
-                />
-                <Link
-                  to="/admin/stores?tab=applications"
-                  className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
-                >
-                  View all
-                </Link>
-              </div>
-            </div>
-
+            }
+          >
             {pendingApps.length === 0 && openDisputes.length === 0 ? (
-              <div className="py-10 text-center bg-[#f7f7f7] rounded-[10px]">
+              <div className="py-10 px-4 text-center">
                 <p className="text-[13.5px] font-semibold text-[#111111]">
                   All queues are clear
                 </p>
@@ -685,187 +738,186 @@ export function AdminOverviewPage() {
                 </p>
               </div>
             ) : (
-              <SellerTableFrame className="!rounded-[10px]">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Queue item</th>
+                    <th>Owner / Entity</th>
+                    <th>Submitted</th>
+                    <th>Type</th>
+                    <th className="text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingApps.map((app) => (
+                    <tr key={`app-${app.id}`}>
+                      <td>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] text-[11px] font-bold flex items-center justify-center shrink-0">
+                            {(app.store_name || 'S')
+                              .slice(0, 2)
+                              .toUpperCase()}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-medium text-[#111111] leading-snug truncate max-w-[200px]">
+                              {app.store_name}
+                            </p>
+                            <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[220px]">
+                              {app.store_address || app.email}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="text-[#555555] font-medium">
+                        {app.user?.name || app.phone}
+                      </td>
+                      <td className="text-[#8a8a8a] whitespace-nowrap">
+                        {formatShortDate(app.created_at)}
+                      </td>
+                      <td>
+                        <SellerStatusBadge label="New store" tone="amber" />
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-3">
+                          <button
+                            type="button"
+                            disabled={busyId === app.id}
+                            onClick={() => setConfirmApproveApp(app)}
+                            className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline disabled:opacity-50 cursor-pointer"
+                          >
+                            {busyId === app.id ? 'Approving...' : 'Approve'}
+                          </button>
+                          <Link
+                            to="/admin/stores?tab=applications"
+                            className="text-[12.5px] font-medium text-[#767676] hover:text-[#111111]"
+                          >
+                            Review
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+
+                  {openDisputes.map((disp) => (
+                    <tr key={`disp-${disp.id}`}>
+                      <td>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-[8px] bg-[#fdecec] text-[#e5322d] text-[11px] font-bold flex items-center justify-center shrink-0">
+                            #{disp.id}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-medium text-[#111111] leading-snug">
+                              Dispute #{disp.id}
+                              {disp.refund?.amount
+                                ? ` ($${Number(disp.refund.amount).toFixed(2)})`
+                                : ''}
+                            </p>
+                            <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[220px]">
+                              {disp.reason || 'Refund dispute'}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="text-[#555555] font-medium">
+                        {disp.user?.name || 'Customer'} vs{' '}
+                        {disp.store?.name || 'Store'}
+                      </td>
+                      <td className="text-[#8a8a8a] whitespace-nowrap">
+                        {formatShortDate(disp.created_at)}
+                      </td>
+                      <td>
+                        <SellerStatusBadge label="Dispute" tone="red" />
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <Link
+                          to="/admin/disputes"
+                          className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
+                        >
+                          Mediate
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </SellerTableFrame>
+
+          <div className="flex flex-col gap-2.5">
+            <SellerTableFrame
+              header={
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-[15px] font-semibold text-[#111111]">
+                      Top-performing stores
+                    </h2>
+                    <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                      Gross marketplace sales · {activePeriodLabel}
+                    </p>
+                  </div>
+                  <Link
+                    to="/admin/stores"
+                    className="text-[12px] font-semibold text-[#ff6e20] hover:underline"
+                  >
+                    Stores
+                  </Link>
+                </div>
+              }
+            >
+              {topStores.length === 0 ? (
+                <p className="text-[12.5px] text-[#767676] py-8 px-4 text-center">
+                  No store sales recorded for {activePeriodLabel.toLowerCase()}.
+                </p>
+              ) : (
                 <table>
                   <thead>
                     <tr>
-                      <th>Queue item</th>
-                      <th>Owner / Entity</th>
-                      <th>Submitted</th>
-                      <th>Type</th>
-                      <th className="text-right">Action</th>
+                      <th>Store</th>
+                      <th className="text-right">Sales</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {pendingApps.map((app) => (
-                      <tr key={`app-${app.id}`}>
-                        <td>
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-8 h-8 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] text-[11px] font-bold flex items-center justify-center shrink-0">
-                              {(app.store_name || 'S')
-                                .slice(0, 2)
-                                .toUpperCase()}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="font-medium text-[#111111] leading-snug truncate max-w-[200px]">
-                                {app.store_name}
-                              </p>
-                              <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[220px]">
-                                {app.store_address || app.email}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="text-[#555555] font-medium">
-                          {app.user?.name || app.phone}
-                        </td>
-                        <td className="text-[#8a8a8a] whitespace-nowrap">
-                          {formatShortDate(app.created_at)}
-                        </td>
-                        <td>
-                          <SellerStatusBadge label="New store" tone="amber" />
-                        </td>
-                        <td className="text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-3">
-                            <button
-                              type="button"
-                              disabled={busyId === app.id}
-                              onClick={() => setConfirmApproveApp(app)}
-                              className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline disabled:opacity-50 cursor-pointer"
-                            >
-                              {busyId === app.id ? 'Approving...' : 'Approve'}
-                            </button>
-                            <Link
-                              to="/admin/stores?tab=applications"
-                              className="text-[12.5px] font-medium text-[#767676] hover:text-[#111111]"
-                            >
-                              Review
-                            </Link>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-
-                    {openDisputes.map((disp) => (
-                      <tr key={`disp-${disp.id}`}>
-                        <td>
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-8 h-8 rounded-[8px] bg-[#fdecec] text-[#e5322d] text-[11px] font-bold flex items-center justify-center shrink-0">
-                              #{disp.id}
-                            </span>
-                            <div className="min-w-0">
-                              <p className="font-medium text-[#111111] leading-snug">
-                                Dispute #{disp.id}
-                                {disp.refund?.amount
-                                  ? ` ($${Number(disp.refund.amount).toFixed(2)})`
-                                  : ''}
-                              </p>
-                              <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate max-w-[220px]">
-                                {disp.reason || 'Refund dispute'}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="text-[#555555] font-medium">
-                          {disp.user?.name || 'Customer'} vs{' '}
-                          {disp.store?.name || 'Store'}
-                        </td>
-                        <td className="text-[#8a8a8a] whitespace-nowrap">
-                          {formatShortDate(disp.created_at)}
-                        </td>
-                        <td>
-                          <SellerStatusBadge label="Dispute" tone="red" />
-                        </td>
-                        <td className="text-right whitespace-nowrap">
+                    {topStores.map((s) => (
+                      <tr key={s.id}>
+                        <td className="min-w-0">
                           <Link
-                            to="/admin/disputes"
-                            className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
+                            to={`/admin/stores?search=${encodeURIComponent(s.name)}`}
+                            className="flex items-center gap-2.5 min-w-0 hover:opacity-85 transition-opacity"
                           >
-                            Mediate
+                            {s.logo ? (
+                              <img
+                                src={s.logo}
+                                alt={s.name}
+                                className="w-8 h-8 rounded-[8px] object-cover border border-[#ececec] shrink-0"
+                              />
+                            ) : (
+                              <span className="w-8 h-8 rounded-[8px] bg-[#ff6e20] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                                {(s.name || 'S').slice(0, 2).toUpperCase()}
+                              </span>
+                            )}
+                            <div className="min-w-0">
+                              <p className="text-[12.5px] font-medium text-[#111111] truncate max-w-[140px]">
+                                {s.name}
+                              </p>
+                              <p className="text-[11px] text-[#8a8a8a] truncate max-w-[140px]">
+                                /store/{s.slug}
+                              </p>
+                            </div>
                           </Link>
+                        </td>
+                        <td className="text-right font-semibold text-[#111111] whitespace-nowrap tabular-nums">
+                          $
+                          {Number(s.total_sales).toLocaleString('en-US', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </SellerTableFrame>
-            )}
-          </SellerCard>
-
-          <div className="flex flex-col gap-2.5">
-            <SellerCard padding="sm" className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[#111111]">
-                    Top-performing stores
-                  </h2>
-                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                    Gross marketplace sales · {activePeriodLabel}
-                  </p>
-                </div>
-                <Link
-                  to="/admin/stores"
-                  className="text-[12px] font-semibold text-[#ff6e20] hover:underline"
-                >
-                  Stores
-                </Link>
-              </div>
-              {topStores.length === 0 ? (
-                <p className="text-[12.5px] text-[#767676] py-6 text-center bg-[#f7f7f7] rounded-[10px]">
-                  No store sales recorded for {activePeriodLabel.toLowerCase()}.
-                </p>
-              ) : (
-                <SellerTableFrame className="!rounded-[10px]">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Store</th>
-                        <th className="text-right">Sales</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {topStores.map((s) => (
-                        <tr key={s.id}>
-                          <td className="min-w-0">
-                            <Link
-                              to={`/admin/stores?search=${encodeURIComponent(s.name)}`}
-                              className="flex items-center gap-2.5 min-w-0 hover:opacity-85 transition-opacity"
-                            >
-                              {s.logo ? (
-                                <img
-                                  src={s.logo}
-                                  alt={s.name}
-                                  className="w-8 h-8 rounded-[8px] object-cover border border-[#ececec] shrink-0"
-                                />
-                              ) : (
-                                <span className="w-8 h-8 rounded-[8px] bg-[#ff6e20] text-white text-[11px] font-bold flex items-center justify-center shrink-0">
-                                  {(s.name || 'S').slice(0, 2).toUpperCase()}
-                                </span>
-                              )}
-                              <div className="min-w-0">
-                                <p className="text-[12.5px] font-medium text-[#111111] truncate max-w-[140px]">
-                                  {s.name}
-                                </p>
-                                <p className="text-[11px] text-[#8a8a8a] truncate max-w-[140px]">
-                                  /store/{s.slug}
-                                </p>
-                              </div>
-                            </Link>
-                          </td>
-                          <td className="text-right font-semibold text-[#111111] whitespace-nowrap tabular-nums">
-                            $
-                            {Number(s.total_sales).toLocaleString('en-US', {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </SellerTableFrame>
               )}
-            </SellerCard>
+            </SellerTableFrame>
 
             <SellerCard padding="sm" className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2 px-0.5">

@@ -39,6 +39,7 @@ import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { PasswordInput } from '../../components/PasswordInput';
 import { telegramApi } from '../../services/telegramApi';
 import {
+  AdminSettingsSkeleton,
   SellerStatsStripSkeleton,
   SellerTableSkeleton,
 } from '../../components/Skeleton';
@@ -353,7 +354,7 @@ export function AdminUsersPage() {
 
       <SkeletonReveal
         loading={loading}
-        skeleton={<SellerTableSkeleton rows={6} />}
+        skeleton={<AdminSettingsSkeleton />}
       >
         {paged.length === 0 ? (
         <SellerCard className="py-12 text-center">
@@ -1016,7 +1017,7 @@ export function AdminCatalogPage() {
 
       <SkeletonReveal
         loading={loading}
-        skeleton={<SellerTableSkeleton rows={6} />}
+        skeleton={<AdminSettingsSkeleton />}
       >
         {filteredCats.length === 0 ? (
         <SellerCard className="py-12 text-center flex flex-col items-center gap-3">
@@ -2025,7 +2026,35 @@ const BOOLEAN_SETTING_KEYS = new Set([
   'telegram_notifications_enabled',
 ]);
 
-const BRANDING_FILE_KEYS = new Set(['site_logo', 'site_favicon']);
+const HIDDEN_SETTING_KEYS = new Set([
+  'site_logo',
+  'site_favicon',
+  'supported_currencies',
+]);
+
+const SECRET_SETTING_META: Record<
+  string,
+  { label: string; emptyPlaceholder: string; savedPlaceholder: string }
+> = {
+  bakong_api_token: {
+    label: 'Bakong Open API JWT Token',
+    emptyPlaceholder: 'Paste platform NBC Bakong Open API JWT token',
+    savedPlaceholder:
+      'Stored encrypted in database — leave blank to keep saved token',
+  },
+  telegram_bot_token: {
+    label: 'Telegram Bot API Token',
+    emptyPlaceholder: 'Paste Telegram Bot API token from @BotFather',
+    savedPlaceholder:
+      'Stored encrypted in database — leave blank to keep saved token',
+  },
+  telegram_webhook_secret: {
+    label: 'Telegram Webhook Secret Token',
+    emptyPlaceholder: 'Paste optional Telegram webhook secret token',
+    savedPlaceholder:
+      'Stored encrypted in database — leave blank to keep saved secret',
+  },
+};
 
 function parseBoolSetting(val: string | undefined): boolean {
   const normalized = (val ?? '').trim().toLowerCase();
@@ -2091,7 +2120,6 @@ export function AdminSettingsPage() {
   const savingGroupRef = useRef<string | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const savingKeyRef = useRef<string | null>(null);
-  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
   const [syncingWebhook, setSyncingWebhook] = useState(false);
 
   const loadSettings = useCallback(async () => {
@@ -2146,16 +2174,19 @@ export function AdminSettingsPage() {
     };
   }, [loadSettings]);
 
-  const groupKeys = Object.keys(grouped);
-  const visibleEntries = Object.entries(grouped).filter(
+  const filteredEntries = Object.entries(grouped)
+    .map(
+      ([g, items]) =>
+        [g, items.filter((item) => !HIDDEN_SETTING_KEYS.has(item.key))] as const,
+    )
+    .filter(([, items]) => items.length > 0);
+  const groupKeys = filteredEntries.map(([g]) => g);
+  const visibleEntries = filteredEntries.filter(
     ([g]) => activeGroup === 'all' || g === activeGroup,
   );
 
   const isInstantSettingItem = (item: PlatformSettingItem) =>
-    item.type === 'boolean' ||
-    BOOLEAN_SETTING_KEYS.has(item.key) ||
-    BRANDING_FILE_KEYS.has(item.key) ||
-    item.key === 'supported_currencies';
+    item.type === 'boolean' || BOOLEAN_SETTING_KEYS.has(item.key);
 
   const saveKeysImmediate = async (
     entries: Record<string, string>,
@@ -2282,27 +2313,6 @@ export function AdminSettingsPage() {
     }
   };
 
-  const handleBrandingFileUpload = async (key: string, file: File | null) => {
-    if (!file) return;
-    setUploadingKey(key);
-    try {
-      const uploaded = await adminApi.uploadBrandingAsset(file);
-      await saveKeysImmediate(
-        { [key]: uploaded.secure_url },
-        key,
-        key === 'site_logo'
-          ? 'Site logo updated and saved.'
-          : 'Site favicon updated and saved.',
-      );
-    } catch (err) {
-      showToast(
-        err instanceof ApiError ? err.message : 'Unable to upload file.',
-      );
-    } finally {
-      setUploadingKey(null);
-    }
-  };
-
   const supportedCurrencies = parseSupportedCurrencies(
     draftValues.supported_currencies,
   );
@@ -2354,7 +2364,7 @@ export function AdminSettingsPage() {
 
       <SkeletonReveal
         loading={loading}
-        skeleton={<SellerTableSkeleton rows={6} />}
+        skeleton={<AdminSettingsSkeleton />}
       >
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
           <div className="flex flex-col gap-2.5">
@@ -2399,14 +2409,20 @@ export function AdminSettingsPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {items.map((item) => {
                       if (item.is_secret || item.key === 'bakong_api_token') {
+                        const secretMeta = SECRET_SETTING_META[item.key];
                         return (
                           <label
                             key={item.key}
                             className="flex flex-col gap-1.5 sm:col-span-2"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[12px] font-semibold text-black">
-                                Bakong Open API JWT token
+                              <span
+                                className={`text-[12px] font-semibold text-black ${
+                                  secretMeta ? '' : 'capitalize'
+                                }`}
+                              >
+                                {secretMeta?.label ??
+                                  item.key.replace(/_/g, ' ')}
                               </span>
                               {item.has_value ? (
                                 <span className="text-[11px] font-semibold text-[#029500] font-mono">
@@ -2422,6 +2438,7 @@ export function AdminSettingsPage() {
                               )}
                             </div>
                             <PasswordInput
+                              variant="seller"
                               mono
                               value={draftValues[item.key] ?? ''}
                               onChange={(e) =>
@@ -2432,8 +2449,10 @@ export function AdminSettingsPage() {
                               }
                               placeholder={
                                 item.has_value
-                                  ? 'Stored encrypted in database — leave blank to keep saved token'
-                                  : 'Paste platform NBC Bakong Open API JWT token'
+                                  ? (secretMeta?.savedPlaceholder ??
+                                      'Stored encrypted in database — leave blank to keep saved value')
+                                  : (secretMeta?.emptyPlaceholder ??
+                                      `Enter ${item.key.replace(/_/g, ' ')}`)
                               }
                             />
                             {item.description && (
@@ -2442,93 +2461,6 @@ export function AdminSettingsPage() {
                               </span>
                             )}
                           </label>
-                        );
-                      }
-
-                      if (BRANDING_FILE_KEYS.has(item.key)) {
-                        const currentUrl = (draftValues[item.key] ?? '').trim();
-                        const isLogo = item.key === 'site_logo';
-                        const isUploading =
-                          uploadingKey === item.key || savingKey === item.key;
-                        return (
-                          <div
-                            key={item.key}
-                            className="flex flex-col gap-2 bg-[#f7f7f7] border border-[#ececec] p-3.5 rounded-[10px]"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[12.5px] font-semibold text-black capitalize">
-                                {item.key.replace(/_/g, ' ')}
-                              </span>
-                              {currentUrl && (
-                                <button
-                                  type="button"
-                                  disabled={isUploading}
-                                  onClick={() =>
-                                    void saveKeysImmediate(
-                                      { [item.key]: '' },
-                                      item.key,
-                                      `${item.key.replace(/_/g, ' ')} removed.`,
-                                    )
-                                  }
-                                  className="text-[11px] font-semibold text-[#e5322d] hover:underline disabled:opacity-50 cursor-pointer"
-                                >
-                                  Remove
-                                </button>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-3">
-                              <div
-                                className={`${
-                                  isLogo ? 'w-24 h-14' : 'w-14 h-14'
-                                } rounded-[8px] border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center p-1.5`}
-                              >
-                                {currentUrl ? (
-                                  <img
-                                    src={currentUrl}
-                                    alt={item.key}
-                                    className="max-w-full max-h-full object-contain"
-                                  />
-                                ) : (
-                                  <FigmaIcon
-                                    name="image"
-                                    className="w-5 h-5 text-[#ababab]"
-                                  />
-                                )}
-                              </div>
-
-                              <div className="flex flex-col gap-1.5 min-w-0">
-                                <label className="kova-seller-toolbar-btn inline-flex items-center justify-center self-start bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-medium text-black px-3 h-[30px] rounded-[8px] cursor-pointer transition-colors">
-                                  <input
-                                    type="file"
-                                    accept={isLogo ? 'image/*' : 'image/*,.ico'}
-                                    disabled={isUploading}
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0] || null;
-                                      void handleBrandingFileUpload(
-                                        item.key,
-                                        file,
-                                      );
-                                      e.target.value = '';
-                                    }}
-                                  />
-                                  <span>
-                                    {isUploading
-                                      ? 'Saving...'
-                                      : currentUrl
-                                        ? 'Replace file'
-                                        : 'Choose file'}
-                                  </span>
-                                </label>
-                                <span className="text-[11px] text-[#8a8a8a]">
-                                  {isLogo
-                                    ? 'PNG, JPG, WebP, or SVG'
-                                    : 'PNG, ICO, SVG, or WebP (square)'}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
                         );
                       }
 
@@ -2620,99 +2552,6 @@ export function AdminSettingsPage() {
                               </span>
                             )}
                           </label>
-                        );
-                      }
-
-                      if (item.key === 'supported_currencies') {
-                        const toggleCurrency = (code: string) => {
-                          const active = supportedCurrencies.includes(code);
-                          if (active && supportedCurrencies.length <= 1) {
-                            showToast(
-                              'At least one currency must stay enabled.',
-                            );
-                            return;
-                          }
-                          const nextList = active
-                            ? supportedCurrencies.filter((c) => c !== code)
-                            : [...supportedCurrencies, code];
-                          const updates: Record<string, string> = {
-                            supported_currencies: JSON.stringify(nextList),
-                          };
-                          if (
-                            draftValues.default_currency &&
-                            !nextList.includes(
-                              draftValues.default_currency.toUpperCase(),
-                            )
-                          ) {
-                            updates.default_currency = nextList[0];
-                          }
-                          void saveKeysImmediate(
-                            updates,
-                            item.key,
-                            `${code} ${active ? 'disabled' : 'enabled'}.`,
-                          );
-                        };
-
-                        return (
-                          <div
-                            key={item.key}
-                            className="flex flex-col gap-2 sm:col-span-2"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[12px] font-semibold text-black">
-                                Supported currencies
-                              </span>
-                              <span className="text-[11px] text-[#8a8a8a]">
-                                Changes apply immediately at checkout
-                              </span>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                              {CURRENCY_OPTIONS.map((curr) => {
-                                const isSelected = supportedCurrencies.includes(
-                                  curr.code,
-                                );
-                                return (
-                                  <button
-                                    key={curr.code}
-                                    type="button"
-                                    disabled={savingKey === item.key}
-                                    onClick={() => toggleCurrency(curr.code)}
-                                    className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-[10px] border text-left transition-colors disabled:opacity-60 cursor-pointer ${
-                                      isSelected
-                                        ? 'bg-[#fff9f5] border-[#ff6e20]/70 text-black'
-                                        : 'bg-[#f7f7f7] border-[#ececec] text-[#555555] hover:border-[#cccccc]'
-                                    }`}
-                                  >
-                                    <div className="flex items-center gap-2.5 min-w-0">
-                                      <span
-                                        className={`w-8 h-8 rounded-[8px] flex items-center justify-center text-[14px] font-bold shrink-0 ${
-                                          isSelected
-                                            ? 'bg-[#ff6e20] text-white'
-                                            : 'bg-white border border-[#ececec] text-black'
-                                        }`}
-                                      >
-                                        {curr.symbol}
-                                      </span>
-                                      <div className="min-w-0">
-                                        <p className="text-[13px] font-semibold text-black">
-                                          {curr.code}
-                                        </p>
-                                        <p className="text-[11.5px] text-[#767676] truncate">
-                                          {curr.label}
-                                        </p>
-                                      </div>
-                                    </div>
-                                    <SellerStatusBadge
-                                      label={
-                                        isSelected ? 'Enabled' : 'Disabled'
-                                      }
-                                      tone={isSelected ? 'green' : 'neutral'}
-                                    />
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
                         );
                       }
 
@@ -3027,7 +2866,7 @@ export function AdminAuditLogsPage() {
 
       <SkeletonReveal
         loading={loading}
-        skeleton={<SellerTableSkeleton rows={6} />}
+        skeleton={<AdminSettingsSkeleton />}
       >
         {logs.length === 0 ? (
         <SellerCard className="py-12 text-center">

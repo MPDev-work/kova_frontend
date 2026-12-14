@@ -208,7 +208,7 @@ export function SellerRevenueBarChart({
   return (
     <section
       aria-label={title}
-      className={`kova-seller-card kova-seller-bar-chart rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col gap-5 min-w-0 ${className}`}
+      className={`kova-seller-card kova-seller-bar-chart rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col justify-between gap-5 min-w-0 h-full ${className}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -259,7 +259,7 @@ export function SellerRevenueBarChart({
             </div>
 
             <div className="flex-1 min-w-0 flex flex-col">
-              <div className="relative h-[196px] sm:h-[216px] flex items-end gap-1.5 sm:gap-2.5 min-w-0">
+              <div className="relative h-[196px] sm:h-[216px] flex items-end gap-1.5 sm:gap-2.5 min-w-0 transition-[height,gap] duration-300 ease-[var(--ease-smooth-out)]">
                 {safePoints.map((pt, idx) => {
                   const rawPct = maxPrimary > 0 ? (pt.primary / yMax) * 100 : 0;
                   const barHeightPct =
@@ -307,7 +307,7 @@ export function SellerRevenueBarChart({
                           setActiveIndex((cur) => (cur === idx ? null : cur))
                         }
                         aria-label={`${pt.label}: ${formatTooltipCurrency(pt.primary)}`}
-                        className="kova-seller-bar-track w-full max-w-[40px] h-full rounded-[10px] bg-[#F0F0F2] overflow-hidden flex items-end justify-center p-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6E20]"
+                        className="kova-seller-bar-track w-full max-w-[40px] h-full rounded-[10px] bg-[#F0F0F2] overflow-hidden flex items-end justify-center p-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6E20] transition-[width] duration-300 ease-[var(--ease-smooth-out)]"
                       >
                         {barHeightPct > 0 && (
                           <span
@@ -542,17 +542,24 @@ export function SellerStatusBadge({
 
 export interface SellerTableFrameProps {
   children: ReactNode;
+  header?: ReactNode;
   className?: string;
 }
 
 export function SellerTableFrame({
   children,
+  header,
   className = '',
 }: SellerTableFrameProps) {
   return (
     <div
       className={`kova-seller-table-frame rounded-[14px] border border-[#EAEAEA] bg-white overflow-hidden min-w-0 ${className}`}
     >
+      {header && (
+        <div className="kova-seller-table-header px-[18px] py-3.5 border-b border-[#EAEAEA]">
+          {header}
+        </div>
+      )}
       <div className="overflow-x-auto">{children}</div>
     </div>
   );

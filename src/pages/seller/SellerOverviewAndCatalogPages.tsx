@@ -20,10 +20,13 @@ import { runOptimisticMutation } from '../../utils/optimisticSync';
 import { useDebouncedValue } from '../../utils/useDebouncedValue';
 import {
   DashboardModal,
-  ProgressBreakdownCard,
   TableCheckbox,
-  type BreakdownBarItem,
 } from '../../components/DashboardPrimitives';
+import {
+  DonutBreakdownCard,
+  type DonutBreakdownTab,
+  type DonutSliceItem,
+} from '../../components/DonutBreakdownCard';
 import {
   SellerCard,
   SellerCustomerAvatar,
@@ -40,7 +43,7 @@ import {
   type SellerStatItem,
   type SellerStatusBadgeTone,
 } from '../../components/SellerUiPrimitives';
-import { FigmaIcon } from '../../components/FigmaIcon';
+import { FigmaIcon, type FigmaIconName } from '../../components/FigmaIcon';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import {
   SellerOverviewSkeleton,
@@ -278,30 +281,50 @@ export function SellerOverviewPage() {
     }));
   }, [data]);
 
-  const categoryBreakdown: BreakdownBarItem[] = useMemo(() => {
+  const { categorySliceItems, categoryRevenueSum, categoryUnitsSum } = useMemo(() => {
     const rows = data?.category_breakdown ?? [];
-    if (rows.length === 0) {
-      return [
-        {
-          label: 'No category sales in this period',
-          rightText: '0 units',
-          percent: 0,
-          color: 'neutral',
-        },
-      ];
-    }
-    const colors: BreakdownBarItem['color'][] = [
-      'orange',
-      'green',
-      'orange',
-      'neutral',
+    const palette = [
+      '#ff6e20',
+      '#16A34A',
+      '#3B82F6',
+      '#8B5CF6',
+      '#F59E0B',
+      '#9CA3AF',
     ];
-    return rows.map((row, i) => ({
-      label: row.category_name,
-      rightText: `${row.units_sold} sold · $${Number(row.revenue).toFixed(2)} (${row.percent}%)`,
-      percent: row.percent,
-      color: colors[i] ?? 'neutral',
-    }));
+    const icons: FigmaIconName[] = [
+      'shopping-bag',
+      'package',
+      'tag',
+      'grid',
+      'star',
+      'list',
+    ];
+    const revenueSum = rows.reduce(
+      (sum, row) => sum + (Number(row.revenue) || 0),
+      0,
+    );
+    const unitsSum = rows.reduce(
+      (sum, row) => sum + (Number(row.units_sold) || 0),
+      0,
+    );
+    const slices: DonutSliceItem[] = rows.map((row, i) => {
+      const rev = Number(row.revenue) || 0;
+      const units = Number(row.units_sold) || 0;
+      return {
+        id: `cat-${i}-${row.category_name}`,
+        label: row.category_name,
+        value: rev > 0 ? rev : Math.max(0, units),
+        valueText: `$${rev.toFixed(2)}`,
+        percent: row.percent,
+        color: palette[i % palette.length],
+        icon: icons[i % icons.length],
+      };
+    });
+    return {
+      categorySliceItems: slices,
+      categoryRevenueSum: revenueSum,
+      categoryUnitsSum: unitsSum,
+    };
   }, [data]);
 
   const lowStockProducts = useMemo(
@@ -403,6 +426,85 @@ export function SellerOverviewPage() {
   const recentOrders = data.recent_orders ?? [];
   const topProducts = data.top_products ?? [];
 
+  const headlineRevenue =
+    categoryRevenueSum > 0 ? categoryRevenueSum : f.gross_sales;
+  const [revWholeRaw, revCents] = headlineRevenue.toFixed(2).split('.');
+  const revWhole = Number(revWholeRaw).toLocaleString('en-US');
+  const cancelledOrders = o.cancelled ?? 0;
+  const statusTotal = o.completed + o.processing + o.pending + cancelledOrders;
+  const pct = (part: number, whole: number) =>
+    whole > 0 ? Math.round((part / whole) * 100) : 0;
+
+  const orderStatusItems: DonutSliceItem[] = [
+    {
+      id: 'completed',
+      label: 'Completed',
+      value: o.completed,
+      valueText: `${o.completed} orders`,
+      percent: pct(o.completed, statusTotal),
+      color: '#16A34A',
+      icon: 'check-circle',
+    },
+    {
+      id: 'processing',
+      label: 'Processing',
+      value: o.processing,
+      valueText: `${o.processing} orders`,
+      percent: pct(o.processing, statusTotal),
+      color: '#ff6e20',
+      icon: 'package',
+    },
+    {
+      id: 'pending',
+      label: 'Pending',
+      value: o.pending,
+      valueText: `${o.pending} orders`,
+      percent: pct(o.pending, statusTotal),
+      color: '#9CA3AF',
+      icon: 'clock',
+    },
+    ...(cancelledOrders > 0
+      ? [
+          {
+            id: 'cancelled',
+            label: 'Cancelled',
+            value: cancelledOrders,
+            valueText: `${cancelledOrders} orders`,
+            percent: pct(cancelledOrders, statusTotal),
+            color: '#e5322d',
+            icon: 'alert-circle' as FigmaIconName,
+          },
+        ]
+      : []),
+  ];
+
+  const orderStatsTabs: DonutBreakdownTab[] = [
+    {
+      id: 'categories',
+      label: 'Categories',
+      headlineLabel: `Category sales · ${activePeriodLabel}`,
+      headlineMain: `$${revWhole}`,
+      headlineDecimal: `.${revCents}`,
+      headlineMeta:
+        categoryUnitsSum > 0
+          ? `${categoryUnitsSum.toLocaleString('en-US')} sold`
+          : `${o.total} orders`,
+      centerDefaultCaption: 'Top category',
+      centerEmptyLabel: 'No category sales in this period',
+      items: categorySliceItems,
+    },
+    {
+      id: 'orders',
+      label: 'Orders',
+      headlineLabel: `Order status · ${activePeriodLabel}`,
+      headlineMain: `${o.total.toLocaleString('en-US')}`,
+      headlineMeta: `${o.completed} completed`,
+      centerDefaultCaption: 'Top status',
+      centerEmptyLabel: 'No orders in this period',
+      items: orderStatusItems,
+    },
+  ];
+
   const rangeSwitcher = (
     <div
       role="group"
@@ -476,8 +578,8 @@ export function SellerOverviewPage() {
       >
         <SellerStatsStrip items={statItems} />
 
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5">
-          <div className="flex flex-col gap-2.5 min-w-0">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1.75fr)_minmax(340px,1fr)] gap-2.5 items-stretch">
+          <div className="flex flex-col gap-2.5 min-w-0 h-full">
             <SellerRevenueBarChart
               title="Revenue & sales performance"
               headlineValue={`$${f.gross_sales.toLocaleString('en-US', {
@@ -497,6 +599,7 @@ export function SellerOverviewPage() {
               headerRight={rangeSwitcher}
               points={trendPoints}
               emptyHint={`No settled sales recorded for ${activePeriodLabel.toLowerCase()}.`}
+              className="flex-1"
             />
 
             <DashboardModal
@@ -550,44 +653,35 @@ export function SellerOverviewPage() {
             </DashboardModal>
           </div>
 
-          <SellerCard
-            padding="none"
-            className="overflow-hidden [&>section]:border-0 [&>section]:rounded-none [&>section]:bg-transparent"
-          >
-            <ProgressBreakdownCard
-              title="Order statistics & categories"
-              subtitle={`${o.total} orders · ${activePeriodLabel}`}
-              items={categoryBreakdown}
-              footerPills={[
-                { label: `${o.completed} Completed`, tone: 'green' },
-                { label: `${o.pending} Pending`, tone: 'orange' },
-                { label: `${o.processing} Processing`, tone: 'neutral' },
-              ]}
-            />
-          </SellerCard>
+          <DonutBreakdownCard
+            title="Order statistics & categories"
+            tabs={orderStatsTabs}
+          />
         </div>
 
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5 items-start">
-          <SellerCard padding="sm" className="flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-2 px-0.5">
-              <div>
-                <h2 className="text-[15px] font-semibold text-[#111111]">
-                  Recent orders
-                </h2>
-                <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                  Incoming customer orders · {activePeriodLabel}
-                </p>
+          <SellerTableFrame
+            header={
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[#111111]">
+                    Recent orders
+                  </h2>
+                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                    Incoming customer orders · {activePeriodLabel}
+                  </p>
+                </div>
+                <Link
+                  to="/seller/orders"
+                  className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
+                >
+                  View all orders
+                </Link>
               </div>
-              <Link
-                to="/seller/orders"
-                className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
-              >
-                View all orders
-              </Link>
-            </div>
-
+            }
+          >
             {recentOrders.length === 0 ? (
-              <div className="py-10 text-center bg-[#f7f7f7] rounded-[10px]">
+              <div className="py-10 px-4 text-center">
                 <p className="text-[13.5px] font-semibold text-[#111111]">
                   No orders in {activePeriodLabel.toLowerCase()}
                 </p>
@@ -597,136 +691,135 @@ export function SellerOverviewPage() {
                 </p>
               </div>
             ) : (
-              <SellerTableFrame className="!rounded-[10px]">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Order</th>
-                      <th>Customer</th>
-                      <th>Total</th>
-                      <th>Payment</th>
-                      <th>Status</th>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>Total</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recentOrders.map((ord) => (
+                    <tr key={ord.id}>
+                      <td>
+                        <p className="font-medium text-[#111111] leading-snug">
+                          #{ord.order_number}
+                        </p>
+                        <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
+                          {formatShortDate(ord.created_at)}
+                        </p>
+                      </td>
+                      <td>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <SellerCustomerAvatar
+                            name={ord.customer_name}
+                            avatar={
+                              ord.customer_avatar ??
+                              ord.user?.avatar ??
+                              ord.customer?.avatar ??
+                              ord.parent?.user?.avatar
+                            }
+                          />
+                          <span className="font-medium text-[#111111] truncate max-w-[140px]">
+                            {ord.customer_name}
+                          </span>
+                        </div>
+                      </td>
+                      <td className="whitespace-nowrap font-semibold text-[#111111] tabular-nums">
+                        ${Number(ord.total_amount).toFixed(2)}
+                      </td>
+                      <td>
+                        <SellerStatusBadge label={ord.payment_status} />
+                      </td>
+                      <td>
+                        <SellerStatusBadge label={ord.status} />
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {recentOrders.map((ord) => (
-                      <tr key={ord.id}>
-                        <td>
-                          <p className="font-medium text-[#111111] leading-snug">
-                            #{ord.order_number}
-                          </p>
-                          <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
-                            {formatShortDate(ord.created_at)}
-                          </p>
-                        </td>
-                        <td>
-                          <div className="flex items-center gap-2 min-w-0">
-                            <SellerCustomerAvatar
-                              name={ord.customer_name}
-                              avatar={
-                                ord.customer_avatar ??
-                                ord.user?.avatar ??
-                                ord.customer?.avatar ??
-                                ord.parent?.user?.avatar
-                              }
-                            />
-                            <span className="font-medium text-[#111111] truncate max-w-[140px]">
-                              {ord.customer_name}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap font-semibold text-[#111111] tabular-nums">
-                          ${Number(ord.total_amount).toFixed(2)}
-                        </td>
-                        <td>
-                          <SellerStatusBadge label={ord.payment_status} />
-                        </td>
-                        <td>
-                          <SellerStatusBadge label={ord.status} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </SellerTableFrame>
+                  ))}
+                </tbody>
+              </table>
             )}
-          </SellerCard>
+          </SellerTableFrame>
 
           <div className="flex flex-col gap-2.5">
-            <SellerCard padding="sm" className="flex flex-col gap-3">
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[#111111]">
-                    Top-selling products
-                  </h2>
-                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                    Highest revenue items · {activePeriodLabel}
-                  </p>
+            <SellerTableFrame
+              header={
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-[15px] font-semibold text-[#111111]">
+                      Top-selling products
+                    </h2>
+                    <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                      Highest revenue items · {activePeriodLabel}
+                    </p>
+                  </div>
+                  <Link
+                    to="/seller/products"
+                    className="text-[12px] font-semibold text-[#ff6e20] hover:underline"
+                  >
+                    Catalog
+                  </Link>
                 </div>
-                <Link
-                  to="/seller/products"
-                  className="text-[12px] font-semibold text-[#ff6e20] hover:underline"
-                >
-                  Catalog
-                </Link>
-              </div>
+              }
+            >
               {topProducts.length === 0 ? (
-                <p className="text-[12.5px] text-[#767676] py-6 text-center bg-[#f7f7f7] rounded-[10px]">
+                <p className="text-[12.5px] text-[#767676] py-8 px-4 text-center">
                   No product sales recorded for{' '}
                   {activePeriodLabel.toLowerCase()}.
                 </p>
               ) : (
-                <SellerTableFrame className="!rounded-[10px]">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Product</th>
-                        <th>Sold</th>
-                        <th className="text-right">Revenue</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {topProducts.map((tp) => {
-                        const matched = products.find(
-                          (p) => p.id === tp.product_id,
-                        );
-                        return (
-                          <tr key={tp.product_id}>
-                            <td className="min-w-0">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                {matched?.primary_image?.image_url ? (
-                                  <img
-                                    src={matched.primary_image.image_url}
-                                    alt={tp.product_name}
-                                    className="w-8 h-8 rounded-[8px] object-cover border border-[#ececec] shrink-0"
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th>Sold</th>
+                      <th className="text-right">Revenue</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {topProducts.map((tp) => {
+                      const matched = products.find(
+                        (p) => p.id === tp.product_id,
+                      );
+                      return (
+                        <tr key={tp.product_id}>
+                          <td className="min-w-0">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {matched?.primary_image?.image_url ? (
+                                <img
+                                  src={matched.primary_image.image_url}
+                                  alt={tp.product_name}
+                                  className="w-8 h-8 rounded-[8px] object-cover border border-[#ececec] shrink-0"
+                                />
+                              ) : (
+                                <span className="w-8 h-8 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[8px]">
+                                  <FigmaIcon
+                                    name="package"
+                                    className="w-3.5 h-3.5 text-[#979797]"
                                   />
-                                ) : (
-                                  <span className="w-8 h-8 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[8px]">
-                                    <FigmaIcon
-                                      name="package"
-                                      className="w-3.5 h-3.5 text-[#979797]"
-                                    />
-                                  </span>
-                                )}
-                                <span className="text-[12.5px] font-medium text-[#111111] truncate max-w-[140px]">
-                                  {tp.product_name}
                                 </span>
-                              </div>
-                            </td>
-                            <td className="text-[12px] text-[#767676] whitespace-nowrap tabular-nums">
-                              {tp.total_sold}
-                            </td>
-                            <td className="text-right font-semibold text-[#111111] whitespace-nowrap tabular-nums">
-                              ${Number(tp.revenue).toFixed(2)}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </SellerTableFrame>
+                              )}
+                              <span className="text-[12.5px] font-medium text-[#111111] truncate max-w-[140px]">
+                                {tp.product_name}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="text-[12px] text-[#767676] whitespace-nowrap tabular-nums">
+                            {tp.total_sold}
+                          </td>
+                          <td className="text-right font-semibold text-[#111111] whitespace-nowrap tabular-nums">
+                            ${Number(tp.revenue).toFixed(2)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               )}
-            </SellerCard>
+            </SellerTableFrame>
 
             <SellerCard padding="sm" className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2 px-0.5">
@@ -2648,213 +2741,226 @@ export function SellerInventoryPage() {
       </SkeletonReveal>
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(310px,1fr)] gap-2.5 items-start">
-        <SellerCard padding="sm" className="flex flex-col gap-3">
-          <div className="px-0.5">
-            <h2 className="text-[15px] font-semibold text-[#111111]">
-              {tab === 'history'
-                ? 'Stock movement history'
-                : 'Stock levels & SKU ledger'}
-            </h2>
-            <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-              {tab === 'history'
-                ? 'Audit trail of restocks, deductions, and order fulfillments.'
-                : 'Click Adjust on any product row to restock or deduct inventory on the right.'}
-            </p>
-          </div>
-
+        <div className="flex flex-col gap-2.5 min-w-0">
           <SkeletonReveal
             loading={loading}
-            skeleton={<SellerTableSkeleton rows={5} />}
+            skeleton={<SellerTableSkeleton rows={5} withHeader />}
           >
-            {tab === 'history' ? (
-            displayedMovements.length === 0 ? (
-              <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[10px]">
-                No stock movements recorded yet.
-              </p>
-            ) : (
-              <>
-                <SellerTableFrame className="!rounded-[10px]">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Product</th>
-                        <th>Type</th>
-                        <th>Change</th>
-                        <th>Notes</th>
-                        <th>Date</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {displayedMovements.map((m) => (
-                        <tr key={m.id}>
-                          <td>
-                            <p className="font-medium text-[#111111] leading-snug">
-                              {m.product?.name || `Product #${m.product_id}`}
-                              {m.variant?.name ? ` (${m.variant.name})` : ''}
-                            </p>
-                            <p className="text-[11.5px] font-mono text-[#8a8a8a] leading-tight mt-0.5">
-                              {m.variant?.sku || m.product?.sku}
-                            </p>
-                          </td>
-                          <td>
-                            <SellerStatusBadge label={m.type} />
-                          </td>
-                          <td className="font-semibold tabular-nums">
-                            <span
-                              className={
-                                m.quantity_change >= 0
-                                  ? 'text-[#029500]'
-                                  : 'text-[#e5322d]'
-                              }
-                            >
-                              {m.quantity_change >= 0
-                                ? `+${m.quantity_change}`
-                                : m.quantity_change}
-                            </span>
-                          </td>
-                          <td className="text-[#8a8a8a]">{m.notes || '—'}</td>
-                          <td className="text-[#8a8a8a] whitespace-nowrap">
-                            {formatShortDate(m.created_at)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </SellerTableFrame>
-                <SellerPagination
-                  page={movSafePage}
-                  lastPage={movDisplayLastPage}
-                  total={movDisplayTotal}
-                  perPage={movPerPage}
-                  perPageOptions={[10, 20, 50]}
-                  onPerPageChange={(next) => {
-                    setMovPerPage(next);
-                    setMovPage(1);
-                  }}
-                  itemLabel="movements"
-                  onPageChange={setMovPage}
-                />
-              </>
-            )
-          ) : invPaged.length === 0 ? (
-            <p className="py-12 text-center bg-[#f7f7f7] text-[13px] text-[#767676] rounded-[10px]">
-              No products match this stock filter.
-            </p>
-          ) : (
-            <>
-              <SellerTableFrame className="!rounded-[10px]">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Product</th>
-                      <th>SKU</th>
-                      <th>Available</th>
-                      <th>Status</th>
-                      <th className="text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {invPaged.map((p) => {
-                      const isOut = p.stock_quantity === 0;
-                      const isLow =
-                        !isOut &&
-                        p.stock_quantity <= (p.low_stock_threshold ?? 5);
-                      const activeRow = p.id === selectedProductId;
-                      return (
-                        <tr
-                          key={p.id}
-                          className={activeRow ? 'kova-table-row-selected' : ''}
-                        >
-                          <td>
-                            <div className="flex items-center gap-3">
-                              {p.primary_image?.image_url ? (
-                                <img
-                                  src={p.primary_image.image_url}
-                                  alt={p.name}
-                                  className="w-9 h-9 rounded-[8px] object-cover border border-[#ececec] shrink-0"
-                                />
-                              ) : (
-                                <span className="w-9 h-9 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[8px]">
-                                  <FigmaIcon
-                                    name="package"
-                                    className="w-4 h-4 text-[#979797]"
-                                  />
+            {(() => {
+              const inventoryTableHeader = (
+                <div>
+                  <h2 className="text-[15px] font-semibold text-[#111111]">
+                    {tab === 'history'
+                      ? 'Stock movement history'
+                      : 'Stock levels & SKU ledger'}
+                  </h2>
+                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
+                    {tab === 'history'
+                      ? 'Audit trail of restocks, deductions, and order fulfillments.'
+                      : 'Click Adjust on any product row to restock or deduct inventory on the right.'}
+                  </p>
+                </div>
+              );
+
+              if (tab === 'history') {
+                return displayedMovements.length === 0 ? (
+                  <SellerTableFrame header={inventoryTableHeader}>
+                    <p className="py-12 px-4 text-center text-[13px] text-[#767676]">
+                      No stock movements recorded yet.
+                    </p>
+                  </SellerTableFrame>
+                ) : (
+                  <>
+                    <SellerTableFrame header={inventoryTableHeader}>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Product</th>
+                            <th>Type</th>
+                            <th>Change</th>
+                            <th>Notes</th>
+                            <th>Date</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {displayedMovements.map((m) => (
+                            <tr key={m.id}>
+                              <td>
+                                <p className="font-medium text-[#111111] leading-snug">
+                                  {m.product?.name || `Product #${m.product_id}`}
+                                  {m.variant?.name ? ` (${m.variant.name})` : ''}
+                                </p>
+                                <p className="text-[11.5px] font-mono text-[#8a8a8a] leading-tight mt-0.5">
+                                  {m.variant?.sku || m.product?.sku}
+                                </p>
+                              </td>
+                              <td>
+                                <SellerStatusBadge label={m.type} />
+                              </td>
+                              <td className="font-semibold tabular-nums">
+                                <span
+                                  className={
+                                    m.quantity_change >= 0
+                                      ? 'text-[#029500]'
+                                      : 'text-[#e5322d]'
+                                  }
+                                >
+                                  {m.quantity_change >= 0
+                                    ? `+${m.quantity_change}`
+                                    : m.quantity_change}
                                 </span>
-                              )}
-                              <div className="min-w-0">
-                                <p className="font-medium text-[#111111] leading-snug truncate max-w-[185px]">
-                                  {p.name}
-                                </p>
-                                <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
-                                  {p.category?.name || 'General'}
-                                  {Array.isArray(p.variants) &&
-                                  p.variants.length > 0
-                                    ? ` · ${p.variants.filter((v) => v.is_active !== false).length} options`
-                                    : ''}
-                                </p>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="font-mono text-[12px] text-[#555555]">
-                            {p.sku}
-                          </td>
-                          <td className="font-medium tabular-nums">
-                            {p.stock_quantity} units
-                          </td>
-                          <td>
-                            <SellerStatusBadge
-                              label={
-                                isOut
-                                  ? 'Out of Stock'
-                                  : isLow
-                                    ? 'Low Stock'
-                                    : 'In Stock'
-                              }
-                              tone={isOut ? 'red' : isLow ? 'amber' : 'indigo'}
-                            />
-                          </td>
-                          <td className="text-right">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setSelectedProductId(p.id);
-                                setSelectedVariantId(
-                                  p.variants?.find((v) => v.is_active !== false)
-                                    ?.id ?? 0,
-                                );
-                                setType(
-                                  isOut || isLow ? 'restock' : 'adjustment',
-                                );
-                                setQtyChange(isOut || isLow ? '20' : '5');
-                              }}
-                              className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer rounded-[8px] px-1.5 py-1"
-                            >
-                              {isOut ? 'Restock' : 'Adjust'}
-                            </button>
-                          </td>
+                              </td>
+                              <td className="text-[#8a8a8a]">{m.notes || '—'}</td>
+                              <td className="text-[#8a8a8a] whitespace-nowrap">
+                                {formatShortDate(m.created_at)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </SellerTableFrame>
+                    <SellerPagination
+                      page={movSafePage}
+                      lastPage={movDisplayLastPage}
+                      total={movDisplayTotal}
+                      perPage={movPerPage}
+                      perPageOptions={[10, 20, 50]}
+                      onPerPageChange={(next) => {
+                        setMovPerPage(next);
+                        setMovPage(1);
+                      }}
+                      itemLabel="movements"
+                      onPageChange={setMovPage}
+                    />
+                  </>
+                );
+              }
+
+              return invPaged.length === 0 ? (
+                <SellerTableFrame header={inventoryTableHeader}>
+                  <p className="py-12 px-4 text-center text-[13px] text-[#767676]">
+                    No products match this stock filter.
+                  </p>
+                </SellerTableFrame>
+              ) : (
+                <>
+                  <SellerTableFrame header={inventoryTableHeader}>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Product</th>
+                          <th>SKU</th>
+                          <th>Available</th>
+                          <th>Status</th>
+                          <th className="text-right">Action</th>
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </SellerTableFrame>
-              <SellerPagination
-                page={invSafePage}
-                lastPage={invLastPage}
-                total={filteredProducts.length}
-                perPage={invPerPage}
-                perPageOptions={[10, 20, 50]}
-                onPerPageChange={(next) => {
-                  setInvPerPage(next);
-                  setInvPage(1);
-                }}
-                itemLabel="SKUs"
-                onPageChange={setInvPage}
-              />
-            </>
-          )}
+                      </thead>
+                      <tbody>
+                        {invPaged.map((p) => {
+                          const isOut = p.stock_quantity === 0;
+                          const isLow =
+                            !isOut &&
+                            p.stock_quantity <= (p.low_stock_threshold ?? 5);
+                          const activeRow = p.id === selectedProductId;
+                          return (
+                            <tr
+                              key={p.id}
+                              className={
+                                activeRow ? 'kova-table-row-selected' : ''
+                              }
+                            >
+                              <td>
+                                <div className="flex items-center gap-3">
+                                  {p.primary_image?.image_url ? (
+                                    <img
+                                      src={p.primary_image.image_url}
+                                      alt={p.name}
+                                      className="w-9 h-9 rounded-[8px] object-cover border border-[#ececec] shrink-0"
+                                    />
+                                  ) : (
+                                    <span className="w-9 h-9 bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0 rounded-[8px]">
+                                      <FigmaIcon
+                                        name="package"
+                                        className="w-4 h-4 text-[#979797]"
+                                      />
+                                    </span>
+                                  )}
+                                  <div className="min-w-0">
+                                    <p className="font-medium text-[#111111] leading-snug truncate max-w-[185px]">
+                                      {p.name}
+                                    </p>
+                                    <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5">
+                                      {p.category?.name || 'General'}
+                                      {Array.isArray(p.variants) &&
+                                      p.variants.length > 0
+                                        ? ` · ${p.variants.filter((v) => v.is_active !== false).length} options`
+                                        : ''}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="font-mono text-[12px] text-[#555555]">
+                                {p.sku}
+                              </td>
+                              <td className="font-medium tabular-nums">
+                                {p.stock_quantity} units
+                              </td>
+                              <td>
+                                <SellerStatusBadge
+                                  label={
+                                    isOut
+                                      ? 'Out of Stock'
+                                      : isLow
+                                        ? 'Low Stock'
+                                        : 'In Stock'
+                                  }
+                                  tone={isOut ? 'red' : isLow ? 'amber' : 'indigo'}
+                                />
+                              </td>
+                              <td className="text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setSelectedProductId(p.id);
+                                    setSelectedVariantId(
+                                      p.variants?.find(
+                                        (v) => v.is_active !== false,
+                                      )?.id ?? 0,
+                                    );
+                                    setType(
+                                      isOut || isLow ? 'restock' : 'adjustment',
+                                    );
+                                    setQtyChange(isOut || isLow ? '20' : '5');
+                                  }}
+                                  className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline cursor-pointer rounded-[8px] px-1.5 py-1"
+                                >
+                                  {isOut ? 'Restock' : 'Adjust'}
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </SellerTableFrame>
+                  <SellerPagination
+                    page={invSafePage}
+                    lastPage={invLastPage}
+                    total={filteredProducts.length}
+                    perPage={invPerPage}
+                    perPageOptions={[10, 20, 50]}
+                    onPerPageChange={(next) => {
+                      setInvPerPage(next);
+                      setInvPage(1);
+                    }}
+                    itemLabel="SKUs"
+                    onPageChange={setInvPage}
+                  />
+                </>
+              );
+            })()}
           </SkeletonReveal>
-        </SellerCard>
+        </div>
 
         <SellerCard padding="md" className="border-[#ff6e20]/50">
           <form onSubmit={handleAdjust} className="flex flex-col gap-3">
