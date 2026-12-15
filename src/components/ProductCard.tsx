@@ -5,7 +5,6 @@ import { LikeHeartButton } from './TransitionPrimitives';
 import { useStore } from '../context/StoreContext';
 import { formatKhr } from '../utils/currency';
 import { optimizeImageUrl } from '../utils/imageOptimization';
-// import { VerifiedBadge } from './VerifiedBadge';
 import type { Product } from '../types/marketplace';
 
 interface ProductCardProps {
@@ -115,18 +114,6 @@ export const ProductCard = memo(function ProductCard({
             {product.name}
           </p>
 
-          {/* <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="bg-[#ffefe6] text-[#ff6e20] text-[10px] font-semibold leading-[1.35] px-1.5 py-[2px] rounded-[6px] inline-flex items-center gap-1 max-w-[140px]">
-              <span className="truncate">{product.store_name}</span>
-              {product.store_verified && <VerifiedBadge size="xs" />}
-            </span>
-            {product.reviews_count > 0 && (
-              <span className="text-[11px] text-[#979797] leading-[1.35]">
-                ★ {product.rating.toFixed(1)} ({product.reviews_count})
-              </span>
-            )}
-          </div> */}
-
           <div className="flex items-baseline gap-1.5 mt-auto pt-0.5">
             <span className="text-[21px] font-bold leading-[1.2] text-[#ff6e20]">
               ${product.price.toFixed(2)}
@@ -158,18 +145,6 @@ export const ProductCard = memo(function ProductCard({
           >
             {product.name}
           </p>
-
-          {/* <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="bg-[#ffefe6] text-[#ff6e20] text-[10px] font-semibold leading-[1.35] px-1.5 py-[2px] rounded-full inline-flex items-center gap-1 max-w-[140px]">
-              <span className="truncate">{product.store_name}</span>
-              {product.store_verified && <VerifiedBadge size="xs" />}
-            </span>
-            {product.reviews_count > 0 && (
-              <span className="text-[11px] text-[#979797] leading-[1.35]">
-                ★ {product.rating.toFixed(1)} ({product.reviews_count})
-              </span>
-            )}
-          </div> */}
 
           <div className="flex items-baseline gap-1.5 mt-auto pt-0.5">
             <span
