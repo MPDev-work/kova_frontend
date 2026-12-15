@@ -53,7 +53,12 @@ type StoreSortOption =
 const STORE_SORT_OPTIONS: {
   id: StoreSortOption;
   label: string;
-  icon: ComponentType<{ className?: string }>;
+  icon: ComponentType<{
+    className?: string;
+    size?: number;
+    strokeWidth?: number;
+    absoluteStrokeWidth?: boolean;
+  }>;
 }[] = [
   { id: 'newest', label: 'Newest First', icon: Sparkles },
   { id: 'oldest', label: 'Oldest First', icon: Clock },
@@ -505,7 +510,12 @@ export function StorefrontPage() {
               title="Go back"
               className={`md:hidden absolute top-3 left-3 z-10 ${bannerOverlayBtnClass}`}
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft
+                size={20}
+                strokeWidth={1}
+                absoluteStrokeWidth
+                className="w-5 h-5"
+              />
             </button>
 
             <div className="flex md:hidden absolute top-3 right-3 z-10 items-center gap-2">
@@ -535,7 +545,12 @@ export function StorefrontPage() {
                 aria-label={`Share ${store.name}`}
                 className={bannerOverlayBtnClass}
               >
-                <Share2 className="w-4 h-4" />
+                <Share2
+                  size={16}
+                  strokeWidth={1}
+                  absoluteStrokeWidth
+                  className="w-4 h-4"
+                />
               </button>
             </div>
 
@@ -550,8 +565,8 @@ export function StorefrontPage() {
             )}
           </div>
 
-          <div className="flex flex-nowrap items-center justify-between gap-2.5 sm:gap-4 px-2.5">
-            <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+          <div className="flex flex-nowrap items-start justify-between gap-2.5 sm:gap-4 px-2.5">
+            <div className="flex items-start gap-2.5 sm:gap-3.5 min-w-0 flex-1">
               <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center">
                 {store.logo ? (
                   <img
@@ -570,7 +585,7 @@ export function StorefrontPage() {
                     <VerifiedBadge size="md" label="Official store" />
                   )}
                 </h1>
-                <p className="text-[12.5px] sm:text-[13px] text-[#767676] truncate">
+                <p className="text-[12.5px] sm:text-[13px] text-[#767676]">
                   <span className="font-medium text-[#ff6e20]">
                     {store.followers_count ?? 0}{' '}
                     {(store.followers_count ?? 0) === 1
@@ -579,12 +594,16 @@ export function StorefrontPage() {
                   </span>
                   {' · '}
                   {store.products_count ?? products.length} products
-                  {store.address ? ` · ${store.address}` : ''}
                 </p>
+                {store.address && (
+                  <p className="text-[12.5px] sm:text-[13px] text-[#767676] leading-snug break-words">
+                    {store.address}
+                  </p>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0 min-[1580px]:mr-0">
+            <div className="flex items-center gap-2 shrink-0 self-start min-[1580px]:mr-0">
               <button
                 type="button"
                 disabled={followBusy}
@@ -658,7 +677,12 @@ export function StorefrontPage() {
                 aria-label={`Share ${store.name}`}
                 className="hidden md:flex w-9 h-9 rounded-full bg-white hover:bg-[#ffefe6] text-[#333333] hover:text-[#ff6e20] items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
-                <Share2 className="w-4 h-4" />
+                <Share2
+                  size={16}
+                  strokeWidth={1}
+                  absoluteStrokeWidth
+                  className="w-4 h-4"
+                />
               </button>
             </div>
           </div>
@@ -707,7 +731,12 @@ export function StorefrontPage() {
                   onClick={() => scrollCategories('left')}
                   className="w-8 h-8 rounded-[10px] border border-[#e8e8e8] bg-white hover:border-[#ff6e20] text-[#333333] hover:text-[#ff6e20] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                 >
-                  <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+                  <ChevronLeft
+                    size={16}
+                    strokeWidth={1}
+                    absoluteStrokeWidth
+                    className="w-4 h-4"
+                  />
                 </button>
               </div>
             )}
@@ -772,7 +801,12 @@ export function StorefrontPage() {
                   onClick={() => scrollCategories('right')}
                   className="hidden md:flex w-8 h-8 rounded-[10px] border border-[#e8e8e8] bg-white hover:border-[#ff6e20] text-[#333333] hover:text-[#ff6e20] items-center justify-center shrink-0 transition-colors cursor-pointer"
                 >
-                  <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
+                  <ChevronRight
+                    size={16}
+                    strokeWidth={1}
+                    absoluteStrokeWidth
+                    className="w-4 h-4"
+                  />
                 </button>
               )}
 
@@ -797,7 +831,12 @@ export function StorefrontPage() {
                       : 'bg-[#f5f5f5] hover:bg-[#ffefe6] text-[#333333] hover:text-[#ff6e20]'
                   }`}
                 >
-                  <SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />
+                  <SlidersHorizontal
+                    size={16}
+                    strokeWidth={1}
+                    absoluteStrokeWidth
+                    className="w-4 h-4"
+                  />
                   {activeFilterCount > 0 && (
                     <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] font-bold leading-none flex items-center justify-center border border-white">
                       {activeFilterCount}
@@ -855,6 +894,9 @@ export function StorefrontPage() {
                           >
                             <span className="inline-flex items-center gap-2.5 min-w-0">
                               <Icon
+                                size={17}
+                                strokeWidth={1}
+                                absoluteStrokeWidth
                                 className={`w-[17px] h-[17px] shrink-0 transition-colors ${
                                   active ? 'text-[#ff6e20]' : 'text-[#222222]'
                                 }`}
@@ -862,7 +904,12 @@ export function StorefrontPage() {
                               <span className="truncate">{opt.label}</span>
                             </span>
                             {active && (
-                              <Check className="w-4 h-4 text-[#ff6e20] shrink-0" />
+                              <Check
+                                size={16}
+                                strokeWidth={1}
+                                absoluteStrokeWidth
+                                className="w-4 h-4 text-[#ff6e20] shrink-0"
+                              />
                             )}
                           </button>
                         );
@@ -884,6 +931,9 @@ export function StorefrontPage() {
                       >
                         <span className="inline-flex items-center gap-2.5 min-w-0">
                           <Truck
+                            size={17}
+                            strokeWidth={1}
+                            absoluteStrokeWidth
                             className={`w-[17px] h-[17px] shrink-0 transition-colors ${
                               onlyFreeDelivery
                                 ? 'text-[#ff6e20]'
@@ -893,7 +943,12 @@ export function StorefrontPage() {
                           <span className="truncate">Free Delivery</span>
                         </span>
                         {onlyFreeDelivery && (
-                          <Check className="w-4 h-4 text-[#ff6e20] shrink-0" />
+                          <Check
+                            size={16}
+                            strokeWidth={1}
+                            absoluteStrokeWidth
+                            className="w-4 h-4 text-[#ff6e20] shrink-0"
+                          />
                         )}
                       </button>
                     </div>
