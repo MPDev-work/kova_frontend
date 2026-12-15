@@ -14,6 +14,7 @@ import {
 import {
   GUESS_YOU_LIKE_ICON,
   getCategoryIcon,
+  getCategoryLineIcon,
 } from '../../utils/categoryIcons';
 import type { Category, Product } from '../../types/marketplace';
 import heroMainImg from '../../assets/banners/kova-hero-main.jpeg';
@@ -241,30 +242,39 @@ export function HomePage() {
             </div>
           ) : (
             <div className="w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 content-start pl-1 gap-x-3 gap-y-1 flex-1 overflow-y-auto no-scrollbar">
-              {categories.map((cat) => (
-                <Link
-                  key={cat.id}
-                  to={`/products?category=${encodeURIComponent(cat.slug)}`}
-                  className="w-full flex items-center justify-between gap-2 text-[13px] font-medium text-white hover:text-black hover:bg-white px-2 -mx-1 py-[5px] transition-colors group rounded-[12px]"
-                >
-                  <span className="inline-flex items-center gap-2 min-w-0">
-                    <span className="w-[22px] h-[22px] rounded-[7px] flex items-center justify-center shrink-0 transition-colors">
-                      <img
-                        src={getCategoryIcon(cat.slug, cat.name)}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="w-[32px] h-[32px] object-contain"
+              {categories.map((cat) => {
+                const lineIconUrl = `url("${getCategoryLineIcon(cat.slug, cat.name)}")`;
+                return (
+                  <Link
+                    key={cat.id}
+                    to={`/products?category=${encodeURIComponent(cat.slug)}`}
+                    className="w-full flex items-center justify-between gap-2 text-[13px] font-medium text-white hover:text-black hover:bg-white px-2 -mx-1 py-[5px] transition-colors group rounded-[12px]"
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          backgroundColor: 'currentColor',
+                          WebkitMaskImage: lineIconUrl,
+                          maskImage: lineIconUrl,
+                          WebkitMaskRepeat: 'no-repeat',
+                          maskRepeat: 'no-repeat',
+                          WebkitMaskPosition: 'center',
+                          maskPosition: 'center',
+                          WebkitMaskSize: 'contain',
+                          maskSize: 'contain',
+                        }}
+                        className="inline-block w-[18px] h-[18px] shrink-0 text-white group-hover:text-black transition-colors"
                       />
+                      <span className="truncate">{cat.name}</span>
                     </span>
-                    <span className="truncate">{cat.name}</span>
-                  </span>
-                  <FigmaIcon
-                    name="chevron-right"
-                    className="w-3.5 h-3.5 text-white group-hover:text-black shrink-0"
-                  />
-                </Link>
-              ))}
+                    <FigmaIcon
+                      name="chevron-right"
+                      className="w-3.5 h-3.5 text-white group-hover:text-black shrink-0"
+                    />
+                  </Link>
+                );
+              })}
             </div>
           )}
         </aside>

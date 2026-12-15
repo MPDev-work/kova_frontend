@@ -156,7 +156,7 @@ export function HomeCategoryListSkeleton() {
           className="flex items-center justify-between gap-2 px-2 -mx-1 py-[5px]"
         >
           <div className="inline-flex items-center gap-2 min-w-0 flex-1">
-            <div className="w-[22px] h-[22px] rounded-[7px] bg-white/35 animate-pulse shrink-0" />
+            <div className="w-[18px] h-[18px] rounded-[5px] bg-white/30 animate-pulse shrink-0" />
             <div
               className={`h-3.5 ${w} max-w-[75%] rounded-full bg-white/25 animate-pulse`}
             />
