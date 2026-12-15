@@ -1012,11 +1012,11 @@ function ProductDetailContent({
                                       onClick={() =>
                                         handleSelectOptionValue(group.name, val)
                                       }
-                                      className={`rounded-[12px] overflow-hidden border flex flex-col text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-[#ff6e20] cursor-pointer ${
+                                      className={`rounded-[12px] overflow-hidden border font-medium flex flex-col text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#ff6e20] cursor-pointer ${
                                         selected
-                                          ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20] ring-1 ring-[#ff6e20]/30 font-semibold'
+                                          ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20]'
                                           : hasAnyStock
-                                            ? 'border-[#e5e5e5] bg-white text-[#111111] hover:border-[#ff6e20]/60 font-medium'
+                                            ? 'border-[#e5e5e5] bg-white text-[#111111] hover:border-[#ff6e20]/60'
                                             : 'border-dashed border-[#dcdcdc] bg-[#f7f7f7] text-[#979797] opacity-75'
                                       }`}
                                     >
@@ -1100,11 +1100,11 @@ function ProductDetailContent({
                                       onClick={() =>
                                         handleSelectOptionValue(group.name, val)
                                       }
-                                      className={`inline-flex items-center gap-2.5 p-1 pr-3.5 rounded-[12px] border text-[13px] transition-all outline-none focus-visible:ring-2 focus-visible:ring-[#ff6e20] cursor-pointer ${
+                                      className={`inline-flex items-center gap-2.5 p-1 pr-3.5 rounded-[12px] border text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#ff6e20] cursor-pointer ${
                                         selected
-                                          ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20] font-semibold'
+                                          ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20]'
                                           : hasAnyStock
-                                            ? 'border-[#e5e5e5] bg-white text-[#111111] font-medium hover:border-[#ff6e20]/60'
+                                            ? 'border-[#e5e5e5] bg-white text-[#111111] hover:border-[#ff6e20]/60'
                                             : 'border-dashed border-[#dcdcdc] bg-[#f7f7f7] text-[#979797] line-through hover:border-[#ff6e20]/50'
                                       }`}
                                     >
@@ -1172,11 +1172,11 @@ function ProductDetailContent({
                                     onClick={() =>
                                       handleSelectOptionValue(group.name, val)
                                     }
-                                    className={`min-w-[54px] h-[38px] px-3.5 rounded-[10px] text-[13px] border transition-all outline-none focus-visible:ring-2 focus-visible:ring-[#ff6e20] cursor-pointer ${
+                                    className={`min-w-[54px] h-[38px] px-3.5 rounded-[10px] text-[13px] font-medium border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#ff6e20] cursor-pointer ${
                                       selected
-                                        ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20] font-semibold'
+                                        ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20]'
                                         : hasAnyStock
-                                          ? 'border-[#e5e5e5] bg-white text-[#111111] font-medium hover:border-[#ff6e20]/60'
+                                          ? 'border-[#e5e5e5] bg-white text-[#111111] hover:border-[#ff6e20]/60'
                                           : 'border-dashed border-[#dcdcdc] bg-[#f7f7f7] text-[#979797] line-through hover:border-[#ff6e20]/50'
                                     }`}
                                   >
@@ -1218,10 +1218,10 @@ function ProductDetailContent({
                                 ),
                               );
                             }}
-                            className={`px-3.5 py-2 rounded-[10px] text-[12.5px] border transition-all cursor-pointer ${
+                            className={`px-3.5 py-2 rounded-[10px] text-[12.5px] font-medium border transition-colors cursor-pointer ${
                               selected
-                                ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20] font-semibold'
-                                : 'bg-white border-[#e5e5e5] text-black font-medium hover:border-[#ff6e20]/60'
+                                ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20]'
+                                : 'bg-white border-[#e5e5e5] text-black hover:border-[#ff6e20]/60'
                             }`}
                           >
                             {variant.name} · ${variant.price.toFixed(2)}

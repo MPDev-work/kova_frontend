@@ -386,8 +386,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       label: 'Verified Stores',
       icon: 'check-stamp',
       active: onlyVerified,
-      activeClass:
-        'bg-[#ffefe6] text-[#ff6e20] border border-[#ff6e20] font-semibold',
+      activeClass: 'bg-[#ffefe6] text-[#ff6e20] border-[#ff6e20]',
       onToggle: () =>
         updateParams((next) => {
           if (onlyVerified) next.delete('verified');
@@ -399,8 +398,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       label: 'Promotions',
       icon: 'zap',
       active: onlyPromo,
-      activeClass:
-        'bg-[#ffefe6] text-[#ff6e20] border border-[#ff6e20] font-semibold',
+      activeClass: 'bg-[#ffefe6] text-[#ff6e20] border-[#ff6e20]',
       onToggle: () =>
         updateParams((next) => {
           if (onlyPromo) next.delete('promo');
@@ -412,8 +410,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       label: 'Free Delivery',
       icon: 'truck',
       active: onlyFreeDelivery,
-      activeClass:
-        'bg-[#ffefe6] text-[#ff6e20] border border-[#ff6e20] font-semibold',
+      activeClass: 'bg-[#ffefe6] text-[#ff6e20] border-[#ff6e20]',
       onToggle: () =>
         updateParams((next) => {
           if (onlyFreeDelivery) next.delete('free_delivery');
@@ -425,8 +422,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       label: 'In Stock Only',
       icon: 'check-circle',
       active: onlyInStock,
-      activeClass:
-        'bg-[#e7f6e7] text-[#029500] border border-[#029500]/30 font-semibold',
+      activeClass: 'bg-[#e7f6e7] text-[#029500] border-[#029500]/30',
       onToggle: () =>
         updateParams((next) => {
           if (onlyInStock) next.delete('in_stock');
@@ -608,10 +604,10 @@ export function CatalogPage({ mode }: CatalogPageProps) {
                 key={item.id}
                 type="button"
                 onClick={item.onToggle}
-                className={`px-3.5 py-1.5 rounded-full text-[12.5px] inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                   item.active
                     ? item.activeClass
-                    : 'bg-[#f7f7f7] text-black border border-transparent font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                    : 'bg-[#f7f7f7] text-black border-transparent hover:bg-[#ffefe6] hover:text-[#ff6e20]'
                 }`}
               >
                 <FigmaIcon name={item.icon} className="w-3.5 h-3.5 shrink-0" />
@@ -651,10 +647,10 @@ export function CatalogPage({ mode }: CatalogPageProps) {
                         next.delete('category');
                       })
                     }
-                    className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                    className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-colors cursor-pointer ${
                       selectedCategories.length === 0
-                        ? 'bg-[#ff6e20] text-white font-semibold'
-                        : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                        ? 'bg-[#ff6e20] text-white'
+                        : 'bg-[#f7f7f7] text-black hover:bg-[#ffefe6] hover:text-[#ff6e20]'
                     }`}
                   >
                     All
@@ -672,12 +668,12 @@ export function CatalogPage({ mode }: CatalogPageProps) {
                         key={cat.id}
                         type="button"
                         onClick={() => toggleCategory(cat.slug)}
-                        className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                        className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-colors cursor-pointer ${
                           isExact
-                            ? 'bg-[#ff6e20] text-white font-semibold'
+                            ? 'bg-[#ff6e20] text-white'
                             : isAncestor
-                              ? 'bg-[#ffefe6] text-[#ff6e20] font-semibold'
-                              : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                              ? 'bg-[#ffefe6] text-[#ff6e20]'
+                              : 'bg-[#f7f7f7] text-black hover:bg-[#ffefe6] hover:text-[#ff6e20]'
                         }`}
                       >
                         {cat.name}
@@ -694,10 +690,10 @@ export function CatalogPage({ mode }: CatalogPageProps) {
                     key={child.id}
                     type="button"
                     onClick={() => toggleCategory(child.slug)}
-                    className={`px-3 py-1 rounded-full text-[12px] transition-colors cursor-pointer ${
+                    className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
                       selectedCategorySet.has(child.slug)
-                        ? 'bg-[#ff6e20] text-white font-semibold'
-                        : 'bg-[#f7f7f7] text-[#444444] font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                        ? 'bg-[#ff6e20] text-white'
+                        : 'bg-[#f7f7f7] text-[#444444] hover:bg-[#ffefe6] hover:text-[#ff6e20]'
                     }`}
                   >
                     {child.name}
@@ -726,10 +722,10 @@ export function CatalogPage({ mode }: CatalogPageProps) {
                     }
                   })
                 }
-                className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-colors cursor-pointer ${
                   priceRange === pr.id
-                    ? 'bg-[#ff6e20] text-white font-semibold'
-                    : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                    ? 'bg-[#ff6e20] text-white'
+                    : 'bg-[#f7f7f7] text-black hover:bg-[#ffefe6] hover:text-[#ff6e20]'
                 }`}
               >
                 {pr.label}
@@ -756,10 +752,10 @@ export function CatalogPage({ mode }: CatalogPageProps) {
                     }
                   })
                 }
-                className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium transition-colors cursor-pointer ${
                   sortBy === opt.id
-                    ? 'bg-[#ff6e20] text-white font-semibold'
-                    : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                    ? 'bg-[#ff6e20] text-white'
+                    : 'bg-[#f7f7f7] text-black hover:bg-[#ffefe6] hover:text-[#ff6e20]'
                 }`}
               >
                 {opt.label}

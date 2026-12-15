@@ -36,9 +36,9 @@ export function Layout() {
   return (
     <div
       // className={`min-h-screen flex flex-col text-black pb-[52px] md:pb-0
-      //   ${isProductDetailPage ? 'bg-white' : 'bg-[#F5F5F5]'}
+      //   ${isProductDetailPage ? 'bg-[#f5f5f5]' : 'bg-white'}
       //   `}
-      className={`min-h-screen flex flex-col text-black pb-[52px] md:pb-0 
+      className={`min-h-screen flex flex-col text-black pb-[52px] md:pb-0
         bg-white
         `}
     >

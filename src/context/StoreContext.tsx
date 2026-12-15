@@ -1855,7 +1855,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const currentCount = Number(targetStore?.followers_count ?? 0);
     const optimisticCount = Math.max(0, currentCount + (nextFollowing ? 1 : -1));
 
-    showToast(nextFollowing ? 'Store followed.' : 'Store unfollowed.');
     void runOptimisticMutation({
       label: nextFollowing ? 'Follow store' : 'Unfollow store',
       applyOptimistic: () => {

@@ -188,10 +188,10 @@ export function HomePage() {
     [products, selectedCategorySlug, categories],
   );
 
-  const flashProducts = useMemo(
-    () => filteredProducts.filter((p) => p.discount_percent > 0).slice(0, 5),
-    [filteredProducts],
-  );
+  // const flashProducts = useMemo(
+  //   () => filteredProducts.filter((p) => p.discount_percent > 0).slice(0, 5),
+  //   [filteredProducts],
+  // );
 
   const visibleProducts = useMemo(
     () => filteredProducts.slice(0, visibleCount),
@@ -498,10 +498,10 @@ export function HomePage() {
               type="button"
               onClick={() => handleSelectCategory('')}
               aria-pressed={selectedCategorySlug === ''}
-              className={`h-[36px] rounded-[10px] inline-flex items-center gap-1.5 text-[13.5px] md:text-[14px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+              className={`h-[36px] px-3 rounded-[10px] inline-flex items-center gap-1.5 text-[13.5px] md:text-[14px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                 selectedCategorySlug === ''
-                  ? 'px-3 bg-[#ffefe6] text-[#ff6e20] font-semibold'
-                  : 'px-2 text-[#333333] hover:text-[#ff6e20] hover:bg-[#f7f7f7] font-normal'
+                  ? 'bg-[#ffefe6] text-[#ff6e20]'
+                  : 'text-[#333333] hover:text-[#ff6e20] hover:bg-[#f7f7f7]'
               }`}
             >
               <img
@@ -536,10 +536,10 @@ export function HomePage() {
                       type="button"
                       onClick={() => handleSelectCategory(cat.slug)}
                       aria-pressed={active}
-                      className={`h-[36px] rounded-[10px] inline-flex items-center gap-1.5 text-[13.5px] md:text-[14px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      className={`h-[36px] px-3 rounded-[10px] inline-flex items-center gap-1.5 text-[13.5px] md:text-[14px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                         active
-                          ? 'px-3 bg-[#ffefe6] text-[#ff6e20] font-semibold'
-                          : 'px-2 text-[#333333] hover:text-[#ff6e20] hover:bg-[#f7f7f7] font-normal'
+                          ? 'bg-[#ffefe6] text-[#ff6e20]'
+                          : 'text-[#333333] hover:text-[#ff6e20] hover:bg-[#f7f7f7]'
                       }`}
                     >
                       <img
@@ -583,7 +583,7 @@ export function HomePage() {
         </div>
       </div>
 
-      {flashProducts.length > 0 && (
+      {/* {flashProducts.length > 0 && (
         <section className="order-3 border-[1.5px] border-[#ff6e20] p-1.5 md:p-2.5 flex flex-col gap-1.5 md:gap-2.5 rounded-[24px]">
           <div className="kova-gradient kova-floor-banner px-4 lg:px-[18px] py-3 flex flex-wrap items-center justify-between gap-3 rounded-[14px]">
             <h2 className="text-[18px] sm:text-[20px] font-bold text-white leading-[1.35]">
@@ -603,7 +603,7 @@ export function HomePage() {
             ))}
           </div>
         </section>
-      )}
+      )} */}
 
       <section className="order-4 flex flex-col gap-1.5 md:gap-2.5 pt-0.5">
         {bootstrapping && products.length === 0 ? (

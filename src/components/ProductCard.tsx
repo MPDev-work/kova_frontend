@@ -115,7 +115,7 @@ export const ProductCard = memo(function ProductCard({
             {product.name}
           </p>
 
-          <div className="flex items-center gap-1.5 flex-wrap">
+          {/* <div className="flex items-center gap-1.5 flex-wrap">
             <span className="bg-[#ffefe6] text-[#ff6e20] text-[10px] font-semibold leading-[1.35] px-1.5 py-[2px] rounded-[6px] inline-flex items-center gap-1 max-w-[140px]">
               <span className="truncate">{product.store_name}</span>
               {product.store_verified && <VerifiedBadge size="xs" />}
@@ -125,7 +125,7 @@ export const ProductCard = memo(function ProductCard({
                 ★ {product.rating.toFixed(1)} ({product.reviews_count})
               </span>
             )}
-          </div>
+          </div> */}
 
           <div className="flex items-baseline gap-1.5 mt-auto pt-0.5">
             <span className="text-[21px] font-bold leading-[1.2] text-[#ff6e20]">
