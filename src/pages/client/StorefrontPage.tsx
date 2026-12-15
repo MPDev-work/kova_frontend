@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  MapPin,
   Percent,
   Share2,
   SlidersHorizontal,
@@ -113,6 +114,45 @@ function collectCategorySlugsAndIds(
       collectCategorySlugsAndIds(child, slugs, ids);
     }
   }
+}
+
+function StoreInfoMetaBar({
+  followersCount,
+  productsCount,
+  address,
+}: {
+  followersCount: number;
+  productsCount: number;
+  address?: string | null;
+}) {
+  return (
+    <div className="mx-2.5 px-3.5 py-2.5 rounded-[16px] bg-white flex flex-col gap-1.5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#555555]">
+        <span className="font-medium text-[#ff6e20] tabular-nums">
+          {followersCount.toLocaleString()}{' '}
+          {followersCount === 1 ? 'Follower' : 'Followers'}
+        </span>
+        <span aria-hidden="true" className="text-[#c8c8c8]">
+          ·
+        </span>
+        <span className="tabular-nums">
+          {productsCount.toLocaleString()}{' '}
+          {productsCount === 1 ? 'product' : 'products'}
+        </span>
+      </div>
+      {address && (
+        <p className="flex items-start gap-1.5 text-[12.5px] sm:text-[13px] text-[#767676] leading-snug break-words">
+          <MapPin
+            size={15}
+            strokeWidth={1}
+            absoluteStrokeWidth
+            className="w-[15px] h-[15px] text-[#767676] shrink-0 mt-0.5"
+          />
+          <span>{address}</span>
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function StorefrontPage() {
@@ -494,13 +534,13 @@ export function StorefrontPage() {
   };
 
   const bannerOverlayBtnClass =
-    'w-9 h-9 rounded-full bg-white/90 hover:bg-white backdrop-blur-sm shadow-sm text-[#111111] hover:text-[#ff6e20] flex items-center justify-center transition-colors cursor-pointer';
+    'w-9 h-9 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-sm text-white hover:text-[#ff6e20] flex items-center justify-center transition-colors cursor-pointer';
 
   return (
     <div className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-10 flex flex-col gap-1.5 md:gap-2.5">
       <div ref={storeHeaderRef} className="flex flex-col gap-1.5 md:gap-2.5">
-        <section className="bg-[#f5f5f5] pb-4 flex flex-col gap-3 rounded-[24px]">
-          <div className="relative h-[200px] sm:h-[280px] w-full overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-t-[24px]">
+        <section className="bg-[#f5f5f5] pb-4 flex flex-col gap-3 rounded-[14px] sm:rounded-[24px] overflow-hidden">
+          <div className="relative h-[200px] sm:h-[280px] w-full overflow-hidden bg-[#f7f7f7] flex items-center justify-center">
             <button
               type="button"
               onClick={() =>
@@ -519,15 +559,6 @@ export function StorefrontPage() {
             </button>
 
             <div className="flex md:hidden absolute top-3 right-3 z-10 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => openMessages({ storeId: store.id })}
-                title={`Contact ${store.name}`}
-                aria-label={`Contact ${store.name}`}
-                className={bannerOverlayBtnClass}
-              >
-                <FigmaIcon name="message-circle" className="w-4 h-4" />
-              </button>
               <a
                 href={getStoreGoogleMapsHref(store)}
                 target="_blank"
@@ -565,8 +596,8 @@ export function StorefrontPage() {
             )}
           </div>
 
-          <div className="flex flex-nowrap items-start justify-between gap-2.5 sm:gap-4 px-2.5">
-            <div className="flex items-start gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+          <div className="flex flex-nowrap items-center justify-between gap-2.5 sm:gap-4 px-2.5">
+            <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
               <span className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border border-[#ececec] bg-white overflow-hidden shrink-0 flex items-center justify-center">
                 {store.logo ? (
                   <img
@@ -585,25 +616,15 @@ export function StorefrontPage() {
                     <VerifiedBadge size="md" label="Official store" />
                   )}
                 </h1>
-                <p className="text-[12.5px] sm:text-[13px] text-[#767676]">
-                  <span className="font-medium text-[#ff6e20]">
-                    {store.followers_count ?? 0}{' '}
-                    {(store.followers_count ?? 0) === 1
-                      ? 'Follower'
-                      : 'Followers'}
-                  </span>
-                  {' · '}
-                  {store.products_count ?? products.length} products
-                </p>
-                {store.address && (
-                  <p className="text-[12.5px] sm:text-[13px] text-[#767676] leading-snug break-words">
-                    {store.address}
+                {store.is_verified && (
+                  <p className="text-[12.5px] sm:text-[13px] font-medium text-[#1877F2] leading-tight">
+                    Official store
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0 self-start min-[1580px]:mr-0">
+            <div className="flex items-center gap-2 shrink-0 min-[1580px]:mr-0">
               <button
                 type="button"
                 disabled={followBusy}
@@ -655,10 +676,10 @@ export function StorefrontPage() {
                 onClick={() => openMessages({ storeId: store.id })}
                 title="Contact store"
                 aria-label={`Contact ${store.name}`}
-                className="hidden md:inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white text-[13px] font-medium transition-colors shrink-0 cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 w-9 md:w-auto h-9 md:px-4 rounded-full bg-[#ffefe6] hover:bg-[#ff6e20] text-[#ff6e20] hover:text-white text-[13px] font-medium transition-colors shrink-0 cursor-pointer"
               >
                 <FigmaIcon name="message-circle" className="w-4 h-4" />
-                <span>Contact</span>
+                <span className="hidden md:inline">Contact</span>
               </button>
               <a
                 href={getStoreGoogleMapsHref(store)}
@@ -686,6 +707,12 @@ export function StorefrontPage() {
               </button>
             </div>
           </div>
+
+          <StoreInfoMetaBar
+            followersCount={store.followers_count ?? 0}
+            productsCount={store.products_count ?? products.length}
+            address={store.address}
+          />
 
           {store.description && (
             <p className="text-[14px] px-2.5 text-[#767676] leading-[1.6]">

@@ -421,25 +421,28 @@ export function StorefrontSkeleton() {
           <div className="flex md:hidden absolute top-3 right-3 items-center gap-2">
             <Skeleton className="w-9 h-9 rounded-full" />
             <Skeleton className="w-9 h-9 rounded-full" />
-            <Skeleton className="w-9 h-9 rounded-full" />
           </div>
         </div>
 
-        <div className="flex flex-nowrap items-start justify-between gap-2.5 sm:gap-4 px-2.5 min-w-0">
-          <div className="flex items-start gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+        <div className="flex flex-nowrap items-center justify-between gap-2.5 sm:gap-4 px-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
             <Skeleton className="w-12 h-12 sm:w-14 sm:h-14 rounded-full shrink-0" />
             <div className="flex flex-col gap-1.5 min-w-0 flex-1">
               <Skeleton className="h-5 sm:h-6 w-32 sm:w-44 max-w-full rounded-full" />
-              <Skeleton className="h-3.5 w-36 sm:w-44 max-w-full rounded-full" />
-              <Skeleton className="h-3.5 w-44 sm:w-64 max-w-full rounded-full" />
+              <Skeleton className="h-3.5 w-24 max-w-full rounded-full" />
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0 self-start">
+          <div className="flex items-center gap-2 shrink-0">
             <Skeleton className="h-9 w-24 rounded-full" />
-            <Skeleton className="hidden md:block h-9 w-24 rounded-full" />
+            <Skeleton className="w-9 md:w-24 h-9 rounded-full shrink-0" />
             <Skeleton className="hidden md:block w-9 h-9 rounded-full shrink-0" />
             <Skeleton className="hidden md:block w-9 h-9 rounded-full shrink-0" />
           </div>
+        </div>
+
+        <div className="mx-2.5 px-3.5 py-2.5 rounded-[16px] bg-white flex flex-col gap-2">
+          <Skeleton className="h-3.5 w-36 sm:w-44 max-w-full rounded-full" />
+          <Skeleton className="h-3.5 w-52 sm:w-72 max-w-full rounded-full" />
         </div>
 
         <div className="px-2.5">
