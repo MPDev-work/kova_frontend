@@ -37,7 +37,7 @@ export function Footer() {
   return (
     <footer className="w-full bg-white mt-8">
       <div className="kova-container px-4 md:px-5 pt-[40px] pb-[28px] flex flex-col gap-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-start lg:justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:items-start lg:justify-between gap-3">
           <div className="flex flex-col gap-[16px] lg:max-w-[320px] shrink-0">
             <KovaLogo />
             <p className="text-[14px] text-[#767676] leading-[1.4]">

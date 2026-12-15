@@ -236,7 +236,7 @@ export function HomePage() {
               <p className="text-[13px] font-medium text-white">
                 No categories yet
               </p>
-              <p className="text-[11.5px] text-[#767676]">
+              <p className="text-[11.5px] text-[#ddd]">
                 Categories added by admin will appear here automatically.
               </p>
             </div>
