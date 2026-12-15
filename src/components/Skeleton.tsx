@@ -69,10 +69,10 @@ export function HomeBannerDeckSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="flex flex-col gap-2.5 lg:h-[460px] min-w-0"
+      className="flex flex-col gap-1.5 md:gap-2.5 lg:h-[460px] min-w-0"
     >
       <Skeleton className="w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px]" />
-      <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[136px]">
+      <div className="grid grid-cols-3 gap-1.5 md:gap-2.5 h-[110px] sm:h-[136px]">
         <Skeleton className="w-full h-full rounded-[24px]" />
         <Skeleton className="w-full h-full rounded-[24px]" />
         <Skeleton className="w-full h-full rounded-[24px]" />
@@ -85,7 +85,7 @@ export function ProfilePillSkeleton() {
   return (
     <Skeleton
       aria-hidden="true"
-      className="w-[42px] h-[42px] rounded-full shrink-0"
+      className="w-[36px] h-[36px] rounded-full shrink-0"
     />
   );
 }
@@ -122,7 +122,7 @@ export function ProductGridSkeleton({
   columnsClass?: string;
 }) {
   return (
-    <div className={`grid ${columnsClass} gap-2.5`}>
+    <div className={`grid ${columnsClass} gap-1.5 md:gap-2.5`}>
       {Array.from({ length: count }).map((_, idx) => (
         <ProductCardSkeleton key={idx} />
       ))}
@@ -132,29 +132,36 @@ export function ProductGridSkeleton({
 
 export function HomeCategoryListSkeleton() {
   const widths = [
-    'w-24',
-    'w-32',
+    'w-16',
     'w-20',
     'w-28',
-    'w-24',
     'w-32',
-    'w-20',
-    'w-28',
+    'w-32',
     'w-24',
+    'w-24',
+    'w-28',
+    'w-28',
+    'w-28',
     'w-20',
+    'w-32',
   ];
   return (
     <div
       aria-hidden="true"
-      className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-1 content-start gap-x-3 gap-y-2 flex-1 pt-1"
+      className="w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 content-start pl-1 gap-x-3 gap-y-1 flex-1 overflow-hidden"
     >
       {widths.map((w, idx) => (
         <div
           key={idx}
-          className="flex items-center justify-between gap-2 px-1 py-1"
+          className="flex items-center justify-between gap-2 px-2 -mx-1 py-[5px]"
         >
-          <Skeleton className={`h-3.5 ${w} max-w-[80%] rounded-full`} />
-          <Skeleton className="h-3 w-3 rounded-full shrink-0" />
+          <div className="inline-flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-[22px] h-[22px] rounded-[7px] bg-white/35 animate-pulse shrink-0" />
+            <div
+              className={`h-3.5 ${w} max-w-[75%] rounded-full bg-white/25 animate-pulse`}
+            />
+          </div>
+          <div className="w-3.5 h-3.5 rounded-full bg-white/25 animate-pulse shrink-0" />
         </div>
       ))}
     </div>
@@ -183,7 +190,7 @@ export function HomeUserHubSkeleton() {
       <div className="flex flex-col gap-2 mt-auto">
         <Skeleton className="h-3.5 w-24 rounded-full" />
         <div className="grid grid-cols-3 gap-2">
-          {Array.from({ length: 3 }).map((_, idx) => (
+          {Array.from({ length: 6 }).map((_, idx) => (
             <div key={idx} className="flex flex-col items-center gap-1.5">
               <Skeleton className="w-full h-[74px] rounded-[14px]" />
               <Skeleton className="h-3 w-12 rounded-full" />
@@ -257,10 +264,10 @@ export function ProductDetailSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4 overflow-x-hidden"
+      className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-7 flex flex-col gap-1.5 md:gap-2.5 overflow-x-hidden"
     >
-      <div className="bg-white grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(390px,1fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(430px,1fr)] gap-2.5 items-start">
-        <div className="order-1 lg:col-start-1 lg:row-start-1 flex flex-col gap-2.5 min-w-0">
+      <div className="bg-white grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(390px,1fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(430px,1fr)] gap-1.5 md:gap-2.5 items-start">
+        <div className="order-1 lg:col-start-1 lg:row-start-1 flex flex-col gap-1.5 md:gap-2.5 min-w-0">
           <div className="px-3 py-2.5 flex items-center justify-between gap-2.5 min-w-0">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <Skeleton className="w-10 h-10 rounded-full shrink-0" />
@@ -295,7 +302,7 @@ export function ProductDetailSkeleton() {
         </div>
 
         <aside className="order-2 lg:col-start-2 lg:row-start-1 lg:row-span-6 lg:self-stretch min-w-0">
-          <div className="p-4 sm:p-5 flex flex-col gap-4 lg:sticky lg:top-[114px]">
+          <div className="p-4 sm:p-5 flex flex-col gap-4 lg:sticky lg:top-[68px]">
             <div className="flex flex-col gap-2 min-w-0">
               <Skeleton className="h-6 w-[94%] rounded-full" />
               <Skeleton className="h-6 w-[68%] rounded-full" />
@@ -399,7 +406,7 @@ export function StorefrontSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-10 flex flex-col gap-4 overflow-x-hidden"
+      className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-10 flex flex-col gap-1.5 md:gap-2.5 overflow-x-hidden"
     >
       <div className="bg-white border border-[#ececec] px-2.5 pt-2.5 pb-4 flex flex-col gap-3 rounded-[24px]">
         <Skeleton className="w-full h-[160px] sm:h-[280px] rounded-[14px]" />
@@ -427,12 +434,12 @@ export function CartSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="kova-container px-2.5 lg:px-6 pt-4 pb-12 flex flex-col gap-4 overflow-x-hidden"
+      className="kova-container px-1.5 sm:px-2.5 lg:px-4 pt-2 sm:pt-4 pb-12 flex flex-col gap-1.5 md:gap-2.5 overflow-x-hidden"
     >
       <Skeleton className="h-3.5 w-36 max-w-full rounded-full" />
       <Skeleton className="h-8 w-44 sm:w-52 max-w-full rounded-full" />
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-4 lg:gap-6 items-start">
-        <div className="flex flex-col gap-3 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-1.5 md:gap-2.5 items-start">
+        <div className="flex flex-col gap-1.5 md:gap-2.5 min-w-0">
           {Array.from({ length: 2 }).map((_, idx) => (
             <div
               key={idx}
@@ -486,7 +493,7 @@ export function CheckoutSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="kova-container px-2.5 lg:px-6 pt-4 pb-12 flex flex-col gap-4 overflow-x-hidden"
+      className="kova-container px-1.5 sm:px-2.5 lg:px-4 pt-2 sm:pt-4 pb-12 flex flex-col gap-1.5 md:gap-2.5 overflow-x-hidden"
     >
       <Skeleton className="h-3.5 w-32 max-w-full rounded-full" />
       <div className="flex flex-col gap-2 min-w-0">
@@ -494,8 +501,8 @@ export function CheckoutSkeleton() {
         <Skeleton className="h-4 w-80 max-w-full rounded-full" />
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] gap-5 lg:gap-6 items-start">
-        <div className="flex flex-col gap-4 min-w-0">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] gap-1.5 md:gap-2.5 items-start">
+        <div className="flex flex-col gap-1.5 md:gap-2.5 min-w-0">
           <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px] min-w-0">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 min-w-0">
               <div className="flex flex-col gap-1.5 min-w-0 flex-1">
@@ -926,7 +933,7 @@ export function StorefrontRouteSkeleton({ pathname }: { pathname: string }) {
   return (
     <div
       aria-hidden="true"
-      className="kova-container px-2.5 lg:px-[10px] pt-[12px] pb-12 flex flex-col gap-[14px]"
+      className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-12 flex flex-col gap-1.5 md:gap-2.5"
     >
       <div className="flex items-center justify-between gap-3">
         <Skeleton className="h-8 w-44 max-w-full rounded-full" />

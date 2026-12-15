@@ -38,7 +38,7 @@ export function HelpCenterPage() {
   );
 
   return (
-    <div className="kova-container px-4 lg:px-6 pt-5 pb-10 flex flex-col gap-5">
+    <div className="kova-container px-1.5 md:px-2.5 lg:px-6 pt-3 sm:pt-5 pb-10 flex flex-col gap-1.5 md:gap-2.5">
       <p className="text-[12px] text-[#767676]">
         Home &nbsp;/&nbsp; Help &amp; support
       </p>
@@ -59,7 +59,7 @@ export function HelpCenterPage() {
         />
       </div>
 
-      <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 rounded-[24px]">
+      <div className="bg-white border border-[#ececec] p-2 sm:p-3 grid grid-cols-1 sm:grid-cols-3 gap-1.5 md:gap-2.5 rounded-[24px]">
         {[
           {
             title: 'Orders & delivery',
@@ -110,7 +110,7 @@ export function HelpCenterPage() {
       <h2 id="faq" className="text-[26px] font-semibold text-black pt-2">
         Frequently asked questions
       </h2>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1.5 md:gap-2.5">
         {filteredFaqs.map((faq, idx) => {
           const isOpen = openIdx === idx;
           return (

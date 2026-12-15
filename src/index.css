@@ -105,6 +105,7 @@
 }
 
 @layer base {
+  html,
   body {
     font-family:
       'Inter',
@@ -115,6 +116,7 @@
       sans-serif;
     background-color: var(--surface-canvas);
     color: var(--text-primary);
+    scrollbar-color: gray white;
   }
 
   button,

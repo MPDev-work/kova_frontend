@@ -480,7 +480,7 @@ function GlobalToast() {
   const bottomOffsetClass = hasMobileStickyActionBar
     ? 'bottom-[calc(136px+env(safe-area-inset-bottom))] md:bottom-6'
     : !isDashboardRoute
-      ? 'bottom-[calc(72px+env(safe-area-inset-bottom))] md:bottom-6'
+      ? 'bottom-[calc(64px+env(safe-area-inset-bottom))] md:bottom-6'
       : 'bottom-[calc(16px+env(safe-area-inset-bottom))] md:bottom-6';
 
   const rightOffsetClass = isDashboardRoute

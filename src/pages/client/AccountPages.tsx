@@ -132,7 +132,7 @@ export function MyProfilePage() {
     phone.trim() !== (user.phone || '').trim();
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div>
         <h1 className="text-[22px] font-bold text-black leading-[1.35]">
           Customer profile &amp; general settings
@@ -655,7 +655,7 @@ export function AddressBookPage() {
   };
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-bold text-black">Address book</h1>
@@ -686,7 +686,7 @@ export function AddressBookPage() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 md:gap-2.5">
           {visibleAddresses.map((addr) => (
             <div
               key={addr.id}
@@ -787,7 +787,7 @@ export function RecentlyViewedPage() {
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div>
         <h1 className="text-[22px] font-bold text-black">Recently viewed</h1>
         <p className="text-[12.5px] text-[#767676] mt-0.5">
@@ -799,7 +799,7 @@ export function RecentlyViewedPage() {
           You have not viewed any products yet.
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-1.5 md:gap-2.5">
           {items.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
@@ -972,7 +972,7 @@ export function MyReviewsPage() {
   const displayRating = hoverRating ?? rating;
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-bold text-black">My reviews</h1>
@@ -1044,7 +1044,7 @@ export function MyReviewsPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5 md:gap-2.5">
             {visibleReviews.map((rev) => (
               <button
                 key={rev.id}
@@ -1117,7 +1117,7 @@ export function MyReviewsPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5 md:gap-2.5">
           {toReviewItems.map((item) => (
             <button
               key={item.key}
@@ -1479,7 +1479,7 @@ export function WriteReviewPage() {
   };
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div>
         <h1 className="text-[22px] font-bold text-black">Write a review</h1>
       </div>
@@ -1602,7 +1602,7 @@ export function NotificationPrefsPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div>
         <h1 className="text-[22px] font-bold text-black">
           Notification preferences
@@ -1639,7 +1639,7 @@ export function NotificationPrefsPage() {
 export function PrivacySettingsPage() {
   const { privacyPrefs, updatePrivacyPrefs } = useStore();
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div>
         <h1 className="text-[22px] font-bold text-black">Privacy settings</h1>
         <p className="text-[12.5px] text-[#767676] mt-0.5">
@@ -1900,7 +1900,7 @@ export function AccountSecurityPage() {
   };
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div>
         <h1 className="text-[22px] font-bold text-black">Account security</h1>
         <p className="text-[12.5px] text-[#767676] mt-0.5">
@@ -2369,7 +2369,7 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div>
         <h1 className="text-[22px] font-bold text-black">Change password</h1>
       </div>
@@ -2575,7 +2575,7 @@ export function DeleteAccountPage() {
   };
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div>
         <h1 className="text-[22px] font-bold text-[#e5322d]">
           Delete your Kova account

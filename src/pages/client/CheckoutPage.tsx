@@ -551,7 +551,7 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="kova-container px-4 lg:px-6 pt-5 pb-28 md:pb-12 flex flex-col gap-5">
+    <div className="kova-container px-1.5 sm:px-2.5 lg:px-4 pt-2 sm:pt-4 pb-24 md:pb-12 flex flex-col gap-1.5 md:gap-2.5">
       <p className="text-[12px] text-[#767676]">
         {isBuyNow && buyNowItem ? (
           <>
@@ -599,8 +599,8 @@ export function CheckoutPage() {
         </div>
       )}
 
-      <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_420px] gap-6 xl:gap-8 items-stretch">
-        <div className="order-2 md:order-1 flex flex-col gap-6">
+      <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_420px] gap-1.5 md:gap-2.5 items-stretch">
+        <div className="order-2 md:order-1 flex flex-col gap-1.5 md:gap-2.5">
           <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -629,7 +629,7 @@ export function CheckoutPage() {
                 enter your delivery details.
               </p>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 md:gap-2.5">
                 {addresses.map((addr) => {
                   const selected = addr.id === activeAddress?.id;
                   return (
@@ -792,7 +792,7 @@ export function CheckoutPage() {
                   </div>
 
                   {methods.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 md:gap-2.5 pt-1">
                       {methods.map((m) => {
                         const active = chosenId === m.id;
                         const allItemsFree =
@@ -943,8 +943,8 @@ export function CheckoutPage() {
           </section>
         </div>
 
-        <aside className="order-1 md:order-2 flex flex-col justify-between gap-4">
-          <div className="flex flex-col gap-4">
+        <aside className="order-1 md:order-2 flex flex-col justify-between gap-1.5 md:gap-2.5">
+          <div className="flex flex-col gap-1.5 md:gap-2.5">
             <div className="bg-white border border-[#ececec] p-3.5 sm:p-4 flex flex-col gap-3 rounded-[24px]">
               <div className="flex items-center justify-between">
                 <h2 className="text-[20px] font-semibold text-black">
@@ -955,7 +955,7 @@ export function CheckoutPage() {
                 </span>
               </div>
 
-              <div className="flex flex-col gap-3 h-max">
+              <div className="flex flex-col gap-1.5 md:gap-2.5 h-max">
                 {checkoutStores.map((group) => {
                   const storeMeta = stores.find((s) => s.id === group.store.id);
                   const isStoreVerified = Boolean(

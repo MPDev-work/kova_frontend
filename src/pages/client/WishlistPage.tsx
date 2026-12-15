@@ -28,7 +28,7 @@ export function WishlistPage() {
   const showLoading = isSignedIn && (bootstrapping || (refreshing && wishlist.length === 0));
 
   return (
-    <div className="kova-container px-2.5 lg:px-6 pt-5 pb-12 flex flex-col gap-5">
+    <div className="kova-container px-1.5 md:px-2.5 lg:px-6 pt-3 sm:pt-5 pb-12 flex flex-col gap-1.5 md:gap-2.5">
       <p className="text-[12px] text-[#767676]">Home &nbsp;/&nbsp; Wishlist</p>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -81,7 +81,7 @@ export function WishlistPage() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-2.5 gap-1.5">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 md:gap-2.5">
           {wishlist.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

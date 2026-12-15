@@ -35,12 +35,15 @@ export function Layout() {
 
   return (
     <div
-      className={`min-h-screen flex flex-col text-black pb-[60px] md:pb-0 ${
-        isProductDetailPage ? 'bg-white' : 'bg-[#F5F5F5]'
-      }`}
+      // className={`min-h-screen flex flex-col text-black pb-[52px] md:pb-0
+      //   ${isProductDetailPage ? 'bg-white' : 'bg-[#F5F5F5]'}
+      //   `}
+      className={`min-h-screen flex flex-col text-black pb-[52px] md:pb-0 
+        bg-white
+        `}
     >
       <Header />
-      <main className="flex-1 w-full md:px-[46px] min-[1560px]:pr-0">
+      <main className="flex-1 w-full px-1.5 md:px-[42px] min-[1560px]:pr-0">
         <Suspense fallback={<StorefrontRouteSkeleton pathname={pathname} />}>
           <Outlet />
         </Suspense>

@@ -32,7 +32,7 @@ export function NotificationsPage() {
   const hasAny = groupedNotifications.length > 0 || orders.length > 0;
 
   return (
-    <div className="kova-container px-4 lg:px-6 pt-5 pb-12 flex flex-col gap-5">
+    <div className="kova-container px-1.5 md:px-2.5 lg:px-6 pt-3 sm:pt-5 pb-12 flex flex-col gap-1.5 md:gap-2.5">
       <p className="text-[12px] text-[#767676]">
         Home &nbsp;/&nbsp; Notifications
       </p>
@@ -76,7 +76,7 @@ export function NotificationsPage() {
         )}
       </div>
 
-      <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3 rounded-[24px]">
+      <div className="bg-white border border-[#ececec] p-2 sm:p-3 flex flex-col gap-1.5 md:gap-2.5 rounded-[24px]">
         {bootstrapping && isSignedIn ? (
           <NotificationsSkeleton count={4} />
         ) : !isSignedIn ? (

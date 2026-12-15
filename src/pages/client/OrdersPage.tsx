@@ -411,7 +411,7 @@ export function MyOrdersPage() {
   );
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-bold text-black leading-[1.35]">
@@ -709,14 +709,14 @@ export function MyOrdersPage() {
         }
       >
         {selectedOrder && (
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-1.5 md:gap-2.5">
             <OrderStatusStepper
               status={selectedOrder.status}
               paymentStatus={selectedOrder.payment_status}
               paymentMethod={selectedOrder.payment_method}
             />
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_270px] gap-5 items-start">
-            <div className="flex flex-col gap-3.5">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_270px] gap-1.5 md:gap-2.5 items-start">
+            <div className="flex flex-col gap-1.5 md:gap-2.5">
               {selectedOrder.children.map((pkg, idx) => (
                 <div
                   key={pkg.id}
@@ -1158,7 +1158,7 @@ export function OrderDetailsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[22px] font-bold text-black">
@@ -1195,8 +1195,8 @@ export function OrderDetailsPage() {
         paymentMethod={order.payment_method}
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-5 items-start">
-        <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-1.5 md:gap-2.5 items-start">
+        <div className="flex flex-col gap-1.5 md:gap-2.5">
           {order.children.map((pkg, idx) => (
             <div
               key={pkg.id}
@@ -1533,7 +1533,7 @@ export function CancelOrderPage() {
   };
 
   return (
-    <div className="max-w-[700px] flex flex-col gap-4">
+    <div className="max-w-[700px] flex flex-col gap-1.5 md:gap-2.5">
       <div>
         <h1 className="text-[22px] font-bold text-black">Cancel order</h1>
       </div>

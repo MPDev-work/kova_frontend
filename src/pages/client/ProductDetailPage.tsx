@@ -558,9 +558,9 @@ function ProductDetailContent({
   };
 
   return (
-    <div className="kova-container pt-4 sm:pt-2.5 pb-7 flex flex-col gap-4">
-      <div className="bg-white grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(390px,1fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(430px,1fr)] gap-2.5 items-start">
-        <div className="order-1 lg:col-start-1 lg:row-start-1 flex flex-col gap-2.5 min-w-0">
+    <div className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-7 flex flex-col gap-1.5 md:gap-2.5">
+      <div className="bg-white grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(390px,1fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(430px,1fr)] gap-1.5 md:gap-2.5 items-start">
+        <div className="order-1 lg:col-start-1 lg:row-start-1 flex flex-col gap-1.5 md:gap-2.5 min-w-0">
           <div className="px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-3 min-w-0">
               <Link
@@ -631,7 +631,7 @@ function ProductDetailContent({
 
           <section
             id="pdp-section-gallery"
-            className="scroll-mt-[144px] p-2.5 flex flex-col gap-3 min-w-0"
+            className="scroll-mt-[84px] p-2.5 flex flex-col gap-3 min-w-0"
           >
             <div className="flex flex-col-reverse sm:flex-row gap-2.5 items-stretch">
               {combinedGallery.length > 1 && (
@@ -775,7 +775,7 @@ function ProductDetailContent({
         </div>
 
         <aside className="order-2 lg:col-start-2 lg:row-start-1 lg:row-span-6 lg:self-stretch min-w-0">
-          <div className="flex flex-col overflow-hidden lg:sticky lg:top-[114px] lg:h-[calc(100vh-114px)] lg:max-h-[calc(100vh-114px)]">
+          <div className="flex flex-col overflow-hidden lg:sticky lg:top-[68px] lg:h-[calc(100vh-68px)] lg:max-h-[calc(100vh-68px)]">
             {/* {rightPanelScrolled && (
               <div className="hidden lg:flex flex-col gap-0.5 px-5 py-2.5 border-b border-[#ececec] bg-white/95 backdrop-blur-xs shrink-0">
                 <p className="text-[13px] font-semibold text-black truncate">
@@ -1319,7 +1319,7 @@ function ProductDetailContent({
         {hasDescription && (
           <section
             id="pdp-section-description"
-            className="order-3 lg:col-start-1 scroll-mt-[144px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 flex flex-col gap-2.5 min-w-0"
+            className="order-3 lg:col-start-1 scroll-mt-[84px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 flex flex-col gap-2.5 min-w-0"
           >
             <h2 className="text-[18px] font-bold text-black">
               Product description
@@ -1332,7 +1332,7 @@ function ProductDetailContent({
 
         <section
           id="pdp-section-specs"
-          className="order-4 lg:col-start-1 scroll-mt-[144px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 flex flex-col gap-3.5 min-w-0"
+          className="order-4 lg:col-start-1 scroll-mt-[84px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 flex flex-col gap-3.5 min-w-0"
         >
           <h2 className="text-[18px] font-bold text-black">
             Key specifications
@@ -1369,7 +1369,7 @@ function ProductDetailContent({
 
         <section
           id="pdp-section-reviews"
-          className="order-5 lg:col-start-1 scroll-mt-[144px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 flex flex-col gap-3.5 min-w-0"
+          className="order-5 lg:col-start-1 scroll-mt-[84px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 flex flex-col gap-3.5 min-w-0"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -1461,7 +1461,7 @@ function ProductDetailContent({
         {product.support_media && product.support_media.length > 0 && (
           <section
             id="pdp-section-support-media"
-            className="order-6 lg:col-start-1 scroll-mt-[144px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 flex flex-col gap-3 min-w-0"
+            className="order-6 lg:col-start-1 scroll-mt-[84px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 flex flex-col gap-3 min-w-0"
           >
             {product.support_media.map((url, idx) => (
               <div
@@ -1483,10 +1483,10 @@ function ProductDetailContent({
       {related.length > 0 && (
         <section
           id="pdp-section-related"
-          className="scroll-mt-[144px] border-t border-[#ececec] mx-5 pt-6 flex flex-col gap-3 min-w-0"
+          className="scroll-mt-[84px] border-t border-[#ececec] mx-5 pt-6 flex flex-col gap-1.5 md:gap-2.5 min-w-0"
         >
           <h2 className="text-[18px] font-bold text-black">Related products</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 md:gap-2.5">
             {related.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

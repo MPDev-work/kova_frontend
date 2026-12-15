@@ -164,7 +164,7 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
     };
 
     return (
-      <div className="kova-container w-full px-4 lg:px-6 pt-6 pb-12 flex flex-col items-center gap-6">
+      <div className="kova-container w-full px-1.5 md:px-2.5 lg:px-6 pt-3 sm:pt-6 pb-12 flex flex-col items-center gap-1.5 md:gap-2.5">
         <div className="kova-gradient w-full kova-floor-banner rounded-[24px] p-8 sm:p-10 text-white flex flex-col gap-4">
           <span className="self-start bg-white/20 px-3.5 py-1 rounded-full text-[12px] font-bold">
             KOVA SELLER APPLICATION
@@ -558,7 +558,7 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
   }
 
   return (
-    <div className="kova-container px-4 lg:px-6 pt-6 pb-12 flex flex-col gap-6">
+    <div className="kova-container px-1.5 md:px-2.5 lg:px-6 pt-3 sm:pt-6 pb-12 flex flex-col gap-1.5 md:gap-2.5">
       <div className="bg-white border border-[#ececec] p-8 sm:p-10 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
         <span className="self-start bg-[#ffefe6] text-[#ff6e20] px-3.5 py-1 rounded-full text-[12px] font-bold">
           ABOUT KOVA
@@ -571,7 +571,7 @@ export function AboutPage({ mode = 'about' }: { mode?: 'about' | 'seller' }) {
           pricing, direct National Bank of Cambodia Bakong KHQR payments,
           Cloudinary media hosting, and multi-store order fulfillment.
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 md:gap-2.5 pt-3">
           {[
             { num: String(stores.length), label: 'Approved Stores' },
             { num: String(products.length), label: 'Published Products' },

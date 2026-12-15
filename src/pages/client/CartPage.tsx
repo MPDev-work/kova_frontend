@@ -249,7 +249,7 @@ export function CartPage() {
   }
 
   return (
-    <div className="kova-container px-2.5 sm:px-4 lg:px-6 pt-4 sm:pt-5 pb-28 md:pb-10 flex flex-col gap-3.5 sm:gap-[18px]">
+    <div className="kova-container px-1.5 sm:px-2.5 lg:px-4 pt-2 sm:pt-4 pb-24 md:pb-10 flex flex-col gap-1.5 md:gap-2.5">
       <p className="text-[12px] text-[#767676]">
         Home &nbsp;/&nbsp; Shopping cart
       </p>
@@ -264,8 +264,8 @@ export function CartPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_440px] gap-6 sm:gap-8 items-start">
-        <div className="flex flex-col gap-3.5 sm:gap-5">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_440px] gap-1.5 md:gap-2.5 items-start">
+        <div className="flex flex-col gap-1.5 md:gap-2.5">
           {visibleCartStores.map((group) => {
             const storeMeta = stores.find((s) => s.id === group.store.id);
             const isVerified = Boolean(storeMeta?.is_verified);
@@ -338,7 +338,7 @@ export function CartPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-3.5 sm:gap-5">
+                <div className="flex flex-col gap-1.5 md:gap-2.5">
                   {group.items.map((item) => {
                     const outOfStock = isCartItemOutOfStock(item);
                     const isChecked = !outOfStock && selectedSet.has(item.id);
@@ -553,7 +553,7 @@ export function CartPage() {
           })}
         </div>
 
-        <aside className="hidden md:flex bg-white border border-[#ececec] p-2.5 sm:p-3 sm:p-7 flex-col gap-3 sticky top-[120px] rounded-[24px]">
+        <aside className="hidden md:flex bg-white border border-[#ececec] p-2.5 sm:p-6 flex-col gap-2.5 sticky top-[68px] rounded-[24px]">
           <h2 className="text-[24px] font-semibold text-black">
             Order summary
           </h2>

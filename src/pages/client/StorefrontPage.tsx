@@ -131,7 +131,7 @@ export function StorefrontPage() {
   }
 
   return (
-    <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-10 flex flex-col gap-4">
+    <div className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-10 flex flex-col gap-1.5 md:gap-2.5">
       <section className="bg-white border border-[#ececec] px-2.5 pt-2.5 pb-4 flex flex-col gap-3 rounded-[24px]">
         <div className="h-[200px] sm:h-[280px] w-full overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px]">
           {store.banner ? (
@@ -257,7 +257,7 @@ export function StorefrontPage() {
       </section>
 
       {storeVouchers.length > 0 && (
-        <section className="flex flex-col gap-2.5">
+        <section className="flex flex-col gap-1.5 md:gap-2.5">
           <div className="flex items-center justify-between gap-2 px-1">
             <h2 className="text-[17px] font-bold text-black">
               Store Vouchers ({storeVouchers.length})
@@ -266,7 +266,7 @@ export function StorefrontPage() {
               Applies to {store.name} products only
             </span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 md:gap-2.5">
             {storeVouchers.map((promo) => (
               <VoucherCard
                 key={promo.id}
@@ -289,7 +289,7 @@ export function StorefrontPage() {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 md:gap-2.5">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

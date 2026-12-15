@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+} from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { FigmaIcon, type FigmaIconName } from '../../components/FigmaIcon';
 import { ProductCard } from '../../components/ProductCard';
@@ -93,6 +99,27 @@ export function CatalogPage({ mode }: CatalogPageProps) {
 
   const [desktopFilterOpen, setDesktopFilterOpen] = useState(true);
   const [lastLocationKey, setLastLocationKey] = useState(location.key);
+  const [mobileHeaderBottom, setMobileHeaderBottom] = useState(53);
+
+  useEffect(() => {
+    const syncHeaderBottom = () => {
+      const headerEl = document.querySelector<HTMLElement>(
+        'header[data-kova-header="true"]',
+      );
+      if (!headerEl) return;
+      const bottom = Math.max(0, Math.round(headerEl.getBoundingClientRect().bottom));
+      setMobileHeaderBottom(bottom);
+    };
+    syncHeaderBottom();
+    const rafId = requestAnimationFrame(syncHeaderBottom);
+    window.addEventListener('scroll', syncHeaderBottom, { passive: true });
+    window.addEventListener('resize', syncHeaderBottom, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', syncHeaderBottom);
+      window.removeEventListener('resize', syncHeaderBottom);
+    };
+  }, [mobileCatalogFilterOpen, location.pathname]);
 
   const fromFilterBar = Boolean(
     (location.state as { fromFilterBar?: boolean } | null)?.fromFilterBar,
@@ -518,7 +545,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
 
   const renderFilterSections = (isMobileDrawer = false) => (
     <>
-      <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-[#f0f0f0]">
+      <div className="shrink-0 px-4 sm:px-5 pt-4 sm:pt-5 pb-3 border-b border-[#f0f0f0] flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <h2 className="text-[16px] font-bold text-black tabular-nums">
             Filter ({total})
@@ -549,208 +576,210 @@ export function CatalogPage({ mode }: CatalogPageProps) {
         </div>
       </div>
 
-      {activeFilterChips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1.5 pb-2.5 border-b border-[#f0f0f0]">
-          {activeFilterChips.map((chip) => (
-            <span
-              key={chip.id}
-              className="inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full bg-[#171717] text-white text-[12px] font-medium leading-none"
-            >
-              <span className="max-w-[210px] truncate">{chip.label}</span>
-              <button
-                type="button"
-                onClick={chip.onRemove}
-                aria-label={`Remove ${chip.label} filter`}
-                className="w-[18px] h-[18px] rounded-full bg-white text-[#171717] hover:bg-[#ffefe6] hover:text-[#ff6e20] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+      <div className="flex-1 min-h-0 overflow-y-auto kova-thin-scrollbar px-4 sm:px-5 py-4 flex flex-col gap-4">
+        {activeFilterChips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 pb-2.5 border-b border-[#f0f0f0]">
+            {activeFilterChips.map((chip) => (
+              <span
+                key={chip.id}
+                className="inline-flex items-center gap-2 pl-3 pr-1.5 py-1.5 rounded-full bg-[#171717] text-white text-[12px] font-medium leading-none"
               >
-                <FigmaIcon name="x" className="w-3 h-3" />
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
+                <span className="max-w-[210px] truncate">{chip.label}</span>
+                <button
+                  type="button"
+                  onClick={chip.onRemove}
+                  aria-label={`Remove ${chip.label} filter`}
+                  className="w-[18px] h-[18px] rounded-full bg-white text-[#171717] hover:bg-[#ffefe6] hover:text-[#ff6e20] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                >
+                  <FigmaIcon name="x" className="w-3 h-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
 
-      <div className="flex flex-col gap-2">
-        <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#767676]">
-          Collections
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {quickCollections.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={item.onToggle}
-              className={`px-3.5 py-1.5 rounded-full text-[12.5px] inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                item.active
-                  ? item.activeClass
-                  : 'bg-[#f7f7f7] text-black border border-transparent font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
-              }`}
-            >
-              <FigmaIcon name={item.icon} className="w-3.5 h-3.5 shrink-0" />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {(categories.length > 0 || bootstrapping) && (
-        <div className="flex flex-col gap-2 border-t border-[#f0f0f0] pt-3">
+        <div className="flex flex-col gap-2">
           <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#767676]">
-            Categories
+            Collections
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {bootstrapping && categories.length === 0 ? (
-              [
-                'w-12',
-                'w-20',
-                'w-24',
-                'w-16',
-                'w-28',
-                'w-20',
-                'w-24',
-                'w-16',
-                'w-20',
-                'w-14',
-              ].map((w, idx) => (
-                <Skeleton key={idx} className={`h-[30px] rounded-full ${w}`} />
-              ))
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateParams((next) => {
-                      next.delete('category');
-                    })
-                  }
-                  className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
-                    selectedCategories.length === 0
-                      ? 'bg-[#ff6e20] text-white font-semibold'
-                      : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
-                  }`}
-                >
-                  All
-                </button>
-                {categories.map((cat) => {
-                  const isExact = selectedCategorySet.has(cat.slug);
-                  const isAncestor =
-                    !isExact &&
-                    selectedCategories.some((slug) =>
-                      hasCategorySlug(cat, slug),
-                    );
+            {quickCollections.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={item.onToggle}
+                className={`px-3.5 py-1.5 rounded-full text-[12.5px] inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  item.active
+                    ? item.activeClass
+                    : 'bg-[#f7f7f7] text-black border border-transparent font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                }`}
+              >
+                <FigmaIcon name={item.icon} className="w-3.5 h-3.5 shrink-0" />
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => toggleCategory(cat.slug)}
-                      className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
-                        isExact
-                          ? 'bg-[#ff6e20] text-white font-semibold'
-                          : isAncestor
-                            ? 'bg-[#ffefe6] text-[#ff6e20] font-semibold'
-                            : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
-                      }`}
-                    >
-                      {cat.name}
-                    </button>
-                  );
-                })}
-              </>
+        {(categories.length > 0 || bootstrapping) && (
+          <div className="flex flex-col gap-2 border-t border-[#f0f0f0] pt-3">
+            <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#767676]">
+              Categories
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {bootstrapping && categories.length === 0 ? (
+                [
+                  'w-12',
+                  'w-20',
+                  'w-24',
+                  'w-16',
+                  'w-28',
+                  'w-20',
+                  'w-24',
+                  'w-16',
+                  'w-20',
+                  'w-14',
+                ].map((w, idx) => (
+                  <Skeleton key={idx} className={`h-[30px] rounded-full ${w}`} />
+                ))
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateParams((next) => {
+                        next.delete('category');
+                      })
+                    }
+                    className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                      selectedCategories.length === 0
+                        ? 'bg-[#ff6e20] text-white font-semibold'
+                        : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                    }`}
+                  >
+                    All
+                  </button>
+                  {categories.map((cat) => {
+                    const isExact = selectedCategorySet.has(cat.slug);
+                    const isAncestor =
+                      !isExact &&
+                      selectedCategories.some((slug) =>
+                        hasCategorySlug(cat, slug),
+                      );
+
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => toggleCategory(cat.slug)}
+                        className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                          isExact
+                            ? 'bg-[#ff6e20] text-white font-semibold'
+                            : isAncestor
+                              ? 'bg-[#ffefe6] text-[#ff6e20] font-semibold'
+                              : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                        }`}
+                      >
+                        {cat.name}
+                      </button>
+                    );
+                  })}
+                </>
+              )}
+            </div>
+            {activeSubcategories.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {activeSubcategories.map((child) => (
+                  <button
+                    key={child.id}
+                    type="button"
+                    onClick={() => toggleCategory(child.slug)}
+                    className={`px-3 py-1 rounded-full text-[12px] transition-colors cursor-pointer ${
+                      selectedCategorySet.has(child.slug)
+                        ? 'bg-[#ff6e20] text-white font-semibold'
+                        : 'bg-[#f7f7f7] text-[#444444] font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                    }`}
+                  >
+                    {child.name}
+                  </button>
+                ))}
+              </div>
             )}
           </div>
-          {activeSubcategories.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {activeSubcategories.map((child) => (
-                <button
-                  key={child.id}
-                  type="button"
-                  onClick={() => toggleCategory(child.slug)}
-                  className={`px-3 py-1 rounded-full text-[12px] transition-colors cursor-pointer ${
-                    selectedCategorySet.has(child.slug)
-                      ? 'bg-[#ff6e20] text-white font-semibold'
-                      : 'bg-[#f7f7f7] text-[#444444] font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
-                  }`}
-                >
-                  {child.name}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+        )}
 
-      <div className="flex flex-col gap-2 border-t border-[#f0f0f0] pt-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#767676]">
-          Price Range
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {PRICE_RANGES.map((pr) => (
-            <button
-              key={pr.id}
-              type="button"
-              onClick={() =>
-                updateParams((next) => {
-                  if (pr.id === 'any' || priceRange === pr.id) {
-                    next.delete('price');
-                  } else {
-                    next.set('price', pr.id);
-                  }
-                })
-              }
-              className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
-                priceRange === pr.id
-                  ? 'bg-[#ff6e20] text-white font-semibold'
-                  : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
-              }`}
-            >
-              {pr.label}
-            </button>
-          ))}
+        <div className="flex flex-col gap-2 border-t border-[#f0f0f0] pt-3">
+          <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#767676]">
+            Price Range
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {PRICE_RANGES.map((pr) => (
+              <button
+                key={pr.id}
+                type="button"
+                onClick={() =>
+                  updateParams((next) => {
+                    if (pr.id === 'any' || priceRange === pr.id) {
+                      next.delete('price');
+                    } else {
+                      next.set('price', pr.id);
+                    }
+                  })
+                }
+                className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                  priceRange === pr.id
+                    ? 'bg-[#ff6e20] text-white font-semibold'
+                    : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                }`}
+              >
+                {pr.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <div className="flex flex-col gap-2 border-t border-[#f0f0f0] pt-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#767676]">
-          Sort By
-        </p>
-        <div className="flex flex-wrap gap-1.5">
-          {SORT_OPTIONS.map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              onClick={() =>
-                updateParams((next) => {
-                  if (opt.id === 'newest' || sortBy === opt.id) {
-                    next.delete('sort');
-                  } else {
-                    next.set('sort', opt.id);
-                  }
-                })
-              }
-              className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
-                sortBy === opt.id
-                  ? 'bg-[#ff6e20] text-white font-semibold'
-                  : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="flex flex-col gap-2 border-t border-[#f0f0f0] pt-3">
+          <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#767676]">
+            Sort By
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {SORT_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() =>
+                  updateParams((next) => {
+                    if (opt.id === 'newest' || sortBy === opt.id) {
+                      next.delete('sort');
+                    } else {
+                      next.set('sort', opt.id);
+                    }
+                  })
+                }
+                className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors cursor-pointer ${
+                  sortBy === opt.id
+                    ? 'bg-[#ff6e20] text-white font-semibold'
+                    : 'bg-[#f7f7f7] text-black font-medium hover:bg-[#ffefe6] hover:text-[#ff6e20]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
     </>
   );
 
   return (
-    <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 overflow-x-hidden">
+    <div className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-7 overflow-x-hidden">
       <button
         type="button"
         onClick={() => setDesktopFilterOpen(true)}
         aria-label="Open filters"
         aria-hidden={desktopFilterOpen}
         tabIndex={desktopFilterOpen ? -1 : 0}
-        className={`t-catalog-panel hidden lg:flex fixed left-0 top-[calc(50%+48px)] -translate-y-1/2 z-40 bg-white border border-l-0 border-[#ececec] rounded-r-[17px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] py-3 px-2.5 flex-col items-center gap-1.5 text-[#222222] hover:bg-[#ffefe6] hover:text-[#ff6e20] cursor-pointer ${
+        className={`t-catalog-panel hidden lg:flex fixed left-0 top-[calc(50%+28px)] -translate-y-1/2 z-40 bg-white border border-l-0 border-[#ececec] rounded-r-[17px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] py-3 px-2.5 flex-col items-center gap-1.5 text-[#222222] hover:bg-[#ffefe6] hover:text-[#ff6e20] cursor-pointer ${
           !desktopFilterOpen
             ? 'is-open translate-x-0 opacity-100 pointer-events-auto'
             : '-translate-x-full opacity-0 pointer-events-none'
@@ -767,7 +796,12 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       <aside
         aria-label="Catalog filters"
         aria-hidden={!mobileCatalogFilterOpen}
-        className={`t-catalog-panel lg:hidden fixed left-0 top-[104px] md:top-[101px] z-30 w-[min(292px,82vw)] h-[calc(100dvh-114px-61px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-101px)] overflow-y-auto kova-thin-scrollbar bg-white border border-l-0 border-[#ececec] rounded-r-[24px] p-4 sm:p-5 shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex flex-col gap-4 ${
+        style={
+          {
+            '--kova-header-bottom': `${mobileHeaderBottom}px`,
+          } as CSSProperties
+        }
+        className={`t-catalog-panel lg:hidden fixed left-0 top-[var(--kova-header-bottom,53px)] z-30 w-[min(292px,82vw)] h-[calc(100dvh-var(--kova-header-bottom,53px)-53px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-var(--kova-header-bottom,57px))] overflow-hidden bg-white border border-l-0 border-[#ececec] rounded-r-[24px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex flex-col ${
           mobileCatalogFilterOpen
             ? 'is-open translate-x-0 opacity-100 pointer-events-auto'
             : '-translate-x-full opacity-0 pointer-events-none'
@@ -779,7 +813,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       <aside
         aria-label="Catalog filters"
         aria-hidden={!desktopFilterOpen}
-        className={`t-catalog-panel hidden lg:flex fixed left-0 top-[calc(50%+48px)] -translate-y-1/2 z-40 w-[320px] max-h-[calc(100vh-116px)] overflow-y-auto kova-thin-scrollbar bg-white border border-l-0 border-[#ececec] rounded-r-[24px] p-5 shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex-col gap-4 ${
+        className={`t-catalog-panel hidden lg:flex fixed left-0 top-[67px] z-40 w-[320px] max-h-[calc(100vh-77px)] overflow-hidden bg-white border border-l-0 border-[#ececec] rounded-r-[24px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex-col ${
           desktopFilterOpen
             ? 'is-open translate-x-0 opacity-100 pointer-events-auto'
             : '-translate-x-full opacity-0 pointer-events-none'
@@ -804,14 +838,14 @@ export function CatalogPage({ mode }: CatalogPageProps) {
             className="lg:hidden absolute inset-0 z-10 cursor-pointer"
           />
         )}
-        <div className="flex-1 min-w-0 flex flex-col gap-4">
+        <div className="flex-1 min-w-0 flex flex-col gap-1.5 md:gap-2.5">
           {isInitialLoading ? (
             <ProductGridSkeleton
               count={desktopFilterOpen ? 8 : 10}
               columnsClass={gridColsClass}
             />
           ) : paginatedProducts.length > 0 ? (
-            <div className={`grid ${gridColsClass} gap-1.5 sm:gap-2.5`}>
+            <div className={`grid ${gridColsClass} gap-1.5 md:gap-2.5`}>
               {paginatedProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

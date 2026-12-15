@@ -44,7 +44,7 @@ export function FollowingStoresPage() {
   }, [followedStores, search]);
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-1.5 md:gap-2.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2.5">
@@ -78,7 +78,7 @@ export function FollowingStoresPage() {
       )}
 
       {refreshing && followedStores.length === 0 ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1.5 md:gap-2.5">
           {Array.from({ length: 3 }).map((_, idx) => (
             <StoreTagCardSkeleton key={idx} variant="card" />
           ))}
@@ -113,7 +113,7 @@ export function FollowingStoresPage() {
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-1.5 md:gap-2.5">
           {filtered.map((store) => (
             <StoreTagCard key={store.id} store={store} variant="card" />
           ))}

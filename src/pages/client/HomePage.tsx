@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, RotateCw } from 'lucide-react';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
 import { ProductCard } from '../../components/ProductCard';
@@ -7,12 +8,71 @@ import {
   HomeCategoryListSkeleton,
   HomeUserHubSkeleton,
   ProductGridSkeleton,
+  Skeleton,
   SkeletonImage,
 } from '../../components/Skeleton';
+import {
+  GUESS_YOU_LIKE_ICON,
+  getCategoryIcon,
+} from '../../utils/categoryIcons';
+import type { Category, Product } from '../../types/marketplace';
 import heroMainImg from '../../assets/banners/kova-hero-main.jpeg';
 import promoFlashImg from '../../assets/banners/kova-promo-flash.jpeg';
 import promoVouchersImg from '../../assets/banners/kova-promo-vouchers.jpeg';
 import promoFreeDeliveryImg from '../../assets/banners/kova-promo-freedelivery.jpeg';
+
+function collectCategoryIdsAndSlugs(
+  cat: Category,
+  slugs: Set<string>,
+  ids: Set<number>,
+): void {
+  slugs.add(cat.slug);
+  ids.add(cat.id);
+  if (cat.children && cat.children.length > 0) {
+    for (const child of cat.children) {
+      collectCategoryIdsAndSlugs(child, slugs, ids);
+    }
+  }
+}
+
+function findCategoryBySlug(
+  cats: Category[],
+  slug: string,
+): Category | undefined {
+  for (const cat of cats) {
+    if (cat.slug === slug) return cat;
+    if (cat.children && cat.children.length > 0) {
+      const found = findCategoryBySlug(cat.children, slug);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+function matchesSelectedCategory(
+  product: Product,
+  selectedCategorySlug: string,
+  categories: Category[],
+): boolean {
+  if (!selectedCategorySlug) return true;
+  const matchedCat = findCategoryBySlug(categories, selectedCategorySlug);
+  const slugs = new Set<string>([selectedCategorySlug]);
+  const ids = new Set<number>();
+  if (matchedCat) {
+    collectCategoryIdsAndSlugs(matchedCat, slugs, ids);
+  }
+  if (product.category_slug && slugs.has(product.category_slug)) return true;
+  if (product.category_id !== null && ids.has(product.category_id)) return true;
+  if (
+    matchedCat &&
+    product.category_name &&
+    product.category_name.trim().toLowerCase() ===
+      matchedCat.name.trim().toLowerCase()
+  ) {
+    return true;
+  }
+  return false;
+}
 
 export function HomePage() {
   const {
@@ -23,17 +83,118 @@ export function HomePage() {
     products,
     promotions,
     orders,
+    refreshCatalog,
   } = useStore();
+  const [selectedCategorySlug, setSelectedCategorySlug] = useState<string>('');
   const [visibleCount, setVisibleCount] = useState(20);
+  const categoryScrollRef = useRef<HTMLDivElement>(null);
+  const categoryBarWrapperRef = useRef<HTMLDivElement>(null);
+  const heroSectionRef = useRef<HTMLElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const [refreshingFeed, setRefreshingFeed] = useState(false);
+
+  const syncCategoryScroll = useCallback(() => {
+    const el = categoryScrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    const el = categoryScrollRef.current;
+    syncCategoryScroll();
+    const rafId = requestAnimationFrame(syncCategoryScroll);
+    if (el) {
+      el.addEventListener('scroll', syncCategoryScroll, { passive: true });
+    }
+    window.addEventListener('resize', syncCategoryScroll);
+    return () => {
+      cancelAnimationFrame(rafId);
+      if (el) {
+        el.removeEventListener('scroll', syncCategoryScroll);
+      }
+      window.removeEventListener('resize', syncCategoryScroll);
+    };
+  }, [syncCategoryScroll, categories.length, bootstrapping]);
+
+  const scrollCategories = useCallback((direction: 'left' | 'right') => {
+    const el = categoryScrollRef.current;
+    if (!el) return;
+    el.scrollBy({
+      left: direction === 'left' ? -340 : 340,
+      behavior: 'smooth',
+    });
+  }, []);
+
+  const handleRefreshFeed = useCallback(async () => {
+    if (refreshingFeed) return;
+    setRefreshingFeed(true);
+    setVisibleCount(20);
+    try {
+      await Promise.all([
+        refreshCatalog(),
+        new Promise((resolve) => setTimeout(resolve, 350)),
+      ]);
+    } finally {
+      setRefreshingFeed(false);
+    }
+  }, [refreshingFeed, refreshCatalog]);
+
+  const scrollToCategoryBar = useCallback(() => {
+    const heroEl = heroSectionRef.current;
+    if (!heroEl) return;
+    const isMd = window.innerWidth >= 768;
+    const headerHeight =
+      document
+        .querySelector<HTMLElement>('header[data-kova-header="true"]')
+        ?.getBoundingClientRect().height ?? (isMd ? 57 : 53);
+    const gapPx = isMd ? 10 : 6;
+    const heroBottom = heroEl.getBoundingClientRect().bottom + window.scrollY;
+    const stickyBarHeight = isMd
+      ? 0
+      : (categoryBarWrapperRef.current?.getBoundingClientRect().height ?? 52);
+    const targetTop = Math.max(
+      0,
+      Math.round(heroBottom + gapPx - headerHeight - stickyBarHeight),
+    );
+    window.scrollTo({
+      top: targetTop,
+      behavior: 'smooth',
+    });
+  }, []);
+
+  const handleSelectCategory = useCallback(
+    (slug: string) => {
+      setSelectedCategorySlug((prev) =>
+        slug === '' ? '' : prev === slug ? '' : slug,
+      );
+      setVisibleCount(20);
+      requestAnimationFrame(() => {
+        scrollToCategoryBar();
+      });
+    },
+    [scrollToCategoryBar],
+  );
+
+  const filteredProducts = useMemo(
+    () =>
+      selectedCategorySlug
+        ? products.filter((p) =>
+            matchesSelectedCategory(p, selectedCategorySlug, categories),
+          )
+        : products,
+    [products, selectedCategorySlug, categories],
+  );
 
   const flashProducts = useMemo(
-    () => products.filter((p) => p.discount_percent > 0).slice(0, 5),
-    [products],
+    () => filteredProducts.filter((p) => p.discount_percent > 0).slice(0, 5),
+    [filteredProducts],
   );
 
   const visibleProducts = useMemo(
-    () => products.slice(0, visibleCount),
-    [products, visibleCount],
+    () => filteredProducts.slice(0, visibleCount),
+    [filteredProducts, visibleCount],
   );
 
   const { toPay, toShip, toReceive, completed } = useMemo(() => {
@@ -58,17 +219,20 @@ export function HomePage() {
     .toUpperCase();
 
   return (
-    <div className="kova-container px-2.5 lg:px-[10px] pt-[14px] pb-7 flex flex-col gap-4">
-      <section className="grid grid-cols-1 lg:grid-cols-[216px_minmax(0,1fr)_258px] xl:grid-cols-[240px_minmax(0,1fr)_286px] gap-3 items-stretch">
-        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2 h-auto lg:h-[520px] rounded-[24px] md:order-1 order-2">
-          <p className="text-[15px] font-bold text-[#ff6e20] leading-[1.35] px-1.5 pt-0.5">
+    <div className="kova-container px-1.5 md:px-[10px] pt-0 md:pt-2.5 pb-7 flex flex-col gap-1.5 md:gap-2.5">
+      <section
+        ref={heroSectionRef}
+        className="order-2 md:order-1 grid grid-cols-1 lg:grid-cols-[216px_minmax(0,1fr)_258px] xl:grid-cols-[240px_minmax(0,1fr)_286px] gap-1.5 md:gap-2.5 items-stretch"
+      >
+        <aside className="hidden md:flex bg-[var(--client-primary)] p-2.5 flex-col gap-2 h-auto lg:h-[520px] rounded-[24px] md:order-1 order-2">
+          <p className="text-[15px] font-bold text-white leading-[1.35] px-1.5 pt-0.5">
             Categories
           </p>
           {bootstrapping && categories.length === 0 ? (
             <HomeCategoryListSkeleton />
           ) : categories.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center px-3 gap-1">
-              <p className="text-[13px] font-medium text-black">
+              <p className="text-[13px] font-medium text-white">
                 No categories yet
               </p>
               <p className="text-[11.5px] text-[#767676]">
@@ -81,12 +245,23 @@ export function HomePage() {
                 <Link
                   key={cat.id}
                   to={`/products?category=${encodeURIComponent(cat.slug)}`}
-                  className="w-full flex items-center justify-between text-[13px] font-medium text-black hover:text-[#ff6e20] hover:bg-[#ffefe6]/60 px-2 -mx-1 py-1.5 transition-colors group rounded-full"
+                  className="w-full flex items-center justify-between gap-2 text-[13px] font-medium text-white hover:text-black hover:bg-white px-2 -mx-1 py-[5px] transition-colors group rounded-[12px]"
                 >
-                  <span className="truncate">{cat.name}</span>
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <span className="w-[22px] h-[22px] rounded-[7px] flex items-center justify-center shrink-0 transition-colors">
+                      <img
+                        src={getCategoryIcon(cat.slug, cat.name)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="w-[32px] h-[32px] object-contain"
+                      />
+                    </span>
+                    <span className="truncate">{cat.name}</span>
+                  </span>
                   <FigmaIcon
                     name="chevron-right"
-                    className="w-3.5 h-3.5 text-[#979797] group-hover:text-[#ff6e20] shrink-0"
+                    className="w-3.5 h-3.5 text-white group-hover:text-black shrink-0"
                   />
                 </Link>
               ))}
@@ -94,10 +269,10 @@ export function HomePage() {
           )}
         </aside>
 
-        <div className="flex flex-col gap-2.5 lg:h-[520px] min-w-0 md:order-2 order-3">
+        <div className="flex flex-col gap-1.5 md:gap-2.5 lg:h-[520px] min-w-0 md:order-2 order-3">
           <Link
             to="/products?promo=1"
-            className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[24px] overflow-hidden"
+            className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[14px] md:rounded-[24px] overflow-hidden"
           >
             <SkeletonImage
               src={heroMainImg}
@@ -108,10 +283,10 @@ export function HomePage() {
             />
           </Link>
 
-          <div className="grid grid-cols-3 gap-2.5 h-[110px] sm:h-[calc(520px-280px)] lg:h-[calc(520px-314px)]">
+          <div className="grid grid-cols-3 gap-1.5 md:gap-2.5 h-[110px] sm:h-[calc(520px-280px)] lg:h-[calc(520px-314px)]">
             <Link
               to="/products?promo=1"
-              className="block rounded-[24px] overflow-hidden relative col-span-1"
+              className="block rounded-[14px] md:rounded-[24px] overflow-hidden relative col-span-1"
             >
               <SkeletonImage
                 src={promoFlashImg}
@@ -122,7 +297,7 @@ export function HomePage() {
             </Link>
             <Link
               to="/products?promo=1"
-              className="block rounded-[24px] overflow-hidden relative col-span-1"
+              className="block rounded-[14px] md:rounded-[24px] overflow-hidden relative col-span-1"
             >
               <SkeletonImage
                 src={promoVouchersImg}
@@ -133,7 +308,7 @@ export function HomePage() {
             </Link>
             <Link
               to="/products?free_delivery=1"
-              className="block rounded-[24px] overflow-hidden relative col-span-1"
+              className="block rounded-[14px] md:rounded-[24px] overflow-hidden relative col-span-1"
             >
               <SkeletonImage
                 src={promoFreeDeliveryImg}
@@ -145,7 +320,7 @@ export function HomePage() {
           </div>
         </div>
 
-        <aside className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-3 lg:h-[520px] min-w-0 rounded-[24px] md:order-3 order-1">
+        <aside className="hidden md:flex bg-[var(--client-bg)] p-2.5 flex-col gap-3 lg:h-[520px] min-w-0 rounded-[24px] md:order-3 order-1">
           {bootstrapping ? (
             <HomeUserHubSkeleton />
           ) : (
@@ -159,10 +334,10 @@ export function HomePage() {
                     <img
                       src={user.avatar}
                       alt={user.name}
-                      className="w-[46px] h-[46px] rounded-full object-cover border border-[#ececec]"
+                      className="w-[46px] h-[46px] rounded-full object-cover"
                     />
                   ) : (
-                    <span className="w-[46px] h-[46px] rounded-full bg-[#ffefe6] text-[#ff6e20] text-[15px] font-bold flex items-center justify-center">
+                    <span className="w-[46px] h-[46px] rounded-full bg-[#ffdecb] text-[#ff6e20] text-[15px] font-bold flex items-center justify-center">
                       {isSignedIn ? initials : 'K'}
                     </span>
                   )}
@@ -182,7 +357,7 @@ export function HomePage() {
               </div>
 
               {isSignedIn ? (
-                <div className="bg-[#ffefe6] px-2 py-2.5 grid grid-cols-4 text-center rounded-[14px]">
+                <div className="bg-[#ffe9dc] px-2 py-2.5 grid grid-cols-4 text-center rounded-[14px]">
                   {[
                     { count: toPay, label: 'To Pay', to: '/account/orders' },
                     { count: toShip, label: 'To Ship', to: '/account/orders' },
@@ -217,7 +392,7 @@ export function HomePage() {
                   </Link>
                   <Link
                     to="/register"
-                    className="text-center bg-[#ffefe6] hover:bg-[#ffdfcd] text-[#ff6e20] text-[12.5px] font-semibold py-2.5 rounded-full"
+                    className="text-center bg-[#ffe9dc] hover:bg-[#fcd5be] text-[#ff6e20] text-[12.5px] font-semibold py-2.5 rounded-full"
                   >
                     Register
                   </Link>
@@ -235,7 +410,7 @@ export function HomePage() {
                 </p>
                 <Link
                   to="/products?promo=1"
-                  className="mt-0.5 self-start bg-white hover:bg-[#ffefe6] text-[#ff6e20] text-[12px] font-bold px-3.5 py-[7px] rounded-full transition-colors"
+                  className="mt-0.5 self-start bg-white hover:bg-[var(--client-primary)] text-[#ff6e20] hover:text-white text-[12px] font-bold px-3.5 py-[7px] rounded-full transition-colors"
                 >
                   View promotions
                 </Link>
@@ -257,7 +432,7 @@ export function HomePage() {
                         to={`/product/${product.slug}`}
                         className="flex flex-col items-center gap-1 group"
                       >
-                        <div className="w-full h-[74px] overflow-hidden bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center rounded-[14px]">
+                        <div className="w-full h-[74px] overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px]">
                           {product.image ? (
                             <img
                               src={product.image}
@@ -284,8 +459,122 @@ export function HomePage() {
         </aside>
       </section>
 
+      <div
+        ref={categoryBarWrapperRef}
+        className="order-1 md:order-2 sticky top-[50px] md:top-[54px] z-30 md:-mx-[10px] px-1.5 md:px-[10px] py-2 bg-white backdrop-blur-[10px]"
+      >
+        <div className="relative flex items-center">
+          {canScrollLeft && (
+            <div className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 items-center bg-gradient-to-r from-white via-white via-65% to-transparent pr-6 py-1">
+              <button
+                type="button"
+                aria-label="Scroll categories left"
+                onClick={() => scrollCategories('left')}
+                className="w-8 h-8 rounded-[10px] border border-[#e8e8e8] bg-white hover:border-[#ff6e20] text-[#333333] hover:text-[#ff6e20] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            </div>
+          )}
+
+          <nav
+            ref={categoryScrollRef}
+            aria-label="Browse by category"
+            className={`w-full flex items-center gap-3 md:gap-5 overflow-x-auto no-scrollbar py-0.5 pr-0 ${
+              canScrollRight ? 'md:pr-[84px]' : 'md:pr-[44px]'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={() => handleSelectCategory('')}
+              aria-pressed={selectedCategorySlug === ''}
+              className={`h-[36px] rounded-[10px] inline-flex items-center gap-1.5 text-[13.5px] md:text-[14px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                selectedCategorySlug === ''
+                  ? 'px-3 bg-[#ffefe6] text-[#ff6e20] font-semibold'
+                  : 'px-2 text-[#333333] hover:text-[#ff6e20] hover:bg-[#f7f7f7] font-normal'
+              }`}
+            >
+              <img
+                src={GUESS_YOU_LIKE_ICON}
+                alt=""
+                className="w-[22px] h-[22px] md:w-[24px] md:h-[24px] object-contain shrink-0"
+              />
+              <span>Guess you like</span>
+            </button>
+
+            {bootstrapping && categories.length === 0
+              ? [
+                  'w-24',
+                  'w-28',
+                  'w-32',
+                  'w-28',
+                  'w-24',
+                  'w-32',
+                  'w-28',
+                  'w-24',
+                ].map((w, idx) => (
+                  <Skeleton
+                    key={idx}
+                    className={`h-[36px] rounded-[10px] shrink-0 ${w}`}
+                  />
+                ))
+              : categories.map((cat) => {
+                  const active = selectedCategorySlug === cat.slug;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => handleSelectCategory(cat.slug)}
+                      aria-pressed={active}
+                      className={`h-[36px] rounded-[10px] inline-flex items-center gap-1.5 text-[13.5px] md:text-[14px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        active
+                          ? 'px-3 bg-[#ffefe6] text-[#ff6e20] font-semibold'
+                          : 'px-2 text-[#333333] hover:text-[#ff6e20] hover:bg-[#f7f7f7] font-normal'
+                      }`}
+                    >
+                      <img
+                        src={getCategoryIcon(cat.slug, cat.name)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="w-[22px] h-[22px] md:w-[24px] md:h-[24px] object-contain shrink-0"
+                      />
+                      <span>{cat.name}</span>
+                    </button>
+                  );
+                })}
+          </nav>
+
+          <div className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 items-center gap-1.5 bg-gradient-to-l from-white via-white via-75% to-transparent pl-7 py-1">
+            {canScrollRight && (
+              <button
+                type="button"
+                aria-label="Scroll categories right"
+                onClick={() => scrollCategories('right')}
+                className="w-8 h-8 rounded-[10px] border border-[#e8e8e8] bg-white hover:border-[#ff6e20] text-[#333333] hover:text-[#ff6e20] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={refreshingFeed}
+              aria-label="Refresh products"
+              title="Refresh products"
+              onClick={handleRefreshFeed}
+              className="w-8 h-8 rounded-[10px] border border-[#e8e8e8] bg-white hover:border-[#ff6e20] text-[#333333] hover:text-[#ff6e20] flex items-center justify-center shrink-0 transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <RotateCw
+                className={`w-4 h-4 ${refreshingFeed ? 'animate-spin' : ''}`}
+                strokeWidth={1.75}
+              />
+            </button>
+          </div>
+        </div>
+      </div>
+
       {flashProducts.length > 0 && (
-        <section className="border-[1.5px] border-[#ff6e20] p-2.5 flex flex-col gap-3 rounded-[24px]">
+        <section className="order-3 border-[1.5px] border-[#ff6e20] p-1.5 md:p-2.5 flex flex-col gap-1.5 md:gap-2.5 rounded-[24px]">
           <div className="kova-gradient kova-floor-banner px-4 lg:px-[18px] py-3 flex flex-wrap items-center justify-between gap-3 rounded-[14px]">
             <h2 className="text-[18px] sm:text-[20px] font-bold text-white leading-[1.35]">
               KOVA PROMOTIONS
@@ -298,7 +587,7 @@ export function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-2 gap-1.5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 md:gap-2.5">
             {flashProducts.map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -306,41 +595,55 @@ export function HomePage() {
         </section>
       )}
 
-      <section className="flex flex-col gap-4 pt-1">
+      <section className="order-4 flex flex-col gap-1.5 md:gap-2.5 pt-0.5">
         {bootstrapping && products.length === 0 ? (
           <ProductGridSkeleton count={10} />
-        ) : products.length === 0 ? (
-          <div className="bg-white border border-[#ececec] py-14 px-6 text-center flex flex-col items-center gap-3 rounded-[24px]">
+        ) : filteredProducts.length === 0 ? (
+          <div className="bg-[var(--client-bg)] py-14 px-6 text-center flex flex-col items-center gap-3 rounded-[24px]">
             <FigmaIcon name="package" className="w-9 h-9 text-[#979797]" />
             <h3 className="text-[18px] font-semibold text-black">
-              No products available yet
+              {selectedCategorySlug
+                ? 'No products in this category yet'
+                : 'No products available yet'}
             </h3>
             <p className="text-[13.5px] text-[#767676] max-w-[440px]">
-              Products published by approved Kova stores will appear here live.
+              {selectedCategorySlug
+                ? 'Try picking another category or view all products in Guess you like.'
+                : 'Products published by approved Kova stores will appear here live.'}
             </p>
-            <Link
-              to="/become-a-seller"
-              className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-5 py-2.5 rounded-full"
-            >
-              Open a store
-            </Link>
+            {selectedCategorySlug ? (
+              <button
+                type="button"
+                onClick={() => handleSelectCategory('')}
+                className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-5 py-2.5 rounded-full cursor-pointer"
+              >
+                Back to Guess you like
+              </button>
+            ) : (
+              <Link
+                to="/become-a-seller"
+                className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold px-5 py-2.5 rounded-full"
+              >
+                Open a store
+              </Link>
+            )}
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 md:gap-2 gap-1.5">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 md:gap-2.5">
               {visibleProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
-            {products.length > visibleProducts.length && (
+            {filteredProducts.length > visibleProducts.length && (
               <div className="flex justify-center pt-2">
                 <button
                   type="button"
                   onClick={() => setVisibleCount((prev) => prev + 20)}
-                  className="bg-white border border-[#ececec] hover:border-[#ff6e20] hover:text-[#ff6e20] text-[13px] font-semibold text-black px-6 py-2.5 rounded-full transition-colors cursor-pointer"
+                  className="bg-[var(--client-bg)] hover:border-[#ff6e20] hover:text-[#ff6e20] text-[13px] font-semibold text-black px-6 py-2.5 rounded-full transition-colors cursor-pointer"
                 >
-                  Show more products ({products.length - visibleProducts.length}{' '}
-                  remaining)
+                  Show more products (
+                  {filteredProducts.length - visibleProducts.length} remaining)
                 </button>
               </div>
             )}
