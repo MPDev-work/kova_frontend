@@ -264,7 +264,7 @@ export function HomePage() {
                           WebkitMaskSize: 'contain',
                           maskSize: 'contain',
                         }}
-                        className="inline-block w-[18px] h-[18px] shrink-0 text-white group-hover:text-black transition-colors"
+                        className="inline-block w-[24px] h-[24px] shrink-0 text-white group-hover:text-black transition-colors"
                       />
                       <span className="truncate">{cat.name}</span>
                     </span>

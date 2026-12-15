@@ -9,6 +9,21 @@ import { KovaLogo } from './KovaLogo';
 import { TransitionDropdown } from './TransitionPrimitives';
 import { VerifiedBadge } from './VerifiedBadge';
 
+const DEFAULT_PRODUCT_PLACEHOLDERS = [
+  'T-shirt, Phone case, Pants ...',
+  'Wireless Earbuds & Audio',
+  'Skincare & Daily Essentials',
+  'Sneakers & Casual Shoes',
+  'Laptops & Accessories',
+  'Smart Home Appliances',
+];
+
+const DEFAULT_STORE_PLACEHOLDERS = [
+  'Search official stores...',
+  'Search verified Cambodia stores...',
+  'Search electronics & fashion shops...',
+];
+
 function LocaleFlag({ code }: { code: 'gb' | 'kh' }) {
   if (code === 'kh') {
     return (
@@ -68,6 +83,7 @@ export function Header() {
   );
   const [showScopeMenu, setShowScopeMenu] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [placeholderTick, setPlaceholderTick] = useState(0);
   const [language, setLanguage] = useState<'English' | 'ខ្មែរ'>('English');
   const [showLangMenu, setShowLangMenu] = useState(false);
   const [currency, setCurrency] = useState<'USD' | 'KHR'>('USD');
@@ -111,6 +127,61 @@ export function Header() {
   }, []);
 
   const debouncedQuery = useDebouncedValue(query, 180);
+
+  const placeholders = useMemo(() => {
+    if (searchScope === 'store') {
+      const seen = new Set<string>();
+      const storeSuggestions: string[] = [];
+      const sortedStores = [...stores].sort(
+        (a, b) => Number(b.is_verified) - Number(a.is_verified),
+      );
+      for (const s of sortedStores) {
+        const clean = s.name.trim();
+        if (!clean) continue;
+        const prompt = `Search ${clean}...`;
+        if (!seen.has(prompt.toLowerCase())) {
+          seen.add(prompt.toLowerCase());
+          storeSuggestions.push(prompt);
+          if (storeSuggestions.length >= 5) break;
+        }
+      }
+      return storeSuggestions.length >= 2
+        ? storeSuggestions
+        : DEFAULT_STORE_PLACEHOLDERS;
+    }
+
+    const seen = new Set<string>(['t-shirt, phone case, pants ...']);
+    const productSuggestions: string[] = ['T-shirt, Phone case, Pants ...'];
+    for (const p of products) {
+      if (!p.in_stock) continue;
+      const raw = p.name.trim();
+      if (!raw) continue;
+      const label = raw.length > 36 ? `${raw.slice(0, 35).trimEnd()}…` : raw;
+      if (!seen.has(label.toLowerCase())) {
+        seen.add(label.toLowerCase());
+        productSuggestions.push(label);
+        if (productSuggestions.length >= 6) break;
+      }
+    }
+    return productSuggestions.length >= 2
+      ? productSuggestions
+      : DEFAULT_PRODUCT_PLACEHOLDERS;
+  }, [searchScope, products, stores]);
+
+  useEffect(() => {
+    if (query.length > 0 || placeholders.length <= 1) return;
+    const id = window.setInterval(() => {
+      setPlaceholderTick((t) => t + 1);
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, [placeholders.length, query.length]);
+
+  const currentPlaceholder =
+    placeholders[placeholderTick % placeholders.length] ?? '';
+  const previousPlaceholder =
+    placeholders[
+      (placeholderTick - 1 + placeholders.length) % placeholders.length
+    ] ?? '';
 
   const matchedProducts = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
@@ -378,6 +449,7 @@ export function Header() {
                       role="menuitem"
                       onClick={() => {
                         setSearchScope(opt.id);
+                        setPlaceholderTick(0);
                         setShowScopeMenu(false);
                       }}
                       className={`w-full px-3 py-1.5 rounded-[8px] text-left text-[12.5px] transition-colors cursor-pointer ${
@@ -397,22 +469,51 @@ export function Header() {
                 className="w-px h-4 bg-[#e5e5e5] shrink-0"
               />
 
-              <input
-                type="text"
-                maxLength={120}
-                value={query}
-                onFocus={() => setShowSuggestions(true)}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setShowSuggestions(true);
-                }}
-                placeholder={
-                  searchScope === 'store'
-                    ? 'Search official stores...'
-                    : 'T-shirt, Phone case, Pants ...'
-                }
-                className="flex-1 bg-transparent px-1 text-[12.5px] md:text-[13.5px] text-black placeholder:text-[#ababab] tracking-[-0.22px] outline-none min-w-0"
-              />
+              <div className="relative flex-1 min-w-0 h-full flex items-center overflow-hidden">
+                <input
+                  type="text"
+                  maxLength={120}
+                  value={query}
+                  aria-label={
+                    searchScope === 'store'
+                      ? 'Search stores'
+                      : 'Search products'
+                  }
+                  onFocus={() => setShowSuggestions(true)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setShowSuggestions(true);
+                  }}
+                  className="w-full h-full bg-transparent px-1 text-[12.5px] md:text-[13.5px] text-black tracking-[-0.22px] outline-none min-w-0"
+                />
+                {query.length === 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none select-none absolute inset-0 px-1 flex items-center overflow-hidden text-[12.5px] md:text-[13.5px] text-[#ababab] tracking-[-0.22px]"
+                  >
+                    {placeholderTick > 0 ? (
+                      <>
+                        <span
+                          key={`out-${searchScope}-${placeholderTick}`}
+                          className="t-placeholder-out absolute inset-x-1 truncate"
+                        >
+                          {previousPlaceholder}
+                        </span>
+                        <span
+                          key={`in-${searchScope}-${placeholderTick}`}
+                          className="t-placeholder-in absolute inset-x-1 truncate"
+                        >
+                          {currentPlaceholder}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="truncate w-full">
+                        {currentPlaceholder}
+                      </span>
+                    )}
+                  </span>
+                )}
+              </div>
               {query && (
                 <button
                   type="button"
