@@ -72,7 +72,7 @@
       "destination": "https://api.kovashops.store/api/$1"
     },
     {
-      "source": "/((?!assets/|images/|.*\\.(?:js|css|map|png|jpg|jpeg|gif|svg|webp|ico|woff|woff2|ttf|eot|json|txt|xml)$).*)",
+      "source": "/((?!assets/|images/|.*\\.(?:js|css|map|png|jpg|jpeg|gif|svg|webp|ico|woff|woff2|ttf|eot|json|txt|xml|webmanifest)$).*)",
       "destination": "/index.html"
     }
   ]

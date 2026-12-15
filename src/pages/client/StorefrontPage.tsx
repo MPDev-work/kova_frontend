@@ -14,7 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  MapPin,
+  // MapPin,
   Percent,
   Share2,
   SlidersHorizontal,
@@ -126,7 +126,7 @@ function StoreInfoMetaBar({
   address?: string | null;
 }) {
   return (
-    <div className="mx-2.5 px-3.5 py-2.5 rounded-[16px] bg-white flex flex-col gap-1.5">
+    <div className="px-2.5 flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#555555]">
         <span className="font-medium text-[#ff6e20] tabular-nums">
           {followersCount.toLocaleString()}{' '}
@@ -142,12 +142,12 @@ function StoreInfoMetaBar({
       </div>
       {address && (
         <p className="flex items-start gap-1.5 text-[12.5px] sm:text-[13px] text-[#767676] leading-snug break-words">
-          <MapPin
+          {/* <MapPin
             size={15}
             strokeWidth={1}
             absoluteStrokeWidth
             className="w-[15px] h-[15px] text-[#767676] shrink-0 mt-0.5"
-          />
+          /> */}
           <span>{address}</span>
         </p>
       )}

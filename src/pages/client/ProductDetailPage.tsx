@@ -1524,21 +1524,19 @@ function ProductDetailContent({
         {product.support_media && product.support_media.length > 0 && (
           <section
             id="pdp-section-support-media"
-            className="order-6 lg:col-start-1 scroll-mt-[84px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 flex flex-col gap-3 min-w-0"
+            className="order-6 lg:col-start-1 scroll-mt-[84px] border-t border-[#ececec] mx-4 sm:mx-5 py-6 min-w-0"
           >
-            {product.support_media.map((url, idx) => (
-              <div
-                key={`${url}-${idx}`}
-                className="w-full overflow-hidden rounded-[14px] border border-[#ececec] bg-[#f7f7f7]"
-              >
+            <div className="w-full overflow-hidden rounded-[14px] flex flex-col bg-[#f7f7f7]">
+              {product.support_media.map((url, idx) => (
                 <img
+                  key={`${url}-${idx}`}
                   src={url}
                   alt={`${product.name} detail ${idx + 1}`}
                   loading="lazy"
                   className="block w-full h-auto"
                 />
-              </div>
-            ))}
+              ))}
+            </div>
           </section>
         )}
       </div>

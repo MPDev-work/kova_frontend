@@ -440,7 +440,7 @@ export function StorefrontSkeleton() {
           </div>
         </div>
 
-        <div className="mx-2.5 px-3.5 py-2.5 rounded-[16px] bg-white flex flex-col gap-2">
+        <div className="px-2.5 flex flex-col gap-1.5">
           <Skeleton className="h-3.5 w-36 sm:w-44 max-w-full rounded-full" />
           <Skeleton className="h-3.5 w-52 sm:w-72 max-w-full rounded-full" />
         </div>
