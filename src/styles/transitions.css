@@ -855,9 +855,82 @@
 }
 
 /* ── 22. Toast open / close ─────────────────────────────────── */
+.kova-toast-card {
+  background: #ffffff;
+  border: 1px solid #ececec;
+  box-shadow:
+    0 10px 30px rgba(156, 163, 175, 0.28),
+    0 2px 10px rgba(156, 163, 175, 0.16);
+  color: #222222;
+}
+.kova-toast-subtitle {
+  color: #767676;
+}
+.kova-toast-close {
+  color: #8a8a8a;
+}
+.kova-toast-close:hover {
+  background: #f2f2f2;
+  color: #171717;
+}
+:root.kova-dashboard-dark .kova-toast-card {
+  background: var(--dash-bg);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 10px 30px rgba(120, 120, 128, 0.3),
+    0 2px 10px rgba(142, 142, 147, 0.18);
+  color: #ffffff;
+}
+:root.kova-dashboard-dark .kova-toast-subtitle {
+  color: rgba(235, 235, 245, 0.65);
+}
+:root.kova-dashboard-dark .kova-toast-close {
+  color: rgba(235, 235, 245, 0.6);
+}
+:root.kova-dashboard-dark .kova-toast-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+@keyframes t-toast-icon-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) rotate(-18deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.1) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes t-toast-check-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.t-toast-icon {
+  animation: t-toast-icon-pop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  will-change: transform, opacity;
+}
+
+.t-toast-check-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: t-toast-check-draw 220ms 80ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .t-toast {
   opacity: 0;
   transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
+  transform-origin: center;
   filter: blur(var(--toast-blur));
   will-change: transform, opacity, filter;
   transition:
@@ -879,9 +952,39 @@
   transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
   filter: blur(var(--toast-blur));
   transition:
-    opacity var(--toast-close) var(--toast-ease),
-    transform var(--toast-close) var(--toast-ease),
-    filter var(--toast-close) var(--toast-ease);
+    opacity 180ms var(--toast-ease),
+    transform 180ms var(--toast-ease),
+    filter 180ms var(--toast-ease);
+}
+@media (max-width: 767.98px) {
+  .t-toast {
+    opacity: 0;
+    transform: translateY(calc(-100% - 20px));
+    filter: none;
+  }
+  .t-toast.is-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 220ms var(--toast-ease),
+      transform 220ms var(--toast-ease);
+  }
+  .t-toast.is-closing {
+    opacity: 0;
+    transform: translateY(calc(-100% - 20px));
+    transition:
+      opacity 200ms var(--toast-ease),
+      transform 200ms var(--toast-ease);
+  }
+}
+.t-toast.is-closing.is-eliminating {
+  opacity: 0;
+  transform: scale(0);
+  filter: blur(2px);
+  transition:
+    opacity 200ms var(--toast-ease),
+    transform 200ms var(--toast-ease),
+    filter 200ms var(--toast-ease);
 }
 
 /* ── 23. Like button ────────────────────────────────────────── */
@@ -1424,6 +1527,7 @@ html.kova-dashboard-dark .t-toggle[data-on='false'] {
     transform: none !important;
   }
 
+  .t-toast-icon,
   .t-badge,
   .t-badge-pop,
   .t-success-check,
@@ -1434,6 +1538,11 @@ html.kova-dashboard-dark .t-toggle[data-on='false'] {
   .t-like-particles i,
   .t-toggle-thumb {
     animation: none !important;
+  }
+
+  .t-toast-check-path {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
   }
 
   .t-input.is-shaking,

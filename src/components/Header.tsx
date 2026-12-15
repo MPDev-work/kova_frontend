@@ -233,7 +233,7 @@ export function Header() {
       {!isCatalogPage && (
         <div className="relative z-[55] w-full bg-gradient-to-r from-[#d74012] via-[#eb5316] to-[#ff6e20] text-white">
           <div aria-hidden="true" className="kova-floor-layer" />
-          <div className="relative z-10 kova-container px-3.5 md:px-[64px] h-[28px] md:h-[32px] flex items-center justify-center md:justify-between gap-4">
+          <div className="hidden relative z-10 kova-container px-3.5 md:px-[64px] h-[28px] md:h-[32px] items-center justify-center md:justify-between gap-4">
             <div className="hidden md:flex items-center gap-5 shrink-0">
               <div ref={langRef} className="flex items-center relative">
                 <button

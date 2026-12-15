@@ -1,36 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { FigmaIcon } from './FigmaIcon';
 import { RightSlideModal } from './RightSlideModal';
-import { usePresenceTransition } from './TransitionPrimitives';
 import { useClientDrawer } from '../context/ClientDrawerContext';
 import { useStore } from '../context/StoreContext';
 import { formatShortDate } from '../utils/currency';
-import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 import type { UserNotificationItem } from '../types/marketplace';
-
-const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
-
-function useIsDesktopViewport(): boolean {
-  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
-    typeof window !== 'undefined'
-      ? window.matchMedia(DESKTOP_MEDIA_QUERY).matches
-      : true,
-  );
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
-    const onChange = (event: MediaQueryListEvent) => {
-      setIsDesktop(event.matches);
-    };
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  return isDesktop;
-}
 
 export interface GroupedNotification {
   key: string;
@@ -121,26 +96,6 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const { openMessages } = useClientDrawer();
-  const isDesktop = useIsDesktopViewport();
-  const mobileModal = usePresenceTransition(open && !isDesktop, 180);
-
-  useBodyScrollLock(open && !isDesktop);
-
-  useEffect(() => {
-    if (!open || isDesktop) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (
-        document.getElementById('kova-confirm-delete-title') ||
-        document.querySelector('[data-khqr-modal="true"]')
-      ) {
-        return;
-      }
-      onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, isDesktop, onClose]);
 
   const grouped = useMemo(
     () => groupNotifications(notifications),
@@ -260,13 +215,7 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
   };
 
   const footerContent = (
-    <div
-      className={
-        isDesktop
-          ? 'px-3.5 py-2.5 flex flex-nowrap items-center justify-between gap-2 overflow-x-auto no-scrollbar'
-          : 'w-full flex flex-nowrap items-center justify-between gap-2 overflow-x-auto no-scrollbar'
-      }
-    >
+    <div className="px-3.5 py-2.5 flex flex-nowrap items-center justify-between gap-2 overflow-x-auto no-scrollbar">
       <button
         type="button"
         onClick={handleOpenAllMessages}
@@ -299,7 +248,7 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
 
   const isFullBleedState = !isSignedIn || grouped.length === 0;
 
-  const renderNotificationCards = (variant: 'desktop' | 'mobile') =>
+  const renderNotificationCards = () =>
     grouped.map((group) => {
       const notif = group.latest;
       const isUnread = group.unreadIds.length > 0;
@@ -310,18 +259,11 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
           : group.items.length > 1
             ? group.items.length
             : null;
-      const cardClasses =
-        variant === 'mobile'
-          ? `rounded-[12px] p-3.5 border transition-colors flex items-start gap-3 ${
-              isUnread
-                ? 'bg-[#fff7f2] border-[#ffdfcd]'
-                : 'bg-white border-[#ececec] hover:bg-[#fafafa]'
-            }`
-          : `rounded-[14px] p-3 border transition-colors flex items-start gap-3 ${
-              isUnread
-                ? 'bg-[#fff7f2] border-[#ffdfcd]'
-                : 'bg-[#f7f7f7] border-transparent hover:bg-[#f2f2f2]'
-            }`;
+      const cardClasses = `rounded-[14px] p-3 border transition-colors flex items-start gap-3 ${
+        isUnread
+          ? 'bg-[#fff7f2] border-[#ffdfcd]'
+          : 'bg-[#f7f7f7] border-transparent hover:bg-[#f2f2f2]'
+      }`;
       return (
         <div key={group.key} className={cardClasses}>
           <div className="relative shrink-0">
@@ -434,78 +376,6 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
     </div>
   );
 
-  if (!isDesktop) {
-    if (!mobileModal.shouldRender || typeof document === 'undefined') return null;
-
-    return createPortal(
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Notifications"
-        className={`fixed inset-0 z-[60] flex items-center justify-center p-2.5 sm:p-5 overflow-y-auto touch-none ${
-          mobileModal.isClosing ? 'pointer-events-none' : ''
-        }`}
-        onClick={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
-      >
-        <div
-          role="presentation"
-          onClick={onClose}
-          className={`t-modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-[3px] ${
-            mobileModal.isOpen ? 'is-open' : ''
-          } ${mobileModal.isClosing ? 'is-closing' : ''}`}
-        />
-        <div
-          className={`t-modal ${mobileModal.isOpen ? 'is-open' : ''} ${
-            mobileModal.isClosing ? 'is-closing' : ''
-          } relative z-10 w-full max-w-[540px] bg-white rounded-[24px] max-h-[85dvh] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden my-auto touch-auto`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="px-4 py-3.5 border-b border-[#ececec] flex items-start justify-between gap-3 shrink-0">
-            <div className="min-w-0">
-              <h2 className="text-[18px] font-bold text-black leading-snug truncate">
-                Notifications
-              </h2>
-              <p className="text-[12.5px] text-[#767676] mt-0.5 truncate">
-                {subtitle}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close notifications"
-              className="w-8 h-8 rounded-full bg-[#e8e8e8] hover:bg-[#dcdcdc] border border-[#d4d4d4] text-[#171717] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
-            >
-              <FigmaIcon name="x" className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div
-            className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${
-              isFullBleedState ? 'p-0' : 'p-3'
-            }`}
-          >
-            {!isSignedIn ? (
-              signedOutEmptyState
-            ) : grouped.length === 0 ? (
-              emptyNotificationsState
-            ) : (
-              <div className="flex flex-col gap-2.5">
-                {renderNotificationCards('mobile')}
-              </div>
-            )}
-          </div>
-
-          <div className="px-4 py-3 border-t border-[#ececec] bg-[#fafafa] shrink-0">
-            {footerContent}
-          </div>
-        </div>
-      </div>,
-      document.body,
-    );
-  }
-
   return (
     <RightSlideModal
       open={open}
@@ -522,7 +392,7 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
         emptyNotificationsState
       ) : (
         <div className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2.5 rounded-[24px]">
-          {renderNotificationCards('desktop')}
+          {renderNotificationCards()}
         </div>
       )}
     </RightSlideModal>

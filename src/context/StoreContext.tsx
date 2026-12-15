@@ -259,7 +259,9 @@ interface StoreContextValue {
   updatePrivacyPrefs: (patch: Partial<PrivacyPrefs>) => void;
 
   toast: string | null;
+  toastDismissReason: 'auto' | 'manual';
   showToast: (msg: string) => void;
+  dismissToast: () => void;
 }
 
 const EMPTY_CART: CartSummary = {
@@ -427,6 +429,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const [toast, setToast] = useState<string | null>(null);
+  const [toastDismissReason, setToastDismissReason] = useState<'auto' | 'manual'>(
+    'auto',
+  );
+  const toastTimerRef = useRef<number | null>(null);
   const [notifications, setNotifications] = useState<UserNotificationItem[]>(
     [],
   );
@@ -444,13 +450,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return Boolean(u && getUserDashboardPath(u) === null);
   }, []);
 
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToastDismissReason('manual');
+    setToast(null);
+  }, []);
+
   const showToast = useCallback((msg: string) => {
     if (!msg || !msg.trim()) return;
     const friendly = toFriendlyErrorMessage(msg, 0);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToastDismissReason('auto');
     setToast(friendly);
-    window.setTimeout(() => {
+    toastTimerRef.current = window.setTimeout(() => {
+      toastTimerRef.current = null;
+      setToastDismissReason('auto');
       setToast((prev) => (prev === friendly ? null : prev));
-    }, 3800);
+    }, 5000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -1082,11 +1112,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   if (mounted) {
                     sessionBootedRef.current = true;
                     customerDataBootedRef.current = true;
-                    const providerLabel =
-                      oauthProvider === 'facebook' ? 'Facebook' : 'Google';
-                    showToast(
-                      `Signed in with ${providerLabel} as ${activeUser.name}`,
-                    );
                   }
                 } else {
                   await Promise.all([refreshCart(), loadAuthenticatedData()]);
@@ -1137,12 +1162,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     loadAuthenticatedData,
     isCustomerAccount,
     resetUserSessionState,
-    showToast,
     oauthProvider,
   ]);
 
   const afterAuthSuccess = useCallback(
-    async (authedUser: UserProfile, token: string, message: string) => {
+    async (authedUser: UserProfile, token: string, message?: string) => {
       setAuthToken(token);
       setOfflineQueueUserId(authedUser.id);
       setUser(authedUser);
@@ -1163,7 +1187,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       } else {
         customerDataBootedRef.current = false;
       }
-      showToast(message);
+      if (message) {
+        showToast(message);
+      }
     },
     [refreshCart, loadAuthenticatedData, isCustomerAccount, showToast],
   );
@@ -1174,11 +1200,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return res.data;
     }
     const authData = res.data as { user: UserProfile; token: string };
-    await afterAuthSuccess(
-      authData.user,
-      authData.token,
-      `Welcome back, ${authData.user.name}`,
-    );
+    await afterAuthSuccess(authData.user, authData.token);
     return { requires_verification: false, user: authData.user };
   };
 
@@ -1190,11 +1212,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       challenge_token: challengeToken,
       code,
     });
-    const welcomeMsg =
-      res.message && res.message !== 'Login successful.'
-        ? res.message
-        : `Welcome back, ${res.data.user.name}`;
-    await afterAuthSuccess(res.data.user, res.data.token, welcomeMsg);
+    await afterAuthSuccess(res.data.user, res.data.token);
     return res.data.user;
   };
 
@@ -1220,7 +1238,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       res.data.token,
       payload.role === 'store_owner'
         ? `Seller account created! Store "${payload.store_name}" submitted for review.`
-        : `Welcome to Kova, ${res.data.user.name}`,
+        : undefined,
     );
   };
 
@@ -1260,11 +1278,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     async (token: string) => {
       setAuthToken(token);
       const meRes = await authApi.me();
-      await afterAuthSuccess(
-        meRes.data,
-        token,
-        `Signed in with Google as ${meRes.data.name}`,
-      );
+      await afterAuthSuccess(meRes.data, token);
     },
     [afterAuthSuccess],
   );
@@ -1273,16 +1287,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     async (token: string) => {
       setAuthToken(token);
       const meRes = await authApi.me();
-      await afterAuthSuccess(
-        meRes.data,
-        token,
-        `Signed in with Facebook as ${meRes.data.name}`,
-      );
+      await afterAuthSuccess(meRes.data, token);
     },
     [afterAuthSuccess],
   );
 
-  const signOut = async (options?: { silent?: boolean }) => {
+  const signOut: StoreContextValue['signOut'] = async () => {
     const tokenBeforeLogout = getAuthToken();
     try {
       if (tokenBeforeLogout) {
@@ -1292,9 +1302,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     resetUserSessionState();
     await refreshCart();
-    if (!options?.silent) {
-      showToast('Signed out.');
-    }
   };
 
   const recalculateCart = (
@@ -2425,7 +2432,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         privacyPrefs,
         updatePrivacyPrefs,
         toast,
+        toastDismissReason,
         showToast,
+        dismissToast,
       }}
     >
       {children}

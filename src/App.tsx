@@ -446,8 +446,29 @@ function RoleNavigationGate() {
   return null;
 }
 
+function splitToastMessage(msg: string): {
+  title: string;
+  subtitle: string | null;
+} {
+  const colonIdx = msg.indexOf(': ');
+  if (colonIdx > 0 && colonIdx < 60 && msg.slice(colonIdx + 2).trim()) {
+    return {
+      title: msg.slice(0, colonIdx).trim(),
+      subtitle: msg.slice(colonIdx + 2).trim(),
+    };
+  }
+  const periodIdx = msg.indexOf('. ');
+  if (periodIdx > 0 && periodIdx < 60 && msg.slice(periodIdx + 2).trim()) {
+    return {
+      title: msg.slice(0, periodIdx + 1).trim(),
+      subtitle: msg.slice(periodIdx + 2).trim(),
+    };
+  }
+  return { title: msg, subtitle: null };
+}
+
 function GlobalToast() {
-  const { toast } = useStore();
+  const { toast, toastDismissReason, dismissToast } = useStore();
   const location = useLocation();
   const [hasActiveMessenger, setHasActiveMessenger] = useState(() =>
     isInMessageView(),
@@ -459,49 +480,83 @@ function GlobalToast() {
     });
   }, []);
 
-  const isDashboardRoute =
-    location.pathname.startsWith('/seller') ||
-    location.pathname.startsWith('/admin');
-  const hasMobileStickyActionBar =
-    location.pathname === '/cart' || location.pathname === '/checkout';
-
   const canShow =
-    Boolean(toast) && !hasActiveMessenger && !isInMessageView(location.pathname);
+    Boolean(toast) &&
+    !hasActiveMessenger &&
+    !isInMessageView(location.pathname);
   const displayToast = useLastNonNull(canShow ? toast : null);
   const { shouldRender, isOpen, isClosing } = usePresenceTransition(
     canShow,
-    170,
+    220,
   );
 
   if (!shouldRender || !displayToast) {
     return null;
   }
 
-  const bottomOffsetClass = hasMobileStickyActionBar
-    ? 'bottom-[calc(136px+env(safe-area-inset-bottom))] md:bottom-6'
-    : !isDashboardRoute
-      ? 'bottom-[calc(64px+env(safe-area-inset-bottom))] md:bottom-6'
-      : 'bottom-[calc(16px+env(safe-area-inset-bottom))] md:bottom-6';
-
-  const rightOffsetClass = isDashboardRoute
-    ? 'right-3 md:right-6'
-    : 'right-3 md:right-[68px]';
+  const { title, subtitle } = splitToastMessage(displayToast);
+  const isErrorToast =
+    /error|failed|unable|invalid|expired|cannot|not found|required|please|must|sorry/i.test(
+      displayToast,
+    );
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`t-toast ${isOpen ? 'is-open' : ''} ${
-        isClosing ? 'is-closing' : ''
-      } fixed ${bottomOffsetClass} ${rightOffsetClass} z-[80] max-w-[calc(100vw-1.5rem)] sm:max-w-[calc(100vw-2rem)] bg-[#ff6e20] text-white pl-1.5 pr-3.5 py-1.5 sm:pl-2.5 sm:pr-5 sm:py-2.5 rounded-full border border-white/15 text-[12px] sm:text-[13.5px] font-medium flex items-center gap-1.5 sm:gap-2.5`}
+      className={`t-toast kova-toast-card ${isOpen ? 'is-open' : ''} ${
+        isClosing ? 'is-closing pointer-events-none' : ''
+      } ${
+        isClosing && toastDismissReason === 'manual' ? 'is-eliminating' : ''
+      } fixed top-[calc(60px+env(safe-area-inset-top))] inset-x-5 w-[calc(100vw-40px)] max-w-none md:top-auto md:inset-x-auto md:bottom-20 md:right-10 md:w-auto md:max-w-[360px] z-[80] rounded-[14px] px-3.5 py-2.5 md:py-2 flex items-center gap-2.5`}
     >
-      <span className="w-5 h-5 sm:w-7 sm:h-7 rounded-full bg-white/20 flex items-center justify-center shrink-0">
-        <FigmaIcon
-          name="message-circle"
-          className="w-3 h-3 sm:w-4 sm:h-4 text-white"
-        />
+      <span
+        key={displayToast}
+        aria-hidden="true"
+        className={`t-toast-icon w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
+          subtitle ? 'self-start mt-0.5' : ''
+        } ${isErrorToast ? 'bg-[#e5322d]' : 'bg-[#34c759]'}`}
+      >
+        {isErrorToast ? (
+          <svg viewBox="0 0 20 20" className="w-3 h-3" fill="none">
+            <path
+              d="M10 6v4.5M10 13.75h.01"
+              stroke="#ffffff"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+            />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 20 20" className="w-3 h-3" fill="none">
+            <path
+              className="t-toast-check-path"
+              d="M5 10.5l3.2 3.2L15 7"
+              stroke="#ffffff"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
       </span>
-      <span className="leading-snug">{displayToast}</span>
+      <div className="flex-1 min-w-0">
+        <p className="text-[13px] font-medium leading-snug break-words">
+          {title}
+        </p>
+        {subtitle && (
+          <p className="kova-toast-subtitle text-[11.5px] leading-snug mt-0.5 break-words">
+            {subtitle}
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={dismissToast}
+        aria-label="Close notification"
+        className="kova-toast-close w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+      >
+        <FigmaIcon name="x" className="w-3.5 h-3.5" />
+      </button>
     </div>
   );
 }
