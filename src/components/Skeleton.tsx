@@ -308,6 +308,12 @@ export function ProductDetailSkeleton() {
               <Skeleton className="h-6 w-[68%] rounded-full" />
             </div>
 
+            <div className="flex items-center gap-2.5">
+              <Skeleton className="h-4 w-16 rounded-full" />
+              <Skeleton className="h-4 w-28 rounded-full" />
+              <Skeleton className="h-4 w-14 rounded-full" />
+            </div>
+
             <Skeleton className="h-[84px] w-full rounded-[14px]" />
 
             <div className="divide-y divide-[#f0f0f0] border-y border-[#f0f0f0]">
@@ -408,23 +414,49 @@ export function StorefrontSkeleton() {
       aria-hidden="true"
       className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-10 flex flex-col gap-1.5 md:gap-2.5 overflow-x-hidden"
     >
-      <div className="bg-white border border-[#ececec] px-2.5 pt-2.5 pb-4 flex flex-col gap-3 rounded-[24px]">
-        <Skeleton className="w-full h-[160px] sm:h-[280px] rounded-[14px]" />
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-1 min-w-0">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
-            <Skeleton className="w-12 h-12 sm:w-14 sm:h-14 rounded-full shrink-0" />
-            <div className="flex flex-col gap-2 min-w-0 flex-1">
-              <Skeleton className="h-5 sm:h-6 w-36 sm:w-44 max-w-full rounded-full" />
-              <Skeleton className="h-3.5 w-48 sm:w-60 max-w-full rounded-full" />
-            </div>
-          </div>
-          <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
-            <Skeleton className="h-9 flex-1 sm:flex-none sm:w-24 rounded-full" />
-            <Skeleton className="w-9 h-9 rounded-full shrink-0" />
-            <Skeleton className="h-9 flex-1 sm:flex-none sm:w-24 rounded-full" />
+      <div className="bg-[#f5f5f5] pb-4 flex flex-col gap-3 rounded-[24px]">
+        <div className="relative h-[200px] sm:h-[280px] w-full overflow-hidden rounded-t-[24px]">
+          <Skeleton className="w-full h-full rounded-none" />
+          <Skeleton className="md:hidden absolute top-3 left-3 w-9 h-9 rounded-full" />
+          <div className="flex md:hidden absolute top-3 right-3 items-center gap-2">
+            <Skeleton className="w-9 h-9 rounded-full" />
+            <Skeleton className="w-9 h-9 rounded-full" />
+            <Skeleton className="w-9 h-9 rounded-full" />
           </div>
         </div>
+
+        <div className="flex flex-nowrap items-center justify-between gap-2.5 sm:gap-4 px-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+            <Skeleton className="w-12 h-12 sm:w-14 sm:h-14 rounded-full shrink-0" />
+            <div className="flex flex-col gap-2 min-w-0 flex-1">
+              <Skeleton className="h-5 sm:h-6 w-32 sm:w-44 max-w-full rounded-full" />
+              <Skeleton className="h-3.5 w-44 sm:w-64 max-w-full rounded-full" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <Skeleton className="h-9 w-24 rounded-full" />
+            <Skeleton className="hidden md:block h-9 w-24 rounded-full" />
+            <Skeleton className="hidden md:block w-9 h-9 rounded-full shrink-0" />
+            <Skeleton className="hidden md:block w-9 h-9 rounded-full shrink-0" />
+          </div>
+        </div>
+
+        <div className="px-2.5">
+          <Skeleton className="h-3.5 w-48 sm:w-72 max-w-full rounded-full" />
+        </div>
       </div>
+
+      <div className="py-2 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 md:gap-5 overflow-hidden">
+          <Skeleton className="h-[36px] w-28 rounded-[10px] shrink-0" />
+          <Skeleton className="h-[36px] w-24 rounded-[10px] shrink-0" />
+          <Skeleton className="h-[36px] w-28 rounded-[10px] shrink-0" />
+          <Skeleton className="h-[36px] w-24 rounded-[10px] shrink-0 hidden sm:block" />
+          <Skeleton className="h-[36px] w-32 rounded-[10px] shrink-0 hidden md:block" />
+        </div>
+        <Skeleton className="w-8 h-8 rounded-[10px] shrink-0" />
+      </div>
+
       <ProductGridSkeleton count={10} />
     </div>
   );

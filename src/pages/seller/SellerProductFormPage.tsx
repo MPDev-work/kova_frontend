@@ -228,10 +228,17 @@ export function SellerProductFormModal({
       .getProduct(productId)
       .then((p) => {
         if (!active) return;
-        setName(p.name);
+        const isDraftProduct = p.status === 'draft';
+        setName(
+          isDraftProduct && p.name === 'Untitled Draft' ? '' : p.name,
+        );
         setSku(p.sku);
         setCategoryId(p.category_id ? String(p.category_id) : '');
-        setRegularPrice(String(p.regular_price));
+        setRegularPrice(
+          isDraftProduct && Number(p.regular_price) <= 0
+            ? ''
+            : String(p.regular_price),
+        );
         setDiscountPrice(p.discount_price ? String(p.discount_price) : '');
         setStockQuantity(String(p.stock_quantity));
         setLowStockThreshold(String(p.low_stock_threshold ?? 5));
@@ -362,7 +369,10 @@ export function SellerProductFormModal({
                 key: buildVariantKey(attrs),
                 name: v.name,
                 sku: v.sku || '',
-                price: String(v.price ?? ''),
+                price:
+                  p.status === 'draft' && Number(v.price ?? 0) <= 0
+                    ? ''
+                    : String(v.price ?? ''),
                 compare_at_price:
                   v.compare_at_price !== null &&
                   v.compare_at_price !== undefined
@@ -614,20 +624,34 @@ export function SellerProductFormModal({
     forcedStatus?: 'draft' | 'published' | 'archived',
   ) => {
     if (savingRef.current) return;
-    if (!name.trim()) {
+    const finalStatus = forcedStatus ?? status;
+    const isDraft = finalStatus === 'draft';
+
+    if (!isDraft && !name.trim()) {
       showToast('Please enter a product title.');
       return;
     }
+    const resolvedName = name.trim() || 'Untitled Draft';
 
-    const lowThresholdNum =
+    const parsedLowThreshold =
       lowStockThreshold.trim() === '' ? 5 : Number(lowStockThreshold);
-    if (
-      !Number.isFinite(lowThresholdNum) ||
-      !Number.isInteger(lowThresholdNum) ||
-      lowThresholdNum < 0
+    let lowThresholdNum = 5;
+    if (!isDraft) {
+      if (
+        !Number.isFinite(parsedLowThreshold) ||
+        !Number.isInteger(parsedLowThreshold) ||
+        parsedLowThreshold < 0
+      ) {
+        showToast('Low stock threshold must be a non-negative whole number.');
+        return;
+      }
+      lowThresholdNum = parsedLowThreshold;
+    } else if (
+      Number.isFinite(parsedLowThreshold) &&
+      Number.isInteger(parsedLowThreshold) &&
+      parsedLowThreshold >= 0
     ) {
-      showToast('Low stock threshold must be a non-negative whole number.');
-      return;
+      lowThresholdNum = parsedLowThreshold;
     }
 
     let regularNum: number;
@@ -657,113 +681,200 @@ export function SellerProductFormModal({
         }))
         .filter((g) => g.name.length > 0 && g.values.length > 0);
 
-      if (normalizedAttributes.length === 0 || variantRows.length === 0) {
-        showToast(
-          'Add at least one variant option name and value, or remove variants.',
-        );
-        return;
-      }
-
       if (variantRows.length > 100) {
         showToast('A product can have at most 100 variant combinations.');
         return;
       }
 
-      const activeRows = variantRows.filter((r) => r.is_active);
-      if (activeRows.length === 0) {
-        showToast('Keep at least one variant active.');
-        return;
-      }
-
-      for (let i = 0; i < variantRows.length; i += 1) {
-        const row = variantRows[i];
-        const pNum = Number(row.price);
-        if (!Number.isFinite(pNum) || pNum <= 0) {
+      if (!isDraft) {
+        if (normalizedAttributes.length === 0 || variantRows.length === 0) {
           showToast(
-            `Enter a valid price greater than $0.00 for "${row.name}".`,
+            'Add at least one variant option name and value, or remove variants.',
           );
           return;
         }
-        let compareNum: number | null = null;
-        if (row.compare_at_price.trim() !== '') {
-          const parsedCompare = Number(row.compare_at_price);
-          if (!Number.isFinite(parsedCompare) || parsedCompare <= pNum) {
+
+        const activeRows = variantRows.filter((r) => r.is_active);
+        if (activeRows.length === 0) {
+          showToast('Keep at least one variant active.');
+          return;
+        }
+
+        for (let i = 0; i < variantRows.length; i += 1) {
+          const row = variantRows[i];
+          const pNum = Number(row.price);
+          if (!Number.isFinite(pNum) || pNum <= 0) {
             showToast(
-              `Compare price for "${row.name}" must be higher than $${pNum.toFixed(2)}.`,
+              `Enter a valid price greater than $0.00 for "${row.name}".`,
             );
             return;
           }
-          compareNum = parsedCompare;
-        }
-        const sNum = Number(row.stock_quantity);
-        if (
-          row.stock_quantity.trim() === '' ||
-          !Number.isFinite(sNum) ||
-          !Number.isInteger(sNum) ||
-          sNum < 0
-        ) {
-          showToast(
-            `Stock for "${row.name}" must be a non-negative whole number.`,
-          );
-          return;
-        }
+          let compareNum: number | null = null;
+          if (row.compare_at_price.trim() !== '') {
+            const parsedCompare = Number(row.compare_at_price);
+            if (!Number.isFinite(parsedCompare) || parsedCompare <= pNum) {
+              showToast(
+                `Compare price for "${row.name}" must be higher than $${pNum.toFixed(2)}.`,
+              );
+              return;
+            }
+            compareNum = parsedCompare;
+          }
+          const sNum = Number(row.stock_quantity);
+          if (
+            row.stock_quantity.trim() === '' ||
+            !Number.isFinite(sNum) ||
+            !Number.isInteger(sNum) ||
+            sNum < 0
+          ) {
+            showToast(
+              `Stock for "${row.name}" must be a non-negative whole number.`,
+            );
+            return;
+          }
 
-        normalizedVariants.push({
-          id: row.id,
-          sku: row.sku.trim() || null,
-          name: row.name,
-          price: pNum,
-          compare_at_price: compareNum,
-          stock_quantity: sNum,
-          attributes: row.attributes,
-          image_url: row.image_url,
-          is_active: row.is_active,
-          sort_order: i,
-        });
+          normalizedVariants.push({
+            id: row.id,
+            sku: row.sku.trim() || null,
+            name: row.name,
+            price: pNum,
+            compare_at_price: compareNum,
+            stock_quantity: sNum,
+            attributes: row.attributes,
+            image_url: row.image_url,
+            is_active: row.is_active,
+            sort_order: i,
+          });
+        }
+      } else {
+        for (let i = 0; i < variantRows.length; i += 1) {
+          const row = variantRows[i];
+          const rawP = row.price.trim();
+          const pNum = rawP === '' ? 0 : Number(rawP);
+          if (!Number.isFinite(pNum) || pNum < 0) {
+            showToast(`Enter a valid price for "${row.name}".`);
+            return;
+          }
+          let compareNum: number | null = null;
+          if (row.compare_at_price.trim() !== '') {
+            const parsedCompare = Number(row.compare_at_price);
+            if (
+              !Number.isFinite(parsedCompare) ||
+              parsedCompare < 0 ||
+              (pNum > 0 && parsedCompare <= pNum)
+            ) {
+              showToast(
+                pNum > 0
+                  ? `Compare price for "${row.name}" must be higher than $${pNum.toFixed(2)}.`
+                  : `Enter a valid compare price for "${row.name}".`,
+              );
+              return;
+            }
+            compareNum = parsedCompare;
+          }
+          const rawS = row.stock_quantity.trim();
+          const sNum = rawS === '' ? 0 : Number(rawS);
+          if (!Number.isFinite(sNum) || !Number.isInteger(sNum) || sNum < 0) {
+            showToast(
+              `Stock for "${row.name}" must be a non-negative whole number.`,
+            );
+            return;
+          }
+
+          normalizedVariants.push({
+            id: row.id,
+            sku: row.sku.trim() || null,
+            name: row.name.trim() || `Variant ${i + 1}`,
+            price: pNum,
+            compare_at_price: compareNum,
+            stock_quantity: sNum,
+            attributes: row.attributes,
+            image_url: row.image_url,
+            is_active: row.is_active,
+            sort_order: i,
+          });
+        }
       }
 
       const activePrices = normalizedVariants
         .filter((v) => v.is_active !== false)
         .map((v) => v.price);
-      regularNum = Math.min(...activePrices);
+      regularNum = activePrices.length > 0 ? Math.min(...activePrices) : 0;
       stockNum = normalizedVariants
         .filter((v) => v.is_active !== false)
         .reduce((sum, v) => sum + v.stock_quantity, 0);
     } else {
-      if (!regularPrice.trim()) {
-        showToast('Please enter a regular price.');
-        return;
-      }
-      regularNum = Number(regularPrice);
-      if (!Number.isFinite(regularNum) || regularNum <= 0) {
-        showToast('Regular price must be greater than $0.00.');
-        return;
-      }
-
-      if (discountPrice.trim() !== '') {
-        const parsedDiscount = Number(discountPrice);
-        if (
-          !Number.isFinite(parsedDiscount) ||
-          parsedDiscount <= 0 ||
-          parsedDiscount >= regularNum
-        ) {
-          showToast(
-            'Discount price must be greater than $0.00 and less than regular price.',
-          );
+      if (isDraft) {
+        const rawRegular = regularPrice.trim();
+        regularNum = rawRegular === '' ? 0 : Number(rawRegular);
+        if (!Number.isFinite(regularNum) || regularNum < 0) {
+          showToast('Regular price cannot be negative.');
           return;
         }
-        discountNum = parsedDiscount;
-      }
 
-      stockNum = Number(stockQuantity);
-      if (
-        stockQuantity.trim() === '' ||
-        !Number.isFinite(stockNum) ||
-        !Number.isInteger(stockNum) ||
-        stockNum < 0
-      ) {
-        showToast('Stock quantity must be a non-negative whole number.');
-        return;
+        if (discountPrice.trim() !== '') {
+          const parsedDiscount = Number(discountPrice);
+          if (
+            !Number.isFinite(parsedDiscount) ||
+            parsedDiscount < 0 ||
+            (regularNum > 0 && parsedDiscount >= regularNum)
+          ) {
+            showToast(
+              regularNum > 0
+                ? 'Discount price must be less than regular price.'
+                : 'Discount price cannot be negative.',
+            );
+            return;
+          }
+          discountNum = parsedDiscount > 0 ? parsedDiscount : null;
+        }
+
+        const rawStock = stockQuantity.trim();
+        stockNum = rawStock === '' ? 0 : Number(rawStock);
+        if (
+          !Number.isFinite(stockNum) ||
+          !Number.isInteger(stockNum) ||
+          stockNum < 0
+        ) {
+          showToast('Stock quantity must be a non-negative whole number.');
+          return;
+        }
+      } else {
+        if (!regularPrice.trim()) {
+          showToast('Please enter a regular price.');
+          return;
+        }
+        regularNum = Number(regularPrice);
+        if (!Number.isFinite(regularNum) || regularNum <= 0) {
+          showToast('Regular price must be greater than $0.00.');
+          return;
+        }
+
+        if (discountPrice.trim() !== '') {
+          const parsedDiscount = Number(discountPrice);
+          if (
+            !Number.isFinite(parsedDiscount) ||
+            parsedDiscount <= 0 ||
+            parsedDiscount >= regularNum
+          ) {
+            showToast(
+              'Discount price must be greater than $0.00 and less than regular price.',
+            );
+            return;
+          }
+          discountNum = parsedDiscount;
+        }
+
+        stockNum = Number(stockQuantity);
+        if (
+          stockQuantity.trim() === '' ||
+          !Number.isFinite(stockNum) ||
+          !Number.isInteger(stockNum) ||
+          stockNum < 0
+        ) {
+          showToast('Stock quantity must be a non-negative whole number.');
+          return;
+        }
       }
     }
 
@@ -777,8 +888,8 @@ export function SellerProductFormModal({
     }
 
     const seoKeywordsStr = tags.join(', ').slice(0, 255).trim() || null;
-    const finalStatus = forcedStatus ?? status;
     const effectiveCategory = categoryId ? Number(categoryId) : null;
+    const hasVariantRows = hasVariants && normalizedVariants.length > 0;
     const supportMediaUrls = supportMedia.map((m) => m.image_url);
     const existingImageMetaByUrl = new Map(
       supportMedia.map((img) => [img.image_url, img]),
@@ -840,7 +951,7 @@ export function SellerProductFormModal({
         }));
 
     const payload = {
-      name: name.trim(),
+      name: resolvedName,
       sku: sku.trim() || null,
       category_id: effectiveCategory,
       regular_price: regularNum,
@@ -856,7 +967,7 @@ export function SellerProductFormModal({
       seo_keywords: seoKeywordsStr,
       images: normalizedImages,
       attributes: hasVariants ? normalizedAttributes : [],
-      variants: hasVariants ? normalizedVariants : [],
+      variants: hasVariantRows ? normalizedVariants : [],
     };
 
     const primaryImg =
@@ -943,7 +1054,9 @@ export function SellerProductFormModal({
           }
           showToast(
             isEdit
-              ? 'Product updated.'
+              ? finalStatus === 'draft'
+                ? 'Draft saved.'
+                : 'Product updated.'
               : finalStatus === 'draft'
                 ? 'Saved as draft.'
                 : 'Product published.',
@@ -1060,9 +1173,10 @@ export function SellerProductFormModal({
             <SellerToolbarButton
               disabled={saving || uploadingImg || loading}
               onClick={() => void submitProduct('draft')}
-              className="hidden sm:inline-flex !h-[32px] !px-3.5 !text-[12px] !rounded-full"
+              className="inline-flex !h-[32px] !px-3.5 !text-[12px] !rounded-full"
             >
-              Save as Draft
+              <span className="sm:hidden">Draft</span>
+              <span className="hidden sm:inline">Save as Draft</span>
             </SellerToolbarButton>
             <button
               type="submit"
@@ -1098,7 +1212,7 @@ export function SellerProductFormModal({
                       </span>
                       <input
                         type="text"
-                        required
+                        required={status !== 'draft'}
                         maxLength={150}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
@@ -1172,9 +1286,9 @@ export function SellerProductFormModal({
                           </span>
                           <input
                             type="number"
-                            required
+                            required={status !== 'draft'}
                             step="0.01"
-                            min={0.01}
+                            min={status === 'draft' ? 0 : 0.01}
                             value={regularPrice}
                             onChange={(e) => setRegularPrice(e.target.value)}
                             placeholder="0.00"
@@ -1214,7 +1328,7 @@ export function SellerProductFormModal({
                         </span>
                         <input
                           type="number"
-                          required
+                          required={status !== 'draft'}
                           min={0}
                           value={stockQuantity}
                           onChange={(e) => setStockQuantity(e.target.value)}

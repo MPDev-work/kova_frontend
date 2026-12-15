@@ -96,7 +96,18 @@ export function ProductDetailPage() {
         ]);
         if (!active) return;
         if (relRes.status === 'fulfilled') setRelated(relRes.value);
-        if (revRes.status === 'fulfilled') setReviews(revRes.value.reviews);
+        if (revRes.status === 'fulfilled') {
+          setReviews(revRes.value.reviews);
+          setProduct((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  reviews_count: revRes.value.stats.total_reviews,
+                  rating: revRes.value.stats.average_rating,
+                }
+              : prev,
+          );
+        }
       } catch {
         if (active) setNotFound(true);
       } finally {
@@ -190,6 +201,7 @@ function ProductDetailContent({
     orders,
     reviews: myReviews,
     addReview,
+    cart,
     addToCart,
     wishlistIds,
     toggleWishlist,
@@ -517,15 +529,32 @@ function ProductDetailContent({
     }
   };
 
+  const [localCartBump, setLocalCartBump] = useState(0);
+  const productInMyCart = cart.stores.some((group) =>
+    group.items.some((item) => item.product_id === product.id),
+  );
   const handleAddToCart = async () => {
     if (submitting || maxStock <= 0) return;
     setSubmitting(true);
     try {
-      await addToCart(product.id, activeVariant?.id ?? null, quantity);
+      const wasInCart = productInMyCart;
+      const ok = await addToCart(
+        product.id,
+        activeVariant?.id ?? null,
+        quantity,
+      );
+      if (ok && !wasInCart && localCartBump === 0) {
+        setLocalCartBump(1);
+      }
     } finally {
       setSubmitting(false);
     }
   };
+  const soldCount = Math.max(0, product.sold_count ?? 0);
+  const addedToCartCount = Math.max(
+    0,
+    (product.added_to_cart_count ?? 0) + localCartBump,
+  );
 
   const handleBuyNow = () => {
     if (maxStock <= 0) {
@@ -802,9 +831,46 @@ function ProductDetailContent({
               // }
               className="flex-1 lg:overflow-y-auto kova-thin-scrollbar p-4 sm:p-2.5 flex flex-col gap-4"
             >
-              <h1 className="text-[20px] sm:text-[22px] font-bold text-black leading-[1.35] shrink-0">
-                {product.name}
-              </h1>
+              <div className="flex flex-col gap-2 shrink-0">
+                <h1 className="text-[20px] sm:text-[22px] font-bold text-black leading-[1.35]">
+                  {product.name}
+                </h1>
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13.5px] font-normal text-[#333333]">
+                  <span className="tabular-nums">
+                    {soldCount.toLocaleString()} sold
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="w-px h-3.5 bg-[#dcdcdc] shrink-0"
+                  />
+                  <span className="tabular-nums">
+                    {addedToCartCount.toLocaleString()} Added to cart
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="w-px h-3.5 bg-[#dcdcdc] shrink-0"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('reviews')}
+                    className="inline-flex items-center gap-1 text-[#333333] hover:text-[#ff6e20] transition-colors cursor-pointer tabular-nums"
+                  >
+                    <span aria-hidden="true" className="text-[#ff6e20] leading-none">
+                      ★
+                    </span>
+                    <span>
+                      {product.reviews_count > 0 && product.rating > 0
+                        ? product.rating.toFixed(1)
+                        : '0.0'}
+                    </span>
+                    {product.reviews_count > 0 && (
+                      <span className="text-[#767676]">
+                        ({product.reviews_count.toLocaleString()})
+                      </span>
+                    )}
+                  </button>
+                </div>
+              </div>
 
               <div className="kova-gradient kova-floor-banner px-[18px] py-3.5 flex flex-col gap-1 rounded-[14px] shrink-0">
                 <div className="flex flex-wrap items-baseline gap-2.5">
@@ -825,9 +891,6 @@ function ProductDetailContent({
                 </div>
                 <p className="text-[12.5px] font-medium text-[#fff0e6]">
                   {formatKhr(displayPrice, false, khrRate)}
-                  {product.reviews_count > 0
-                    ? ` · ★ ${product.rating.toFixed(1)} (${product.reviews_count} reviews)`
-                    : ''}
                 </p>
               </div>
 
@@ -842,7 +905,7 @@ function ProductDetailContent({
                         className="w-[18px] h-[18px] text-[#029500] shrink-0"
                       />
                       <span className="text-[13.5px] font-semibold text-black">
-                        Free delivery
+                        Free delivery 25 provinces across Cambodia
                       </span>
                     </div>
                   )}

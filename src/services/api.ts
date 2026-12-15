@@ -675,6 +675,11 @@ export function normalizeProduct(rawInput: unknown): Product {
     category_slug: asString(catRec?.slug),
     rating: avgRating > 0 ? Number(avgRating.toFixed(1)) : 0,
     reviews_count: asNumber(raw.reviews_count, 0),
+    sold_count: Math.max(0, Math.round(asNumber(raw.sold_count, 0))),
+    added_to_cart_count: Math.max(
+      0,
+      Math.round(asNumber(raw.added_to_cart_count, 0)),
+    ),
     attributes: attributeOptions,
     variants,
     specifications: specs,

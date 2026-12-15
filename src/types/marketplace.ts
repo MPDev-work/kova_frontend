@@ -103,6 +103,8 @@ export interface Product {
   category_slug: string;
   rating: number;
   reviews_count: number;
+  sold_count?: number;
+  added_to_cart_count?: number;
   attributes: ProductAttributeOption[];
   variants: ProductVariant[];
   specifications: Record<string, string>;
