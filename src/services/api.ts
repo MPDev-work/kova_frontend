@@ -174,16 +174,22 @@ const AUTH_PUBLIC_PATH_RE =
 export class ApiError extends Error {
   status: number;
   errors?: Record<string, string[]>;
+  data?: Record<string, unknown>;
+  retryAfter?: number;
 
   constructor(
     message: string,
     status: number,
     errors?: Record<string, string[]>,
+    data?: Record<string, unknown>,
+    retryAfter?: number,
   ) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.errors = errors;
+    this.data = data;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -260,7 +266,10 @@ export function toFriendlyErrorMessage(
     if (
       cleaned &&
       !TECHNICAL_ERROR_PATTERN.test(cleaned) &&
-      (lower.includes('wait ') || lower.includes('sign in again'))
+      (lower.includes('wait ') ||
+        lower.includes('sign in again') ||
+        lower.includes('attempt limit') ||
+        lower.includes('try again in'))
     ) {
       return cleaned;
     }
@@ -463,10 +472,29 @@ export async function apiRequest<T>(
       const firstFieldError = json.errors
         ? Object.values(json.errors).flat()[0]
         : undefined;
+      const errorData =
+        json.data && typeof json.data === 'object' && !Array.isArray(json.data)
+          ? (json.data as Record<string, unknown>)
+          : undefined;
+      const rawBodyRetry =
+        typeof errorData?.retry_after === 'number' && errorData.retry_after > 0
+          ? errorData.retry_after
+          : undefined;
+      const headerRetryRaw = res.headers.get('Retry-After');
+      const parsedHeaderRetry = headerRetryRaw
+        ? Number.parseInt(headerRetryRaw, 10)
+        : Number.NaN;
+      const retryAfter =
+        rawBodyRetry ??
+        (Number.isFinite(parsedHeaderRetry) && parsedHeaderRetry > 0
+          ? parsedHeaderRetry
+          : undefined);
       throw new ApiError(
         toFriendlyErrorMessage(firstFieldError || json.message, res.status),
         res.status,
         json.errors,
+        errorData,
+        retryAfter,
       );
     }
 

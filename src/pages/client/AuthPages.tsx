@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  KeyRound,
+  ShieldAlert,
+  UserRound,
+} from 'lucide-react';
 import { useStore, type LoginChallenge } from '../../context/StoreContext';
 import { ApiError, authApi, toFriendlyErrorMessage } from '../../services/api';
 import { getUserDashboardPath } from '../../utils/authRedirect';
@@ -45,12 +53,90 @@ function AuthStaticHeroPanel() {
   );
 }
 
+interface LoginLockoutState {
+  identifier: string;
+  reason: 'too_many_login_attempts' | 'rate_limited';
+  maxAttempts: number;
+  totalSeconds: number;
+  lockedUntilMs: number;
+}
+
+interface LoginAttemptFeedback {
+  used: number;
+  remaining: number;
+  max: number;
+  lockoutSeconds: number;
+}
+
+const LOGIN_LOCKOUT_STORAGE_KEY = 'kova_login_lockout';
+
+function formatCountdown(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function readStoredLockout(): LoginLockoutState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(LOGIN_LOCKOUT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<LoginLockoutState>;
+    if (
+      typeof parsed.lockedUntilMs !== 'number' ||
+      typeof parsed.totalSeconds !== 'number' ||
+      parsed.lockedUntilMs <= Date.now()
+    ) {
+      window.sessionStorage.removeItem(LOGIN_LOCKOUT_STORAGE_KEY);
+      return null;
+    }
+    return {
+      identifier:
+        typeof parsed.identifier === 'string' ? parsed.identifier : '',
+      reason:
+        parsed.reason === 'too_many_login_attempts'
+          ? 'too_many_login_attempts'
+          : 'rate_limited',
+      maxAttempts:
+        typeof parsed.maxAttempts === 'number' && parsed.maxAttempts > 0
+          ? parsed.maxAttempts
+          : 5,
+      totalSeconds: Math.max(1, parsed.totalSeconds),
+      lockedUntilMs: parsed.lockedUntilMs,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredLockout(state: LoginLockoutState | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!state) {
+      window.sessionStorage.removeItem(LOGIN_LOCKOUT_STORAGE_KEY);
+    } else {
+      window.sessionStorage.setItem(
+        LOGIN_LOCKOUT_STORAGE_KEY,
+        JSON.stringify(state),
+      );
+    }
+  } catch {
+    // ignore storage quota / privacy mode errors
+  }
+}
+
 export function LoginPage() {
   const { login, verifyLoginOtp, resendLoginOtp, showToast } = useStore();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const [identifier, setIdentifier] = useState('');
+  const [initialLockout] = useState<LoginLockoutState | null>(() =>
+    readStoredLockout(),
+  );
+  const [identifier, setIdentifier] = useState(
+    () => initialLockout?.identifier || '',
+  );
   const [password, setPassword] = useState('');
   const rawOAuthError =
     searchParams.get('google_error') || searchParams.get('facebook_error');
@@ -62,6 +148,14 @@ export function LoginPage() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [loginShakeKey, setLoginShakeKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+
+  const [lockout, setLockout] = useState<LoginLockoutState | null>(
+    initialLockout,
+  );
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [attemptFeedback, setAttemptFeedback] =
+    useState<LoginAttemptFeedback | null>(null);
+  const [unlockedNotice, setUnlockedNotice] = useState(false);
 
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
   const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -75,6 +169,28 @@ export function LoginPage() {
     loginShakeKey,
   );
   const otpShaking = useShakeAnimation(Boolean(otpError), otpShakeKey);
+
+  const remainingSeconds = lockout
+    ? Math.max(0, Math.ceil((lockout.lockedUntilMs - nowMs) / 1000))
+    : 0;
+  const isLockedOut = Boolean(lockout && remainingSeconds > 0);
+
+  useEffect(() => {
+    if (!lockout) return;
+    const timer = window.setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= lockout.lockedUntilMs) {
+        writeStoredLockout(null);
+        setLockout(null);
+        setPassword('');
+        setCredentialError(null);
+        setAttemptFeedback(null);
+        setUnlockedNotice(true);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockout]);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -94,10 +210,13 @@ export function LoginPage() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isLockedOut) return;
+
     setError(null);
     setCredentialError(null);
     setIdentifierError(null);
     setPasswordError(null);
+    setUnlockedNotice(false);
 
     const trimmedIdentifier = identifier.trim();
     let hasError = false;
@@ -117,6 +236,10 @@ export function LoginPage() {
     setSubmitting(true);
     try {
       const result = await login(trimmedIdentifier, password);
+      writeStoredLockout(null);
+      setLockout(null);
+      setAttemptFeedback(null);
+      setUnlockedNotice(false);
       if (result.requires_verification) {
         setChallenge(result);
         setDigits(['', '', '', '', '', '']);
@@ -131,6 +254,35 @@ export function LoginPage() {
         navigate(getUserDashboardPath(result.user) ?? '/', { replace: true });
       }
     } catch (err) {
+      if (err instanceof ApiError && err.status === 429) {
+        const retrySeconds = Math.max(
+          1,
+          Number(err.data?.retry_after ?? err.retryAfter ?? 60),
+        );
+        const maxAttempts = Math.max(1, Number(err.data?.max_attempts ?? 5));
+        const reason =
+          err.data?.reason === 'too_many_login_attempts'
+            ? 'too_many_login_attempts'
+            : 'rate_limited';
+        const now = Date.now();
+        const nextLockout: LoginLockoutState = {
+          identifier: trimmedIdentifier,
+          reason,
+          maxAttempts,
+          totalSeconds: retrySeconds,
+          lockedUntilMs: now + retrySeconds * 1000,
+        };
+        writeStoredLockout(nextLockout);
+        setNowMs(now);
+        setLockout(nextLockout);
+        setAttemptFeedback(null);
+        setUnlockedNotice(false);
+        setPassword('');
+        setCredentialError(null);
+        setError(null);
+        return;
+      }
+
       const isFieldAuthError =
         err instanceof ApiError && (err.status === 422 || err.status === 401);
       const msg =
@@ -139,6 +291,26 @@ export function LoginPage() {
           : 'Something went wrong. Please try again.';
       if (isFieldAuthError) {
         setCredentialError(msg);
+        if (
+          typeof err.data?.attempts_remaining === 'number' &&
+          typeof err.data?.max_attempts === 'number'
+        ) {
+          setAttemptFeedback({
+            used:
+              typeof err.data?.attempts_used === 'number'
+                ? err.data.attempts_used
+                : Math.max(
+                    1,
+                    err.data.max_attempts - err.data.attempts_remaining,
+                  ),
+            remaining: err.data.attempts_remaining,
+            max: err.data.max_attempts,
+            lockoutSeconds:
+              typeof err.data?.lockout_seconds === 'number'
+                ? err.data.lockout_seconds
+                : 300,
+          });
+        }
         setLoginShakeKey((k) => k + 1);
       } else {
         setError(msg);
@@ -147,6 +319,17 @@ export function LoginPage() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleSwitchAccountFromLockout = () => {
+    writeStoredLockout(null);
+    setLockout(null);
+    setAttemptFeedback(null);
+    setUnlockedNotice(false);
+    setCredentialError(null);
+    setError(null);
+    setIdentifier('');
+    setPassword('');
   };
 
   const otpCode = digits.join('');
@@ -400,6 +583,109 @@ export function LoginPage() {
               Keep this code private. Kova will never ask you to share it.
             </p>
           </form>
+        ) : isLockedOut && lockout ? (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex flex-col gap-5 w-full max-w-[430px] my-auto"
+          >
+            <div className="flex flex-col items-center text-center gap-3">
+              <div className="w-14 h-14 rounded-full bg-[#fff3ec] border border-[#ff6e20]/15 text-[#ff6e20] flex items-center justify-center">
+                <ShieldAlert size={24} strokeWidth={1} absoluteStrokeWidth />
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <h1 className="text-[28px] sm:text-[32px] font-bold text-black tracking-tight leading-[1.15]">
+                  Sign-in temporarily paused
+                </h1>
+                <p className="text-[14.5px] text-[#767676] leading-relaxed">
+                  {lockout.reason === 'too_many_login_attempts'
+                    ? `You've entered the wrong password ${lockout.maxAttempts} times. To protect your account, please wait until the timer finishes before trying again.`
+                    : 'Too many sign-in attempts were made in a short time. Please wait until the timer finishes before trying again.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-[14px] md:rounded-[20px] bg-[#fafafa] border border-[#ececec] p-5 flex flex-col items-center gap-3">
+              {lockout.identifier && (
+                <span className="bg-white border border-[#ececec] px-3 py-1 rounded-full text-[12px] font-medium text-[#555555] max-w-full truncate">
+                  {lockout.identifier}
+                </span>
+              )}
+
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#767676]">
+                <Clock size={14} strokeWidth={1} absoluteStrokeWidth />
+                <span>You can try again in</span>
+              </span>
+
+              <div className="text-[36px] sm:text-[40px] font-bold text-black tracking-[-0.03em] tabular-nums leading-none">
+                {formatCountdown(remainingSeconds)}
+              </div>
+
+              <div className="w-full h-1.5 rounded-full bg-[#ececec] overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#ff6e20] transition-[width] duration-1000 ease-linear"
+                  style={{
+                    width: `${Math.max(
+                      0,
+                      Math.min(
+                        100,
+                        (remainingSeconds / lockout.totalSeconds) * 100,
+                      ),
+                    )}%`,
+                  }}
+                />
+              </div>
+
+              <p className="text-[12px] text-[#8a8a8a] text-center">
+                This screen unlocks automatically when time is up.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <Link
+                to={`/forgot-password${
+                  lockout.identifier.includes('@')
+                    ? `?email=${encodeURIComponent(lockout.identifier)}`
+                    : ''
+                }`}
+                className="w-full bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[14.5px] font-semibold py-3.5 rounded-full inline-flex items-center justify-center gap-2 transition-colors"
+              >
+                <KeyRound size={16} strokeWidth={1} absoluteStrokeWidth />
+                <span>Reset password</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleSwitchAccountFromLockout}
+                className="w-full bg-white border border-[#ececec] hover:border-[#ff6e20] text-[14px] font-semibold text-black py-3 rounded-full inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <UserRound size={16} strokeWidth={1} absoluteStrokeWidth />
+                <span>Try another account</span>
+              </button>
+            </div>
+
+            <div className="flex items-center justify-center gap-3 text-[12.5px] text-[#767676] pt-1">
+              <span>Or continue with</span>
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                className="font-semibold text-black hover:text-[#ff6e20] transition-colors cursor-pointer"
+              >
+                Google
+              </button>
+              <span aria-hidden="true" className="text-[#d4d4d4]">
+                ·
+              </span>
+              <button
+                type="button"
+                onClick={handleFacebookSignIn}
+                className="font-semibold text-black hover:text-[#ff6e20] transition-colors cursor-pointer"
+              >
+                Facebook
+              </button>
+            </div>
+          </div>
         ) : (
           <div className="flex flex-col gap-5 w-full max-w-[430px] my-auto">
             <div className="text-center">
@@ -410,6 +696,21 @@ export function LoginPage() {
                 Sign in with your email address or phone number.
               </p>
             </div>
+
+            {unlockedNotice && (
+              <div className="bg-[#edf9f0] border border-[#22a447]/25 text-[#177833] px-4 py-3 text-[13px] font-medium rounded-[14px] flex items-center gap-2.5">
+                <CheckCircle2
+                  size={16}
+                  strokeWidth={1}
+                  absoluteStrokeWidth
+                  className="shrink-0"
+                />
+                <span>
+                  Sign-in is available again. You can try entering your password
+                  now.
+                </span>
+              </div>
+            )}
 
             {error && (
               <div className="bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px]">
@@ -498,6 +799,8 @@ export function LoginPage() {
                     setIdentifier(e.target.value);
                     if (identifierError) setIdentifierError(null);
                     if (credentialError) setCredentialError(null);
+                    if (attemptFeedback) setAttemptFeedback(null);
+                    if (unlockedNotice) setUnlockedNotice(false);
                   }}
                   placeholder="you@example.com or 012 345 678"
                   className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
@@ -523,6 +826,51 @@ export function LoginPage() {
                 shakeKey={loginShakeKey}
                 inputClassName="text-[14px]"
               />
+
+              {attemptFeedback &&
+                attemptFeedback.remaining > 0 &&
+                attemptFeedback.remaining <= 3 && (
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-1.5">
+                      {Array.from({ length: attemptFeedback.max }).map(
+                        (_, idx) => {
+                          const isUsed = idx < attemptFeedback.used;
+                          return (
+                            <span
+                              key={idx}
+                              className={`h-1 flex-1 rounded-full transition-colors ${
+                                isUsed
+                                  ? attemptFeedback.remaining === 1
+                                    ? 'bg-[#e5322d]'
+                                    : 'bg-[#ff6e20]'
+                                  : 'bg-[#ececec]'
+                              }`}
+                            />
+                          );
+                        },
+                      )}
+                    </div>
+                    <p
+                      className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${
+                        attemptFeedback.remaining === 1
+                          ? 'text-[#e5322d]'
+                          : 'text-[#767676]'
+                      }`}
+                    >
+                      <AlertCircle
+                        size={14}
+                        strokeWidth={1}
+                        absoluteStrokeWidth
+                        className="shrink-0"
+                      />
+                      <span>
+                        {attemptFeedback.remaining === 1
+                          ? `Last try before a ${Math.ceil(attemptFeedback.lockoutSeconds / 60)}-minute sign-in pause.`
+                          : `${attemptFeedback.remaining} tries left before a temporary sign-in pause.`}
+                      </span>
+                    </p>
+                  </div>
+                )}
 
               <div className="flex items-center justify-end text-[13px]">
                 <Link
