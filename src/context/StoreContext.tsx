@@ -3,6 +3,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -1135,9 +1136,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     location.pathname === '/register' ||
     location.pathname === '/forgot-password' ||
     location.pathname === '/reset-password';
+  const needsBlockingSession = isSessionBlockingRoute(location.pathname);
 
-  useEffect(() => {
+  // Layout effect so entering a blocking route can show its loading state
+  // before paint instead of flashing an empty cart/account view.
+  useLayoutEffect(() => {
     let mounted = true;
+    let cancelIdle: (() => void) | undefined;
     const init = async () => {
       const token = getAuthToken();
 
@@ -1177,7 +1182,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const isDashboardRoute =
         pathnameRef.current.startsWith('/seller') ||
         pathnameRef.current.startsWith('/admin');
-      const needsBlockingSession = isSessionBlockingRoute(pathnameRef.current);
       const tasks: Promise<void>[] = [];
 
       if (!catalogBootedRef.current) {
@@ -1263,14 +1267,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (needsBlockingSession) {
           tasks.push(restoreSession());
         } else if (!token) {
-          scheduleWhenIdle(() => {
-            if (mounted) {
-              void restoreSession();
-            }
+          cancelIdle = scheduleWhenIdle(() => {
+            if (!mounted || sessionBootedRef.current || getAuthToken()) return;
+            void restoreSession();
           });
         } else {
           void restoreSession();
         }
+      }
+
+      if (needsBlockingSession && tasks.length > 0) {
+        setBootstrapping(true);
       }
 
       try {
@@ -1284,9 +1291,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     void init();
     return () => {
       mounted = false;
+      cancelIdle?.();
     };
   }, [
     isAuthRoute,
+    needsBlockingSession,
     refreshCatalog,
     refreshCart,
     loadAuthenticatedData,

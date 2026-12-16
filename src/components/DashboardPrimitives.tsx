@@ -105,7 +105,7 @@ export function DashboardTableFrame({
     <div
       className={`kova-table-frame overflow-hidden min-w-0 ${radiusClass} ${className}`}
     >
-      <div className="overflow-x-auto">{children}</div>
+      <div className="overflow-x-auto no-scrollbar">{children}</div>
     </div>
   );
 }

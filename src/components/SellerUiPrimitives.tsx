@@ -560,7 +560,7 @@ export function SellerTableFrame({
           {header}
         </div>
       )}
-      <div className="overflow-x-auto">{children}</div>
+      <div className="overflow-x-auto no-scrollbar">{children}</div>
     </div>
   );
 }
