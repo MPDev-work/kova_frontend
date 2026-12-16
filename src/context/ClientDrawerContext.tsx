@@ -45,8 +45,6 @@ export type ClientDrawerType =
   | 'notifications'
   | null;
 
-type NonNullDrawer = Exclude<ClientDrawerType, null>;
-
 export interface OpenMessagesOptions {
   chatId?: number | null;
   storeId?: number | null;
@@ -84,15 +82,6 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
   const location = useLocation();
   const [activeDrawer, setActiveDrawer] = useState<ClientDrawerType>(null);
   const [mobileCatalogFilterOpen, setMobileCatalogFilterOpen] = useState(false);
-  const [visitedDrawers, setVisitedDrawers] = useState<
-    Record<NonNullDrawer, boolean>
-  >({
-    wishlist: false,
-    cart: false,
-    messages: false,
-    checkout: false,
-    notifications: false,
-  });
   const [checkoutNonce, setCheckoutNonce] = useState(0);
   const [messageChatId, setMessageChatId] = useState<number | null>(null);
   const [messageStartRequest, setMessageStartRequest] =
@@ -100,12 +89,6 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
   const startNonceRef = useRef(0);
   const currentRouteKey = `${location.pathname}${location.search}`;
   const prevRouteRef = useRef(currentRouteKey);
-
-  const markVisited = useCallback((drawer: NonNullDrawer) => {
-    setVisitedDrawers((prev) =>
-      prev[drawer] ? prev : { ...prev, [drawer]: true },
-    );
-  }, []);
 
   const closeDrawer = useCallback(() => {
     setActiveDrawer(null);
@@ -156,13 +139,11 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
         navigate('/wishlist');
         return;
       }
-      setActiveDrawer((prev) => {
-        const next = options?.toggle && prev === 'wishlist' ? null : 'wishlist';
-        if (next === 'wishlist') markVisited('wishlist');
-        return next;
-      });
+      setActiveDrawer((prev) =>
+        options?.toggle && prev === 'wishlist' ? null : 'wishlist',
+      );
     },
-    [navigate, markVisited],
+    [navigate],
   );
 
   const openCart = useCallback(
@@ -171,13 +152,11 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
         navigate('/cart');
         return;
       }
-      setActiveDrawer((prev) => {
-        const next = options?.toggle && prev === 'cart' ? null : 'cart';
-        if (next === 'cart') markVisited('cart');
-        return next;
-      });
+      setActiveDrawer((prev) =>
+        options?.toggle && prev === 'cart' ? null : 'cart',
+      );
     },
-    [navigate, markVisited],
+    [navigate],
   );
 
   const openCheckout = useCallback(
@@ -188,11 +167,10 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
         );
         return;
       }
-      markVisited('checkout');
       setCheckoutNonce((n) => n + 1);
       setActiveDrawer('checkout');
     },
-    [navigate, markVisited],
+    [navigate],
   );
 
   const openMessages = useCallback(
@@ -239,22 +217,18 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
         setMessageChatId(options?.chatId ?? null);
       }
 
-      markVisited('messages');
       setActiveDrawer('messages');
     },
-    [navigate, activeDrawer, markVisited],
+    [navigate, activeDrawer],
   );
 
   const openNotifications = useCallback(
     (options?: { toggle?: boolean }) => {
-      setActiveDrawer((prev) => {
-        const next =
-          options?.toggle && prev === 'notifications' ? null : 'notifications';
-        if (next === 'notifications') markVisited('notifications');
-        return next;
-      });
+      setActiveDrawer((prev) =>
+        options?.toggle && prev === 'notifications' ? null : 'notifications',
+      );
     },
-    [markVisited],
+    [],
   );
 
   const contextValue = useMemo<ClientDrawerContextValue>(
@@ -287,48 +261,49 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
     <ClientDrawerContext.Provider value={contextValue}>
       {children}
 
+      {/* Mount every drawer/modal at page mount so their chunks load in parallel
+          and first open is instant. RightSlideModal renders nothing while closed,
+          so this adds no visible DOM or layout work. */}
       <Suspense fallback={null}>
-        {visitedDrawers.wishlist && (
-          <WishlistDrawer
-            open={activeDrawer === 'wishlist'}
-            onClose={closeDrawer}
-            onOpenCart={() => openCart()}
-          />
-        )}
+        <WishlistDrawer
+          open={activeDrawer === 'wishlist'}
+          onClose={closeDrawer}
+          onOpenCart={() => openCart()}
+        />
+      </Suspense>
 
-        {visitedDrawers.cart && (
-          <CartDrawer
-            open={activeDrawer === 'cart'}
-            onClose={closeDrawer}
-            onOpenWishlist={() => openWishlist()}
-            onProceedToCheckout={() => openCheckout({ mode: 'cart' })}
-          />
-        )}
+      <Suspense fallback={null}>
+        <CartDrawer
+          open={activeDrawer === 'cart'}
+          onClose={closeDrawer}
+          onOpenWishlist={() => openWishlist()}
+          onProceedToCheckout={() => openCheckout({ mode: 'cart' })}
+        />
+      </Suspense>
 
-        {visitedDrawers.checkout && (
-          <CheckoutDrawer
-            open={activeDrawer === 'checkout'}
-            openNonce={checkoutNonce}
-            onClose={closeDrawer}
-            onBackToCart={() => openCart()}
-          />
-        )}
+      <Suspense fallback={null}>
+        <CheckoutDrawer
+          open={activeDrawer === 'checkout'}
+          openNonce={checkoutNonce}
+          onClose={closeDrawer}
+          onBackToCart={() => openCart()}
+        />
+      </Suspense>
 
-        {visitedDrawers.messages && (
-          <MessagesDrawer
-            open={activeDrawer === 'messages'}
-            onClose={closeDrawer}
-            initialChatId={messageChatId}
-            startRequest={messageStartRequest}
-          />
-        )}
+      <Suspense fallback={null}>
+        <MessagesDrawer
+          open={activeDrawer === 'messages'}
+          onClose={closeDrawer}
+          initialChatId={messageChatId}
+          startRequest={messageStartRequest}
+        />
+      </Suspense>
 
-        {visitedDrawers.notifications && (
-          <NotificationModal
-            open={activeDrawer === 'notifications'}
-            onClose={closeDrawer}
-          />
-        )}
+      <Suspense fallback={null}>
+        <NotificationModal
+          open={activeDrawer === 'notifications'}
+          onClose={closeDrawer}
+        />
       </Suspense>
     </ClientDrawerContext.Provider>
   );
