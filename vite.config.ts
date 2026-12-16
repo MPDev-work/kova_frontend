@@ -84,21 +84,6 @@ export default defineConfig({
               priority: 30,
             },
             {
-              name: 'jspdf',
-              test: /[\\/]node_modules[\\/](jspdf|html2canvas|dompurify|fflate|canvg)[\\/]/,
-              priority: 25,
-            },
-            {
-              name: 'qrcode',
-              test: /[\\/]node_modules[\\/]qrcode[\\/]/,
-              priority: 25,
-            },
-            {
-              name: 'cambodia-gazetteer',
-              test: /[\\/]node_modules[\\/]@sothikhorn[\\/]cambodia-gazetteer[\\/]/,
-              priority: 25,
-            },
-            {
               name: 'lucide',
               test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
               priority: 20,

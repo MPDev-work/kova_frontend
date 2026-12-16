@@ -91,6 +91,16 @@ export function AdminLayout() {
 
   useBodyScrollLock(mobileSidebarOpen);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setMobileSidebarOpen(false);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
   const isAdmin = Boolean(
     user?.roles?.some((r) => r === 'admin' || r === 'root_admin'),
   );
@@ -104,6 +114,13 @@ export function AdminLayout() {
           searchInputRef.current?.focus();
         });
       } else if (e.key === 'Escape') {
+        if (
+          document.getElementById('kova-confirm-delete-title') ||
+          document.querySelector('[data-khqr-modal="true"]') ||
+          document.querySelector('[data-kova-modal="true"]')
+        ) {
+          return;
+        }
         setMobileSidebarOpen(false);
       }
     };
@@ -368,7 +385,7 @@ export function AdminLayout() {
   };
 
   const renderSidebarBody = (isMobile: boolean) => (
-    <div className="flex flex-col h-full gap-3 min-h-0 overflow-y-auto no-scrollbar">
+    <div className="flex flex-col h-full gap-3 min-h-0 overflow-y-auto overscroll-contain no-scrollbar">
       <div className="flex flex-col gap-3">
         <div className="kova-seller-store-card rounded-[12px] border border-[#EAEAEA] bg-white px-2.5 py-2 flex items-center justify-between gap-2">
           <Link
@@ -509,7 +526,7 @@ export function AdminLayout() {
             mobileSidebar.isOpen ? 'is-open' : ''
           } ${
             !mobileSidebarOpen ? 'pointer-events-none' : ''
-          } lg:hidden fixed inset-0 z-30 bg-black/25 backdrop-blur-[1px] touch-none cursor-pointer`}
+          } lg:hidden fixed inset-0 z-[60] bg-black/25 backdrop-blur-[1px] touch-none cursor-pointer`}
         />
       )}
 
@@ -519,7 +536,7 @@ export function AdminLayout() {
           mobileSidebarOpen
             ? 'is-open translate-x-0'
             : '-translate-x-full pointer-events-none'
-        } lg:hidden fixed inset-y-0 left-0 z-40 w-[248px] px-3 py-3 bg-[#F7F7F8] border-r border-[#EAEAEA] overscroll-contain`}
+        } lg:hidden fixed inset-y-0 left-0 z-[61] w-[248px] px-3 py-3 bg-[#F7F7F8] border-r border-[#EAEAEA] overscroll-contain`}
       >
         {mobileSidebar.shouldRender ? renderSidebarBody(true) : null}
       </aside>

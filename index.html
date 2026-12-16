@@ -89,12 +89,21 @@
     </script>
     <!-- SEO:END -->
     <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
-    <link rel="dns-prefetch" href="https://api.kovashops.store" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://api.kovashops.store" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Zen+Dots&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/inter-latin.woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="/images/kova-hero-main.webp"
+      imagesrcset="/images/kova-hero-main-720.webp 720w, /images/kova-hero-main.webp 1200w"
+      imagesizes="(min-width: 1024px) 840px, 100vw"
+      fetchpriority="high"
     />
   </head>
   <body class="bg-[#f5f5f5] text-black antialiased">

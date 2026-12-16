@@ -97,23 +97,28 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[90] flex items-center justify-center p-4"
+            className={`fixed inset-0 z-[90] flex items-center justify-center overflow-hidden p-4 ${
+              isClosing ? 'pointer-events-none' : ''
+            }`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="kova-confirm-delete-title"
+            data-kova-modal="true"
+            data-kova-top-modal="true"
           >
             <div
+              role="presentation"
               className={`t-modal-backdrop ${isOpen ? 'is-open' : ''} ${
                 isClosing ? 'is-closing' : ''
-              } fixed inset-0 bg-black/50 backdrop-blur-[2px]`}
+              } fixed inset-0 bg-black/50 backdrop-blur-[2px] touch-none`}
               onClick={() => setModalRequest(null)}
             />
             <div
               className={`t-modal ${isOpen ? 'is-open' : ''} ${
                 isClosing ? 'is-closing' : ''
-              } relative z-10 w-full max-w-[420px] bg-white border border-[#ececec] rounded-[24px] shadow-2xl overflow-hidden flex flex-col`}
+              } relative z-10 w-full max-w-[420px] max-h-[90dvh] bg-white border border-[#ececec] rounded-[24px] shadow-2xl overflow-hidden flex flex-col`}
             >
-              <div className="px-6 pt-6 pb-4 flex items-start justify-between gap-3">
+              <div className="min-h-0 overflow-y-auto overscroll-contain px-6 pt-6 pb-4 flex items-start justify-between gap-3">
                 <div className="flex items-start gap-3.5 min-w-0">
                   <span className="w-10 h-10 rounded-full bg-[#fdecec] text-[#e5322d] flex items-center justify-center shrink-0 mt-0.5">
                     <FigmaIcon name="trash" className="w-4.5 h-4.5" />

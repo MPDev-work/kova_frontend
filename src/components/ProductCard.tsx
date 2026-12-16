@@ -4,7 +4,10 @@ import { FigmaIcon } from './FigmaIcon';
 import { LikeHeartButton } from './TransitionPrimitives';
 import { useStore } from '../context/StoreContext';
 import { formatKhr } from '../utils/currency';
-import { optimizeImageUrl } from '../utils/imageOptimization';
+import {
+  buildImageSrcSet,
+  optimizeImageUrl,
+} from '../utils/imageOptimization';
 import type { Product } from '../types/marketplace';
 
 interface ProductCardProps {
@@ -24,7 +27,11 @@ export const ProductCard = memo(function ProductCard({
 }: ProductCardProps) {
   const { wishlistIds, toggleWishlist, khrRate } = useStore();
   const isSaved = wishlistIds.includes(product.id);
-  const optimizedImage = optimizeImageUrl(product.image, 640);
+  const optimizedImage = optimizeImageUrl(product.image, compact ? 200 : 400);
+  const imageSrcSet = buildImageSrcSet(product.image, [200, 400, 640]);
+  const imageSizes = compact
+    ? '(min-width: 768px) 200px, 45vw'
+    : '(min-width: 1280px) 260px, (min-width: 1024px) 20vw, (min-width: 768px) 32vw, 48vw';
 
   return (
     <div
@@ -39,6 +46,10 @@ export const ProductCard = memo(function ProductCard({
             {optimizedImage ? (
               <img
                 src={optimizedImage}
+                srcSet={imageSrcSet}
+                sizes={imageSizes}
+                width={400}
+                height={400}
                 alt={product.name}
                 loading="lazy"
                 decoding="async"
@@ -59,6 +70,10 @@ export const ProductCard = memo(function ProductCard({
             {optimizedImage ? (
               <img
                 src={optimizedImage}
+                srcSet={imageSrcSet}
+                sizes={imageSizes}
+                width={400}
+                height={400}
                 alt={product.name}
                 loading="lazy"
                 decoding="async"

@@ -16,11 +16,11 @@ import {
   getCategoryIcon,
   getCategoryLineIcon,
 } from '../../utils/categoryIcons';
+import {
+  buildImageSrcSet,
+  optimizeImageUrl,
+} from '../../utils/imageOptimization';
 import type { Category, Product } from '../../types/marketplace';
-import heroMainImg from '../../assets/banners/kova-hero-main.jpeg';
-import promoFlashImg from '../../assets/banners/kova-promo-flash.jpeg';
-import promoVouchersImg from '../../assets/banners/kova-promo-vouchers.jpeg';
-import promoFreeDeliveryImg from '../../assets/banners/kova-promo-freedelivery.jpeg';
 
 function collectCategoryIdsAndSlugs(
   cat: Category,
@@ -285,7 +285,11 @@ export function HomePage() {
             className="block relative w-full h-[220px] sm:h-[280px] lg:h-[314px] rounded-[14px] md:rounded-[24px] overflow-hidden"
           >
             <SkeletonImage
-              src={heroMainImg}
+              src="/images/kova-hero-main.webp"
+              srcSet="/images/kova-hero-main-720.webp 720w, /images/kova-hero-main.webp 1200w"
+              sizes="(min-width: 1024px) 840px, 100vw"
+              width={1200}
+              height={675}
               alt="Shop Official Brands on Kova"
               priority
               wrapperClassName="absolute inset-0"
@@ -299,8 +303,13 @@ export function HomePage() {
               className="block rounded-[14px] md:rounded-[24px] overflow-hidden relative col-span-1"
             >
               <SkeletonImage
-                src={promoFlashImg}
+                src="/images/kova-promo-flash.webp"
+                srcSet="/images/kova-promo-flash-256.webp 256w, /images/kova-promo-flash.webp 512w"
+                sizes="(min-width: 1024px) 280px, 33vw"
+                width={512}
+                height={512}
                 alt="Flash Sale — Up to 70% Off"
+                fetchPriority="low"
                 wrapperClassName="absolute inset-0"
                 className="w-full h-full object-cover"
               />
@@ -310,8 +319,13 @@ export function HomePage() {
               className="block rounded-[14px] md:rounded-[24px] overflow-hidden relative col-span-1"
             >
               <SkeletonImage
-                src={promoVouchersImg}
+                src="/images/kova-promo-vouchers.webp"
+                srcSet="/images/kova-promo-vouchers-256.webp 256w, /images/kova-promo-vouchers.webp 512w"
+                sizes="(min-width: 1024px) 280px, 33vw"
+                width={512}
+                height={512}
                 alt="Store Vouchers — Extra Savings"
+                fetchPriority="low"
                 wrapperClassName="absolute inset-0"
                 className="w-full h-full object-cover"
               />
@@ -321,8 +335,13 @@ export function HomePage() {
               className="block rounded-[14px] md:rounded-[24px] overflow-hidden relative col-span-1"
             >
               <SkeletonImage
-                src={promoFreeDeliveryImg}
+                src="/images/kova-promo-freedelivery.webp"
+                srcSet="/images/kova-promo-freedelivery-256.webp 256w, /images/kova-promo-freedelivery.webp 512w"
+                sizes="(min-width: 1024px) 280px, 33vw"
+                width={512}
+                height={512}
                 alt="Free Delivery — 25 Provinces"
+                fetchPriority="low"
                 wrapperClassName="absolute inset-0"
                 className="w-full h-full object-cover"
               />
@@ -331,7 +350,7 @@ export function HomePage() {
         </div>
 
         <aside className="hidden md:flex bg-[var(--client-bg)] p-2.5 flex-col gap-3 lg:h-[520px] min-w-0 rounded-[24px] md:order-3 order-1">
-          {bootstrapping ? (
+          {bootstrapping && products.length === 0 ? (
             <HomeUserHubSkeleton />
           ) : (
             <>
@@ -445,8 +464,14 @@ export function HomePage() {
                         <div className="w-full h-[74px] overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px]">
                           {product.image ? (
                             <img
-                              src={product.image}
+                              src={optimizeImageUrl(product.image, 200)}
+                              srcSet={buildImageSrcSet(product.image, [160, 320])}
+                              sizes="80px"
+                              width={80}
+                              height={74}
                               alt={product.name}
+                              loading="lazy"
+                              decoding="async"
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                             />
                           ) : (
@@ -507,6 +532,8 @@ export function HomePage() {
               <img
                 src={GUESS_YOU_LIKE_ICON}
                 alt=""
+                width={24}
+                height={24}
                 className="w-[22px] h-[22px] md:w-[24px] md:h-[24px] object-contain shrink-0"
               />
               <span>Guess you like</span>
@@ -545,6 +572,8 @@ export function HomePage() {
                       <img
                         src={getCategoryIcon(cat.slug, cat.name)}
                         alt=""
+                        width={24}
+                        height={24}
                         loading="lazy"
                         decoding="async"
                         className="w-[22px] h-[22px] md:w-[24px] md:h-[24px] object-contain shrink-0"

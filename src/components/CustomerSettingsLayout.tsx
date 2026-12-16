@@ -16,6 +16,7 @@ import {
 } from './Skeleton';
 import { VerifiedBadge } from './VerifiedBadge';
 import { usePresenceTransition } from './TransitionPrimitives';
+import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 interface NavGroup {
   title: string;
@@ -71,15 +72,34 @@ export function CustomerSettingsLayout() {
   const mobileSidebar = usePresenceTransition(mobileSidebarOpen, 180);
   const [quickQuery, setQuickQuery] = useState('');
 
+  useBodyScrollLock(mobileSidebarOpen);
+
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (event: MediaQueryListEvent) => {
+      if (event.matches) setMobileSidebarOpen(false);
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileSidebarOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMobileSidebarOpen(false);
+      if (e.key !== 'Escape') return;
+      if (
+        document.getElementById('kova-confirm-delete-title') ||
+        document.querySelector('[data-khqr-modal="true"]') ||
+        document.querySelector('[data-kova-modal="true"]')
+      ) {
+        return;
       }
+      setMobileSidebarOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [mobileSidebarOpen]);
 
   if (bootstrapping && (!isSignedIn || !user)) {
     return <CustomerSettingsSkeleton />;
@@ -240,7 +260,7 @@ export function CustomerSettingsLayout() {
 
   const renderSidebarBody = (isMobile: boolean) => (
     <>
-      <div className="flex flex-col gap-3.5 overflow-y-auto no-scrollbar">
+      <div className="flex flex-col gap-3.5 flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar">
         <div className="flex items-center justify-between gap-2 px-1">
           <Link
             to="/"
@@ -369,9 +389,21 @@ export function CustomerSettingsLayout() {
 
   return (
     <div className="relative min-h-screen w-full overflow-x-clip bg-[#f7f7f7] text-black flex">
+      {mobileSidebar.shouldRender && (
+        <div
+          role="presentation"
+          onClick={() => setMobileSidebarOpen(false)}
+          className={`t-panel-backdrop ${
+            mobileSidebar.isOpen ? 'is-open' : ''
+          } ${
+            !mobileSidebarOpen ? 'pointer-events-none' : ''
+          } lg:hidden fixed inset-0 z-[60] bg-black/25 backdrop-blur-[1px] touch-none cursor-pointer`}
+        />
+      )}
+
       <aside
         aria-hidden={!mobileSidebarOpen}
-        className={`t-sidebar-mobile lg:hidden fixed inset-y-0 left-0 z-40 w-[240px] px-[14px] py-[16px] flex flex-col justify-between bg-white border-r border-[#ececec] ${
+        className={`t-sidebar-mobile lg:hidden fixed inset-y-0 left-0 z-[61] w-[240px] px-[14px] py-[16px] flex flex-col justify-between bg-white border-r border-[#ececec] overscroll-contain ${
           mobileSidebarOpen
             ? 'is-open translate-x-0'
             : '-translate-x-full pointer-events-none'
@@ -397,17 +429,6 @@ export function CustomerSettingsLayout() {
             : 'translate-x-0'
         }`}
       >
-        {mobileSidebar.shouldRender && (
-          <div
-            role="presentation"
-            onClick={() => setMobileSidebarOpen(false)}
-            className={`t-panel-backdrop ${
-              mobileSidebar.isOpen ? 'is-open' : ''
-            } ${
-              !mobileSidebarOpen ? 'pointer-events-none' : ''
-            } lg:hidden absolute inset-0 z-40 bg-black/20 cursor-pointer`}
-          />
-        )}
 
         <header className="h-[68px] bg-white border-b border-[#ececec] px-4 lg:px-7 flex items-center justify-between gap-3 sticky top-0 z-30 shrink-0">
           <div className="flex items-center gap-3 min-w-0">

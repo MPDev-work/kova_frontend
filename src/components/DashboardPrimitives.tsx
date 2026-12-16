@@ -795,7 +795,15 @@ export function SlideOverDrawer({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key !== 'Escape') return;
+      if (
+        document.getElementById('kova-confirm-delete-title') ||
+        document.querySelector('[data-khqr-modal="true"]') ||
+        document.querySelector('[data-kova-top-modal="true"]')
+      ) {
+        return;
+      }
+      onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -830,8 +838,8 @@ export function SlideOverDrawer({
       aria-modal="true"
       aria-label={displayTitle || 'Dialog'}
       data-kova-modal="true"
-      className={`fixed inset-0 z-[60] flex items-center justify-center ${
-        displayFullscreen ? 'p-0 overflow-hidden' : 'p-2.5 sm:p-5 overflow-y-auto'
+      className={`fixed inset-0 z-[70] flex items-center justify-center overflow-hidden ${
+        displayFullscreen ? 'p-0' : 'p-2.5 sm:p-5'
       } ${isClosing ? 'pointer-events-none' : ''}`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
@@ -839,7 +847,7 @@ export function SlideOverDrawer({
     >
       <div
         role="presentation"
-        className={`t-modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-[3px] ${
+        className={`t-modal-backdrop fixed inset-0 bg-black/50 backdrop-blur-[3px] touch-none ${
           isOpen ? 'is-open' : ''
         } ${isClosing ? 'is-closing' : ''}`}
         onClick={onClose}
@@ -893,7 +901,7 @@ export function SlideOverDrawer({
         </div>
 
         <div
-          className={`flex-1 overflow-y-auto ${
+          className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${
             displayFullscreen
               ? 'kova-modal-fullscreen-body bg-[#F7F7F8] p-3 sm:p-5'
               : 'p-3.5 sm:p-5'

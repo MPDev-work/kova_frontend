@@ -12,24 +12,32 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 export function SkeletonImage({
   src,
+  srcSet,
+  sizes,
   alt,
   className = '',
   wrapperClassName = '',
   priority = false,
+  fetchPriority,
   maxWidth,
   width,
   height,
 }: {
   src: string;
+  srcSet?: string;
+  sizes?: string;
   alt: string;
   className?: string;
   wrapperClassName?: string;
   priority?: boolean;
+  fetchPriority?: 'high' | 'low' | 'auto';
   maxWidth?: number;
   width?: number;
   height?: number;
 }) {
-  const [loaded, setLoaded] = useState(false);
+  // Priority/LCP images render immediately instead of fading in from opacity 0,
+  // so the browser can paint (and record LCP) the moment the bytes arrive.
+  const [loaded, setLoaded] = useState(priority);
   const optimizedSrc = optimizeImageUrl(src, maxWidth);
 
   return (
@@ -49,17 +57,21 @@ export function SkeletonImage({
           }
         }}
         src={optimizedSrc}
+        srcSet={srcSet}
+        sizes={sizes}
         alt={alt}
         width={width}
         height={height}
         loading={priority ? 'eager' : 'lazy'}
         decoding="async"
-        fetchPriority={priority ? 'high' : undefined}
+        fetchPriority={
+          fetchPriority ?? (priority ? 'high' : undefined)
+        }
         onLoad={() => setLoaded(true)}
         onError={() => setLoaded(true)}
-        className={`${className} t-skel-img ${
-          loaded ? 'opacity-100' : 'opacity-0'
-        }`}
+        className={`${className} ${
+          priority ? '' : 't-skel-img'
+        } ${loaded ? 'opacity-100' : 'opacity-0'}`}
       />
     </div>
   );

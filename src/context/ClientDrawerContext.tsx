@@ -136,8 +136,18 @@ export function ClientDrawerProvider({ children }: { children: ReactNode }) {
         );
       }
     };
+    const lgMq = window.matchMedia('(min-width: 1024px)');
+    const onLgChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setMobileCatalogFilterOpen(false);
+      }
+    };
     mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    lgMq.addEventListener('change', onLgChange);
+    return () => {
+      mq.removeEventListener('change', onChange);
+      lgMq.removeEventListener('change', onLgChange);
+    };
   }, []);
 
   const openWishlist = useCallback(

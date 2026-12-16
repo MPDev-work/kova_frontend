@@ -674,11 +674,13 @@ export function ChatMessageBody({
             role="dialog"
             aria-modal="true"
             aria-label="Image preview"
+            data-kova-modal="true"
+            data-kova-top-modal="true"
             className={`kova-chat-lightbox t-modal-backdrop ${
               lightbox.isOpen ? 'is-open' : ''
             } ${
               lightbox.isClosing ? 'is-closing pointer-events-none' : ''
-            } fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6`}
+            } fixed inset-0 z-[100] flex items-center justify-center overflow-hidden touch-none overscroll-contain p-4 sm:p-6`}
             onClick={() => setPreviewIndex(null)}
           >
             <div className="fixed top-0 inset-x-0 z-10 px-4 sm:px-6 pt-[max(0.875rem,env(safe-area-inset-top))] pb-3 flex items-center justify-between gap-3 pointer-events-none">

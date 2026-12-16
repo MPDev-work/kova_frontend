@@ -374,16 +374,107 @@ function loadJsonPref<T>(key: string, fallback: T): T {
   }
 }
 
+const CATALOG_CACHE_KEY = 'kova_catalog_cache_v1';
+const CATALOG_CACHE_MAX_AGE_MS = 30 * 60 * 1000;
+
+interface CachedCatalogSnapshot {
+  ts: number;
+  settings: PlatformSettings;
+  categories: Category[];
+  stores: Store[];
+  products: Product[];
+  promotions: Promotion[];
+}
+
+function readCachedCatalog(): CachedCatalogSnapshot | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(CATALOG_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<CachedCatalogSnapshot>;
+    const ts = Number(parsed?.ts);
+    if (!Number.isFinite(ts) || Date.now() - ts > CATALOG_CACHE_MAX_AGE_MS) {
+      window.localStorage.removeItem(CATALOG_CACHE_KEY);
+      return null;
+    }
+    const categories = Array.isArray(parsed.categories)
+      ? parsed.categories
+      : [];
+    const stores = Array.isArray(parsed.stores) ? parsed.stores : [];
+    const products = Array.isArray(parsed.products) ? parsed.products : [];
+    const promotions = Array.isArray(parsed.promotions)
+      ? parsed.promotions
+      : [];
+    const settings =
+      parsed.settings && typeof parsed.settings === 'object'
+        ? parsed.settings
+        : {};
+    if (categories.length === 0 && products.length === 0) return null;
+    return { ts, settings, categories, stores, products, promotions };
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedCatalog(
+  patch: Partial<Omit<CachedCatalogSnapshot, 'ts'>>,
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const prev = readCachedCatalog();
+    const next: CachedCatalogSnapshot = {
+      ts: Date.now(),
+      settings: patch.settings ?? prev?.settings ?? {},
+      categories: patch.categories ?? prev?.categories ?? [],
+      stores: patch.stores ?? prev?.stores ?? [],
+      products: patch.products ?? prev?.products ?? [],
+      promotions: patch.promotions ?? prev?.promotions ?? [],
+    };
+    window.localStorage.setItem(CATALOG_CACHE_KEY, JSON.stringify(next));
+  } catch {
+  }
+}
+
+function isSessionBlockingRoute(pathname: string): boolean {
+  return (
+    pathname.startsWith('/seller') ||
+    pathname.startsWith('/admin') ||
+    pathname.startsWith('/account') ||
+    pathname === '/cart' ||
+    pathname === '/checkout' ||
+    pathname === '/wishlist' ||
+    pathname === '/notifications' ||
+    pathname.startsWith('/help')
+  );
+}
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const pathnameRef = useRef(location.pathname);
 
-  const [bootstrapping, setBootstrapping] = useState(true);
-  const [settings, setSettings] = useState<PlatformSettings>({});
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [stores, setStores] = useState<Store[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const [initialCatalog] = useState<CachedCatalogSnapshot | null>(() =>
+    readCachedCatalog(),
+  );
+  const hasCachedCatalogRef = useRef(Boolean(initialCatalog));
+
+  const [bootstrapping, setBootstrapping] = useState(
+    () => !initialCatalog || isSessionBlockingRoute(location.pathname),
+  );
+  const [settings, setSettings] = useState<PlatformSettings>(
+    () => initialCatalog?.settings ?? {},
+  );
+  const [categories, setCategories] = useState<Category[]>(
+    () => initialCatalog?.categories ?? [],
+  );
+  const [stores, setStores] = useState<Store[]>(
+    () => initialCatalog?.stores ?? [],
+  );
+  const [products, setProducts] = useState<Product[]>(
+    () => initialCatalog?.products ?? [],
+  );
+  const [promotions, setPromotions] = useState<Promotion[]>(
+    () => initialCatalog?.promotions ?? [],
+  );
   const [provinces, setProvinces] = useState<Province[]>([]);
 
   const [oauthProvider] = useState<OAuthProvider | null>(() =>
@@ -771,13 +862,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       catalogApi.getPromotions(),
     ]);
 
-    if (settingsRes.status === 'fulfilled') setSettings(settingsRes.value.data);
-    if (catRes.status === 'fulfilled')
-      setCategories(Array.isArray(catRes.value.data) ? catRes.value.data : []);
-    if (storeRes.status === 'fulfilled') setStores(storeRes.value);
-    if (prodRes.status === 'fulfilled')
-      setProducts(prodRes.value.products.filter((p) => p.in_stock));
-    if (promoRes.status === 'fulfilled') setPromotions(promoRes.value);
+    const cachePatch: Partial<Omit<CachedCatalogSnapshot, 'ts'>> = {};
+    if (settingsRes.status === 'fulfilled') {
+      setSettings(settingsRes.value.data);
+      cachePatch.settings = settingsRes.value.data;
+    }
+    if (catRes.status === 'fulfilled') {
+      const nextCategories = Array.isArray(catRes.value.data)
+        ? catRes.value.data
+        : [];
+      setCategories(nextCategories);
+      cachePatch.categories = nextCategories;
+    }
+    if (storeRes.status === 'fulfilled') {
+      setStores(storeRes.value);
+      cachePatch.stores = storeRes.value;
+    }
+    if (prodRes.status === 'fulfilled') {
+      const nextProducts = prodRes.value.products.filter((p) => p.in_stock);
+      setProducts(nextProducts);
+      cachePatch.products = nextProducts;
+    }
+    if (promoRes.status === 'fulfilled') {
+      setPromotions(promoRes.value);
+      cachePatch.promotions = promoRes.value;
+    }
+    if (Object.keys(cachePatch).length > 0) {
+      hasCachedCatalogRef.current = true;
+      writeCachedCatalog(cachePatch);
+    }
 
     scheduleWhenIdle(() => {
       void catalogApi
@@ -1064,6 +1177,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const isDashboardRoute =
         pathnameRef.current.startsWith('/seller') ||
         pathnameRef.current.startsWith('/admin');
+      const needsBlockingSession = isSessionBlockingRoute(pathnameRef.current);
       const tasks: Promise<void>[] = [];
 
       if (!catalogBootedRef.current) {
@@ -1072,12 +1186,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             if (mounted) catalogBootedRef.current = true;
           })
           .catch(() => {});
-        if (!isDashboardRoute) {
+        if (!isDashboardRoute && !hasCachedCatalogRef.current) {
           tasks.push(catalogPromise);
         }
       }
 
-      if (!sessionBootedRef.current || (token && isCustomerAccount(userRef.current) && !customerDataBootedRef.current)) {
+      if (
+        !sessionBootedRef.current ||
+        (token &&
+          isCustomerAccount(userRef.current) &&
+          !customerDataBootedRef.current)
+      ) {
         const restoreSession = async () => {
           if (!token) {
             setOfflineQueueUserId(null);
@@ -1140,7 +1259,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             }
           }
         };
-        tasks.push(restoreSession());
+
+        if (needsBlockingSession) {
+          tasks.push(restoreSession());
+        } else if (!token) {
+          scheduleWhenIdle(() => {
+            if (mounted) {
+              void restoreSession();
+            }
+          });
+        } else {
+          void restoreSession();
+        }
       }
 
       try {

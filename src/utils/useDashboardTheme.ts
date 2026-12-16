@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
+import '../styles/dashboard.css';
 
 export type DashboardTheme = 'light' | 'dark';
 

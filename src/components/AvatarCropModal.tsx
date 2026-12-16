@@ -109,6 +109,7 @@ function AvatarCropModalDialog({
   }, []);
 
   useEffect(() => {
+    if (isClosing) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !uploading && !processing) {
         onCancel();
@@ -116,7 +117,7 @@ function AvatarCropModalDialog({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [uploading, processing, onCancel]);
+  }, [isClosing, uploading, processing, onCancel]);
 
   const baseScale = useMemo(() => {
     if (!naturalSize) return 1;
@@ -279,7 +280,9 @@ function AvatarCropModalDialog({
       role="dialog"
       aria-modal="true"
       aria-label="Crop avatar"
-      className={`fixed inset-0 z-[90] flex items-center justify-center p-3 sm:p-4 ${
+      data-kova-modal="true"
+      data-kova-top-modal="true"
+      className={`fixed inset-0 z-[90] flex items-center justify-center overflow-hidden p-3 sm:p-4 ${
         isClosing ? 'pointer-events-none' : ''
       }`}
       onClick={(e) => {
@@ -291,7 +294,7 @@ function AvatarCropModalDialog({
         onClick={() => {
           if (!busy) onCancel();
         }}
-        className={`t-modal-backdrop fixed inset-0 bg-black/60 backdrop-blur-[2px] ${
+        className={`t-modal-backdrop fixed inset-0 bg-black/60 backdrop-blur-[2px] touch-none ${
           isOpen ? 'is-open' : ''
         } ${isClosing ? 'is-closing' : ''}`}
       />
@@ -299,7 +302,7 @@ function AvatarCropModalDialog({
         onClick={(e) => e.stopPropagation()}
         className={`t-modal ${isOpen ? 'is-open' : ''} ${
           isClosing ? 'is-closing' : ''
-        } relative z-10 ${
+        } relative z-10 max-h-[90dvh] overflow-y-auto overscroll-contain ${
           isSeller
             ? 'w-full max-w-[420px] kova-seller-card bg-white border border-[#EAEAEA] rounded-[14px] p-4 sm:p-5 shadow-2xl flex flex-col gap-4'
             : 'w-full max-w-[400px] bg-white border border-[#ececec] rounded-[24px] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-3.5'

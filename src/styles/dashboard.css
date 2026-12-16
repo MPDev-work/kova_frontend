@@ -1,0 +1,1923 @@
+html.kova-dashboard-light {
+  color-scheme: light;
+
+  --background: var(--client-bg);
+  --foreground: #171717;
+
+  --surface: var(--client-surface);
+  --surface-secondary: #ebebeb;
+
+  --primary: var(--brand-primary);
+  --primary-foreground: #ffffff;
+
+  --secondary: #ebebeb;
+  --secondary-foreground: #171717;
+
+  --muted: var(--client-bg);
+  --muted-foreground: #8f8f8f;
+
+  --border: #e5e5e7;
+  --input: #e5e5e7;
+  --ring: var(--brand-primary);
+
+  --accent: #007aff;
+  --destructive: #e5484d;
+  --success: #34c759;
+  --warning: #ffb224;
+  --color-blue: #007aff;
+  --color-green: #34c759;
+
+  --surface-canvas: var(--background);
+  --surface-white: var(--surface);
+  --surface-subtle: var(--muted);
+  --border-default: var(--border);
+  --border-header: var(--border);
+  --text-primary: var(--foreground);
+  --text-secondary: #666666;
+  --text-muted: var(--muted-foreground);
+  --status-success: var(--success);
+  --status-error: var(--destructive);
+
+  --dash-primary: var(--brand-primary);
+  --dash-primary-hover: rgba(255, 110, 32, 0.12);
+  --dash-primary-tint: #fff6f1;
+  --dash-primary-tint-strong: #ffefe6;
+  --dash-primary-border: rgba(255, 110, 32, 0.35);
+  --dash-primary-border-strong: rgba(255, 110, 32, 0.55);
+  --dash-primary-text: var(--brand-primary);
+  --dash-on-primary: var(--primary-foreground);
+  --dash-bg: var(--background);
+  --dash-shell-bg: var(--background);
+  --dash-sidebar-mobile-bg: var(--background);
+  --dash-surface: var(--surface);
+  --dash-surface-subtle: #fafafb;
+  --dash-surface-hover: #ececef;
+  --dash-surface-pill: #f1f1f4;
+  --dash-border: var(--border);
+  --dash-border-subtle: #f1f1f4;
+  --dash-border-strong: #d4d4d8;
+  --dash-text-primary: #111111;
+  --dash-text-secondary: #52525b;
+  --dash-text-muted: #71717a;
+  --dash-text-faint: #a1a1aa;
+  --dash-btn-solid-bg: #18181b;
+  --dash-btn-solid-hover: #27272a;
+  --dash-btn-solid-text: #ffffff;
+  --dash-green: var(--color-green);
+  --dash-green-tint: rgba(52, 199, 89, 0.12);
+  --dash-blue: var(--color-blue);
+  --dash-blue-tint: rgba(0, 122, 255, 0.12);
+  --dash-red: var(--destructive);
+  --dash-red-text: var(--destructive);
+  --dash-red-tint: rgba(229, 72, 77, 0.1);
+  --dash-red-tint-hover: rgba(229, 72, 77, 0.18);
+  --dash-red-border: rgba(229, 72, 77, 0.25);
+  --dash-amber: #b7791f;
+  --dash-amber-tint: rgba(255, 178, 36, 0.16);
+  --dash-bar-track: #f0f0f2;
+  --dash-bar-fill-top: #ff8533;
+  --dash-bar-fill-mid: var(--brand-primary);
+  --dash-bar-fill-bottom: #ff5e0e;
+  --dash-bar-empty-bg: #fafafb;
+  --dash-bar-empty-border: #e6e6e8;
+  --dash-tooltip-bg: #18181b;
+  --dash-tooltip-border: #27272a;
+  --dash-tooltip-text: #ffffff;
+  --dash-pill-neutral-border: rgba(0, 0, 0, 0.04);
+  --dash-shadow-color: rgba(0, 0, 0, 0.1);
+  --dash-skeleton-base: #eaeaea;
+  --dash-skeleton-shine: #f5f5f5;
+}
+
+html.kova-dashboard-dark {
+  /* Labels & Text */
+  --label: #ffffffff;
+  --secondary-label: #ebebf599;
+  --tertiary-label: #ebebf54c;
+  --quaternary-label: #ebebf528;
+  --placeholder-text: #ebebf54c;
+
+  /* System Fills (Overlays & UI Controls) */
+  --system-fill: #7878805b;
+  --secondary-system-fill: #78788051;
+  --tertiary-system-fill: #7676803d;
+  --quaternary-system-fill: #7676802d;
+
+  /* System Backgrounds */
+  --system-background: rgb(20, 20, 20);
+  --secondary-system-background: #1c1c1eff;
+  --tertiary-system-background: #2c2c2eff;
+
+  /* Grouped Backgrounds */
+  --system-grouped-background: #000000ff;
+  --secondary-system-grouped-background: #1c1c1eff;
+  --tertiary-system-grouped-background: #2c2c2eff;
+
+  /* Brand & Status Accents */
+  --color-liquid-lava: var(--brand-primary);
+  --color-blue: #0a84ff;
+  --color-green: #30d158;
+
+  --color-dark-void: var(--system-background);
+  --color-gluon-grey: var(--secondary-system-background);
+  --color-slate-grey: var(--tertiary-system-background);
+  --color-dusty-grey: var(--secondary-label);
+  --color-snow: var(--label);
+
+  --background: var(--system-grouped-background);
+  --foreground: var(--label);
+
+  --surface: var(--system-background);
+  --surface-elevated: var(--secondary-system-grouped-background);
+  --card: var(--tertiary-system-grouped-background);
+
+  --border: var(--tertiary-system-fill);
+  --border-muted: var(--quaternary-system-fill);
+
+  --text-primary: var(--label);
+  --text-secondary: var(--secondary-label);
+  --text-muted: var(--tertiary-label);
+
+  --accent: var(--color-blue);
+  --accent-foreground: var(--label);
+
+  --success: var(--color-green);
+  --status-success: var(--color-green);
+  --danger: #e5484d;
+
+  --surface-canvas: var(--background);
+  --surface-white: var(--surface-elevated);
+  --surface-subtle: var(--card);
+  --border-default: var(--border);
+  --border-header: var(--border-muted);
+
+  --dash-primary: var(--color-liquid-lava);
+  --dash-primary-hover: rgba(255, 110, 32, 0.22);
+  --dash-primary-tint: rgba(255, 110, 32, 0.12);
+  --dash-primary-tint-strong: rgba(255, 110, 32, 0.18);
+  --dash-primary-border: rgba(255, 110, 32, 0.35);
+  --dash-primary-border-strong: rgba(255, 110, 32, 0.55);
+  --dash-primary-text: var(--color-liquid-lava);
+  --dash-on-primary: var(--label);
+  --dash-bg: var(--system-grouped-background);
+  --dash-shell-bg: var(--system-background);
+  --dash-sidebar-mobile-bg: var(--system-background);
+  --dash-surface: var(--secondary-system-background);
+  --dash-surface-subtle: var(--secondary-system-background);
+  --dash-surface-hover: var(--tertiary-system-fill);
+  --dash-surface-pill: var(--tertiary-system-fill);
+  --dash-border: var(--border);
+  --dash-border-subtle: var(--border-muted);
+  --dash-border-strong: var(--secondary-label);
+  --dash-text-primary: var(--label);
+  --dash-text-secondary: var(--secondary-label);
+  --dash-text-muted: var(--secondary-label);
+  --dash-text-faint: var(--quaternary-label);
+  --dash-btn-solid-bg: var(--label);
+  --dash-btn-solid-hover: #ebebf5e6;
+  --dash-btn-solid-text: var(--system-background);
+  --dash-green: var(--color-green);
+  --dash-green-tint: rgba(48, 209, 88, 0.16);
+  --dash-blue: var(--color-blue);
+  --dash-blue-tint: rgba(10, 132, 255, 0.16);
+  --dash-red: #f87171;
+  --dash-red-text: #fca5a5;
+  --dash-red-tint: rgba(239, 68, 68, 0.18);
+  --dash-red-tint-hover: rgba(239, 68, 68, 0.24);
+  --dash-red-border: rgba(229, 72, 77, 0.35);
+  --dash-amber: #fcd34d;
+  --dash-amber-tint: rgba(245, 158, 11, 0.2);
+  --dash-bar-track: var(--tertiary-system-background);
+  --dash-bar-fill-top: #ff8533;
+  --dash-bar-fill-mid: var(--color-liquid-lava);
+  --dash-bar-fill-bottom: #ff5e0e;
+  --dash-bar-empty-bg: var(--tertiary-system-background);
+  --dash-bar-empty-border: var(--border);
+  --dash-tooltip-bg: var(--tertiary-system-background);
+  --dash-tooltip-border: var(--border);
+  --dash-tooltip-text: var(--label);
+  --dash-pill-neutral-border: var(--quaternary-system-fill);
+  --dash-shadow-color: rgba(0, 0, 0, 0.7);
+  --dash-skeleton-base: #1c1c1e;
+  --dash-skeleton-shine: #2c2c2e;
+  color-scheme: dark;
+}
+
+html.kova-dashboard-light body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+html.kova-dashboard-light .bg-\[\#f7f7f7\],
+html.kova-dashboard-light .bg-\[\#f5f5f5\] {
+  background-color: var(--background) !important;
+}
+
+html.kova-dashboard-light aside.bg-white,
+html.kova-dashboard-light header.bg-white,
+html.kova-dashboard-light .bg-white,
+html.kova-dashboard-light .bg-white\/95 {
+  background-color: var(--surface) !important;
+}
+
+html.kova-dashboard-light .bg-white .bg-\[\#f7f7f7\],
+html.kova-dashboard-light header .bg-\[\#f7f7f7\],
+html.kova-dashboard-light aside .bg-\[\#f7f7f7\],
+html.kova-dashboard-light section .bg-\[\#f7f7f7\],
+html.kova-dashboard-light .bg-\[\#fafafa\],
+html.kova-dashboard-light .bg-\[\#f9f9f9\],
+html.kova-dashboard-light .bg-\[\#f9f9fb\],
+html.kova-dashboard-light .bg-\[\#f4f4f4\],
+html.kova-dashboard-light .bg-\[\#f3f3f3\],
+html.kova-dashboard-light .bg-\[\#f2f3f5\],
+html.kova-dashboard-light .bg-\[\#f2f2f7\],
+html.kova-dashboard-light .bg-\[\#f1f1f1\] {
+  background-color: var(--muted) !important;
+}
+
+html.kova-dashboard-light .bg-\[\#f0f0f0\],
+html.kova-dashboard-light .bg-\[\#EFEFEF\],
+html.kova-dashboard-light .bg-\[\#eeeeee\],
+html.kova-dashboard-light .bg-\[\#ececec\],
+html.kova-dashboard-light .bg-\[\#ebebeb\] {
+  background-color: var(--surface-secondary) !important;
+}
+
+html.kova-dashboard-light .hover\:bg-\[\#fafafa\]:hover,
+html.kova-dashboard-light .hover\:bg-\[\#f7f7f7\]:hover {
+  background-color: var(--muted) !important;
+}
+
+html.kova-dashboard-light .hover\:bg-\[\#f4f4f4\]:hover,
+html.kova-dashboard-light .hover\:bg-\[\#f0f0f0\]:hover {
+  background-color: var(--surface-secondary) !important;
+}
+
+html.kova-dashboard-light .focus-within\:bg-white:focus-within,
+html.kova-dashboard-light .focus\:bg-white:focus {
+  background-color: var(--surface) !important;
+}
+
+html.kova-dashboard-light .border-\[\#ececec\],
+html.kova-dashboard-light .border-\[\#e5e5e5\],
+html.kova-dashboard-light .border-\[\#dfdfe7\],
+html.kova-dashboard-light .border-\[\#f1f1f1\],
+html.kova-dashboard-light .border-\[\#f0f0f0\] {
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-light .divide-\[\#f1f1f1\] > :not(:last-child),
+html.kova-dashboard-light .divide-\[\#f2f2f2\] > :not(:last-child),
+html.kova-dashboard-light .divide-\[\#f0f0f0\] > :not(:last-child),
+html.kova-dashboard-light .divide-\[\#ececec\] > :not(:last-child) {
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-light .text-black,
+html.kova-dashboard-light .text-\[\#1c1c1c\],
+html.kova-dashboard-light .text-\[\#111111\] {
+  color: var(--foreground) !important;
+}
+
+html.kova-dashboard-light .text-\[\#8a8a8a\],
+html.kova-dashboard-light .text-\[\#979797\] {
+  color: var(--muted-foreground) !important;
+}
+
+html.kova-dashboard-light .hover\:text-black:hover {
+  color: var(--foreground) !important;
+}
+
+html.kova-dashboard-light button.bg-black,
+html.kova-dashboard-light a.bg-black {
+  background-color: var(--foreground) !important;
+  color: var(--primary-foreground) !important;
+}
+
+html.kova-dashboard-light .text-\[\#029500\],
+html.kova-dashboard-light .text-\[\#189a45\] {
+  color: var(--success) !important;
+}
+
+html.kova-dashboard-light .bg-\[\#029500\] {
+  background-color: var(--success) !important;
+}
+
+html.kova-dashboard-light .bg-\[\#e7f6e7\],
+html.kova-dashboard-light .bg-\[\#eaf7ee\],
+html.kova-dashboard-light .bg-\[\#ecfdf3\],
+html.kova-dashboard-light .bg-\[\#dcfce7\] {
+  background-color: var(--dash-green-tint) !important;
+}
+
+html.kova-dashboard-light .text-\[\#1877f2\],
+html.kova-dashboard-light .text-\[\#2563eb\] {
+  color: var(--dash-blue) !important;
+}
+
+html.kova-dashboard-light .bg-\[\#eaf3ff\],
+html.kova-dashboard-light .bg-\[\#eef4ff\] {
+  background-color: var(--dash-blue-tint) !important;
+}
+
+html.kova-dashboard-light .kova-seller-badge-green,
+html.kova-dashboard-light .kova-seller-stat-badge-green {
+  background-color: var(--dash-green-tint) !important;
+  color: var(--dash-green) !important;
+}
+
+html.kova-dashboard-light .kova-seller-badge-indigo,
+html.kova-dashboard-light .kova-seller-stat-badge-blue {
+  background-color: var(--dash-blue-tint) !important;
+  color: var(--dash-blue) !important;
+}
+
+html.kova-dashboard-light .text-\[\#e5322d\],
+html.kova-dashboard-light .text-\[\#d93025\],
+html.kova-dashboard-light .hover\:text-\[\#e5322d\]:hover {
+  color: var(--dash-red) !important;
+}
+
+html.kova-dashboard-light .bg-\[\#e5322d\],
+html.kova-dashboard-light .hover\:bg-\[\#e5322d\]:hover {
+  background-color: var(--dash-red) !important;
+}
+
+html.kova-dashboard-light .bg-\[\#fdecec\],
+html.kova-dashboard-light .bg-\[\#fff0f0\],
+html.kova-dashboard-light .bg-\[\#fff8f8\] {
+  background-color: var(--dash-red-tint) !important;
+}
+
+html.kova-dashboard-light .border-\[\#fdecec\] {
+  border-color: var(--dash-red-border) !important;
+}
+
+html.kova-dashboard-light .text-\[\#d97706\],
+html.kova-dashboard-light .text-\[\#b45309\] {
+  color: var(--dash-amber) !important;
+}
+
+html.kova-dashboard-light .bg-\[\#fef3c7\],
+html.kova-dashboard-light .bg-\[\#fffbeb\] {
+  background-color: var(--dash-amber-tint) !important;
+}
+
+html.kova-dashboard-light svg path[stroke='#029500'] {
+  stroke: var(--success);
+}
+
+html.kova-dashboard-light svg circle[fill='#029500'] {
+  fill: var(--success);
+}
+
+html.kova-dashboard-light svg line[stroke='#f1f1f1'] {
+  stroke: var(--border);
+}
+
+html.kova-dashboard-light
+  input:not([type='checkbox']):not([type='radio']):not(.bg-transparent),
+html.kova-dashboard-light select,
+html.kova-dashboard-light textarea {
+  border-color: var(--input);
+  color: var(--foreground);
+}
+
+html.kova-dashboard-light input::placeholder,
+html.kova-dashboard-light textarea::placeholder {
+  color: var(--muted-foreground);
+}
+
+html.kova-dashboard-light .kova-input-error,
+html.kova-dashboard-light input.kova-input-error,
+html.kova-dashboard-light input.kova-input-error:focus {
+  border-color: var(--destructive) !important;
+}
+
+html.kova-dashboard-light .kova-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--dash-skeleton-base) 25%,
+    var(--dash-skeleton-shine) 50%,
+    var(--dash-skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+}
+
+html.kova-dashboard-dark body {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
+html.kova-dashboard-dark .bg-\[\#f7f7f7\],
+html.kova-dashboard-dark .bg-\[\#f5f5f5\] {
+  background-color: var(--background) !important;
+}
+
+html.kova-dashboard-dark aside.bg-white,
+html.kova-dashboard-dark header.bg-white {
+  background-color: var(--surface) !important;
+}
+
+html.kova-dashboard-dark .bg-white,
+html.kova-dashboard-dark .bg-white\/95 {
+  background-color: var(--surface-elevated) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#fafafa\],
+html.kova-dashboard-dark .bg-\[\#f9f9f9\],
+html.kova-dashboard-dark .bg-\[\#f9f9fb\],
+html.kova-dashboard-dark .bg-\[\#f5f5f5\],
+html.kova-dashboard-dark .bg-\[\#f4f4f4\],
+html.kova-dashboard-dark .bg-\[\#f3f3f3\],
+html.kova-dashboard-dark .bg-\[\#f2f3f5\],
+html.kova-dashboard-dark .bg-\[\#f2f2f7\],
+html.kova-dashboard-dark .bg-\[\#f1f1f1\],
+html.kova-dashboard-dark .bg-\[\#f0f0f0\],
+html.kova-dashboard-dark .bg-\[\#EFEFEF\],
+html.kova-dashboard-dark .bg-\[\#eeeeee\],
+html.kova-dashboard-dark .bg-\[\#ececec\],
+html.kova-dashboard-dark .bg-\[\#ebebeb\],
+html.kova-dashboard-dark .bg-\[\#e8e8e8\] {
+  background-color: var(--card) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#dddddd\] {
+  background-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .bg-white .bg-\[\#f7f7f7\],
+html.kova-dashboard-dark header .bg-\[\#f7f7f7\],
+html.kova-dashboard-dark aside .bg-\[\#f7f7f7\],
+html.kova-dashboard-dark section .bg-\[\#f7f7f7\] {
+  background-color: var(--card) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#ffefe6\],
+html.kova-dashboard-dark .bg-\[\#fff6f1\],
+html.kova-dashboard-dark .bg-\[\#fff7ed\],
+html.kova-dashboard-dark .bg-\[\#fff7f2\],
+html.kova-dashboard-dark .bg-\[\#fff8f4\],
+html.kova-dashboard-dark .bg-\[\#fff9f5\],
+html.kova-dashboard-dark .bg-\[\#fffaf7\] {
+  background-color: var(--dash-primary-tint) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#e7f6e7\],
+html.kova-dashboard-dark .bg-\[\#eaf7ee\],
+html.kova-dashboard-dark .bg-\[\#ecfdf3\],
+html.kova-dashboard-dark .bg-\[\#dcfce7\],
+html.kova-dashboard-dark .bg-\[\#d5efd5\] {
+  background-color: var(--dash-green-tint) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#eaf3ff\],
+html.kova-dashboard-dark .bg-\[\#eef4ff\] {
+  background-color: var(--dash-blue-tint) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#029500\] {
+  background-color: var(--dash-green) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#fdecec\],
+html.kova-dashboard-dark .bg-\[\#fff0f0\],
+html.kova-dashboard-dark .bg-\[\#fff8f8\],
+html.kova-dashboard-dark .bg-\[\#fad8d8\] {
+  background-color: var(--dash-red-tint) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#e5322d\] {
+  background-color: var(--danger) !important;
+}
+
+html.kova-dashboard-dark button.bg-black,
+html.kova-dashboard-dark a.bg-black {
+  background-color: var(--dash-btn-solid-bg) !important;
+  color: var(--dash-btn-solid-text) !important;
+}
+
+html.kova-dashboard-dark button.bg-black:hover,
+html.kova-dashboard-dark a.bg-black:hover {
+  background-color: var(--dash-btn-solid-hover) !important;
+}
+
+html.kova-dashboard-dark .bg-black:not(button):not(a) {
+  background-color: var(--card) !important;
+  border: 1px solid var(--border);
+}
+
+html.kova-dashboard-dark .hover\:bg-\[\#fafafa\]:hover,
+html.kova-dashboard-dark .hover\:bg-\[\#f7f7f7\]:hover,
+html.kova-dashboard-dark .hover\:bg-\[\#f4f4f4\]:hover,
+html.kova-dashboard-dark .hover\:bg-\[\#f0f0f0\]:hover,
+html.kova-dashboard-dark .hover\:bg-\[\#dcdcdc\]:hover {
+  background-color: var(--dash-surface-hover) !important;
+}
+
+html.kova-dashboard-dark .hover\:bg-\[\#ffefe6\]:hover,
+html.kova-dashboard-dark .hover\:bg-\[\#ffefe6\]\/60:hover,
+html.kova-dashboard-dark .hover\:bg-\[\#ffdfcd\]:hover,
+html.kova-dashboard-dark .hover\:bg-\[\#ffe1cf\]:hover {
+  background-color: var(--dash-primary-hover) !important;
+}
+
+html.kova-dashboard-dark .hover\:bg-\[\#fdecec\]:hover,
+html.kova-dashboard-dark .hover\:bg-\[\#fff0f0\]:hover {
+  background-color: var(--dash-red-tint-hover) !important;
+}
+
+html.kova-dashboard-dark .hover\:bg-\[\#e5322d\]:hover {
+  background-color: var(--danger) !important;
+  color: var(--dash-on-primary) !important;
+}
+
+html.kova-dashboard-dark .focus-within\:bg-white:focus-within,
+html.kova-dashboard-dark .focus\:bg-white:focus {
+  background-color: var(--card) !important;
+}
+
+html.kova-dashboard-dark aside.border-\[\#ececec\],
+html.kova-dashboard-dark header.border-\[\#ececec\],
+html.kova-dashboard-dark .border-\[\#f1f1f1\],
+html.kova-dashboard-dark .border-\[\#f0f0f0\] {
+  border-color: var(--border-muted) !important;
+}
+
+html.kova-dashboard-dark .border-\[\#ececec\],
+html.kova-dashboard-dark .border-\[\#e5e5e5\],
+html.kova-dashboard-dark .border-\[\#dcdcdc\],
+html.kova-dashboard-dark .border-\[\#d4d4d4\],
+html.kova-dashboard-dark .border-\[\#dfdfe7\],
+html.kova-dashboard-dark .border-\[\#cfcfcf\],
+html.kova-dashboard-dark .border-\[\#cccccc\] {
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .border-\[\#fde1d2\],
+html.kova-dashboard-dark .border-\[\#ffd8c2\],
+html.kova-dashboard-dark .border-\[\#ffdfcd\] {
+  border-color: var(--dash-primary-border) !important;
+}
+
+html.kova-dashboard-dark .border-\[\#fdecec\] {
+  border-color: var(--dash-red-border) !important;
+}
+
+html.kova-dashboard-dark .border-white {
+  border-color: var(--surface-elevated) !important;
+}
+
+html.kova-dashboard-dark .divide-\[\#f1f1f1\] > :not(:last-child),
+html.kova-dashboard-dark .divide-\[\#f2f2f2\] > :not(:last-child),
+html.kova-dashboard-dark .divide-\[\#f0f0f0\] > :not(:last-child),
+html.kova-dashboard-dark .divide-\[\#ececec\] > :not(:last-child) {
+  border-color: var(--border-muted) !important;
+}
+
+html.kova-dashboard-dark .hover\:border-black:hover,
+html.kova-dashboard-dark .hover\:border-\[\#cccccc\]:hover {
+  border-color: var(--text-muted) !important;
+}
+
+html.kova-dashboard-dark .text-black,
+html.kova-dashboard-dark .text-\[\#1c1c1c\],
+html.kova-dashboard-dark .text-\[\#171717\],
+html.kova-dashboard-dark .text-\[\#111111\] {
+  color: var(--text-primary) !important;
+}
+
+html.kova-dashboard-dark .text-\[\#333333\],
+html.kova-dashboard-dark .text-\[\#555555\],
+html.kova-dashboard-dark .text-\[\#666666\],
+html.kova-dashboard-dark .text-\[\#6e6e6e\],
+html.kova-dashboard-dark .text-\[\#767676\] {
+  color: var(--text-secondary) !important;
+}
+
+html.kova-dashboard-dark .text-\[\#8a8a8a\],
+html.kova-dashboard-dark .text-\[\#979797\],
+html.kova-dashboard-dark .text-\[\#c5c5c5\] {
+  color: var(--text-muted) !important;
+}
+
+html.kova-dashboard-dark .hover\:text-black:hover {
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .text-\[\#029500\],
+html.kova-dashboard-dark .text-\[\#189a45\] {
+  color: var(--color-green) !important;
+}
+
+html.kova-dashboard-dark .text-\[\#1877f2\],
+html.kova-dashboard-dark .text-\[\#2563eb\] {
+  color: var(--color-blue) !important;
+}
+
+html.kova-dashboard-dark .text-\[\#e5322d\],
+html.kova-dashboard-dark .text-\[\#d93025\],
+html.kova-dashboard-dark .hover\:text-\[\#e5322d\]:hover {
+  color: var(--danger) !important;
+}
+
+html.kova-dashboard-dark svg path[stroke='#029500'] {
+  stroke: var(--success);
+}
+
+html.kova-dashboard-dark svg circle[fill='#029500'] {
+  fill: var(--success);
+}
+
+html.kova-dashboard-dark svg line[stroke='#f1f1f1'] {
+  stroke: var(--border-muted);
+}
+
+html.kova-dashboard-dark
+  input:not([type='checkbox']):not([type='radio']):not(.bg-transparent):not(
+    .kova-inline-input
+  ),
+html.kova-dashboard-dark select,
+html.kova-dashboard-dark textarea {
+  background-color: var(--secondary-system-background);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+html.kova-dashboard-dark .kova-input-error,
+html.kova-dashboard-dark input.kova-input-error,
+html.kova-dashboard-dark input.kova-input-error:focus {
+  border-color: var(--danger) !important;
+}
+
+html.kova-dashboard-dark input::placeholder,
+html.kova-dashboard-dark textarea::placeholder {
+  color: var(--placeholder-text);
+}
+
+html.kova-dashboard-dark option {
+  background-color: var(--card);
+  color: var(--text-primary);
+}
+
+html.kova-dashboard-dark .disabled\:bg-\[\#f7f7f7\]:disabled,
+html.kova-dashboard-dark input:disabled,
+html.kova-dashboard-dark select:disabled,
+html.kova-dashboard-dark textarea:disabled {
+  background-color: var(--surface) !important;
+  color: var(--text-secondary) !important;
+}
+
+html.kova-dashboard-dark .kova-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--dash-skeleton-base) 25%,
+    var(--dash-skeleton-shine) 50%,
+    var(--dash-skeleton-base) 75%
+  );
+  background-size: 200% 100%;
+}
+
+html.kova-dashboard-dark [class*='shadow-'] {
+  --tw-shadow-color: var(--dash-shadow-color);
+}
+
+html.kova-dashboard-dark .kova-stepper-circle-muted {
+  background-color: var(--color-slate-grey) !important;
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .kova-stepper-line-muted {
+  background-color: var(--color-slate-grey) !important;
+}
+
+.kova-table-frame {
+  background-color: var(--dash-surface);
+  border: 1px solid var(--dash-border);
+}
+
+.kova-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.kova-data-table thead tr {
+  background-color: var(--dash-surface-subtle);
+  border-bottom: 1px solid var(--dash-border);
+}
+
+.kova-data-table thead th {
+  padding: 11px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--dash-text-muted);
+  white-space: nowrap;
+}
+
+.kova-data-table thead th:first-child {
+  padding-left: 18px;
+}
+
+.kova-data-table thead th:last-child {
+  padding-right: 18px;
+}
+
+.kova-data-table tbody tr {
+  border-bottom: 1px solid var(--dash-border-subtle);
+  transition: background-color 140ms ease;
+}
+
+.kova-data-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.kova-data-table tbody tr:hover {
+  background-color: var(--dash-surface-hover);
+}
+
+.kova-data-table tbody tr.kova-table-row-selected {
+  background-color: var(--dash-primary-tint);
+}
+
+.kova-data-table tbody tr.kova-table-row-selected:hover {
+  background-color: var(--dash-primary-tint-strong);
+}
+
+.kova-data-table tbody td {
+  padding: 13px 14px;
+  font-size: 13px;
+  color: var(--dash-text-primary);
+  vertical-align: middle;
+}
+
+.kova-data-table tbody td:first-child {
+  padding-left: 18px;
+}
+
+.kova-data-table tbody td:last-child {
+  padding-right: 18px;
+}
+
+.kova-table-checkbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--dash-border-strong);
+  background-color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--dash-on-primary);
+  transition:
+    background-color var(--check-box) var(--check-ease),
+    border-color var(--check-box) var(--check-ease);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.kova-table-checkbox:hover {
+  border-color: var(--dash-text-faint);
+}
+
+.kova-table-checkbox:focus-visible {
+  outline: 2px solid var(--dash-primary);
+  outline-offset: 2px;
+}
+
+.kova-table-checkbox.is-checked {
+  background-color: var(--dash-primary);
+  border-color: var(--dash-primary);
+  color: var(--dash-on-primary);
+}
+
+.kova-table-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-transform: capitalize;
+}
+
+.kova-table-pill-neutral {
+  background-color: var(--dash-surface-pill);
+  color: var(--dash-text-secondary);
+  border: 1px solid var(--dash-pill-neutral-border);
+}
+
+.kova-table-pill-blue {
+  background-color: var(--dash-blue-tint);
+  color: var(--dash-blue);
+  font-weight: 600;
+}
+
+.kova-table-pill-orange {
+  background-color: var(--dash-primary-tint-strong);
+  color: var(--dash-primary-text);
+  font-weight: 600;
+}
+
+.kova-table-pill-green {
+  background-color: var(--dash-green-tint);
+  color: var(--dash-green);
+  font-weight: 600;
+}
+
+.kova-table-pill-red {
+  background-color: var(--dash-red-tint);
+  color: var(--dash-red-text);
+  font-weight: 600;
+}
+
+.kova-table-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--dash-text-primary);
+}
+
+.kova-table-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background-color: var(--dash-text-faint);
+}
+
+.kova-table-status-green .kova-table-status-dot {
+  background-color: var(--dash-green);
+}
+
+.kova-table-status-orange .kova-table-status-dot {
+  background-color: var(--dash-primary);
+}
+
+.kova-table-status-red .kova-table-status-dot {
+  background-color: var(--dash-red);
+}
+
+.kova-table-status-blue .kova-table-status-dot {
+  background-color: var(--dash-blue);
+}
+
+.kova-table-status-neutral {
+  color: var(--dash-text-muted);
+}
+
+.kova-table-status-neutral .kova-table-status-dot {
+  background-color: var(--dash-text-faint);
+}
+
+.kova-table-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.kova-table-meter-track {
+  width: 44px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--dash-bar-track);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.kova-table-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--dash-text-primary);
+  transition: width 220ms ease;
+}
+
+.kova-table-meter-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--dash-text-primary);
+}
+
+.kova-table-meter-orange .kova-table-meter-fill {
+  background-color: var(--dash-primary);
+}
+
+.kova-table-meter-red .kova-table-meter-fill {
+  background-color: var(--dash-red);
+}
+
+.kova-table-meter-red .kova-table-meter-label {
+  color: var(--dash-red-text);
+}
+
+.kova-table-meter-muted .kova-table-meter-fill {
+  background-color: var(--dash-text-faint);
+}
+
+.kova-table-meter-muted .kova-table-meter-label {
+  color: var(--dash-text-muted);
+}
+
+html.kova-dashboard-dark .kova-table-frame {
+  background-color: var(--dash-surface) !important;
+  border-color: var(--dash-border) !important;
+}
+
+html.kova-dashboard-dark .kova-data-table thead tr {
+  background-color: var(--dash-surface-subtle) !important;
+  border-bottom-color: var(--dash-border) !important;
+}
+
+html.kova-dashboard-dark .kova-data-table thead th {
+  color: var(--dash-text-muted) !important;
+}
+
+html.kova-dashboard-dark .kova-data-table tbody tr {
+  border-bottom-color: var(--dash-border-subtle) !important;
+}
+
+html.kova-dashboard-dark .kova-data-table tbody tr:hover {
+  background-color: var(--quaternary-system-fill) !important;
+}
+
+html.kova-dashboard-dark .kova-data-table tbody tr.kova-table-row-selected {
+  background-color: var(--dash-primary-tint) !important;
+}
+
+html.kova-dashboard-dark
+  .kova-data-table
+  tbody
+  tr.kova-table-row-selected:hover {
+  background-color: var(--dash-primary-tint-strong) !important;
+}
+
+html.kova-dashboard-dark .kova-data-table tbody td {
+  color: var(--dash-text-primary);
+}
+
+html.kova-dashboard-dark .kova-table-checkbox {
+  border-color: var(--dash-border-strong);
+}
+
+html.kova-dashboard-dark .kova-table-checkbox:hover {
+  border-color: var(--dash-text-primary);
+}
+
+html.kova-dashboard-dark .kova-table-checkbox.is-checked {
+  background-color: var(--dash-primary);
+  border-color: var(--dash-primary);
+  color: var(--dash-on-primary);
+}
+
+html.kova-dashboard-dark .kova-table-pill-neutral {
+  background-color: var(--dash-surface-pill) !important;
+  color: var(--dash-text-muted) !important;
+  border-color: var(--dash-pill-neutral-border) !important;
+}
+
+html.kova-dashboard-dark .kova-table-pill-blue {
+  background-color: var(--dash-blue-tint) !important;
+  color: var(--dash-blue) !important;
+}
+
+html.kova-dashboard-dark .kova-table-pill-orange {
+  background-color: var(--dash-primary-tint) !important;
+  color: var(--dash-primary-text) !important;
+}
+
+html.kova-dashboard-dark .kova-table-pill-green {
+  background-color: var(--dash-green-tint) !important;
+  color: var(--dash-green) !important;
+}
+
+html.kova-dashboard-dark .kova-table-pill-red {
+  background-color: var(--dash-red-tint) !important;
+  color: var(--dash-red) !important;
+}
+
+html.kova-dashboard-dark .kova-table-status {
+  color: var(--dash-text-primary);
+}
+
+html.kova-dashboard-dark .kova-table-status-green .kova-table-status-dot {
+  background-color: var(--dash-green);
+}
+
+html.kova-dashboard-dark .kova-table-status-blue .kova-table-status-dot {
+  background-color: var(--dash-blue);
+}
+
+html.kova-dashboard-dark .kova-table-status-neutral {
+  color: var(--dash-text-muted) !important;
+}
+
+html.kova-dashboard-dark .kova-table-status-neutral .kova-table-status-dot {
+  background-color: var(--dash-text-muted) !important;
+}
+
+html.kova-dashboard-dark .kova-table-meter-track {
+  background-color: var(--dash-surface-pill) !important;
+}
+
+html.kova-dashboard-dark .kova-table-meter-fill {
+  background-color: var(--dash-text-primary);
+}
+
+html.kova-dashboard-dark .kova-table-meter-orange .kova-table-meter-fill {
+  background-color: var(--dash-primary);
+}
+
+html.kova-dashboard-dark .kova-table-meter-red .kova-table-meter-fill {
+  background-color: var(--dash-red);
+}
+
+html.kova-dashboard-dark .kova-table-meter-red .kova-table-meter-label {
+  color: var(--dash-red);
+}
+
+html.kova-dashboard-dark .kova-table-meter-muted .kova-table-meter-fill {
+  background-color: var(--dash-text-muted);
+}
+
+html.kova-dashboard-dark .kova-table-meter-muted .kova-table-meter-label {
+  color: var(--dash-text-muted);
+}
+
+html.kova-dashboard-dark .kova-table-meter-label {
+  color: var(--dash-text-primary);
+}
+
+
+/* ==========================================================================
+   Seller Dashboard Shell & Components (.kova-seller-*) — Light & Dark Styles
+   ========================================================================== */
+
+.kova-seller-shell {
+  background-color: var(--dash-shell-bg);
+  color: var(--dash-text-primary);
+}
+
+html.kova-dashboard-light .kova-seller-shell {
+  background-color: var(--dash-shell-bg) !important;
+  color: var(--dash-text-primary) !important;
+}
+
+html.kova-dashboard-light .kova-seller-shell .kova-seller-sidebar-mobile {
+  background-color: var(--dash-sidebar-mobile-bg) !important;
+  border-color: var(--dash-border) !important;
+}
+
+html.kova-dashboard-light .kova-seller-shell .kova-seller-workspace {
+  background-color: var(--dash-bg) !important;
+  border-color: var(--dash-border) !important;
+}
+
+html.kova-dashboard-light .kova-seller-shell .kova-seller-workspace-header {
+  background-color: var(--dash-bg) !important;
+  border-color: var(--dash-border) !important;
+}
+
+html.kova-dashboard-light .kova-seller-shell .kova-seller-store-card,
+html.kova-dashboard-light .kova-seller-shell .kova-seller-search-box,
+html.kova-dashboard-light .kova-seller-shell .kova-seller-nav-active,
+html.kova-dashboard-light .kova-seller-shell .kova-seller-icon-btn,
+html.kova-dashboard-light .kova-seller-stats-strip,
+html.kova-dashboard-light .kova-seller-card,
+html.kova-dashboard-light .kova-seller-table-frame,
+html.kova-dashboard-light .kova-seller-toolbar-btn,
+html.kova-dashboard-light .kova-seller-floating-bar,
+html.kova-dashboard-light .kova-seller-select,
+html.kova-dashboard-light .kova-seller-jump-input,
+html.kova-dashboard-light .kova-seller-page-nav {
+  background-color: var(--dash-surface) !important;
+}
+
+html.kova-dashboard-light .kova-seller-shell .kova-seller-icon-btn:hover,
+html.kova-dashboard-light .kova-seller-toolbar-btn:hover,
+html.kova-dashboard-light .kova-seller-page-nav:hover {
+  background-color: var(--dash-surface-hover) !important;
+}
+
+html.kova-dashboard-light .kova-seller-toolbar-btn.is-active {
+  background-color: var(--dash-primary-tint) !important;
+  border-color: var(--dash-primary) !important;
+  color: var(--dash-primary) !important;
+}
+
+html.kova-dashboard-light .kova-seller-shell .kova-seller-nav-link:hover {
+  background-color: var(--surface-secondary) !important;
+  color: var(--dash-text-primary) !important;
+}
+
+html.kova-dashboard-light .kova-donut-toggle {
+  background-color: var(--dash-bg) !important;
+  border-color: var(--dash-border) !important;
+}
+
+html.kova-dashboard-light .kova-donut-toggle-btn.is-active {
+  background-color: var(--dash-surface) !important;
+  color: var(--dash-text-primary) !important;
+}
+
+html.kova-dashboard-light .kova-seller-primary-btn {
+  background-color: var(--dash-btn-solid-bg) !important;
+  border-color: var(--dash-btn-solid-bg) !important;
+  color: var(--dash-btn-solid-text) !important;
+}
+
+html.kova-dashboard-light .kova-seller-primary-btn:hover {
+  background-color: var(--dash-btn-solid-hover) !important;
+}
+
+html.kova-dashboard-light .kova-seller-pagination-active {
+  background-color: var(--dash-primary) !important;
+  border-color: var(--dash-primary) !important;
+  color: var(--dash-on-primary) !important;
+}
+
+.kova-seller-table-frame table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.kova-seller-table-frame thead tr {
+  background-color: var(--dash-surface-subtle) !important;
+  border-bottom: 1px solid var(--dash-border) !important;
+}
+
+.kova-seller-table-frame thead th {
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--dash-text-muted);
+  white-space: nowrap;
+  border-right: 1px solid var(--dash-border-subtle);
+}
+
+.kova-seller-table-frame thead th:first-child,
+.kova-seller-table-frame tbody td:first-child {
+  padding-left: 18px;
+}
+
+.kova-seller-table-frame thead th:last-child,
+.kova-seller-table-frame tbody td:last-child {
+  border-right: none;
+  padding-right: 18px;
+}
+
+.kova-seller-bar-track {
+  background-color: var(--dash-bar-track);
+}
+
+.kova-seller-bar-fill {
+  background: linear-gradient(
+    180deg,
+    var(--dash-bar-fill-top) 0%,
+    var(--dash-bar-fill-mid) 55%,
+    var(--dash-bar-fill-bottom) 100%
+  );
+}
+
+.kova-seller-bar-empty {
+  background-color: var(--dash-bar-empty-bg);
+  border-color: var(--dash-bar-empty-border);
+}
+
+.kova-seller-bar-tooltip {
+  background-color: var(--dash-tooltip-bg);
+  border-color: var(--dash-tooltip-border);
+  color: var(--dash-tooltip-text);
+}
+
+.kova-seller-table-frame tbody tr {
+  height: 46px;
+  border-bottom: 1px solid var(--dash-border-subtle);
+  transition: background-color 140ms ease;
+}
+
+.kova-seller-table-frame tbody tr:last-child {
+  border-bottom: none;
+}
+
+.kova-seller-table-frame tbody tr:hover {
+  background-color: var(--dash-surface-hover);
+}
+
+.kova-seller-table-frame tbody tr.kova-table-row-selected {
+  background-color: var(--dash-primary-tint) !important;
+}
+
+.kova-seller-table-frame tbody tr.kova-table-row-selected:hover {
+  background-color: var(--dash-primary-tint-strong) !important;
+}
+
+.kova-seller-table-frame tbody tr.kova-table-row-selected td:first-child {
+  box-shadow: inset 3px 0 0 var(--dash-primary);
+}
+
+.kova-seller-table-frame tbody td {
+  padding: 10px 14px;
+  font-size: 13px;
+  color: var(--dash-text-primary);
+  vertical-align: middle;
+  border-right: 1px solid var(--dash-border-subtle);
+}
+
+.kova-seller-table-frame tbody td:last-child {
+  border-right: none;
+}
+
+.kova-seller-shell .kova-table-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: 1.5px solid var(--dash-border-strong);
+}
+
+.kova-seller-shell .kova-table-checkbox.is-checked {
+  background-color: var(--dash-primary) !important;
+  border-color: var(--dash-primary) !important;
+  color: var(--dash-on-primary) !important;
+}
+
+.kova-seller-jump-input::-webkit-inner-spin-button,
+.kova-seller-jump-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.kova-seller-jump-input {
+  -moz-appearance: textfield;
+}
+
+/* Dark mode overrides for Seller Shell & Portaled Seller Modals */
+html.kova-dashboard-dark .kova-seller-shell {
+  background-color: var(--color-dark-void) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-sidebar-mobile {
+  background-color: var(--color-dark-void) !important;
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-workspace {
+  background-color: var(--system-background) !important;
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-workspace-header {
+  background-color: var(--system-background) !important;
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-store-card,
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-search-box,
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-icon-btn {
+  background-color: var(--color-gluon-grey) !important;
+  border-color: var(--border) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-icon-btn:hover {
+  background-color: var(--tertiary-system-fill) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-store-avatar {
+  background-color: var(--color-liquid-lava) !important;
+  color: var(--color-snow) !important;
+  border: none !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-search-kbd {
+  background-color: var(--tertiary-system-fill) !important;
+  border-color: var(--border) !important;
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-nav-divider {
+  border-color: var(--border-muted) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-nav-link {
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-nav-link:hover {
+  background-color: var(--secondary-system-background) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-nav-active {
+  background-color: var(--secondary-system-background) !important;
+  border-color: var(--border) !important;
+  color: var(--color-snow) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-nav-badge-neutral {
+  background-color: var(--tertiary-system-fill) !important;
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-nav-badge-orange {
+  background-color: var(--dash-primary-tint-strong) !important;
+  color: var(--dash-primary-text) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-nav-badge-red {
+  background-color: var(--dash-red-tint) !important;
+  color: var(--dash-red-text) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-logout-btn {
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-seller-logout-btn:hover {
+  background-color: var(--dash-red-tint) !important;
+  color: var(--dash-red) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-stats-strip {
+  background-color: var(--color-gluon-grey) !important;
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-stats-strip > * {
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-card {
+  background-color: var(--color-gluon-grey) !important;
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-donut-track {
+  stroke: var(--tertiary-system-fill) !important;
+}
+
+html.kova-dashboard-dark .kova-gauge-track {
+  fill: var(--tertiary-system-fill) !important;
+}
+
+html.kova-dashboard-dark .kova-donut-list > * {
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-donut-row:hover,
+html.kova-dashboard-dark .kova-donut-row.is-active {
+  background-color: var(--tertiary-system-fill) !important;
+}
+
+html.kova-dashboard-dark .kova-donut-toggle {
+  background-color: var(--secondary-system-background) !important;
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-donut-toggle-btn {
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .kova-donut-toggle-btn:hover {
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-donut-toggle-btn.is-active {
+  background-color: var(--tertiary-system-fill) !important;
+  color: var(--color-snow) !important;
+  box-shadow: inset 0 0 0 1px var(--border) !important;
+}
+
+@keyframes kova-donut-pane-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kova-donut-pane {
+  animation: kova-donut-pane-in 220ms var(--ease-smooth-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kova-donut-pane {
+    animation: none !important;
+  }
+}
+
+html.kova-dashboard-dark .kova-seller-toolbar-btn {
+  background-color: var(--color-gluon-grey) !important;
+  border-color: var(--border) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-toolbar-btn:hover {
+  background-color: var(--tertiary-system-fill) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-toolbar-btn.is-active {
+  background-color: var(--dash-primary-tint) !important;
+  border-color: var(--dash-primary-border-strong) !important;
+  color: var(--dash-primary-text) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-primary-btn {
+  background-color: var(--dash-btn-solid-bg) !important;
+  border-color: var(--dash-btn-solid-bg) !important;
+  color: var(--dash-btn-solid-text) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-primary-btn:hover {
+  background-color: var(--dash-btn-solid-hover) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame {
+  background-color: var(--color-gluon-grey) !important;
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-header {
+  border-bottom-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame thead tr {
+  background-color: var(--color-gluon-grey) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame thead th {
+  color: var(--color-dusty-grey) !important;
+  border-right: 1px solid var(--border-muted) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame thead th:last-child {
+  border-right: none !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame tbody tr {
+  border-bottom: 1px solid var(--border-muted) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame tbody tr:last-child {
+  border-bottom: none !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame tbody tr:hover {
+  background-color: var(--quaternary-system-fill) !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-table-frame
+  tbody
+  tr.kova-table-row-selected {
+  background-color: var(--dash-primary-tint) !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-table-frame
+  tbody
+  tr.kova-table-row-selected:hover {
+  background-color: var(--dash-primary-tint-strong) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame tbody td {
+  color: var(--color-snow) !important;
+  border-right: 1px solid var(--border-muted) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame tbody td:last-child {
+  border-right: none !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-table-checkbox,
+html.kova-dashboard-dark .kova-table-checkbox {
+  background-color: transparent !important;
+  border-color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-table-checkbox:hover,
+html.kova-dashboard-dark .kova-table-checkbox:hover {
+  border-color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-shell .kova-table-checkbox.is-checked,
+html.kova-dashboard-dark .kova-table-checkbox.is-checked {
+  background-color: var(--color-liquid-lava) !important;
+  border-color: var(--color-liquid-lava) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-floating-bar {
+  background-color: var(--color-gluon-grey) !important;
+  border-color: var(--border) !important;
+  box-shadow: 0 12px 32px var(--dash-shadow-color) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-floating-bar input {
+  background-color: var(--tertiary-system-background) !important;
+  border-color: var(--border) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-floating-bar input:focus {
+  border-color: var(--color-liquid-lava) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-select,
+html.kova-dashboard-dark .kova-seller-jump-input,
+html.kova-dashboard-dark .kova-seller-page-nav {
+  background-color: var(--color-gluon-grey) !important;
+  border-color: var(--border) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-page-btn {
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-page-btn:hover {
+  background-color: var(--tertiary-system-fill) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-pagination-active {
+  background-color: var(--color-liquid-lava) !important;
+  border-color: var(--color-liquid-lava) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-badge-indigo {
+  background-color: var(--dash-blue-tint) !important;
+  color: var(--dash-blue) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-badge-red {
+  background-color: var(--dash-red-tint) !important;
+  color: var(--dash-red-text) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-badge-amber {
+  background-color: var(--dash-amber-tint) !important;
+  color: var(--dash-amber) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-badge-green {
+  background-color: var(--dash-green-tint) !important;
+  color: var(--dash-green) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-badge-neutral {
+  background-color: var(--tertiary-system-fill) !important;
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-stat-badge-green {
+  background-color: var(--dash-green-tint) !important;
+  color: var(--dash-green) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-stat-badge-orange {
+  background-color: var(--dash-primary-tint-strong) !important;
+  color: var(--dash-primary-text) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-stat-badge-red {
+  background-color: var(--dash-red-tint) !important;
+  color: var(--dash-red-text) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-stat-badge-blue {
+  background-color: var(--dash-blue-tint) !important;
+  color: var(--dash-blue) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-stat-badge-neutral {
+  background-color: var(--tertiary-system-fill) !important;
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .text-\[\#27272A\] {
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .text-\[\#52525B\] {
+  color: var(--secondary-label) !important;
+}
+
+html.kova-dashboard-dark .text-\[\#71717A\] {
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .text-\[\#8E8E93\],
+html.kova-dashboard-dark .text-\[\#9CA3AF\],
+html.kova-dashboard-dark .text-\[\#A1A1AA\] {
+  color: var(--color-dusty-grey) !important;
+}
+
+html.kova-dashboard-dark .text-\[\#D4D4D8\],
+html.kova-dashboard-dark .text-\[\#dfdfdf\] {
+  color: var(--quaternary-label) !important;
+}
+
+html.kova-dashboard-dark .hover\:text-\[\#111111\]:hover {
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .hover\:text-\[\#52525B\]:hover {
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#D4D4D8\] {
+  background-color: var(--tertiary-system-fill) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#E5E5E7\] {
+  background-color: var(--tertiary-system-fill) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#f1f1f4\],
+html.kova-dashboard-dark .bg-\[\#F4F4F5\],
+html.kova-dashboard-dark .bg-\[\#EFEFF2\] {
+  background-color: var(--tertiary-system-fill) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#F7F7F8\] {
+  background-color: var(--color-gluon-grey) !important;
+}
+
+html.kova-dashboard-dark .hover\:bg-\[\#F4F4F5\]:hover,
+html.kova-dashboard-dark .hover\:bg-\[\#F7F7F8\]:hover,
+html.kova-dashboard-dark .hover\:bg-\[\#EFEFF1\]:hover {
+  background-color: var(--tertiary-system-fill) !important;
+}
+
+html.kova-dashboard-dark .border-\[\#EAEAEA\],
+html.kova-dashboard-dark .border-\[\#E6E6E8\],
+html.kova-dashboard-dark .border-\[\#E5E5E7\],
+html.kova-dashboard-dark .border-\[\#E4E4E7\],
+html.kova-dashboard-dark .border-\[\#EFEFEF\],
+html.kova-dashboard-dark .border-\[\#f1f1f4\],
+html.kova-dashboard-dark .border-\[\#F1F1F4\] {
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .divide-\[\#EFEFEF\] > :not(:last-child),
+html.kova-dashboard-dark .divide-\[\#f1f1f4\] > :not(:last-child),
+html.kova-dashboard-dark .divide-\[\#F1F1F4\] > :not(:last-child) {
+  border-color: var(--border-muted) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#FAFAFB\] {
+  background-color: var(--dash-surface-subtle) !important;
+}
+
+html.kova-dashboard-dark .bg-\[\#F0F0F2\],
+html.kova-dashboard-dark .kova-seller-bar-track {
+  background-color: var(--dash-bar-track) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-bar-empty {
+  background-color: var(--dash-bar-empty-bg) !important;
+  border-color: var(--dash-bar-empty-border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-bar-tooltip {
+  background-color: var(--dash-tooltip-bg) !important;
+  border-color: var(--dash-tooltip-border) !important;
+  color: var(--dash-tooltip-text) !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-card
+  input:not([disabled]):not([type='checkbox']):not([type='radio']):not(
+    [type='range']
+  ):not(.kova-inline-input),
+html.kova-dashboard-dark .kova-seller-card select:not([disabled]),
+html.kova-dashboard-dark .kova-seller-card .kova-select-trigger:not([disabled]),
+html.kova-dashboard-dark .kova-seller-card textarea:not([disabled]) {
+  background-color: var(--tertiary-system-background) !important;
+  border-color: var(--border) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-card
+  input:not([disabled]):not([type='checkbox']):not([type='radio']):not(
+    [type='range']
+  ):not(.kova-inline-input):focus {
+  border-color: var(--color-liquid-lava) !important;
+}
+
+.kova-inline-input {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: var(--dash-text-primary);
+}
+
+html.kova-dashboard-dark .kova-inline-input {
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-light .kova-modal-fullscreen-body {
+  background-color: var(--dash-bg) !important;
+}
+
+html.kova-dashboard-dark .kova-modal-fullscreen-body {
+  background-color: var(--system-background) !important;
+}
+
+.kova-seller-table-frame.kova-flush-table {
+  border-left: 0 !important;
+  border-right: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+}
+
+.kova-seller-table-frame.kova-flush-table tbody td.kova-cell-editable {
+  padding: 0 !important;
+}
+
+.kova-seller-table-frame.kova-flush-table
+  tbody
+  td.kova-cell-editable:focus-within {
+  background-color: rgba(255, 110, 32, 0.06) !important;
+  box-shadow: inset 0 0 0 1.5px var(--brand-primary);
+}
+
+html.kova-dashboard-dark .kova-seller-section-divider {
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-flush-table {
+  border-top-color: var(--border) !important;
+  background-color: transparent !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-flush-table thead tr {
+  background-color: rgba(255, 255, 255, 0.03) !important;
+  border-bottom-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-table-frame.kova-flush-table
+  tbody
+  td.kova-cell-editable:focus-within {
+  background-color: rgba(255, 110, 32, 0.1) !important;
+  box-shadow: inset 0 0 0 1.5px var(--color-liquid-lava);
+}
+
+.kova-seller-table-frame.kova-nested-table {
+  background-color: #ffffff;
+  border-color: #e6e6e8;
+}
+
+.kova-seller-table-frame.kova-nested-table thead tr {
+  background-color: #f4f4f6 !important;
+  border-bottom-color: #e6e6e8 !important;
+}
+
+.kova-seller-table-frame.kova-nested-table tbody tr {
+  background-color: #ffffff;
+}
+
+.kova-seller-table-frame.kova-nested-table tbody tr:hover {
+  background-color: #fafafb !important;
+}
+
+.kova-seller-table-frame.kova-nested-table tbody td.kova-cell-editable {
+  padding: 0 !important;
+}
+
+.kova-seller-table-frame.kova-nested-table
+  tbody
+  td.kova-cell-editable:focus-within {
+  background-color: rgba(255, 110, 32, 0.06) !important;
+  box-shadow: inset 0 0 0 1.5px var(--brand-primary);
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-nested-table {
+  background-color: #141416 !important;
+  border-color: #2f2f34 !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-nested-table thead tr {
+  background-color: #202024 !important;
+  border-bottom-color: #2f2f34 !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-nested-table thead th {
+  border-right-color: #2f2f34 !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-nested-table tbody tr {
+  background-color: #141416 !important;
+  border-bottom-color: #26262b !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-table-frame.kova-nested-table
+  tbody
+  tr:hover {
+  background-color: #1a1a1f !important;
+}
+
+html.kova-dashboard-dark .kova-seller-table-frame.kova-nested-table tbody td {
+  border-right-color: #26262b !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-table-frame.kova-nested-table
+  tbody
+  td.kova-cell-editable:focus-within {
+  background-color: rgba(255, 110, 32, 0.1) !important;
+  box-shadow: inset 0 0 0 1.5px var(--color-liquid-lava);
+}
+
+.kova-chip-bar {
+  background-color: #ffffff;
+  border: 1px solid #e6e6e8;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.kova-chip-bar:focus-within {
+  border-color: var(--brand-primary) !important;
+  box-shadow: 0 0 0 3px rgba(255, 110, 32, 0.12);
+}
+
+html.kova-dashboard-dark .kova-chip-bar {
+  background-color: var(--tertiary-system-background) !important;
+  border-color: var(--border) !important;
+}
+
+html.kova-dashboard-dark .kova-chip-bar:focus-within {
+  border-color: var(--color-liquid-lava) !important;
+}
+
+html.kova-dashboard-dark
+  .kova-seller-card
+  input.kova-input-error:not([disabled]),
+html.kova-dashboard-dark
+  .kova-seller-card
+  input.kova-input-error:not([disabled]):focus {
+  border-color: var(--danger) !important;
+}
+
+html.kova-dashboard-dark .border-\[\#e5322d\]\/30,
+html.kova-dashboard-dark .border-\[\#e5322d\]\/35,
+html.kova-dashboard-dark .border-\[\#e5322d\]\/20 {
+  border-color: var(--dash-red-border) !important;
+}
+
+
+html.kova-dashboard-dark .kova-select-trigger {
+  background-color: var(--color-gluon-grey) !important;
+  border-color: var(--border) !important;
+  color: var(--color-snow) !important;
+}
+
+html.kova-dashboard-dark .kova-select-trigger[data-open='true'] {
+  border-color: var(--color-liquid-lava) !important;
+}
+
+html.kova-dashboard-dark .kova-select-menu {
+  background-color: var(--color-gluon-grey);
+  border-color: var(--border);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+  color: var(--color-snow);
+}
+
+html.kova-dashboard-dark .kova-select-option {
+  color: var(--color-snow);
+}
+
+html.kova-dashboard-dark .kova-select-option:hover:not([disabled]),
+html.kova-dashboard-dark
+  .kova-select-option[data-highlighted='true']:not([disabled]) {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+html.kova-dashboard-dark .kova-select-option[data-selected='true'] {
+  background-color: rgba(255, 110, 32, 0.16);
+  color: #ff8547;
+}
+

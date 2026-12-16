@@ -877,7 +877,7 @@ export function SellerVariantBuilder({
                     }
                   : { left: 0, right: 0 }
               }
-              className="fixed bottom-[20px] z-[70] pointer-events-none flex justify-center px-3"
+              className="fixed bottom-[20px] z-[75] pointer-events-none flex justify-center px-3"
             >
               <SellerFloatingBar
                 count={validSelectedKeys.length}

@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type CSSProperties,
-} from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { FigmaIcon, type FigmaIconName } from '../../components/FigmaIcon';
 import { ProductCard } from '../../components/ProductCard';
@@ -12,6 +6,7 @@ import { ProductGridSkeleton, Skeleton } from '../../components/Skeleton';
 import { useClientDrawer } from '../../context/ClientDrawerContext';
 import { useStore } from '../../context/StoreContext';
 import type { Category } from '../../types/marketplace';
+import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 
 const PER_PAGE = 20;
 
@@ -99,27 +94,8 @@ export function CatalogPage({ mode }: CatalogPageProps) {
 
   const [desktopFilterOpen, setDesktopFilterOpen] = useState(true);
   const [lastLocationKey, setLastLocationKey] = useState(location.key);
-  const [mobileHeaderBottom, setMobileHeaderBottom] = useState(53);
 
-  useEffect(() => {
-    const syncHeaderBottom = () => {
-      const headerEl = document.querySelector<HTMLElement>(
-        'header[data-kova-header="true"]',
-      );
-      if (!headerEl) return;
-      const bottom = Math.max(0, Math.round(headerEl.getBoundingClientRect().bottom));
-      setMobileHeaderBottom(bottom);
-    };
-    syncHeaderBottom();
-    const rafId = requestAnimationFrame(syncHeaderBottom);
-    window.addEventListener('scroll', syncHeaderBottom, { passive: true });
-    window.addEventListener('resize', syncHeaderBottom, { passive: true });
-    return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', syncHeaderBottom);
-      window.removeEventListener('resize', syncHeaderBottom);
-    };
-  }, [mobileCatalogFilterOpen, location.pathname]);
+  useBodyScrollLock(mobileCatalogFilterOpen);
 
   const fromFilterBar = Boolean(
     (location.state as { fromFilterBar?: boolean } | null)?.fromFilterBar,
@@ -135,9 +111,15 @@ export function CatalogPage({ mode }: CatalogPageProps) {
   useEffect(() => {
     if (!mobileCatalogFilterOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMobileCatalogFilterOpen(false);
+      if (e.key !== 'Escape') return;
+      if (
+        document.getElementById('kova-confirm-delete-title') ||
+        document.querySelector('[data-khqr-modal="true"]') ||
+        document.querySelector('[data-kova-modal="true"]')
+      ) {
+        return;
       }
+      setMobileCatalogFilterOpen(false);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -572,7 +554,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-y-auto kova-thin-scrollbar px-4 sm:px-5 py-4 flex flex-col gap-4">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain kova-thin-scrollbar px-4 sm:px-5 py-4 flex flex-col gap-4">
         {activeFilterChips.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pb-2.5 border-b border-[#f0f0f0]">
             {activeFilterChips.map((chip) => (
@@ -789,15 +771,18 @@ export function CatalogPage({ mode }: CatalogPageProps) {
         )}
       </button>
 
+      {mobileCatalogFilterOpen && (
+        <div
+          role="presentation"
+          onClick={() => setMobileCatalogFilterOpen(false)}
+          className="lg:hidden fixed inset-0 z-[60] bg-black/45 backdrop-blur-[3px] touch-none cursor-pointer"
+        />
+      )}
+
       <aside
         aria-label="Catalog filters"
         aria-hidden={!mobileCatalogFilterOpen}
-        style={
-          {
-            '--kova-header-bottom': `${mobileHeaderBottom}px`,
-          } as CSSProperties
-        }
-        className={`t-catalog-panel lg:hidden fixed left-0 top-[var(--kova-header-bottom,53px)] z-30 w-[min(292px,82vw)] h-[calc(100dvh-var(--kova-header-bottom,53px)-53px-env(safe-area-inset-bottom))] md:h-[calc(100dvh-var(--kova-header-bottom,57px))] overflow-hidden bg-white border border-l-0 border-[#ececec] rounded-r-[24px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex flex-col ${
+        className={`t-catalog-panel lg:hidden fixed inset-y-0 left-0 z-[61] w-[min(310px,86vw)] h-[100dvh] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] overflow-hidden bg-white border-r border-[#ececec] rounded-r-[24px] shadow-[0_16px_48px_rgba(0,0,0,0.22)] flex flex-col overscroll-contain ${
           mobileCatalogFilterOpen
             ? 'is-open translate-x-0 opacity-100 pointer-events-auto'
             : '-translate-x-full opacity-0 pointer-events-none'
@@ -809,7 +794,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
       <aside
         aria-label="Catalog filters"
         aria-hidden={!desktopFilterOpen}
-        className={`t-catalog-panel hidden lg:flex fixed left-0 top-[67px] z-40 w-[320px] max-h-[calc(100vh-77px)] overflow-hidden bg-white border border-l-0 border-[#ececec] rounded-r-[24px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex-col ${
+        className={`t-catalog-panel hidden lg:flex fixed left-0 top-[67px] z-40 w-[320px] max-h-[calc(100vh-77px)] overflow-hidden bg-white border border-l-0 border-[#ececec] rounded-r-[24px] shadow-[0_8px_28px_rgba(0,0,0,0.08)] flex flex-col overscroll-contain ${
           desktopFilterOpen
             ? 'is-open translate-x-0 opacity-100 pointer-events-auto'
             : '-translate-x-full opacity-0 pointer-events-none'
@@ -820,20 +805,9 @@ export function CatalogPage({ mode }: CatalogPageProps) {
 
       <div
         className={`t-catalog-push relative w-full ${
-          mobileCatalogFilterOpen || desktopFilterOpen ? 'is-open' : ''
-        } ${
-          mobileCatalogFilterOpen
-            ? 'translate-x-[min(300px,calc(82vw+8px))] lg:translate-x-0'
-            : 'translate-x-0'
-        } ${desktopFilterOpen ? 'lg:pl-[274px]' : 'lg:pl-0'}`}
+          desktopFilterOpen ? 'is-open lg:pl-[274px]' : 'lg:pl-0'
+        }`}
       >
-        {mobileCatalogFilterOpen && (
-          <div
-            aria-hidden="true"
-            onClick={() => setMobileCatalogFilterOpen(false)}
-            className="lg:hidden absolute inset-0 z-10 cursor-pointer"
-          />
-        )}
         <div className="flex-1 min-w-0 flex flex-col gap-1.5 md:gap-2.5">
           {isInitialLoading ? (
             <ProductGridSkeleton

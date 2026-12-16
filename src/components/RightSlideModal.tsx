@@ -12,17 +12,6 @@ import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
 const EXIT_DURATION_MS = 180;
 
-function measureHeaderBottom(): number {
-  if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return 0;
-  }
-  const header = document.querySelector<HTMLElement>(
-    'header[data-kova-header="true"]',
-  );
-  if (!header) return 0;
-  return Math.max(0, Math.round(header.getBoundingClientRect().bottom));
-}
-
 interface RightSlideModalProps {
   open: boolean;
   onClose: () => void;
@@ -80,9 +69,6 @@ export function RightSlideModal({
     open,
     EXIT_DURATION_MS,
   );
-  const [topOffset, setTopOffset] = useState<number>(() =>
-    measureHeaderBottom(),
-  );
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const [dragPanelWidth, setDragPanelWidth] = useState(440);
   const [isDragging, setIsDragging] = useState(false);
@@ -96,22 +82,7 @@ export function RightSlideModal({
     blocked: boolean;
   } | null>(null);
 
-  useBodyScrollLock(shouldRender);
-
-  useEffect(() => {
-    if (!shouldRender) return;
-    const syncOffset = () => {
-      setTopOffset(measureHeaderBottom());
-    };
-    const raf = window.requestAnimationFrame(syncOffset);
-    window.addEventListener('resize', syncOffset);
-    window.addEventListener('scroll', syncOffset, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(raf);
-      window.removeEventListener('resize', syncOffset);
-      window.removeEventListener('scroll', syncOffset);
-    };
-  }, [shouldRender]);
+  useBodyScrollLock(open);
 
   useEffect(() => {
     const raf = window.requestAnimationFrame(() => {
@@ -209,8 +180,7 @@ export function RightSlideModal({
 
   return createPortal(
     <div
-      style={{ top: `${topOffset}px` }}
-      className={`fixed inset-x-0 bottom-0 z-[45] flex justify-end overflow-hidden ${
+      className={`fixed inset-0 z-[65] flex justify-end overflow-hidden ${
         !open ? 'pointer-events-none' : ''
       }`}
       role="dialog"
@@ -225,7 +195,7 @@ export function RightSlideModal({
             ? { opacity: dragBackdropOpacity }
             : undefined
         }
-        className={`absolute inset-0 bg-black/45 backdrop-blur-[3px] touch-none ${
+        className={`fixed inset-0 bg-black/45 backdrop-blur-[3px] touch-none ${
           isDragging
             ? 'transition-none'
             : `t-panel-backdrop ${isOpen ? 'is-open' : ''}`

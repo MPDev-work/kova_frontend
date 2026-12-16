@@ -497,6 +497,7 @@ function KhqrModalContent({
   }, [statusTone]);
 
   useEffect(() => {
+    if (isClosing) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || cancelling) return;
       if (statusTone === 'paid') {
@@ -508,6 +509,7 @@ function KhqrModalContent({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    isClosing,
     onClose,
     allowBackdropClose,
     statusTone,
@@ -816,21 +818,24 @@ function KhqrModalContent({
 
     return (
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="KHQR payment receipt"
         data-khqr-modal="true"
-        className={`fixed inset-0 z-[70] overflow-y-auto flex flex-col px-3.5 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${
+        className={`fixed inset-0 z-[75] overflow-hidden flex items-center justify-center px-3.5 sm:px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${
           isClosing ? 'pointer-events-none' : ''
         }`}
       >
         <div
           role="presentation"
-          className={`t-modal-backdrop fixed inset-0 bg-black/60 backdrop-blur-[4px] ${
+          className={`t-modal-backdrop fixed inset-0 bg-black/60 backdrop-blur-[4px] touch-none ${
             isOpen ? 'is-open' : ''
           } ${isClosing ? 'is-closing' : ''}`}
         />
         <div
           className={`t-modal ${isOpen ? 'is-open' : ''} ${
             isClosing ? 'is-closing' : ''
-          } relative z-10 w-full max-w-[364px] sm:max-w-[392px] mx-auto my-auto drop-shadow-[0_20px_50px_rgba(0,0,0,0.32)]`}
+          } relative z-10 w-full max-w-[364px] sm:max-w-[392px] max-h-full overflow-y-auto overscroll-contain no-scrollbar mx-auto my-auto drop-shadow-[0_20px_50px_rgba(0,0,0,0.32)]`}
         >
           <div className="rounded-t-[22px] sm:rounded-t-[24px] overflow-hidden">
             <div className="bg-white px-4 sm:px-6 pt-6 sm:pt-8 pb-5 sm:pb-6 flex flex-col items-center text-center">
@@ -981,8 +986,11 @@ function KhqrModalContent({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="KHQR payment"
       data-khqr-modal="true"
-      className={`fixed inset-0 z-[70] overflow-y-auto flex flex-col px-3.5 sm:px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${
+      className={`fixed inset-0 z-[75] overflow-hidden flex items-center justify-center px-3.5 sm:px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] ${
         isClosing ? 'pointer-events-none' : ''
       }`}
       onClick={(e) => {
@@ -998,7 +1006,7 @@ function KhqrModalContent({
             onClose();
           }
         }}
-        className={`t-modal-backdrop fixed inset-0 bg-black/55 backdrop-blur-[4px] ${
+        className={`t-modal-backdrop fixed inset-0 bg-black/55 backdrop-blur-[4px] touch-none ${
           isOpen ? 'is-open' : ''
         } ${isClosing ? 'is-closing' : ''}`}
       />
@@ -1009,7 +1017,7 @@ function KhqrModalContent({
           isTimeoutState
             ? 'max-w-[460px]'
             : 'max-w-[420px] sm:max-w-[440px] lg:max-w-[740px]'
-        } bg-white rounded-[22px] sm:rounded-[24px] shadow-[0_24px_64px_rgba(0,0,0,0.22)] px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9 mx-auto my-auto`}
+        } max-h-full overflow-y-auto overscroll-contain bg-white rounded-[22px] sm:rounded-[24px] shadow-[0_24px_64px_rgba(0,0,0,0.22)] px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9 mx-auto my-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         {isTimeoutState ? (

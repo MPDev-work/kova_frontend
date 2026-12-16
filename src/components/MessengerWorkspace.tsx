@@ -2032,7 +2032,7 @@ export function MessengerWorkspace({
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto px-2 pb-3 flex flex-col gap-0.5">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-2 pb-3 flex flex-col gap-0.5">
           {loadingList ? (
             <div className="py-12 text-center text-[13px] text-[#8a8a8a]">
               Loading chats...
