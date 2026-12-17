@@ -983,6 +983,28 @@ export function MyOrdersPage() {
           showToast('Payment timed out. Awaiting payment.');
           void refreshOrders();
         }}
+        onRetry={async () => {
+          if (activeKhqrOrderId === null) {
+            throw new Error('Unable to locate this order for retry.');
+          }
+          const freshOrder = await orderApi.getOrderKhqr(
+            activeKhqrOrderId,
+            true,
+          );
+          const payable = freshOrder.children.filter(
+            (c) => c.khqr?.khqr_payload && c.khqr.payment_status !== 'successful',
+          );
+          if (payable.length === 0) {
+            throw new Error('No pending KHQR payment found for this order.');
+          }
+          setCancelledKhqrOrderIds((prev) => {
+            const next = { ...prev };
+            delete next[activeKhqrOrderId];
+            return next;
+          });
+          setKhqrOrders(payable);
+          void refreshOrders();
+        }}
         onAllPaid={() => {
           setActiveKhqrOrderId(null);
           setKhqrOrders([]);
@@ -1452,6 +1474,22 @@ export function OrderDetailsPage() {
                 showToast('Unable to refresh order status right now.');
               });
           }
+        }}
+        onRetry={async () => {
+          if (!order) {
+            throw new Error('Unable to locate this order for retry.');
+          }
+          const freshOrder = await orderApi.getOrderKhqr(order.id, true);
+          const payable = freshOrder.children.filter(
+            (c) => c.khqr?.khqr_payload && c.khqr.payment_status !== 'successful',
+          );
+          if (payable.length === 0) {
+            throw new Error('No pending KHQR payment found for this order.');
+          }
+          setRestartTimeoutOnReopen(false);
+          setOrder(freshOrder);
+          setKhqrOrders(payable);
+          void refreshOrders();
         }}
         onAllPaid={() => {
           setRestartTimeoutOnReopen(false);

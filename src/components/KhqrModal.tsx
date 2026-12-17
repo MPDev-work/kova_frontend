@@ -328,6 +328,7 @@ interface KhqrModalProps {
   onClose: () => void;
   onCancel?: () => Promise<void> | void;
   onTimeout?: (orderNumber?: string) => void;
+  onRetry?: (orderNumber?: string) => Promise<void> | void;
   onAllPaid: (orderNumber?: string) => void;
   allowBackdropClose?: boolean;
 }
@@ -338,11 +339,18 @@ export function KhqrModal({
   onClose,
   onCancel,
   onTimeout,
+  onRetry,
   onAllPaid,
   allowBackdropClose = true,
 }: KhqrModalProps) {
   const payableOrders = useMemo(
-    () => storeOrders.filter((o) => Boolean(o.khqr?.khqr_payload)),
+    () =>
+      storeOrders.filter(
+        (o) =>
+          Boolean(o.khqr?.khqr_payload) &&
+          o.payment_status !== 'paid' &&
+          o.khqr?.payment_status !== 'successful',
+      ),
     [storeOrders],
   );
   const isVisible = open && payableOrders.length > 0;
@@ -367,6 +375,7 @@ export function KhqrModal({
       onClose={onClose}
       onCancel={onCancel}
       onTimeout={onTimeout}
+      onRetry={onRetry}
       onAllPaid={onAllPaid}
       allowBackdropClose={allowBackdropClose}
     />,
@@ -381,6 +390,7 @@ function KhqrModalContent({
   onClose,
   onCancel,
   onTimeout,
+  onRetry,
   onAllPaid,
   allowBackdropClose,
 }: {
@@ -390,6 +400,7 @@ function KhqrModalContent({
   onClose: () => void;
   onCancel?: () => Promise<void> | void;
   onTimeout?: (orderNumber?: string) => void;
+  onRetry?: (orderNumber?: string) => Promise<void> | void;
   onAllPaid: (orderNumber?: string) => void;
   allowBackdropClose: boolean;
 }) {
@@ -409,20 +420,31 @@ function KhqrModalContent({
   const [downloadedBillNumber, setDownloadedBillNumber] = useState<
     string | null
   >(null);
+  const [retrying, setRetrying] = useState(false);
+  const [retryError, setRetryError] = useState('');
+  const [timeoutOrderSaved, setTimeoutOrderSaved] = useState(true);
+  const [serverExpiresMap, setServerExpiresMap] = useState<
+    Record<string, number>
+  >({});
   const [nowTs, setNowTs] = useState(() => Date.now());
 
   const inFlightRef = useRef(false);
   const completedRef = useRef(false);
   const timeoutHandledRef = useRef(false);
+  const finalCheckRetriesRef = useRef(0);
+  const finalRetryTimerRef = useRef<number | null>(null);
   const timedOutOrderRef = useRef<string | undefined>(undefined);
   const confirmedOrderRef = useRef<string | undefined>(undefined);
   const downloadFeedbackTimerRef = useRef<number | null>(null);
-  const timeoutRedirectTimerRef = useRef<number | null>(null);
   const activeBillRef = useRef<string>('');
   const mountedRef = useRef(true);
 
   const currentOrder = payableOrders[activeIndex] || payableOrders[0];
   const khqr = currentOrder.khqr!;
+  const isCurrentOrderPaid =
+    Boolean(paidMap[khqr.bill_number]) ||
+    currentOrder.payment_status === 'paid' ||
+    khqr.payment_status === 'successful';
   const currency =
     (khqr.currency || 'USD').toUpperCase() === 'KHR' ? 'KHR' : 'USD';
   const currencySymbol = currency === 'KHR' ? '៛' : '$';
@@ -439,7 +461,8 @@ function KhqrModalContent({
     });
   }, [khqr.amount, currency]);
 
-  const expiresMs = khqr.expires_at ? new Date(khqr.expires_at).getTime() : 0;
+  const rawExpiresMs = khqr.expires_at ? new Date(khqr.expires_at).getTime() : 0;
+  const expiresMs = serverExpiresMap[khqr.bill_number] ?? rawExpiresMs;
   const secondsLeft =
     expiresMs > 0 ? Math.max(0, Math.floor((expiresMs - nowTs) / 1000)) : 0;
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
@@ -518,28 +541,46 @@ function KhqrModalContent({
   ]);
 
   const triggerTimeoutState = useCallback(
-    (timedOutOrderNumber?: string) => {
+    (
+      timedOutOrderNumber?: string,
+      options?: { orderSaved?: boolean; message?: string },
+    ) => {
       if (timeoutHandledRef.current || completedRef.current) return;
       timeoutHandledRef.current = true;
       timedOutOrderRef.current = timedOutOrderNumber;
+      const orderSaved = options?.orderSaved ?? true;
+      setTimeoutOrderSaved(orderSaved);
       setStatusTone('timeout');
       setStatusMessage(
-        'Payment timed out. Your order has been saved as Awaiting Payment.',
+        options?.message ||
+          (orderSaved
+            ? 'Payment timed out. Your order has been saved as Awaiting Payment.'
+            : 'Payment timed out and your order could not be saved because some items are no longer available. Please return to checkout.'),
       );
-      if (onTimeout) {
-        if (timeoutRedirectTimerRef.current !== null) {
-          window.clearTimeout(timeoutRedirectTimerRef.current);
-        }
-        timeoutRedirectTimerRef.current = window.setTimeout(() => {
-          timeoutRedirectTimerRef.current = null;
-          if (mountedRef.current) {
-            onTimeout(timedOutOrderNumber);
-          }
-        }, 2000);
-      }
     },
-    [onTimeout],
+    [],
   );
+
+  const handleRetryPayment = useCallback(async () => {
+    if (!onRetry || retrying) return;
+    setRetrying(true);
+    setRetryError('');
+    try {
+      await onRetry(timedOutOrderRef.current);
+    } catch (err) {
+      if (mountedRef.current) {
+        setRetryError(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Unable to generate a new KHQR right now. Please try again.',
+        );
+      }
+    } finally {
+      if (mountedRef.current) {
+        setRetrying(false);
+      }
+    }
+  }, [onRetry, retrying]);
 
   const checkStatus = useCallback(
     async (isFinalTimeoutCheck = false) => {
@@ -605,6 +646,42 @@ function KhqrModalContent({
           return;
         }
 
+        if (
+          res.data.payment_status === 'pending' &&
+          typeof res.data.seconds_remaining === 'number'
+        ) {
+          const remaining = Math.max(0, Math.floor(res.data.seconds_remaining));
+          if (remaining > 0) {
+            finalCheckRetriesRef.current = 0;
+            const syncedExpiry = Date.now() + remaining * 1000;
+            setServerExpiresMap((prev) => ({
+              ...prev,
+              [targetBill]: syncedExpiry,
+            }));
+            setNowTs(Date.now());
+            return;
+          }
+
+          // Server is at the exact 0s boundary; re-poll shortly so backend returns authoritative 410 + order_number.
+          if (isFinalTimeoutCheck && activeBillRef.current === targetBill) {
+            if (finalCheckRetriesRef.current < 2) {
+              finalCheckRetriesRef.current += 1;
+              if (finalRetryTimerRef.current !== null) {
+                window.clearTimeout(finalRetryTimerRef.current);
+              }
+              finalRetryTimerRef.current = window.setTimeout(() => {
+                finalRetryTimerRef.current = null;
+                if (mountedRef.current) {
+                  void checkStatusRef.current(true);
+                }
+              }, 1200);
+              return;
+            }
+            triggerTimeoutState();
+          }
+          return;
+        }
+
         if (isFinalTimeoutCheck && activeBillRef.current === targetBill) {
           triggerTimeoutState();
         }
@@ -620,11 +697,28 @@ function KhqrModalContent({
               : typeof errPayload?.order_number === 'string'
                 ? errPayload.order_number
                 : undefined;
+          const orderSaved = errPayload?.order_saved !== false;
           if (activeBillRef.current === targetBill) {
-            triggerTimeoutState(timedOutOrderNumber);
+            triggerTimeoutState(timedOutOrderNumber, {
+              orderSaved,
+              message: err.message || undefined,
+            });
           }
         } else if (isFinalTimeoutCheck && activeBillRef.current === targetBill) {
-          triggerTimeoutState();
+          if (finalCheckRetriesRef.current < 2) {
+            finalCheckRetriesRef.current += 1;
+            if (finalRetryTimerRef.current !== null) {
+              window.clearTimeout(finalRetryTimerRef.current);
+            }
+            finalRetryTimerRef.current = window.setTimeout(() => {
+              finalRetryTimerRef.current = null;
+              if (mountedRef.current) {
+                void checkStatusRef.current(true);
+              }
+            }, 1500);
+          } else {
+            triggerTimeoutState();
+          }
         }
       } finally {
         inFlightRef.current = false;
@@ -669,8 +763,8 @@ function KhqrModalContent({
       void checkStatusRef.current(false);
     };
 
-    const initialTimer = window.setTimeout(triggerCheck, 5000);
-    const poll = window.setInterval(triggerCheck, 6000);
+    const initialTimer = window.setTimeout(triggerCheck, 4000);
+    const poll = window.setInterval(triggerCheck, 4000);
     const onFocus = () => {
       if (!stopped) void checkStatusRef.current(false);
     };
@@ -691,7 +785,15 @@ function KhqrModalContent({
   }, [statusTone]);
 
   const qrMatrix = useMemo(() => {
-    if (!khqr.khqr_payload || !khqr.khqr_payload.trim()) return null;
+    if (
+      isCurrentOrderPaid ||
+      statusTone === 'paid' ||
+      statusTone === 'timeout' ||
+      !khqr.khqr_payload ||
+      !khqr.khqr_payload.trim()
+    ) {
+      return null;
+    }
     try {
       const qr = QRCode.create(khqr.khqr_payload, { errorCorrectionLevel: 'M' });
       const size = qr.modules.size;
@@ -708,7 +810,7 @@ function KhqrModalContent({
     } catch {
       return null;
     }
-  }, [khqr.khqr_payload]);
+  }, [khqr.khqr_payload, isCurrentOrderPaid, statusTone]);
 
   const downloadedKhqr = downloadedBillNumber === khqr.bill_number;
 
@@ -720,15 +822,23 @@ function KhqrModalContent({
         window.clearTimeout(downloadFeedbackTimerRef.current);
         downloadFeedbackTimerRef.current = null;
       }
-      if (timeoutRedirectTimerRef.current !== null) {
-        window.clearTimeout(timeoutRedirectTimerRef.current);
-        timeoutRedirectTimerRef.current = null;
+      if (finalRetryTimerRef.current !== null) {
+        window.clearTimeout(finalRetryTimerRef.current);
+        finalRetryTimerRef.current = null;
       }
     };
   }, []);
 
   const handleDownloadKhqr = useCallback(async () => {
-    if (downloadingKhqr || cancelling || !qrMatrix) return;
+    if (
+      downloadingKhqr ||
+      cancelling ||
+      isCurrentOrderPaid ||
+      statusTone === 'paid' ||
+      !qrMatrix
+    ) {
+      return;
+    }
     setDownloadingKhqr(true);
     try {
       const blob = await renderKhqrCardPngBlob({
@@ -776,6 +886,8 @@ function KhqrModalContent({
   }, [
     downloadingKhqr,
     cancelling,
+    isCurrentOrderPaid,
+    statusTone,
     qrMatrix,
     merchantName,
     formattedAmount,
@@ -1027,7 +1139,7 @@ function KhqrModalContent({
             </div>
 
             <span className="mt-5 px-3.5 py-1 rounded-full bg-[#ffefe6] text-[#ff6e20] text-[12px] font-semibold">
-              Awaiting Payment
+              {timeoutOrderSaved ? 'Awaiting Payment' : 'Session Expired'}
             </span>
 
             <h3 className="mt-3 text-[22px] font-bold text-[#111111] tracking-[-0.015em]">
@@ -1036,26 +1148,46 @@ function KhqrModalContent({
 
             <p className="mt-2.5 text-[13.5px] text-[#767676] leading-[1.55] max-w-[320px]">
               {statusMessage ||
-                'Your order is saved as Awaiting Payment. You can resume KHQR payment anytime from your orders.'}
+                'Your order is saved as Awaiting Payment. Generate a fresh QR to try again, or view the order anytime.'}
             </p>
 
-            <button
-              type="button"
-              onClick={() => {
-                if (timeoutRedirectTimerRef.current !== null) {
-                  window.clearTimeout(timeoutRedirectTimerRef.current);
-                  timeoutRedirectTimerRef.current = null;
-                }
-                if (onTimeout) {
-                  onTimeout(timedOutOrderRef.current);
-                } else {
-                  onClose();
-                }
-              }}
-              className="mt-6 px-8 py-2.5 rounded-full bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
-            >
-              View Order
-            </button>
+            {retryError && (
+              <p className="mt-3 text-[12.5px] font-medium text-[#E1232E] max-w-[320px]">
+                {retryError}
+              </p>
+            )}
+
+            <div className="mt-6 w-full max-w-[260px] flex flex-col items-center gap-2.5">
+              {onRetry && timeoutOrderSaved && (
+                <button
+                  type="button"
+                  disabled={retrying}
+                  onClick={() => void handleRetryPayment()}
+                  className="w-full min-h-[44px] px-6 py-2.5 rounded-full bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
+                >
+                  {retrying ? 'Generating New KHQR...' : 'Try Again — New KHQR'}
+                </button>
+              )}
+
+              <button
+                type="button"
+                disabled={retrying}
+                onClick={() => {
+                  if (timeoutOrderSaved && onTimeout) {
+                    onTimeout(timedOutOrderRef.current);
+                  } else {
+                    onClose();
+                  }
+                }}
+                className={`w-full min-h-[44px] px-8 py-2.5 rounded-full text-[13.5px] font-semibold transition-colors cursor-pointer disabled:opacity-60 ${
+                  onRetry && timeoutOrderSaved
+                    ? 'border border-[#E2E2E2] bg-white hover:bg-[#F7F7F7] text-[#333333]'
+                    : 'bg-[#ff6e20] hover:bg-[#e85d12] text-white'
+                }`}
+              >
+                {timeoutOrderSaved ? 'View Order' : 'Return to Checkout'}
+              </button>
+            </div>
           </div>
         ) : (
           <>
@@ -1067,13 +1199,16 @@ function KhqrModalContent({
                     <button
                       key={ord.id}
                       type="button"
-                      onClick={() => setActiveIndex(idx)}
-                      className={`px-4 py-1.5 rounded-full text-[12px] font-semibold transition-colors cursor-pointer ${
-                        idx === activeIndex
-                          ? 'bg-[#E1232E] text-white'
-                          : isPaid
-                            ? 'bg-[#e7f6e7] text-[#029500]'
-                            : 'bg-[#f4f4f4] text-[#666666] hover:bg-[#ebebeb]'
+                      disabled={isPaid}
+                      onClick={() => {
+                        if (!isPaid) setActiveIndex(idx);
+                      }}
+                      className={`px-4 py-1.5 rounded-full text-[12px] font-semibold transition-colors ${
+                        isPaid
+                          ? 'bg-[#e7f6e7] text-[#029500] cursor-default opacity-90'
+                          : idx === activeIndex
+                            ? 'bg-[#E1232E] text-white cursor-pointer'
+                            : 'bg-[#f4f4f4] text-[#666666] hover:bg-[#ebebeb] cursor-pointer'
                       }`}
                     >
                       {ord.store?.name || `Store ${idx + 1}`}{' '}

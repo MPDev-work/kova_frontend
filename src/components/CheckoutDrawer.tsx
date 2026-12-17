@@ -8,7 +8,7 @@ import { RightSlideModal } from './RightSlideModal';
 import { CheckoutDrawerSkeleton } from './Skeleton';
 import { VerifiedBadge } from './VerifiedBadge';
 import { useStore } from '../context/StoreContext';
-import { ApiError, checkoutApi } from '../services/api';
+import { ApiError, checkoutApi, orderApi } from '../services/api';
 import { formatVariantOptions } from '../data/productPresets';
 import { formatRiel } from '../utils/currency';
 import { validateAddressFields } from '../utils/validation';
@@ -1328,6 +1328,28 @@ export function CheckoutDrawer({
                 : '/account/orders',
             );
           });
+        }}
+        onRetry={async (timedOutOrderNumber) => {
+          const targetOrder = timedOutOrderNumber || createdOrderNumber;
+          if (!targetOrder) {
+            throw new Error(
+              'Unable to locate your order for retry. Please return to checkout and submit again.',
+            );
+          }
+          const freshOrder = await orderApi.getOrderKhqr(targetOrder, true);
+          const payable = freshOrder.children.filter(
+            (c) =>
+              c.khqr?.khqr_payload &&
+              c.payment_status !== 'paid' &&
+              c.khqr.payment_status !== 'successful',
+          );
+          if (payable.length === 0) {
+            throw new Error('No pending KHQR payment found for this order.');
+          }
+          setCheckoutSessionToken(null);
+          setCreatedOrderId(freshOrder.id > 0 ? freshOrder.id : null);
+          setCreatedOrderNumber(freshOrder.order_number || null);
+          setKhqrOrders(payable);
         }}
         onClose={() => {
           setKhqrOpen(false);
