@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowUpToLine, Store } from 'lucide-react';
+import { ArrowUpToLine } from 'lucide-react';
 import { useClientDrawer } from '../context/ClientDrawerContext';
 import { useStore } from '../context/StoreContext';
 import { getAuthToken } from '../services/api';
@@ -116,7 +116,6 @@ export function FloatingSideDock() {
     user,
     cartCount,
     wishlistIds,
-    followedStores,
     orders,
     addresses,
     notifications,
@@ -365,14 +364,12 @@ export function FloatingSideDock() {
     'group relative w-8 h-8 rounded-[10px] flex items-center justify-center transition-colors';
 
   const profileTarget = isSignedIn && user ? '/account/profile' : '/login';
-  const followingTarget = isSignedIn && user ? '/account/following' : '/login';
   const isHomeActive = pathname === '/';
   const isMessengerActive = pathname.startsWith('/help/tickets');
   const isCartActive = pathname === '/cart' || pathname === '/checkout';
   const isWishlistActive = pathname === '/wishlist';
-  const isFollowingActive = pathname.startsWith('/account/following');
   const isProfileActive =
-    (pathname.startsWith('/account') && !isFollowingActive) ||
+    pathname.startsWith('/account') ||
     pathname === '/login' ||
     pathname === '/register';
 
@@ -665,20 +662,20 @@ export function FloatingSideDock() {
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-[12px] border-t border-[#ececec] pb-[env(safe-area-inset-bottom)] select-none"
       >
-        <div className="grid grid-cols-6 h-[52px]">
+        <div className="grid grid-cols-5 h-[60px]">
           <Link
             to="/"
             state={{ allowStorefront: true }}
-            className={`relative flex flex-col items-center justify-center gap-0.5 transition-colors ${
+            className={`relative flex flex-col items-center justify-center gap-1 transition-colors ${
               isHomeActive ? 'text-[#ff6e20]' : 'text-[#6e6e6e]'
             }`}
           >
             <FigmaIcon
               name={isHomeActive ? 'home-filled' : 'home'}
-              className="w-[18px] h-[18px]"
+              className="w-[21px] h-[21px]"
             />
             <span
-              className={`text-[9.5px] leading-tight ${
+              className={`text-[10.5px] leading-tight ${
                 isHomeActive ? 'font-bold' : 'font-medium'
               }`}
             >
@@ -688,7 +685,7 @@ export function FloatingSideDock() {
 
           <Link
             to="/help/tickets"
-            className={`relative flex flex-col items-center justify-center gap-0.5 transition-colors ${
+            className={`relative flex flex-col items-center justify-center gap-1 transition-colors ${
               isMessengerActive ? 'text-[#ff6e20]' : 'text-[#6e6e6e]'
             }`}
           >
@@ -697,16 +694,16 @@ export function FloatingSideDock() {
                 name={
                   isMessengerActive ? 'message-square-filled' : 'message-square'
                 }
-                className="w-[18px] h-[18px]"
+                className="w-[21px] h-[21px]"
               />
               {!bootstrapping && isSignedIn && unreadMessagesCount > 0 && (
-                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#ff6e20] text-white text-[9px] leading-none font-bold flex items-center justify-center border border-white">
+                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
                   {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
                 </span>
               )}
             </span>
             <span
-              className={`text-[9.5px] leading-tight ${
+              className={`text-[10.5px] leading-tight ${
                 isMessengerActive ? 'font-bold' : 'font-medium'
               }`}
             >
@@ -716,23 +713,23 @@ export function FloatingSideDock() {
 
           <Link
             to="/cart"
-            className={`relative flex flex-col items-center justify-center gap-0.5 transition-colors ${
+            className={`relative flex flex-col items-center justify-center gap-1 transition-colors ${
               isCartActive ? 'text-[#ff6e20]' : 'text-[#6e6e6e]'
             }`}
           >
             <span className="relative inline-flex">
               <FigmaIcon
                 name={isCartActive ? 'shopping-cart-filled' : 'shopping-cart'}
-                className="w-[18px] h-[18px]"
+                className="w-[21px] h-[21px]"
               />
               {!bootstrapping && cartCount > 0 && (
-                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#ff6e20] text-white text-[9px] leading-none font-bold flex items-center justify-center border border-white">
+                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
                   {cartCount > 99 ? '99+' : cartCount}
                 </span>
               )}
             </span>
             <span
-              className={`text-[9.5px] leading-tight ${
+              className={`text-[10.5px] leading-tight ${
                 isCartActive ? 'font-bold' : 'font-medium'
               }`}
             >
@@ -742,23 +739,23 @@ export function FloatingSideDock() {
 
           <Link
             to="/wishlist"
-            className={`relative flex flex-col items-center justify-center gap-0.5 transition-colors ${
+            className={`relative flex flex-col items-center justify-center gap-1 transition-colors ${
               isWishlistActive ? 'text-[#ff6e20]' : 'text-[#6e6e6e]'
             }`}
           >
             <span className="relative inline-flex">
               <FigmaIcon
                 name={isWishlistActive ? 'heart-filled' : 'heart'}
-                className="w-[18px] h-[18px]"
+                className="w-[21px] h-[21px]"
               />
               {!bootstrapping && isSignedIn && wishlistIds.length > 0 && (
-                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#ff6e20] text-white text-[9px] leading-none font-bold flex items-center justify-center border border-white">
+                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#ff6e20] text-white text-[9.5px] leading-none font-bold flex items-center justify-center border border-white">
                   {wishlistIds.length > 99 ? '99+' : wishlistIds.length}
                 </span>
               )}
             </span>
             <span
-              className={`text-[9.5px] leading-tight ${
+              className={`text-[10.5px] leading-tight ${
                 isWishlistActive ? 'font-bold' : 'font-medium'
               }`}
             >
@@ -767,34 +764,8 @@ export function FloatingSideDock() {
           </Link>
 
           <Link
-            to={followingTarget}
-            className={`relative flex flex-col items-center justify-center gap-0.5 transition-colors ${
-              isFollowingActive ? 'text-[#ff6e20]' : 'text-[#6e6e6e]'
-            }`}
-          >
-            <span className="relative inline-flex">
-              <Store
-                className="w-[18px] h-[18px]"
-                strokeWidth={ICON_STROKE_WIDTH}
-              />
-              {!bootstrapping && isSignedIn && followedStores.length > 0 && (
-                <span className="t-badge-pop absolute -top-1.5 -right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#ff6e20] text-white text-[9px] leading-none font-bold flex items-center justify-center border border-white">
-                  {followedStores.length > 99 ? '99+' : followedStores.length}
-                </span>
-              )}
-            </span>
-            <span
-              className={`text-[9.5px] leading-tight ${
-                isFollowingActive ? 'font-bold' : 'font-medium'
-              }`}
-            >
-              Following
-            </span>
-          </Link>
-
-          <Link
             to={profileTarget}
-            className={`relative flex flex-col items-center justify-center gap-0.5 transition-colors ${
+            className={`relative flex flex-col items-center justify-center gap-1 transition-colors ${
               isProfileActive ? 'text-[#ff6e20]' : 'text-[#6e6e6e]'
             }`}
           >
@@ -802,7 +773,7 @@ export function FloatingSideDock() {
               <img
                 src={user.avatar}
                 alt={user.name}
-                className={`w-[19px] h-[19px] rounded-full object-cover ${
+                className={`w-[22px] h-[22px] rounded-full object-cover ${
                   isProfileActive
                     ? 'ring-2 ring-[#ff6e20]'
                     : 'border border-[#dcdcdc]'
@@ -811,11 +782,11 @@ export function FloatingSideDock() {
             ) : (
               <FigmaIcon
                 name={isProfileActive ? 'user-filled' : 'user'}
-                className="w-[18px] h-[18px]"
+                className="w-[21px] h-[21px]"
               />
             )}
             <span
-              className={`text-[9.5px] leading-tight ${
+              className={`text-[10.5px] leading-tight ${
                 isProfileActive ? 'font-bold' : 'font-medium'
               }`}
             >

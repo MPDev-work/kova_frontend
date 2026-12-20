@@ -465,7 +465,10 @@ export function HomePage() {
                           {product.image ? (
                             <img
                               src={optimizeImageUrl(product.image, 200)}
-                              srcSet={buildImageSrcSet(product.image, [160, 320])}
+                              srcSet={buildImageSrcSet(
+                                product.image,
+                                [160, 320],
+                              )}
                               sizes="80px"
                               width={80}
                               height={74}
@@ -634,7 +637,7 @@ export function HomePage() {
         </section>
       )} */}
 
-      <section className="order-4 flex flex-col gap-1.5 md:gap-2.5 pt-0.5">
+      <section className="order-4 flex flex-col gap-1.5 md:gap-2.5">
         {bootstrapping && products.length === 0 ? (
           <ProductGridSkeleton count={10} />
         ) : filteredProducts.length === 0 ? (

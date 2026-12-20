@@ -38,7 +38,9 @@ export function Layout() {
       // className={`min-h-screen flex flex-col text-black pb-[52px] md:pb-0
       //   ${isProductDetailPage ? 'bg-[#f5f5f5]' : 'bg-white'}
       //   `}
-      className={`min-h-screen flex flex-col text-black pb-[52px] md:pb-0
+      className={`min-h-screen flex flex-col text-black ${
+        isProductDetailPage ? 'pb-[124px]' : 'pb-[60px]'
+      } md:pb-0
         bg-white
         `}
     >
