@@ -163,11 +163,26 @@ export function CheckoutPage() {
   } | null>(null);
   const [applyingCoupon, setApplyingCoupon] = useState(false);
 
+  const [showAddressPicker, setShowAddressPicker] = useState(false);
+
   const activeAddress =
     addresses.find((a) => a.id === selectedAddrId) ||
     addresses.find((a) => a.is_default) ||
     addresses[0] ||
     null;
+
+  const formattedActiveAddress = activeAddress
+    ? [
+        activeAddress.address_line_1,
+        activeAddress.address_line_2,
+        activeAddress.commune,
+        activeAddress.district,
+        activeAddress.province,
+        'Cambodia',
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : null;
 
   useEffect(() => {
     let active = true;
@@ -489,7 +504,7 @@ export function CheckoutPage() {
   if (!isSignedIn) {
     return (
       <div className="kova-container px-4 py-16 text-center">
-        <div className="bg-white border border-[#ececec] p-10 max-w-[520px] mx-auto flex flex-col items-center gap-2.5 sm:gap-3 rounded-[24px]">
+        <div className="bg-white p-10 max-w-[520px] mx-auto flex flex-col items-center gap-2.5 sm:gap-3 lg:rounded-[24px]">
           <h1 className="text-[24px] font-semibold text-black">
             Sign in to continue checkout
           </h1>
@@ -505,7 +520,7 @@ export function CheckoutPage() {
             </Link>
             <Link
               to="/register"
-              className="bg-white border border-[#ececec] text-black text-[14px] font-semibold px-6 py-3 rounded-full"
+              className="bg-white text-black text-[14px] font-semibold px-6 py-3 rounded-full"
             >
               Create account
             </Link>
@@ -518,7 +533,7 @@ export function CheckoutPage() {
   if (checkoutStores.length === 0 && !khqrOpen) {
     return (
       <div className="kova-container px-4 py-16 text-center">
-        <div className="bg-white border border-[#ececec] p-10 max-w-[520px] mx-auto flex flex-col items-center gap-2.5 sm:gap-3 rounded-[24px]">
+        <div className="bg-white p-10 max-w-[520px] mx-auto flex flex-col items-center gap-2.5 sm:gap-3 lg:rounded-[24px]">
           <h1 className="text-[24px] font-semibold">
             {storedSelection?.mode === 'cart_items'
               ? 'No items selected for checkout'
@@ -551,40 +566,12 @@ export function CheckoutPage() {
   }
 
   return (
-    <div className="kova-container px-1.5 sm:px-2.5 lg:px-4 pt-2 sm:pt-4 pb-24 md:pb-12 flex flex-col gap-1.5 md:gap-2.5">
-      <p className="text-[12px] text-[#767676]">
-        {isBuyNow && buyNowItem ? (
-          <>
-            <Link
-              to={`/product/${buyNowItem.product_slug}`}
-              className="hover:text-[#ff6e20]"
-            >
-              {buyNowItem.product_name}
-            </Link>{' '}
-            &nbsp;/&nbsp; Buy Now Checkout
-          </>
-        ) : (
-          <>
-            <Link to="/cart" className="hover:text-[#ff6e20]">
-              Cart
-            </Link>{' '}
-            &nbsp;/&nbsp; Checkout
-          </>
-        )}
-      </p>
-
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="kova-container bg-[var(--client-bg)] sm:px-2.5 lg:px-4 py-2 sm:py-4 pb-24 md:pb-12 flex flex-col gap-1.5 md:gap-2.5">
+      <div className="flex flex-wrap items-center justify-between px-2.5 gap-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[32px] font-semibold text-black leading-[1.2]">
-              Checkout
-            </h1>
-            {isBuyNow && (
-              <span className="bg-[#ffefe6] text-[#ff6e20] text-[12px] font-semibold px-3 py-1 rounded-full">
-                Direct Buy Now
-              </span>
-            )}
-          </div>
+          <h1 className="text-[32px] font-semibold text-black leading-[1.2]">
+            Checkout
+          </h1>
           <p className="text-[14px] text-[#767676] mt-1">
             {isBuyNow
               ? 'Checking out only this product — your shopping cart remains untouched.'
@@ -601,85 +588,54 @@ export function CheckoutPage() {
 
       <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_420px] gap-1.5 md:gap-2.5 items-stretch">
         <div className="order-2 md:order-1 flex flex-col gap-1.5 md:gap-2.5">
-          <section className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-[20px] font-semibold text-black">
-                  Shipping address
-                </h2>
-                <p className="text-[13px] text-[#767676]">
-                  Choose where you want your packages delivered.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
+          <section className="bg-white lg:rounded-[16px] overflow-hidden">
+            <button
+              type="button"
+              onClick={() => {
+                if (activeAddress) {
+                  setShowAddressPicker(true);
+                } else {
                   setAddressErrors({});
                   setShowAddAddressForm(true);
-                }}
-                className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[13.5px] font-semibold text-black px-4 py-2.5 rounded-full transition-colors cursor-pointer"
-              >
-                Add new address
-              </button>
-            </div>
-
-            {addresses.length === 0 ? (
-              <p className="text-[13.5px] text-[#767676] bg-[#f7f7f7] p-2.5 rounded-[14px]">
-                No saved addresses yet. Click &ldquo;Add new address&rdquo; to
-                enter your delivery details.
-              </p>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 md:gap-2.5">
-                {addresses.map((addr) => {
-                  const selected = addr.id === activeAddress?.id;
-                  return (
-                    <button
-                      key={addr.id}
-                      type="button"
-                      onClick={() => setSelectedAddrId(addr.id)}
-                      className={`text-left rounded-[16px] p-4 flex flex-col gap-1 transition-all ${
-                        selected
-                          ? 'bg-[#ffefe6] border border-[#ff6e20]'
-                          : 'bg-[#f7f7f7] border border-transparent hover:border-[#ff6e20]/60'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <p
-                          className={`text-[14.5px] font-semibold ${
-                            selected ? 'text-[#ff6e20]' : 'text-black'
-                          }`}
-                        >
-                          {addr.full_name}
-                          {addr.is_default ? ' · Default' : ''}
-                        </p>
-                        {selected && (
-                          <span className="text-[11px] font-semibold bg-[#ff6e20] text-white px-2.5 py-0.5 rounded-full">
-                            Selected
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[13px] font-medium text-black">
-                        {addr.phone}
-                      </p>
-                      <p className="text-[12.5px] text-[#767676]">
-                        {[
-                          addr.address_line_1,
-                          addr.commune,
-                          addr.district,
-                          addr.province,
-                        ]
-                          .filter(Boolean)
-                          .join(', ')}
-                      </p>
-                    </button>
-                  );
-                })}
+                }
+              }}
+              className="w-full px-4 py-3.5 flex items-center gap-2.5 text-left hover:bg-[#fafafa] transition-colors cursor-pointer"
+            >
+              <FigmaIcon
+                name="map-pin"
+                className="w-[18px] h-[18px] text-[#111111] shrink-0 self-start mt-0.5"
+              />
+              <div className="flex-1 min-w-0">
+                {activeAddress && formattedActiveAddress ? (
+                  <>
+                    <p className="text-[14px] font-bold text-[#111111] leading-snug line-clamp-2">
+                      {formattedActiveAddress}
+                    </p>
+                    <p className="text-[13px] text-[#8e8e93] mt-0.5 truncate">
+                      {activeAddress.full_name}
+                      {activeAddress.phone ? ` ${activeAddress.phone}` : ''}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[14px] font-bold text-[#111111] leading-snug">
+                      Add a delivery address
+                    </p>
+                    <p className="text-[13px] text-[#8e8e93] mt-0.5 truncate">
+                      Tap to enter your shipping details
+                    </p>
+                  </>
+                )}
               </div>
-            )}
+              <FigmaIcon
+                name="chevron-right"
+                className="w-4 h-4 text-[#a1a1aa] shrink-0"
+              />
+            </button>
           </section>
 
           <section className="flex flex-col gap-4">
-            <div>
+            <div className="px-2.5">
               <h2 className="text-[20px] font-semibold text-black">
                 Delivery options ({checkoutStores.length} package
                 {checkoutStores.length > 1 ? 's' : ''})
@@ -714,7 +670,7 @@ export function CheckoutPage() {
               return (
                 <div
                   key={group.store.id}
-                  className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3 rounded-[24px]"
+                  className="bg-white p-2.5 sm:p-3 flex flex-col gap-3 lg:rounded-[24px]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#ececec]">
                     <Link
@@ -901,7 +857,7 @@ export function CheckoutPage() {
             })}
           </section>
 
-          <section className="bg-white border border-[#ececec] p-3.5 sm:p-4 flex flex-col gap-2.5 rounded-[24px]">
+          <section className="bg-white p-3.5 sm:p-4 flex flex-col gap-2.5 lg:rounded-[24px]">
             <div>
               <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">
                 Payment method
@@ -943,9 +899,9 @@ export function CheckoutPage() {
           </section>
         </div>
 
-        <aside className="order-1 md:order-2 flex flex-col justify-between gap-1.5 md:gap-2.5">
+        <aside className="w-full order-1 md:order-2 flex flex-col justify-between gap-1.5 md:gap-2.5">
           <div className="flex flex-col gap-1.5 md:gap-2.5">
-            <div className="bg-white border border-[#ececec] p-3.5 sm:p-4 flex flex-col gap-3 rounded-[24px]">
+            <div className="bg-white p-3.5 sm:p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-[20px] font-semibold text-black">
                   Order summary
@@ -1096,7 +1052,7 @@ export function CheckoutPage() {
                 </div>
               </div>
             </div>
-            <div className="bg-white border border-[#ececec] p-3.5 sm:p-4 flex flex-col gap-3 rounded-[24px]">
+            <div className="bg-white p-3.5 sm:p-4 flex flex-col gap-3">
               <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">
                 Apply coupon
               </h2>
@@ -1109,7 +1065,7 @@ export function CheckoutPage() {
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value)}
                   placeholder="Enter coupon code"
-                  className="flex-1 min-w-0 h-[42px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] text-black outline-none transition-colors"
+                  className="flex-1 min-w-0 h-[42px] bg-white focus:border-[#ff6e20] rounded-full px-4 text-[13.5px] text-black outline-none transition-colors"
                 />
                 <button
                   type="submit"
@@ -1133,7 +1089,7 @@ export function CheckoutPage() {
           </div>
 
           <div
-            className={`hidden md:sticky md:bottom-5 z-20 bg-white/95 backdrop-blur-md border border-[#ececec] p-2.5 shadow-[0_10px_30px_rgba(0,0,0,0.08)] md:flex flex-col gap-2.5 rounded-[24px]`}
+            className={`hidden md:sticky md:bottom-5 z-20 bg-white/95 backdrop-blur-md border border-[#ececec] p-2.5 shadow-[0_10px_30px_rgba(0,0,0,0.08)] md:flex flex-col gap-2.5 lg:rounded-[24px]`}
           >
             <button
               type="button"
@@ -1153,7 +1109,7 @@ export function CheckoutPage() {
                   ? `/product/${buyNowItem.product_slug}`
                   : '/cart'
               }
-              className="w-full text-center bg-white border border-[#ececec] hover:border-black text-black text-[14px] font-semibold py-3 px-5 rounded-full transition-colors"
+              className="w-full text-center bg-white hover:border-black text-black text-[14px] font-semibold py-3 px-5 rounded-full transition-colors"
             >
               Return to cart
             </Link>
@@ -1367,9 +1323,7 @@ export function CheckoutPage() {
           clearCheckoutSelection();
           setKhqrOpen(false);
           setCheckoutSessionToken(null);
-          showToast(
-            'Payment timed out. Order saved.',
-          );
+          showToast('Payment timed out. Order saved.');
           void refreshOrders().finally(() => {
             navigate(
               targetOrder
@@ -1387,7 +1341,8 @@ export function CheckoutPage() {
           }
           const freshOrder = await orderApi.getOrderKhqr(targetOrder, true);
           const payable = freshOrder.children.filter(
-            (c) => c.khqr?.khqr_payload && c.khqr.payment_status !== 'successful',
+            (c) =>
+              c.khqr?.khqr_payload && c.khqr.payment_status !== 'successful',
           );
           if (payable.length === 0) {
             throw new Error('No pending KHQR payment found for this order.');
@@ -1419,6 +1374,75 @@ export function CheckoutPage() {
       />
 
       <DashboardModal
+        open={showAddressPicker}
+        onClose={() => setShowAddressPicker(false)}
+        title="Select shipping address"
+        widthClass="max-w-[520px]"
+        footer={
+          <Link
+            to="/account/addresses"
+            onClick={() => setShowAddressPicker(false)}
+            className="text-[13px] font-semibold text-[#ff6e20] hover:underline"
+          >
+            Manage addresses
+          </Link>
+        }
+      >
+        <div className="flex flex-col gap-2">
+          {addresses.map((addr) => {
+            const selected = addr.id === activeAddress?.id;
+            const addrLine = [
+              addr.address_line_1,
+              addr.address_line_2,
+              addr.commune,
+              addr.district,
+              addr.province,
+              'Cambodia',
+            ]
+              .filter(Boolean)
+              .join(', ');
+            return (
+              <button
+                key={addr.id}
+                type="button"
+                onClick={() => {
+                  setSelectedAddrId(addr.id);
+                  setShowAddressPicker(false);
+                }}
+                className={`text-left rounded-[14px] p-3.5 flex flex-col gap-1 transition-all cursor-pointer ${
+                  selected
+                    ? 'bg-[#ffefe6] border border-[#ff6e20]'
+                    : 'bg-[#f7f7f7] border border-transparent hover:border-[#ff6e20]/60'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p
+                    className={`text-[13.5px] font-semibold truncate ${
+                      selected ? 'text-[#ff6e20]' : 'text-black'
+                    }`}
+                  >
+                    {addr.full_name}
+                    {addr.is_default ? ' · Default' : ''}
+                  </p>
+                  {selected && (
+                    <span className="text-[10.5px] font-semibold bg-[#ff6e20] text-white px-2 py-0.5 rounded-full shrink-0">
+                      Selected
+                    </span>
+                  )}
+                </div>
+                <p className="text-[12.5px] font-medium text-black">
+                  {addr.phone}
+                </p>
+                <p className="text-[12px] text-[#767676] leading-snug">
+                  {addrLine}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </DashboardModal>
+
+      <DashboardModal
         open={showAddAddressForm}
         onClose={() => {
           setShowAddAddressForm(false);
@@ -1435,7 +1459,7 @@ export function CheckoutPage() {
                 setShowAddAddressForm(false);
                 setAddressErrors({});
               }}
-              className="bg-white border border-[#ececec] hover:border-black text-[13.5px] font-semibold text-black px-5 py-2.5 rounded-full transition-colors cursor-pointer"
+              className="bg-white hover:border-black text-[13.5px] font-semibold text-black px-5 py-2.5 rounded-full transition-colors cursor-pointer"
             >
               Cancel
             </button>

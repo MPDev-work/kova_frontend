@@ -273,8 +273,12 @@ function ProductDetailContent({
 
   const specEntries = useMemo(
     () =>
-      Object.entries(product.specifications).filter(
-        ([k, v]) => k.trim() !== '' && String(v).trim() !== '',
+      Object.entries(product.specifications ?? {}).filter(
+        ([k, v]) =>
+          k.trim() !== '' &&
+          v !== null &&
+          v !== undefined &&
+          String(v).trim() !== '',
       ),
     [product.specifications],
   );
@@ -319,8 +323,18 @@ function ProductDetailContent({
   const [mobileSheetMode, setMobileSheetMode] = useState<
     'cart' | 'buy_now' | null
   >(null);
+  const [highlightIdx, setHighlightIdx] = useState(0);
+  const [highlightPhase, setHighlightPhase] = useState<
+    'idle' | 'exit' | 'enter-start'
+  >('idle');
   const activeSheetMode = useLastNonNull(mobileSheetMode);
   const mobileSheet = usePresenceTransition(mobileSheetMode !== null, 220);
+
+  const openMobileSheet = (mode: 'cart' | 'buy_now') => {
+    setHighlightIdx(0);
+    setHighlightPhase('idle');
+    setMobileSheetMode(mode);
+  };
 
   useBodyScrollLock(mobileSheetMode !== null);
 
@@ -730,6 +744,70 @@ function ProductDetailContent({
     0,
     (product.added_to_cart_count ?? 0) + localCartBump,
   );
+  const hasFreeDelivery = Boolean(
+    product.has_free_delivery || product.free_shipping,
+  );
+
+  const sheetHighlights = useMemo(() => {
+    const items: Array<{
+      key: string;
+      icon: 'fire-filled' | 'truck';
+      text: string;
+      toneClass: string;
+    }> = [
+      {
+        key: 'cart',
+        icon: 'fire-filled',
+        text: `${addedToCartCount.toLocaleString()} Added to cart`,
+        toneClass: 'text-[#ff6e20]',
+      },
+      {
+        key: 'sold',
+        icon: 'fire-filled',
+        text: `${soldCount.toLocaleString()} sold`,
+        toneClass: 'text-[#ff6e20]',
+      },
+    ];
+    if (hasFreeDelivery) {
+      items.push({
+        key: 'delivery',
+        icon: 'truck',
+        text: 'Free delivery',
+        toneClass: 'text-[#029500]',
+      });
+    }
+    return items;
+  }, [addedToCartCount, soldCount, hasFreeDelivery]);
+
+  useEffect(() => {
+    if (mobileSheetMode === null || sheetHighlights.length <= 1) return;
+    let swapTimer = 0;
+    let raf1 = 0;
+    let raf2 = 0;
+
+    const interval = window.setInterval(() => {
+      setHighlightPhase('exit');
+      swapTimer = window.setTimeout(() => {
+        setHighlightIdx((prev) => (prev + 1) % sheetHighlights.length);
+        setHighlightPhase('enter-start');
+        raf1 = window.requestAnimationFrame(() => {
+          raf2 = window.requestAnimationFrame(() => {
+            setHighlightPhase('idle');
+          });
+        });
+      }, 150);
+    }, 2600);
+
+    return () => {
+      window.clearInterval(interval);
+      if (swapTimer) window.clearTimeout(swapTimer);
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+    };
+  }, [mobileSheetMode, sheetHighlights.length]);
+
+  const currentHighlight =
+    sheetHighlights[highlightIdx % sheetHighlights.length];
 
   const handleBuyNow = () => {
     if (maxStock <= 0) {
@@ -762,8 +840,8 @@ function ProductDetailContent({
   };
 
   return (
-    <div className="kova-container md:px-2.5 md:pt-2.5 pb-5 flex flex-col gap-1.5 md:gap-2.5">
-      <div className="bg-white grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(390px,1fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(430px,1fr)] gap-1.5 md:gap-2.5 items-start">
+    <div className="kova-container md:px-2.5 md:pt-2.5 pb-5 flex flex-col gap-4 md:gap-5">
+      <div className="bg-white grid grid-cols-1 lg:grid-cols-[minmax(0,1.45fr)_minmax(390px,1fr)] xl:grid-cols-[minmax(0,1.55fr)_minmax(430px,1fr)] gap-y-4 md:gap-y-5 md:gap-x-2.5 items-start">
         <div className="order-1 lg:col-start-1 lg:row-start-1 flex flex-col gap-1.5 md:gap-2.5 min-w-0">
           <div className="hidden md:flex px-3 py-2.5 flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-3 min-w-0">
@@ -1599,7 +1677,7 @@ function ProductDetailContent({
         {hasDescription && (
           <section
             id="pdp-section-description"
-            className="order-3 lg:col-start-1 scroll-mt-[84px] border-t border-[#ececec] mx-2.5 sm:mx-5 py-6 flex flex-col gap-2.5 min-w-0"
+            className="order-3 lg:col-start-1 scroll-mt-[84px] mx-2.5 sm:mx-5 py-3 flex flex-col gap-2.5 min-w-0"
           >
             <h2 className="text-[18px] font-bold text-black">
               Product description
@@ -1610,46 +1688,40 @@ function ProductDetailContent({
           </section>
         )}
 
-        <section
-          id="pdp-section-specs"
-          className="order-4 lg:col-start-1 scroll-mt-[84px] border-t border-[#ececec] mx-2.5 sm:mx-5 py-6 flex flex-col gap-3.5 min-w-0"
-        >
-          <h2 className="text-[18px] font-bold text-black">
-            Key specifications
-          </h2>
+        {specEntries.length > 0 && (
+          <section
+            id="pdp-section-specs"
+            className="order-4 lg:col-start-1 scroll-mt-[84px] mx-2.5 sm:mx-5 py-3 flex flex-col gap-3.5 min-w-0"
+          >
+            <h2 className="text-[18px] font-bold text-black">
+              Key specifications
+            </h2>
 
-          <div className="flex flex-col gap-3">
-            {specEntries.length > 0 ? (
-              <div className="overflow-hidden border border-[#ececec] rounded-[14px]">
-                <table className="w-full border-collapse text-left">
-                  <tbody className="divide-y divide-[#ececec]">
-                    {specEntries.map(([k, v]) => (
-                      <tr key={k}>
-                        <th
-                          scope="row"
-                          className="w-[36%] sm:w-[30%] bg-[#f7f7f7] px-4 py-3 text-[13px] font-medium text-[#767676] border-r border-[#ececec] align-top"
-                        >
-                          {k}
-                        </th>
-                        <td className="bg-white px-4 py-3 text-[13.5px] font-medium text-black align-top break-words">
-                          {v}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <p className="text-[13.5px] text-[#767676]">
-                No specifications listed.
-              </p>
-            )}
-          </div>
-        </section>
+            <div className="overflow-hidden border border-[#ececec] rounded-[14px]">
+              <table className="w-full border-collapse text-left">
+                <tbody className="divide-y divide-[#ececec]">
+                  {specEntries.map(([k, v]) => (
+                    <tr key={k}>
+                      <th
+                        scope="row"
+                        className="w-[36%] sm:w-[30%] bg-[#f7f7f7] px-4 py-3 text-[13px] font-medium text-[#767676] border-r border-[#ececec] align-top"
+                      >
+                        {k}
+                      </th>
+                      <td className="bg-white px-4 py-3 text-[13.5px] font-medium text-black align-top break-words">
+                        {v}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
         <section
           id="pdp-section-reviews"
-          className="order-5 lg:col-start-1 scroll-mt-[84px] border-t border-[#ececec] mx-2.5 sm:mx-5 py-6 flex flex-col gap-3.5 min-w-0"
+          className="order-5 lg:col-start-1 scroll-mt-[84px] mx-2.5 sm:mx-5 py-3 flex flex-col gap-3.5 min-w-0"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -1741,7 +1813,7 @@ function ProductDetailContent({
         {product.support_media && product.support_media.length > 0 && (
           <section
             id="pdp-section-support-media"
-            className="order-6 lg:col-start-1 scroll-mt-[84px] border-t border-[#ececec] mx-1.5 sm:mx-5 py-5 min-w-0"
+            className="order-6 lg:col-start-1 scroll-mt-[84px] mx-1.5 sm:mx-5 py-3 min-w-0"
           >
             <div className="w-full overflow-hidden rounded-[14px] flex flex-col bg-[#f7f7f7]">
               {product.support_media.map((url, idx) => (
@@ -1761,7 +1833,7 @@ function ProductDetailContent({
       {related.length > 0 && (
         <section
           id="pdp-section-related"
-          className="scroll-mt-[84px] border-t border-[#ececec] mx-2.5 pt-6 flex flex-col gap-1.5 md:gap-2.5 min-w-0"
+          className="scroll-mt-[84px] mx-2.5 pt-2 flex flex-col gap-1.5 md:gap-2.5 min-w-0"
         >
           <h2 className="text-[18px] font-bold text-black">Related products</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-1.5 md:gap-2.5">
@@ -1886,7 +1958,7 @@ function ProductDetailContent({
         )}
       </DashboardModal>
 
-      <div className="md:hidden fixed bottom-[calc(60px+env(safe-area-inset-bottom))] inset-x-0 z-40 bg-white border-t border-[#ececec] select-none">
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#ececec] pb-[env(safe-area-inset-bottom)] select-none">
         <div className="px-2.5 py-2 flex items-center gap-2">
           <div className="flex items-center shrink-0">
             <Link
@@ -1943,7 +2015,7 @@ function ProductDetailContent({
             <button
               type="button"
               disabled={maxStock <= 0}
-              onClick={() => setMobileSheetMode('cart')}
+              onClick={() => openMobileSheet('cart')}
               className="flex-1 bg-[#111111] active:bg-[#222222] disabled:opacity-50 text-white font-semibold text-[14px] flex items-center justify-center cursor-pointer"
             >
               Add to cart
@@ -1951,7 +2023,7 @@ function ProductDetailContent({
             <button
               type="button"
               disabled={maxStock <= 0}
-              onClick={() => setMobileSheetMode('buy_now')}
+              onClick={() => openMobileSheet('buy_now')}
               className="flex-1 bg-[#ff6e20] active:bg-[#e55a10] disabled:opacity-50 text-white font-semibold text-[14px] flex items-center justify-center cursor-pointer"
             >
               Buy now
@@ -1987,15 +2059,23 @@ function ProductDetailContent({
               className="t-panel-slide relative z-10 w-full max-h-[85dvh] bg-white rounded-t-[20px] flex flex-col overflow-hidden shadow-[0_-12px_40px_rgba(0,0,0,0.18)]"
             >
               <div className="relative px-4 pt-3 pb-2 flex items-center justify-center shrink-0">
-                <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[#ff6e20]">
-                  <FigmaIcon
-                    name="fire-filled"
-                    className="w-3.5 h-3.5 shrink-0"
-                  />
-                  <span>
-                    {addedToCartCount > 0
-                      ? `${addedToCartCount.toLocaleString()} Added to cart`
-                      : `${soldCount.toLocaleString()} sold`}
+                <span
+                  className={`t-text-swap ${
+                    highlightPhase === 'exit'
+                      ? 'is-exit'
+                      : highlightPhase === 'enter-start'
+                        ? 'is-enter-start'
+                        : ''
+                  }`}
+                >
+                  <span
+                    className={`inline-flex items-center justify-center gap-1.5 text-[13px] font-medium leading-none ${currentHighlight.toneClass}`}
+                  >
+                    <FigmaIcon
+                      name={currentHighlight.icon}
+                      className="w-4 h-4 shrink-0"
+                    />
+                    <span>{currentHighlight.text}</span>
                   </span>
                 </span>
                 <button
@@ -2093,7 +2173,11 @@ function ProductDetailContent({
               <Link
                 to={isSignedIn ? '/account/addresses' : '/login'}
                 onClick={() => setMobileSheetMode(null)}
-                className="px-4 py-3 border-t border-[#f0f0f0] border-b-[8px] border-b-[#f5f5f5] flex items-center gap-2.5 shrink-0"
+                className={`px-4 py-3 border-t border-[#f0f0f0] ${
+                  activeVariants.length > 0
+                    ? 'border-b-[8px] border-b-[#f5f5f5]'
+                    : ''
+                } flex items-center gap-2.5 shrink-0`}
               >
                 <FigmaIcon
                   name="map-pin"
@@ -2131,9 +2215,9 @@ function ProductDetailContent({
                 />
               </Link>
 
-              <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 flex flex-col gap-5">
-                {activeVariants.length > 0 &&
-                  (orderedOptionGroups.length > 0 ? (
+              {activeVariants.length > 0 && (
+                <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 flex flex-col gap-5">
+                  {orderedOptionGroups.length > 0 ? (
                     orderedOptionGroups.map((group, groupIdx) => {
                       const currentVal =
                         selectedOptions[group.name] ??
@@ -2473,8 +2557,9 @@ function ProductDetailContent({
                         })}
                       </div>
                     </div>
-                  ))}
-              </div>
+                  )}
+                </div>
+              )}
 
               <div className="px-4 pt-3 pb-[calc(14px+env(safe-area-inset-bottom))] bg-white border-t border-[#f0f0f0] shrink-0">
                 <button

@@ -13,6 +13,11 @@ export function Layout() {
   const dashboardPath = isSignedIn ? getUserDashboardPath(user) : null;
   const hideFooter = pathname === '/products';
   const isProductDetailPage = pathname.startsWith('/product/');
+  const hideFooterOnMobile =
+    isProductDetailPage ||
+    pathname === '/cart' ||
+    pathname === '/wishlist' ||
+    pathname === '/checkout';
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -39,18 +44,25 @@ export function Layout() {
       //   ${isProductDetailPage ? 'bg-[#f5f5f5]' : 'bg-white'}
       //   `}
       className={`min-h-screen flex flex-col text-black ${
-        isProductDetailPage ? 'pb-[124px]' : 'pb-[60px]'
+        isProductDetailPage ? 'pb-[68px]' : 'pb-[60px]'
       } md:pb-0
         bg-white
         `}
     >
       <Header />
-      <main className="flex-1 w-full px-1.5 md:px-[42px] min-[1560px]:pr-0">
+      <main className="flex-1 w-full md:px-[42px] min-[1560px]:pr-0">
         <Suspense fallback={<StorefrontRouteSkeleton pathname={pathname} />}>
           <Outlet />
         </Suspense>
       </main>
-      {!hideFooter && <Footer />}
+      {!hideFooter &&
+        (hideFooterOnMobile ? (
+          <div className="hidden md:block">
+            <Footer />
+          </div>
+        ) : (
+          <Footer />
+        ))}
       <FloatingSideDock />
     </div>
   );

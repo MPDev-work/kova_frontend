@@ -364,6 +364,7 @@ export function FloatingSideDock() {
     'group relative w-8 h-8 rounded-[10px] flex items-center justify-center transition-colors';
 
   const profileTarget = isSignedIn && user ? '/account/profile' : '/login';
+  const isProductDetailPage = pathname.startsWith('/product/');
   const isHomeActive = pathname === '/';
   const isMessengerActive = pathname.startsWith('/help/tickets');
   const isCartActive = pathname === '/cart' || pathname === '/checkout';
@@ -658,10 +659,11 @@ export function FloatingSideDock() {
         </div>
       </aside>
 
-      <nav
-        aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-[12px] border-t border-[#ececec] pb-[env(safe-area-inset-bottom)] select-none"
-      >
+      {!isProductDetailPage && (
+        <nav
+          aria-label="Mobile navigation"
+          className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-[12px] border-t border-[#ececec] pb-[env(safe-area-inset-bottom)] select-none"
+        >
         <div className="grid grid-cols-5 h-[60px]">
           <Link
             to="/"
@@ -795,6 +797,7 @@ export function FloatingSideDock() {
           </Link>
         </div>
       </nav>
+      )}
     </>
   );
 }

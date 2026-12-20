@@ -185,11 +185,26 @@ export function CheckoutDrawer({
     return () => window.clearTimeout(t);
   }, [open, openNonce, appliedCoupon?.code]);
 
+  const [showAddressPicker, setShowAddressPicker] = useState(false);
+
   const activeAddress =
     addresses.find((a) => a.id === selectedAddrId) ||
     addresses.find((a) => a.is_default) ||
     addresses[0] ||
     null;
+
+  const formattedActiveAddress = activeAddress
+    ? [
+        activeAddress.address_line_1,
+        activeAddress.address_line_2,
+        activeAddress.commune,
+        activeAddress.district,
+        activeAddress.province,
+        'Cambodia',
+      ]
+        .filter(Boolean)
+        .join(', ')
+    : null;
 
   useEffect(() => {
     if (!open || !isSignedIn) return;
@@ -631,12 +646,6 @@ export function CheckoutDrawer({
     </button>
   ) : undefined;
 
-  const headerRight = isBuyNow ? (
-    <span className="bg-[#ffefe6] text-[#ff6e20] text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap">
-      Buy Now
-    </span>
-  ) : undefined;
-
   const isFullBleedState =
     !bootstrapping &&
     (!isSignedIn || (checkoutStores.length === 0 && !khqrOpen));
@@ -647,13 +656,8 @@ export function CheckoutDrawer({
         open={open}
         onClose={onClose}
         title="Checkout"
-        subtitle={
-          isBuyNow
-            ? 'Direct Buy Now — your cart stays untouched.'
-            : 'Address, delivery options & Bakong KHQR.'
-        }
+        subtitle="Address, delivery options & Bakong KHQR."
         headerLeft={headerLeft}
-        headerRight={headerRight}
         bodyClassName={
           isFullBleedState ? 'p-0 flex flex-col bg-white' : 'p-2.5'
         }
@@ -920,81 +924,50 @@ export function CheckoutDrawer({
               )}
             </div>
 
-            <section className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2.5 rounded-[24px]">
-              <div className="flex items-center justify-between gap-2 px-1 pt-0.5">
-                <div className="min-w-0">
-                  <h3 className="text-[17px] font-semibold text-black leading-snug">
-                    Shipping address
-                  </h3>
-                  <p className="text-[12px] text-[#767676]">
-                    Choose where to deliver.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
+            <section className="bg-white border border-[#ececec] rounded-[16px] overflow-hidden">
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeAddress) {
+                    setShowAddressPicker(true);
+                  } else {
                     setAddressErrors({});
                     setShowAddAddressForm(true);
-                  }}
-                  className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-semibold text-black px-3.5 py-2 rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Add new address
-                </button>
-              </div>
-
-              {addresses.length === 0 ? (
-                <p className="text-[13px] text-[#767676] bg-[#f7f7f7] p-3 rounded-[14px]">
-                  No saved addresses yet. Click &ldquo;Add new address&rdquo; to
-                  enter your delivery details.
-                </p>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  {addresses.map((addr) => {
-                    const selected = addr.id === activeAddress?.id;
-                    return (
-                      <button
-                        key={addr.id}
-                        type="button"
-                        onClick={() => setSelectedAddrId(addr.id)}
-                        className={`text-left rounded-[14px] p-3.5 flex flex-col gap-1 transition-all cursor-pointer ${
-                          selected
-                            ? 'bg-[#ffefe6] border border-[#ff6e20]'
-                            : 'bg-[#f7f7f7] border border-transparent hover:border-[#ff6e20]/60'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <p
-                            className={`text-[13.5px] font-semibold truncate ${
-                              selected ? 'text-[#ff6e20]' : 'text-black'
-                            }`}
-                          >
-                            {addr.full_name}
-                            {addr.is_default ? ' · Default' : ''}
-                          </p>
-                          {selected && (
-                            <span className="text-[10.5px] font-semibold bg-[#ff6e20] text-white px-2 py-0.5 rounded-full shrink-0">
-                              Selected
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[12.5px] font-medium text-black">
-                          {addr.phone}
-                        </p>
-                        <p className="text-[12px] text-[#767676] leading-snug">
-                          {[
-                            addr.address_line_1,
-                            addr.commune,
-                            addr.district,
-                            addr.province,
-                          ]
-                            .filter(Boolean)
-                            .join(', ')}
-                        </p>
-                      </button>
-                    );
-                  })}
+                  }
+                }}
+                className="w-full px-4 py-3.5 flex items-center gap-2.5 text-left hover:bg-[#fafafa] transition-colors cursor-pointer"
+              >
+                <FigmaIcon
+                  name="map-pin"
+                  className="w-[18px] h-[18px] text-[#111111] shrink-0 self-start mt-0.5"
+                />
+                <div className="flex-1 min-w-0">
+                  {activeAddress && formattedActiveAddress ? (
+                    <>
+                      <p className="text-[14px] font-bold text-[#111111] leading-snug line-clamp-2">
+                        {formattedActiveAddress}
+                      </p>
+                      <p className="text-[13px] text-[#8e8e93] mt-0.5 truncate">
+                        {activeAddress.full_name}
+                        {activeAddress.phone ? ` ${activeAddress.phone}` : ''}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-[14px] font-bold text-[#111111] leading-snug">
+                        Add a delivery address
+                      </p>
+                      <p className="text-[13px] text-[#8e8e93] mt-0.5 truncate">
+                        Tap to enter your shipping details
+                      </p>
+                    </>
+                  )}
                 </div>
-              )}
+                <FigmaIcon
+                  name="chevron-right"
+                  className="w-4 h-4 text-[#a1a1aa] shrink-0"
+                />
+              </button>
             </section>
 
             <section className="flex flex-col gap-3">
@@ -1372,6 +1345,78 @@ export function CheckoutDrawer({
           });
         }}
       />
+
+      <DashboardModal
+        open={open && showAddressPicker}
+        onClose={() => setShowAddressPicker(false)}
+        title="Select shipping address"
+        widthClass="max-w-[520px]"
+        footer={
+          <Link
+            to="/account/addresses"
+            onClick={() => {
+              setShowAddressPicker(false);
+              onClose();
+            }}
+            className="text-[13px] font-semibold text-[#ff6e20] hover:underline"
+          >
+            Manage addresses
+          </Link>
+        }
+      >
+        <div className="flex flex-col gap-2">
+          {addresses.map((addr) => {
+            const selected = addr.id === activeAddress?.id;
+            const addrLine = [
+              addr.address_line_1,
+              addr.address_line_2,
+              addr.commune,
+              addr.district,
+              addr.province,
+              'Cambodia',
+            ]
+              .filter(Boolean)
+              .join(', ');
+            return (
+              <button
+                key={addr.id}
+                type="button"
+                onClick={() => {
+                  setSelectedAddrId(addr.id);
+                  setShowAddressPicker(false);
+                }}
+                className={`text-left rounded-[14px] p-3.5 flex flex-col gap-1 transition-all cursor-pointer ${
+                  selected
+                    ? 'bg-[#ffefe6] border border-[#ff6e20]'
+                    : 'bg-[#f7f7f7] border border-transparent hover:border-[#ff6e20]/60'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p
+                    className={`text-[13.5px] font-semibold truncate ${
+                      selected ? 'text-[#ff6e20]' : 'text-black'
+                    }`}
+                  >
+                    {addr.full_name}
+                    {addr.is_default ? ' · Default' : ''}
+                  </p>
+                  {selected && (
+                    <span className="text-[10.5px] font-semibold bg-[#ff6e20] text-white px-2 py-0.5 rounded-full shrink-0">
+                      Selected
+                    </span>
+                  )}
+                </div>
+                <p className="text-[12.5px] font-medium text-black">
+                  {addr.phone}
+                </p>
+                <p className="text-[12px] text-[#767676] leading-snug">
+                  {addrLine}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </DashboardModal>
 
       <DashboardModal
         open={open && showAddAddressForm}
