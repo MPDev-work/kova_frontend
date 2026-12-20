@@ -5,31 +5,50 @@ html.kova-dashboard-light {
   --scrollbar-thumb: rgba(0, 0, 0, 0.22);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.36);
 
-  --background: var(--client-bg);
+  /* System Content Background Colors (Light) */
+  --system-background: #ffffff;
+  --secondary-system-background: #f2f2f7;
+  --tertiary-system-background: #ffffff;
+  --system-grouped-background: #f2f2f7;
+  --secondary-system-grouped-background: #ffffff;
+  --tertiary-system-grouped-background: #f2f2f7;
+
+  /* System Accent Colors (Light) */
+  --system-blue: #007bff;
+  --system-green: #34c759;
+  --system-indigo: #5856d6;
+  --system-orange: #ff9500;
+  --system-pink: #ff2d55;
+  --system-purple: #af52de;
+  --system-red: #ff3a30;
+  --system-teal: #5ac7fa;
+  --system-yellow: #ffcc00;
+
+  --background: var(--system-grouped-background);
   --foreground: #171717;
 
-  --surface: var(--client-surface);
-  --surface-secondary: #ebebeb;
+  --surface: var(--secondary-system-grouped-background);
+  --surface-secondary: var(--secondary-system-background);
 
   --primary: var(--brand-primary);
   --primary-foreground: #ffffff;
 
-  --secondary: #ebebeb;
+  --secondary: var(--secondary-system-background);
   --secondary-foreground: #171717;
 
-  --muted: var(--client-bg);
+  --muted: var(--secondary-system-background);
   --muted-foreground: #8f8f8f;
 
   --border: #e5e5e7;
   --input: #e5e5e7;
   --ring: var(--brand-primary);
 
-  --accent: #007aff;
-  --destructive: #e5484d;
-  --success: #34c759;
-  --warning: #ffb224;
-  --color-blue: #007aff;
-  --color-green: #34c759;
+  --accent: var(--system-blue);
+  --destructive: var(--system-red);
+  --success: var(--system-green);
+  --warning: var(--system-orange);
+  --color-blue: var(--system-blue);
+  --color-green: var(--system-green);
 
   --surface-canvas: var(--background);
   --surface-white: var(--surface);
@@ -50,13 +69,13 @@ html.kova-dashboard-light {
   --dash-primary-border-strong: rgba(255, 110, 32, 0.55);
   --dash-primary-text: var(--brand-primary);
   --dash-on-primary: var(--primary-foreground);
-  --dash-bg: var(--background);
-  --dash-shell-bg: var(--background);
-  --dash-sidebar-mobile-bg: var(--background);
-  --dash-surface: var(--surface);
-  --dash-surface-subtle: #fafafb;
-  --dash-surface-hover: #ececef;
-  --dash-surface-pill: #f1f1f4;
+  --dash-bg: var(--system-grouped-background);
+  --dash-shell-bg: var(--system-grouped-background);
+  --dash-sidebar-mobile-bg: var(--system-grouped-background);
+  --dash-surface: var(--secondary-system-grouped-background);
+  --dash-surface-subtle: var(--tertiary-system-grouped-background);
+  --dash-surface-hover: #e5e5ea;
+  --dash-surface-pill: var(--secondary-system-background);
   --dash-border: var(--border);
   --dash-border-subtle: #f1f1f4;
   --dash-border-strong: #d4d4d8;
@@ -67,30 +86,42 @@ html.kova-dashboard-light {
   --dash-btn-solid-bg: #18181b;
   --dash-btn-solid-hover: #27272a;
   --dash-btn-solid-text: #ffffff;
-  --dash-green: var(--color-green);
+  --dash-green: var(--system-green);
   --dash-green-tint: rgba(52, 199, 89, 0.12);
-  --dash-blue: var(--color-blue);
+  --dash-blue: var(--system-blue);
   --dash-blue-tint: rgba(0, 122, 255, 0.12);
-  --dash-red: var(--destructive);
-  --dash-red-text: var(--destructive);
-  --dash-red-tint: rgba(229, 72, 77, 0.1);
-  --dash-red-tint-hover: rgba(229, 72, 77, 0.18);
-  --dash-red-border: rgba(229, 72, 77, 0.25);
-  --dash-amber: #b7791f;
-  --dash-amber-tint: rgba(255, 178, 36, 0.16);
-  --dash-bar-track: #f0f0f2;
+  --dash-indigo: var(--system-indigo);
+  --dash-indigo-tint: rgba(88, 86, 214, 0.12);
+  --dash-orange: var(--system-orange);
+  --dash-orange-tint: rgba(255, 149, 0, 0.14);
+  --dash-pink: var(--system-pink);
+  --dash-pink-tint: rgba(255, 45, 85, 0.12);
+  --dash-purple: var(--system-purple);
+  --dash-purple-tint: rgba(175, 82, 222, 0.12);
+  --dash-teal: var(--system-teal);
+  --dash-teal-tint: rgba(90, 200, 250, 0.14);
+  --dash-yellow: var(--system-yellow);
+  --dash-yellow-tint: rgba(255, 204, 0, 0.16);
+  --dash-red: var(--system-red);
+  --dash-red-text: var(--system-red);
+  --dash-red-tint: rgba(255, 59, 48, 0.12);
+  --dash-red-tint-hover: rgba(255, 59, 48, 0.18);
+  --dash-red-border: rgba(255, 59, 48, 0.25);
+  --dash-amber: var(--system-orange);
+  --dash-amber-tint: rgba(255, 149, 0, 0.14);
+  --dash-bar-track: var(--secondary-system-background);
   --dash-bar-fill-top: #ff8533;
   --dash-bar-fill-mid: var(--brand-primary);
   --dash-bar-fill-bottom: #ff5e0e;
-  --dash-bar-empty-bg: #fafafb;
+  --dash-bar-empty-bg: var(--secondary-system-background);
   --dash-bar-empty-border: #e6e6e8;
   --dash-tooltip-bg: #18181b;
   --dash-tooltip-border: #27272a;
   --dash-tooltip-text: #ffffff;
   --dash-pill-neutral-border: rgba(0, 0, 0, 0.04);
   --dash-shadow-color: rgba(0, 0, 0, 0.1);
-  --dash-skeleton-base: #eaeaea;
-  --dash-skeleton-shine: #f5f5f5;
+  --dash-skeleton-base: #e5e5ea;
+  --dash-skeleton-shine: var(--secondary-system-background);
 }
 
 html.kova-dashboard-dark {
@@ -111,20 +142,31 @@ html.kova-dashboard-dark {
   --tertiary-system-fill: #7676803d;
   --quaternary-system-fill: #7676802d;
 
-  /* System Backgrounds */
-  --system-background: rgb(20, 20, 20);
-  --secondary-system-background: #1c1c1eff;
-  --tertiary-system-background: #2c2c2eff;
+  /* System Backgrounds (Dark) */
+  --system-background: #1c1c1e;
+  --secondary-system-background: #2c2c2e;
+  --tertiary-system-background: #3a3a3c;
 
-  /* Grouped Backgrounds */
-  --system-grouped-background: #000000ff;
-  --secondary-system-grouped-background: #1c1c1eff;
-  --tertiary-system-grouped-background: #2c2c2eff;
+  /* Grouped Backgrounds (Dark) */
+  --system-grouped-background: #1c1c1e;
+  --secondary-system-grouped-background: #2c2c2e;
+  --tertiary-system-grouped-background: #3a3a3c;
+
+  /* System Accent Colors (Dark) */
+  --system-blue: #0a84ff;
+  --system-green: #30d158;
+  --system-indigo: #5e5ce6;
+  --system-orange: #ff9f0a;
+  --system-pink: #ff373b;
+  --system-purple: #bf5af2;
+  --system-red: #ff443a;
+  --system-teal: #64d2ff;
+  --system-yellow: #ffd60a;
 
   /* Brand & Status Accents */
   --color-liquid-lava: var(--brand-primary);
-  --color-blue: #0a84ff;
-  --color-green: #30d158;
+  --color-blue: var(--system-blue);
+  --color-green: var(--system-green);
 
   --color-dark-void: var(--system-background);
   --color-gluon-grey: var(--secondary-system-background);
@@ -151,7 +193,7 @@ html.kova-dashboard-dark {
 
   --success: var(--color-green);
   --status-success: var(--color-green);
-  --danger: #e5484d;
+  --danger: var(--system-red);
 
   --surface-canvas: var(--background);
   --surface-white: var(--surface-elevated);
@@ -184,17 +226,29 @@ html.kova-dashboard-dark {
   --dash-btn-solid-bg: var(--label);
   --dash-btn-solid-hover: #ebebf5e6;
   --dash-btn-solid-text: var(--system-background);
-  --dash-green: var(--color-green);
+  --dash-green: var(--system-green);
   --dash-green-tint: rgba(48, 209, 88, 0.16);
-  --dash-blue: var(--color-blue);
+  --dash-blue: var(--system-blue);
   --dash-blue-tint: rgba(10, 132, 255, 0.16);
-  --dash-red: #f87171;
-  --dash-red-text: #fca5a5;
-  --dash-red-tint: rgba(239, 68, 68, 0.18);
-  --dash-red-tint-hover: rgba(239, 68, 68, 0.24);
-  --dash-red-border: rgba(229, 72, 77, 0.35);
-  --dash-amber: #fcd34d;
-  --dash-amber-tint: rgba(245, 158, 11, 0.2);
+  --dash-indigo: var(--system-indigo);
+  --dash-indigo-tint: rgba(94, 92, 230, 0.2);
+  --dash-orange: var(--system-orange);
+  --dash-orange-tint: rgba(255, 159, 10, 0.2);
+  --dash-pink: var(--system-pink);
+  --dash-pink-tint: rgba(255, 55, 59, 0.2);
+  --dash-purple: var(--system-purple);
+  --dash-purple-tint: rgba(191, 90, 242, 0.2);
+  --dash-teal: var(--system-teal);
+  --dash-teal-tint: rgba(100, 210, 255, 0.2);
+  --dash-yellow: var(--system-yellow);
+  --dash-yellow-tint: rgba(255, 214, 10, 0.2);
+  --dash-red: var(--system-red);
+  --dash-red-text: var(--system-red);
+  --dash-red-tint: rgba(255, 69, 58, 0.18);
+  --dash-red-tint-hover: rgba(255, 69, 58, 0.24);
+  --dash-red-border: rgba(255, 69, 58, 0.35);
+  --dash-amber: var(--system-orange);
+  --dash-amber-tint: rgba(255, 159, 10, 0.2);
   --dash-bar-track: var(--tertiary-system-background);
   --dash-bar-fill-top: #ff8533;
   --dash-bar-fill-mid: var(--color-liquid-lava);
@@ -206,8 +260,8 @@ html.kova-dashboard-dark {
   --dash-tooltip-text: var(--label);
   --dash-pill-neutral-border: var(--quaternary-system-fill);
   --dash-shadow-color: rgba(0, 0, 0, 0.7);
-  --dash-skeleton-base: #1c1c1e;
-  --dash-skeleton-shine: #2c2c2e;
+  --dash-skeleton-base: var(--secondary-system-background);
+  --dash-skeleton-shine: var(--tertiary-system-background);
   color-scheme: dark;
 }
 

@@ -397,7 +397,7 @@ export function SkeletonReveal({
           setPhase('revealing');
           timer = window.setTimeout(() => {
             setPhase('done');
-          }, 420);
+          }, 270);
         });
       });
     }
@@ -435,6 +435,84 @@ export function SkeletonReveal({
           {typeof children === 'function' ? children() : children}
         </div>
       )}
+    </div>
+  );
+}
+
+export interface SlidingTabItem<T extends string = string> {
+  value: T;
+  label: ReactNode;
+}
+
+export function SlidingTabs<T extends string = string>({
+  tabs,
+  value,
+  onChange,
+  ariaLabel,
+  className = '',
+}: {
+  tabs: SlidingTabItem<T>[];
+  value: T;
+  onChange: (next: T) => void;
+  ariaLabel?: string;
+  className?: string;
+}) {
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const hasMountedRef = useRef(false);
+
+  useEffect(() => {
+    const moveTo = (idx: number, animate: boolean) => {
+      const tab = tabRefs.current[idx];
+      const pill = pillRef.current;
+      if (!tab || !pill) return;
+      const left = tab.offsetLeft;
+      const width = tab.offsetWidth;
+      if (!animate) {
+        const prev = pill.style.transition;
+        pill.style.transition = 'none';
+        pill.style.transform = `translateX(${left}px)`;
+        pill.style.width = `${width}px`;
+        void pill.offsetWidth;
+        pill.style.transition = prev;
+      } else {
+        pill.style.transform = `translateX(${left}px)`;
+        pill.style.width = `${width}px`;
+      }
+    };
+
+    const activeIdx = tabs.findIndex((t) => t.value === value);
+    if (activeIdx < 0) return;
+
+    const animate = hasMountedRef.current;
+    hasMountedRef.current = true;
+    const raf = window.requestAnimationFrame(() => moveTo(activeIdx, animate));
+    const onResize = () => moveTo(activeIdx, false);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [tabs, value]);
+
+  return (
+    <div className={`t-tabs ${className}`} role="tablist" aria-label={ariaLabel}>
+      <span ref={pillRef} className="t-tabs-pill" aria-hidden="true" />
+      {tabs.map((tab, i) => (
+        <button
+          key={tab.value}
+          ref={(el) => {
+            tabRefs.current[i] = el;
+          }}
+          type="button"
+          className="t-tab"
+          role="tab"
+          aria-selected={tab.value === value}
+          onClick={() => onChange(tab.value)}
+        >
+          {tab.label}
+        </button>
+      ))}
     </div>
   );
 }

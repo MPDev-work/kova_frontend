@@ -7,7 +7,7 @@
   --duration-micro: 80ms;
   --duration-quick: 150ms;
   --duration-fast: 200ms;
-  --duration-medium: 200ms;
+  --duration-medium: 250ms;
   --duration-slow: 400ms;
   --duration-very-slow: 500ms;
   /* Easings */
@@ -34,7 +34,7 @@
   --blur-large: 8px;
 
   /* Card resize */
-  --resize-dur: 200ms;
+  --resize-dur: 250ms;
   --resize-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Number pop-in & theme stage token mapping */
   --digit-dur: 600ms;
@@ -84,11 +84,17 @@
   --modal-scale-close: 0.96;
   --modal-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Panel reveal */
-  --panel-open-dur: 200ms;
-  --panel-close-dur: 150ms;
+  --panel-open-dur: 250ms;
+  --panel-close-dur: 200ms;
   --panel-translate-y: 100px;
   --panel-blur: 2px;
   --panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Drawer / sheet */
+  --sheet-open-dur: 250ms;
+  --sheet-close-dur: 200ms;
+  --sheet-open-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sheet-close-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sheet-threshold: 30;
   /* Page side-by-side */
   --page-slide-dur: 250ms;
   --page-fade-dur: 250ms;
@@ -150,7 +156,7 @@
   --pulse-dur: 1000ms;
   --pulse-count: 1;
   --pulse-min: 0.5;
-  --reveal-dur: 200ms;
+  --reveal-dur: 250ms;
   --reveal-blur: 2px;
   --reveal-ease: ease-in-out;
   /* Shimmer text */
@@ -162,10 +168,10 @@
   /* Tabs sliding */
   --tabs-dur: 250ms;
   --tabs-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --tabs-text-muted: rgba(15, 15, 15, 0.8);
-  --tabs-text-active: #0f0f0f;
-  --tabs-bar-bg: #f1f1f1;
-  --tabs-pill-bg: #ffffff;
+  --tabs-text-muted: var(--dash-text-muted);
+  --tabs-text-active: var(--dash-text-primary);
+  --tabs-bar-bg: var(--dash-surface-pill);
+  --tabs-pill-bg: var(--dash-surface);
   /* Tooltip open/close */
   --tt-in-dur: 150ms;
   --tt-out-dur: 50ms;
@@ -175,8 +181,8 @@
   --tt-out-ease: ease-out;
   --tt-move-dur: 160ms;
   --tt-move-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --tt-bg: #ffffff;
-  --tt-fg: #2f2f2f;
+  --tt-bg: var(--dash-tooltip-bg);
+  --tt-fg: var(--dash-tooltip-text);
   /* Texts reveal */
   --stagger-dur: 500ms;
   --stagger-distance: 12px;
@@ -210,8 +216,8 @@
   --acc-chevron: 250ms;
   --acc-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Toast open / close */
-  --toast-open: 200ms;
-  --toast-close: 150ms;
+  --toast-open: 250ms;
+  --toast-close: 200ms;
   --toast-distance: 16px;
   --toast-blur: 2px;
   --toast-scale: 0.97;
@@ -219,7 +225,7 @@
   /* Like button */
   --like-color: #ff6e20;
   --like-fill: 150ms;
-  --like-pop: 200ms;
+  --like-pop: 250ms;
   --like-pop-ease: cubic-bezier(0.34, 1.96, 0.64, 1);
   --like-particle-dur: 600ms;
   --like-particle-dist: 20px;
@@ -228,15 +234,15 @@
   /* Learn more hover */
   --learn-shift: 2px;
   --learn-spread: 8deg;
-  --learn-in: 150ms;
-  --learn-out: 150ms;
+  --learn-in: 200ms;
+  --learn-out: 200ms;
   --learn-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Checkbox check (calibrated to TableCheckbox path length 10.19 -> 12) */
   --check-len: 12;
   --check-box: 150ms;
   --check-draw: 250ms;
   --check-delay: 0ms;
-  --check-uncheck: 120ms;
+  --check-uncheck: 150ms;
   --check-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Spinning counter */
   --reel-step-dur: 130ms;
@@ -260,7 +266,7 @@
   --subtle-blur: 0.042em;
   --subtle-ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Toggle (44px track, 18px thumb at 3px inset -> 20px travel) */
-  --toggle-dur: 200ms;
+  --toggle-dur: 250ms;
   --toggle-travel: 20px;
   --toggle-ov1: 1px;
   --toggle-ov2: 0px;
@@ -325,6 +331,71 @@
   --mslider-fill: #17181c;
   --mslider-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --mslider-snap-ease: cubic-bezier(0.34, 1.45, 0.64, 1);
+  /* Button press and hover */
+  --press-hover-in: 120ms;
+  --press-hover-out: 200ms;
+  --press-dur: 80ms;
+  --press-release: 150ms;
+  --press-scale: 0.97;
+  --press-icon-scale: 0.95;
+  --press-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Progress bar */
+  --progress-dur: 250ms;
+  --progress-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --progress-cycle: 1400ms;
+  --progress-sweep-ease: ease-in-out;
+  --progress-h: 6px;
+  /* Spinner */
+  --spinner-cycle: 700ms;
+  --spinner-arc: 28;
+  --spinner-in-dur: 150ms;
+  --spinner-out-dur: 100ms;
+  --spinner-scale-from: 0.8;
+  --spinner-ease: ease-out;
+  /* List row enter and exit */
+  --rows-enter: 250ms;
+  --rows-exit: 150ms;
+  --rows-collapse: 200ms;
+  --rows-distance: 4px;
+  --rows-flash-dur: 1200ms;
+  --rows-flash: rgba(23, 24, 28, 0.06);
+  --rows-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Table sort reorder */
+  --tsort-dur: 250ms;
+  --tsort-arrow: 200ms;
+  --tsort-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── 01. Card resize ────────────────────────────────────────── */
+.t-resize {
+  transition:
+    width var(--resize-dur) var(--resize-ease),
+    height var(--resize-dur) var(--resize-ease);
+  will-change: width, height;
+}
+
+/* ── 04. Text states swap ───────────────────────────────────── */
+.t-text-swap {
+  display: inline-block;
+  transform: translateY(0);
+  filter: blur(0);
+  opacity: 1;
+  transition:
+    transform var(--text-swap-dur) var(--text-swap-ease),
+    filter var(--text-swap-dur) var(--text-swap-ease),
+    opacity var(--text-swap-dur) var(--text-swap-ease);
+  will-change: transform, filter, opacity;
+}
+.t-text-swap.is-exit {
+  transform: translateY(calc(var(--text-swap-translate-y) * -1));
+  filter: blur(var(--text-swap-blur));
+  opacity: 0;
+}
+.t-text-swap.is-enter-start {
+  transform: translateY(var(--text-swap-translate-y));
+  filter: blur(var(--text-swap-blur));
+  opacity: 0;
+  transition: none;
 }
 
 /* ── 03. Notification badge ─────────────────────────────────── */
@@ -493,82 +564,145 @@
 
 .t-panel-backdrop {
   opacity: 0;
-  transition: opacity var(--panel-close-dur) var(--panel-ease);
+  transition: opacity var(--sheet-close-dur) var(--sheet-close-ease);
   will-change: opacity;
 }
 .t-panel-backdrop.is-open {
   opacity: 1;
-  transition: opacity var(--panel-open-dur) var(--panel-ease);
+  transition: opacity var(--sheet-open-dur) var(--sheet-open-ease);
 }
 
 .t-panel-drawer {
   transform: translateX(100%);
-  transition: transform var(--panel-close-dur) var(--panel-ease);
+  transition: transform var(--sheet-close-dur) var(--sheet-close-ease);
   will-change: transform;
 }
 .t-panel-drawer.is-open {
   transform: translateX(0);
-  transition: transform var(--panel-open-dur) var(--panel-ease);
+  transition: transform var(--sheet-open-dur) var(--sheet-open-ease);
 }
 
 .t-sidebar-mobile {
   transition:
-    translate var(--panel-close-dur) var(--panel-ease),
-    transform var(--panel-close-dur) var(--panel-ease);
+    translate var(--sheet-close-dur) var(--sheet-close-ease),
+    transform var(--sheet-close-dur) var(--sheet-close-ease);
   will-change: translate, transform;
 }
 .t-sidebar-mobile.is-open {
   transition:
-    translate var(--panel-open-dur) var(--panel-ease),
-    transform var(--panel-open-dur) var(--panel-ease);
+    translate var(--sheet-open-dur) var(--sheet-open-ease),
+    transform var(--sheet-open-dur) var(--sheet-open-ease);
 }
 
 .t-sidebar-desktop {
   transition:
-    width var(--panel-close-dur) var(--panel-ease),
-    padding-left var(--panel-close-dur) var(--panel-ease),
-    padding-right var(--panel-close-dur) var(--panel-ease),
-    opacity var(--modal-close-dur) var(--panel-ease);
+    width var(--sheet-close-dur) var(--sheet-close-ease),
+    padding-left var(--sheet-close-dur) var(--sheet-close-ease),
+    padding-right var(--sheet-close-dur) var(--sheet-close-ease),
+    opacity var(--modal-close-dur) var(--sheet-close-ease);
   will-change: width, opacity;
 }
 .t-sidebar-desktop.is-open {
   transition:
-    width var(--panel-open-dur) var(--panel-ease),
-    padding-left var(--panel-open-dur) var(--panel-ease),
-    padding-right var(--panel-open-dur) var(--panel-ease),
-    opacity var(--modal-open-dur) var(--panel-ease);
+    width var(--sheet-open-dur) var(--sheet-open-ease),
+    padding-left var(--sheet-open-dur) var(--sheet-open-ease),
+    padding-right var(--sheet-open-dur) var(--sheet-open-ease),
+    opacity var(--modal-open-dur) var(--sheet-open-ease);
 }
 
 .t-catalog-panel {
   transition:
-    translate var(--panel-close-dur) var(--panel-ease),
-    transform var(--panel-close-dur) var(--panel-ease),
-    opacity var(--panel-close-dur) var(--panel-ease),
+    translate var(--sheet-close-dur) var(--sheet-close-ease),
+    transform var(--sheet-close-dur) var(--sheet-close-ease),
+    opacity var(--sheet-close-dur) var(--sheet-close-ease),
     background-color var(--duration-quick) var(--ease-out),
     color var(--duration-quick) var(--ease-out);
   will-change: translate, transform, opacity;
 }
 .t-catalog-panel.is-open {
   transition:
-    translate var(--panel-open-dur) var(--panel-ease),
-    transform var(--panel-open-dur) var(--panel-ease),
-    opacity var(--panel-open-dur) var(--panel-ease),
+    translate var(--sheet-open-dur) var(--sheet-open-ease),
+    transform var(--sheet-open-dur) var(--sheet-open-ease),
+    opacity var(--sheet-open-dur) var(--sheet-open-ease),
     background-color var(--duration-quick) var(--ease-out),
     color var(--duration-quick) var(--ease-out);
 }
 
 .t-catalog-push {
   transition:
-    translate var(--panel-close-dur) var(--panel-ease),
-    transform var(--panel-close-dur) var(--panel-ease),
-    padding-left var(--panel-close-dur) var(--panel-ease);
+    translate var(--sheet-close-dur) var(--sheet-close-ease),
+    transform var(--sheet-close-dur) var(--sheet-close-ease),
+    padding-left var(--sheet-close-dur) var(--sheet-close-ease);
   will-change: translate, transform;
 }
 .t-catalog-push.is-open {
   transition:
-    translate var(--panel-open-dur) var(--panel-ease),
-    transform var(--panel-open-dur) var(--panel-ease),
-    padding-left var(--panel-open-dur) var(--panel-ease);
+    translate var(--sheet-open-dur) var(--sheet-open-ease),
+    transform var(--sheet-open-dur) var(--sheet-open-ease),
+    padding-left var(--sheet-open-dur) var(--sheet-open-ease);
+}
+
+/* ── Drawer / sheet ─────────────────────────────────────────── */
+.t-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 10, 12, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--sheet-close-dur) var(--sheet-close-ease);
+}
+.t-sheet[data-state='open'] .t-sheet-overlay {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity var(--sheet-open-dur) var(--sheet-open-ease);
+}
+.t-sheet-panel {
+  position: fixed;
+  z-index: 51;
+  background: var(--dash-surface);
+  border-radius: 16px;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  outline: none;
+  visibility: hidden;
+  transition:
+    translate var(--sheet-close-dur) var(--sheet-close-ease),
+    visibility 0s linear var(--sheet-close-dur);
+}
+.t-sheet[data-side='bottom'] .t-sheet-panel {
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  translate: 0 calc(100% + 16px);
+}
+.t-sheet[data-side='right'] .t-sheet-panel {
+  top: 8px;
+  bottom: 8px;
+  right: 8px;
+  translate: calc(100% + 16px) 0;
+}
+.t-sheet[data-state='open'] .t-sheet-panel {
+  translate: 0 0;
+  visibility: visible;
+  transition:
+    translate var(--sheet-open-dur) var(--sheet-open-ease),
+    visibility 0s;
+}
+.t-sheet-panel.is-dragging {
+  transition: none !important;
+  cursor: grabbing;
+}
+.t-sheet-handle {
+  width: 36px;
+  height: 4px;
+  margin: 0 auto;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.14);
+}
+.t-sheet[data-side='right'] .t-sheet-handle {
+  display: none;
 }
 
 /* ── 10. Success check ──────────────────────────────────────── */
@@ -798,7 +932,98 @@
   transition: none !important;
 }
 
+/* ── 16. Tabs sliding ───────────────────────────────────────── */
+.t-tabs {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 48px;
+  background: var(--tabs-bar-bg);
+}
+.t-tab {
+  position: relative;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  height: 30px;
+  padding: 4px 12px;
+  color: var(--tabs-text-muted);
+  cursor: pointer;
+  border-radius: 48px;
+  z-index: 1;
+  transition: color var(--tabs-dur) var(--tabs-ease);
+}
+.t-tab:not([aria-selected='true']):hover,
+.t-tab[aria-selected='true'] {
+  color: var(--tabs-text-active);
+}
+.t-tabs-pill {
+  position: absolute;
+  top: 3px;
+  left: 0;
+  height: 30px;
+  width: 0;
+  background: var(--tabs-pill-bg);
+  border-radius: 48px;
+  transform: translateX(0);
+  transition:
+    transform var(--tabs-dur) var(--tabs-ease),
+    width var(--tabs-dur) var(--tabs-ease);
+  will-change: transform, width;
+  z-index: 0;
+  pointer-events: none;
+}
+
 /* ── 17. Tooltip open / close (single & dock group) ─────────── */
+.t-tt-group {
+  position: relative;
+  display: inline-flex;
+}
+.t-tt {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0;
+  overflow: hidden;
+  translate: var(--tt-x, 0px) 0;
+  scale: var(--tt-scale);
+  transform-origin: 50% 100%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--tt-bg);
+  color: var(--tt-fg);
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 2px 6px 0 rgba(0, 0, 0, 0.05),
+    0 4px 42px 0 rgba(0, 0, 0, 0.06);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--tt-out-dur) var(--tt-out-ease),
+    scale var(--tt-out-dur) var(--tt-out-ease),
+    translate var(--tt-move-dur) var(--tt-move-ease),
+    width var(--tt-move-dur) var(--tt-move-ease);
+}
+.t-tt[data-show='true'] {
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity var(--tt-in-dur) var(--tt-in-ease) var(--tt-delay),
+    scale var(--tt-in-dur) var(--tt-in-ease) var(--tt-delay),
+    translate var(--tt-move-dur) var(--tt-move-ease),
+    width var(--tt-move-dur) var(--tt-move-ease);
+}
+.t-tt-text {
+  white-space: nowrap;
+}
+
 .t-tt-dock {
   opacity: 0;
   transform: translate(4px, -50%) scale(var(--tt-scale));
@@ -952,9 +1177,9 @@
   transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
   filter: blur(var(--toast-blur));
   transition:
-    opacity 180ms var(--toast-ease),
-    transform 180ms var(--toast-ease),
-    filter 180ms var(--toast-ease);
+    opacity var(--toast-close) var(--toast-ease),
+    transform var(--toast-close) var(--toast-ease),
+    filter var(--toast-close) var(--toast-ease);
 }
 @media (max-width: 767.98px) {
   .t-toast {
@@ -966,15 +1191,15 @@
     opacity: 1;
     transform: translateY(0) scale(1);
     transition:
-      opacity 220ms var(--toast-ease),
-      transform 220ms var(--toast-ease);
+      opacity var(--toast-open) var(--toast-ease),
+      transform var(--toast-open) var(--toast-ease);
   }
   .t-toast.is-closing {
     opacity: 0;
     transform: translateY(calc(-100% - 20px));
     transition:
-      opacity 200ms var(--toast-ease),
-      transform 200ms var(--toast-ease);
+      opacity var(--toast-close) var(--toast-ease),
+      transform var(--toast-close) var(--toast-ease);
   }
 }
 .t-toast.is-closing.is-eliminating {
@@ -982,9 +1207,9 @@
   transform: scale(0);
   filter: blur(2px);
   transition:
-    opacity 200ms var(--toast-ease),
-    transform 200ms var(--toast-ease),
-    filter 200ms var(--toast-ease);
+    opacity var(--toast-close) var(--toast-ease),
+    transform var(--toast-close) var(--toast-ease),
+    filter var(--toast-close) var(--toast-ease);
 }
 
 /* ── 23. Like button ────────────────────────────────────────── */
@@ -1065,6 +1290,32 @@
     var(--pdelay, 0ms) forwards;
 }
 
+/* ── 24. Learn more hover ───────────────────────────────────── */
+.t-learn-chevron {
+  display: inline-flex;
+  transform: translateX(0);
+  transition: transform var(--learn-out) var(--learn-ease);
+}
+.t-learn-arm {
+  transform-box: view-box;
+  transform-origin: 10px 8px;
+  vector-effect: non-scaling-stroke;
+  transition: transform var(--learn-out) var(--learn-ease);
+}
+.t-learn:hover .t-learn-chevron {
+  transform: translateX(var(--learn-shift));
+  transition-duration: var(--learn-in);
+}
+.t-learn:hover .t-learn-arm {
+  transition-duration: var(--learn-in);
+}
+.t-learn:hover .t-learn-arm-top {
+  transform: rotate(var(--learn-spread));
+}
+.t-learn:hover .t-learn-arm-bot {
+  transform: rotate(calc(var(--learn-spread) * -1));
+}
+
 /* ── 25. Checkbox check ─────────────────────────────────────── */
 .t-check {
   transition:
@@ -1137,10 +1388,206 @@ html.kova-dashboard-dark {
   --stage-surface: var(--dash-surface-subtle);
   --stage-accent: var(--dash-primary);
   --stage-on-accent: var(--dash-on-primary);
+  --tabs-text-muted: var(--secondary-label);
+  --tabs-text-active: var(--label);
+  --tabs-bar-bg: var(--tertiary-system-fill);
+  --tabs-pill-bg: var(--tertiary-system-background);
+  --tt-bg: var(--tertiary-system-background);
+  --tt-fg: var(--label);
 }
 
 html.kova-dashboard-dark .t-toggle[data-on='false'] {
-  background-color: #27272a;
+  background-color: var(--tertiary-system-background);
+}
+
+/* ── Button press and hover ─────────────────────────────────── */
+.t-press {
+  transition:
+    scale var(--press-release) var(--press-ease),
+    background-color var(--press-hover-out) ease,
+    color var(--press-hover-out) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .t-press:hover {
+    transition-duration:
+      var(--press-release), var(--press-hover-in), var(--press-hover-in);
+  }
+}
+.t-press:active {
+  scale: var(--press-scale);
+  transition-duration:
+    var(--press-dur), var(--press-hover-in), var(--press-hover-in);
+}
+.t-press--icon:active {
+  scale: var(--press-icon-scale);
+}
+
+/* ── Progress bar ───────────────────────────────────────────── */
+.t-progress {
+  position: relative;
+  height: var(--progress-h);
+  border-radius: 99px;
+  background: var(--dash-bar-track);
+  overflow: hidden;
+}
+.t-progress-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dash-text-primary);
+  transform-origin: left center;
+  scale: var(--value, 0) 1;
+  transition: scale var(--progress-dur) var(--progress-ease);
+}
+.t-progress-fill.is-reset {
+  transition: none;
+}
+.t-progress-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--dash-text-primary);
+  animation: t-progress-sweep var(--progress-cycle) var(--progress-sweep-ease)
+    infinite;
+}
+@keyframes t-progress-sweep {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 250% 0;
+  }
+}
+
+/* ── Spinner ────────────────────────────────────────────────── */
+.t-spinner {
+  display: inline-grid;
+  place-items: center;
+  transition:
+    opacity var(--spinner-in-dur) var(--spinner-ease),
+    scale var(--spinner-in-dur) var(--spinner-ease);
+}
+.t-spinner[data-state='hidden'] {
+  opacity: 0;
+  scale: var(--spinner-scale-from);
+  transition-duration: var(--spinner-out-dur);
+}
+.t-spinner svg {
+  display: block;
+  animation: t-spinner-spin var(--spinner-cycle) linear infinite;
+}
+.t-spinner-track {
+  stroke: currentColor;
+  stroke-opacity: 0.15;
+}
+.t-spinner-arc {
+  stroke: currentColor;
+  stroke-dasharray: var(--spinner-arc) 100;
+}
+@keyframes t-spinner-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* ── List row enter and exit ────────────────────────────────── */
+.t-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--rows-enter) var(--rows-ease);
+}
+.t-row[data-state='closed'] {
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--rows-collapse) var(--rows-ease)
+    var(--rows-exit);
+}
+.t-row-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+.t-row-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 6px 0 8px;
+  border-radius: 8px;
+  transition:
+    opacity var(--rows-enter) var(--rows-ease),
+    translate var(--rows-enter) var(--rows-ease);
+}
+.t-row[data-state='closed'] .t-row-inner {
+  opacity: 0;
+  translate: 0 calc(var(--rows-distance) * -1);
+  transition:
+    opacity var(--rows-exit) ease-out,
+    translate var(--rows-exit) ease-out;
+}
+.t-row[data-new] .t-row-inner {
+  animation: t-row-flash var(--rows-flash-dur) ease-out;
+}
+@keyframes t-row-flash {
+  from {
+    background-color: var(--rows-flash);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+/* ── Table sort reorder ─────────────────────────────────────── */
+.t-tsort-head {
+  display: flex;
+  align-items: center;
+}
+.t-tsort-col {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--dash-text-muted);
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+.t-tsort-col:hover {
+  color: var(--dash-text-secondary);
+}
+.t-tsort-col:first-child {
+  flex: 1;
+}
+.t-tsort-col:last-child {
+  flex-direction: row-reverse;
+}
+.t-tsort-col[data-active] {
+  color: var(--dash-text-primary);
+}
+.t-tsort-col svg {
+  width: 11px;
+  height: 11px;
+  opacity: 0;
+  transition:
+    rotate var(--tsort-arrow) var(--tsort-ease),
+    opacity 150ms ease;
+}
+.t-tsort-col[data-active] svg {
+  opacity: 1;
+}
+.t-tsort-col[data-dir='desc'] svg {
+  rotate: 180deg;
+}
+.t-tsort-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.t-tsort-row.is-moving {
+  z-index: 1;
+  transition: translate var(--tsort-dur) var(--tsort-ease);
 }
 
 /* ── 02. Number pop-in remix ────────────────────────────────── */
@@ -1481,6 +1928,8 @@ html.kova-dashboard-dark .t-toggle[data-on='false'] {
     transform: none !important;
   }
 
+  .t-resize,
+  .t-text-swap,
   .t-badge,
   .t-badge-dot,
   .t-badge-pop,
@@ -1490,6 +1939,8 @@ html.kova-dashboard-dark .t-toggle[data-on='false'] {
   .t-panel-slide,
   .t-panel-backdrop,
   .t-panel-drawer,
+  .t-sheet-panel,
+  .t-sheet[data-state='open'] .t-sheet-panel,
   .t-sidebar-mobile,
   .t-sidebar-desktop,
   .t-catalog-panel,
@@ -1499,6 +1950,9 @@ html.kova-dashboard-dark .t-toggle[data-on='false'] {
   .t-skel-stack-skeleton,
   .t-skel-stack-content,
   .t-skel-img,
+  .t-tabs-pill,
+  .t-tab,
+  .t-tt,
   .t-tt-dock,
   .t-acc-panel,
   .t-acc-panel-inner,
@@ -1506,25 +1960,36 @@ html.kova-dashboard-dark .t-toggle[data-on='false'] {
   .t-toast,
   .t-like-heart,
   .t-like-heart path,
+  .t-learn-chevron,
+  .t-learn-arm,
   .t-check,
   .t-check svg path,
   .t-toggle,
-  .t-error-msg {
+  .t-error-msg,
+  .t-progress-fill,
+  .t-row,
+  .t-row-inner {
     transition: none !important;
   }
 
-  .t-digit-group .t-digit {
-    animation: none !important;
-    transform: none !important;
-    filter: none !important;
+  .t-row[data-state='closed'] .t-row-inner {
+    translate: none;
   }
-  .t-digit-group .t-digit-old {
-    display: none;
+
+  .t-press:active,
+  .t-press--icon:active {
+    scale: none;
   }
-  .t-skel-stack-skeleton,
-  .t-skel-stack-content {
-    filter: none !important;
-    transform: none !important;
+
+  .t-spinner,
+  .t-spinner[data-state='hidden'] {
+    scale: 1;
+    transition-property: opacity;
+  }
+
+  .t-tsort-row.is-moving,
+  .t-tsort-col svg {
+    transition: opacity 150ms ease !important;
   }
 
   .t-toast-icon,

@@ -10,7 +10,7 @@ import { FigmaIcon } from './FigmaIcon';
 import { usePresenceTransition } from './TransitionPrimitives';
 import { useBodyScrollLock } from '../utils/useBodyScrollLock';
 
-const EXIT_DURATION_MS = 180;
+const EXIT_DURATION_MS = 220;
 
 interface RightSlideModalProps {
   open: boolean;

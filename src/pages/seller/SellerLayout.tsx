@@ -116,7 +116,7 @@ export function SellerLayout() {
 
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const mobileSidebar = usePresenceTransition(mobileSidebarOpen, 180);
+  const mobileSidebar = usePresenceTransition(mobileSidebarOpen, 220);
   const [quickQuery, setQuickQuery] = useState('');
   const [notifModalOpen, setNotifModalOpen] = useState(false);
   const { isDark, toggleTheme } = useDashboardTheme('seller');
