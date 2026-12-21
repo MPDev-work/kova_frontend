@@ -196,6 +196,7 @@ interface StoreContextValue {
       postal_code?: string | null;
     };
     payment_method: 'bakong_khqr' | 'cod';
+    shipping_method_id?: number | null;
     shipping_methods?: Record<number, number>;
     notes?: string;
     coupon_code?: string | null;
@@ -213,8 +214,11 @@ interface StoreContextValue {
   ) => Promise<void>;
 
   addresses: Address[];
-  addAddress: (addr: Omit<Address, 'id'>) => Promise<Address>;
-  updateAddress: (id: number, addr: Omit<Address, 'id'>) => Promise<Address>;
+  addAddress: (addr: Omit<Address, 'id' | 'shipping_method'>) => Promise<Address>;
+  updateAddress: (
+    id: number,
+    addr: Omit<Address, 'id' | 'shipping_method'>,
+  ) => Promise<Address>;
   setDefaultAddress: (id: number) => Promise<void>;
   deleteAddress: (id: number) => Promise<void>;
 
@@ -2229,7 +2233,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const addAddress = async (addr: Omit<Address, 'id'>): Promise<Address> => {
+  const addAddress = async (
+    addr: Omit<Address, 'id' | 'shipping_method'>,
+  ): Promise<Address> => {
     const created = await customerApi.createAddress(addr);
     try {
       const fresh = await customerApi.getAddresses();
@@ -2248,7 +2254,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const updateAddress = async (
     id: number,
-    addr: Omit<Address, 'id'>,
+    addr: Omit<Address, 'id' | 'shipping_method'>,
   ): Promise<Address> => {
     const updated = await customerApi.updateAddress(id, addr);
     try {

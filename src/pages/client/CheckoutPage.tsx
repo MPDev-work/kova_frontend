@@ -3,12 +3,23 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { DashboardModal } from '../../components/DashboardPrimitives';
 import { useStore } from '../../context/StoreContext';
-import { ApiError, checkoutApi, orderApi } from '../../services/api';
+import {
+  ApiError,
+  checkoutApi,
+  customerApi,
+  orderApi,
+} from '../../services/api';
 import { formatVariantOptions } from '../../data/productPresets';
 import { formatRiel } from '../../utils/currency';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { KhqrModal } from '../../components/KhqrModal';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
+import {
+  AddressDeliveryMethodSelector,
+  CheckoutAddressDeliveryCard,
+  DeliveryMethodPickerModal,
+} from '../../components/CheckoutAddressDeliveryCard';
+import { computeShippingOption } from '../../utils/shipping';
 import { CheckoutSkeleton } from '../../components/Skeleton';
 import { validateAddressFields } from '../../utils/validation';
 import {
@@ -118,7 +129,7 @@ export function CheckoutPage() {
   const [selectedAddrId, setSelectedAddrId] = useState<number | null>(null);
   const [showAddAddressForm, setShowAddAddressForm] = useState(false);
 
-  const [newAddr, setNewAddr] = useState<Omit<Address, 'id'>>({
+  const [newAddr, setNewAddr] = useState<Omit<Address, 'id' | 'shipping_method'>>({
     type: 'shipping',
     full_name: user?.name || '',
     phone: user?.phone || '',
@@ -128,18 +139,18 @@ export function CheckoutPage() {
     district: 'Chamkar Mon',
     commune: 'Tonle Basak',
     postal_code: '',
+    shipping_method_id: null,
     is_default: addresses.length === 0,
   });
 
-  const [shippingMethodsByStore, setShippingMethodsByStore] = useState<
-    Record<number, ShippingMethod[]>
-  >({});
+  const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([]);
   const [shippingLoading, setShippingLoading] = useState(false);
   const [shippingError, setShippingError] = useState<string | null>(null);
   const [shippingRetryNonce, setShippingRetryNonce] = useState(0);
-  const [selectedMethodByStore, setSelectedMethodByStore] = useState<
-    Record<number, number>
-  >({});
+  const [manualShippingMethodId, setManualShippingMethodId] = useState<
+    number | null
+  >(null);
+  const [showDeliveryPicker, setShowDeliveryPicker] = useState(false);
   const [addressErrors, setAddressErrors] = useState<Record<string, string>>(
     {},
   );
@@ -186,45 +197,24 @@ export function CheckoutPage() {
 
   useEffect(() => {
     let active = true;
-    const storeIds = checkoutStoreIdsKey
-      ? checkoutStoreIdsKey.split(',').map((id) => Number(id))
-      : [];
     const loadMethods = async () => {
       setShippingLoading(true);
       setShippingError(null);
       try {
-        let failed = false;
-        const entries = await Promise.all(
-          storeIds.map(async (storeId) => {
-            try {
-              const methods =
-                await checkoutApi.getStoreShippingMethods(storeId);
-              return [storeId, methods] as const;
-            } catch {
-              failed = true;
-              return [storeId, [] as ShippingMethod[]] as const;
-            }
-          }),
-        );
+        const methods = await checkoutApi.getShippingMethods();
         if (!active) return;
-        const map: Record<number, ShippingMethod[]> = {};
-        const defaults: Record<number, number> = {};
-        entries.forEach(([storeId, methods]) => {
-          map[storeId] = methods;
-          if (methods[0]) defaults[storeId] = methods[0].id;
-        });
-        setShippingMethodsByStore(map);
-        setSelectedMethodByStore((prev) => ({ ...defaults, ...prev }));
-        if (failed) {
-          setShippingError(
-            'Unable to load delivery options for all stores. Please retry before purchasing.',
-          );
-        }
+        setShippingMethods(methods);
+      } catch {
+        if (!active) return;
+        setShippingMethods([]);
+        setShippingError(
+          'Unable to load delivery options. Please retry before purchasing.',
+        );
       } finally {
         if (active) setShippingLoading(false);
       }
     };
-    if (storeIds.length > 0) {
+    if (checkoutStoreIdsKey) {
       void loadMethods();
     }
     return () => {
@@ -232,89 +222,34 @@ export function CheckoutPage() {
     };
   }, [checkoutStoreIdsKey, shippingRetryNonce]);
 
-  const computeShippingOption = (
-    method: ShippingMethod,
-    storeSubtotal: number,
-    allItemsFreeShipping = false,
-  ) => {
-    const thresholdRaw = Number(method.free_shipping_threshold ?? 0);
-    const threshold = thresholdRaw > 0 ? thresholdRaw : null;
-
-    if (method.calculation_type === 'free') {
-      return {
-        fee: 0,
-        baseFee: 0,
-        threshold: null,
-        isFreeByThreshold: false,
-        isFreeByProduct: false,
-      };
-    }
-
-    const provinceName = activeAddress?.province?.trim().toLowerCase();
-    const regionRate = provinceName
-      ? method.rates?.find(
-          (r) => r.province && r.province.trim().toLowerCase() === provinceName,
-        )
-      : undefined;
-
-    const baseFee = Number(
-      regionRate?.rate ??
-        regionRate?.base_fee ??
-        method.base_cost ??
-        method.base_fee ??
-        0,
-    );
-
-    if (allItemsFreeShipping) {
-      return {
-        fee: 0,
-        baseFee,
-        threshold,
-        isFreeByThreshold: false,
-        isFreeByProduct: true,
-      };
-    }
-
-    if (threshold !== null && storeSubtotal >= threshold) {
-      return {
-        fee: 0,
-        baseFee,
-        threshold,
-        isFreeByThreshold: true,
-        isFreeByProduct: false,
-      };
-    }
-
-    return {
-      fee: baseFee,
-      baseFee,
-      threshold,
-      isFreeByThreshold: false,
-      isFreeByProduct: false,
-    };
-  };
+  const preferredMethodId =
+    manualShippingMethodId ?? activeAddress?.shipping_method_id ?? null;
+  const selectedMethod =
+    (preferredMethodId !== null
+      ? shippingMethods.find((m) => m.id === preferredMethodId)
+      : undefined) || null;
 
   const subtotal = checkoutSubtotal;
+  const allPackagesFree =
+    checkoutStores.length > 0 &&
+    checkoutStores.every(
+      (g) =>
+        g.all_free_shipping ??
+        (g.items.length > 0 && g.items.every((i) => Boolean(i.free_shipping))),
+    );
   const shippingByStore = checkoutStores.reduce<Record<number, number>>(
     (acc, g) => {
       const allItemsFree =
         g.all_free_shipping ??
         (g.items.length > 0 && g.items.every((i) => Boolean(i.free_shipping)));
-      if (allItemsFree) {
-        acc[g.store.id] = 0;
-        return acc;
-      }
-      const methods = shippingMethodsByStore[g.store.id] || [];
-      const chosen =
-        methods.find((m) => m.id === selectedMethodByStore[g.store.id]) ||
-        methods[0];
-      if (!chosen) {
+      if (allItemsFree || !selectedMethod) {
         acc[g.store.id] = 0;
         return acc;
       }
       const { fee } = computeShippingOption(
-        chosen,
+        selectedMethod,
         Number(g.store_subtotal || 0),
+        activeAddress?.province,
         allItemsFree,
       );
       acc[g.store.id] = fee;
@@ -376,6 +311,8 @@ export function CheckoutPage() {
       phone: newAddr.phone,
       province: newAddr.province,
       address_line_1: newAddr.address_line_1,
+      shipping_method_id: newAddr.shipping_method_id,
+      requireShippingMethod: shippingMethods.length > 0,
     });
     if (Object.keys(errors).length > 0) {
       setAddressErrors(errors);
@@ -391,6 +328,7 @@ export function CheckoutPage() {
         address_line_1: newAddr.address_line_1.trim(),
       });
       setSelectedAddrId(created.id);
+      setManualShippingMethodId(null);
       setShowAddAddressForm(false);
       setNewAddr({
         type: 'shipping',
@@ -402,6 +340,7 @@ export function CheckoutPage() {
         district: 'Chamkar Mon',
         commune: 'Tonle Basak',
         postal_code: '',
+        shipping_method_id: null,
         is_default: false,
       });
     } catch (err) {
@@ -438,6 +377,11 @@ export function CheckoutPage() {
       setShowAddAddressForm(true);
       return;
     }
+    if (shippingMethods.length > 0 && !selectedMethod) {
+      showToast('Please select a delivery method first.');
+      setShowDeliveryPicker(true);
+      return;
+    }
 
     submittingRef.current = true;
     setCheckoutError(null);
@@ -455,7 +399,12 @@ export function CheckoutPage() {
           postal_code: activeAddress.postal_code,
         },
         payment_method: 'bakong_khqr',
-        shipping_methods: selectedMethodByStore,
+        shipping_method_id: selectedMethod?.id ?? null,
+        shipping_methods: selectedMethod
+          ? Object.fromEntries(
+              checkoutStores.map((g) => [g.store.id, selectedMethod.id]),
+            )
+          : {},
         coupon_code:
           appliedCoupon && isCouponEligible ? appliedCoupon.code : null,
         ...(isBuyNow && buyNowItem
@@ -588,84 +537,53 @@ export function CheckoutPage() {
 
       <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_420px] gap-1.5 md:gap-2.5 items-stretch">
         <div className="order-2 md:order-1 flex flex-col gap-1.5 md:gap-2.5">
-          <section className="bg-white lg:rounded-[16px] overflow-hidden">
-            <button
-              type="button"
-              onClick={() => {
-                if (activeAddress) {
-                  setShowAddressPicker(true);
-                } else {
-                  setAddressErrors({});
-                  setShowAddAddressForm(true);
-                }
-              }}
-              className="w-full px-4 py-3.5 flex items-center gap-2.5 text-left hover:bg-[#fafafa] transition-colors cursor-pointer"
-            >
-              <FigmaIcon
-                name="map-pin"
-                className="w-[18px] h-[18px] text-[#111111] shrink-0 self-start mt-0.5"
-              />
-              <div className="flex-1 min-w-0">
-                {activeAddress && formattedActiveAddress ? (
-                  <>
-                    <p className="text-[14px] font-bold text-[#111111] leading-snug line-clamp-2">
-                      {formattedActiveAddress}
-                    </p>
-                    <p className="text-[13px] text-[#8e8e93] mt-0.5 truncate">
-                      {activeAddress.full_name}
-                      {activeAddress.phone ? ` ${activeAddress.phone}` : ''}
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-[14px] font-bold text-[#111111] leading-snug">
-                      Add a delivery address
-                    </p>
-                    <p className="text-[13px] text-[#8e8e93] mt-0.5 truncate">
-                      Tap to enter your shipping details
-                    </p>
-                  </>
-                )}
-              </div>
-              <FigmaIcon
-                name="chevron-right"
-                className="w-4 h-4 text-[#a1a1aa] shrink-0"
-              />
-            </button>
-          </section>
+          <CheckoutAddressDeliveryCard
+            activeAddress={activeAddress}
+            formattedAddress={formattedActiveAddress}
+            selectedMethod={selectedMethod}
+            estimatedShipping={estimatedShipping}
+            allPackagesFree={allPackagesFree}
+            shippingLoading={shippingLoading}
+            shippingError={shippingError}
+            onRetryShipping={() => setShippingRetryNonce((n) => n + 1)}
+            onOpenAddress={() => {
+              if (activeAddress) {
+                setShowAddressPicker(true);
+              } else {
+                setAddressErrors({});
+                setShowAddAddressForm(true);
+              }
+            }}
+            onOpenDelivery={() => {
+              if (shippingError) {
+                setShippingRetryNonce((n) => n + 1);
+                return;
+              }
+              setShowDeliveryPicker(true);
+            }}
+          />
 
           <section className="flex flex-col gap-4">
             <div className="px-2.5">
               <h2 className="text-[20px] font-semibold text-black">
-                Delivery options ({checkoutStores.length} package
+                Order items ({checkoutStores.length} package
                 {checkoutStores.length > 1 ? 's' : ''})
               </h2>
               <p className="text-[13px] text-[#767676]">
-                Choose your preferred shipping method for each store.
+                Review items from each store.
               </p>
             </div>
-
-            {shippingError && (
-              <div className="bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px] flex flex-wrap items-center justify-between gap-2">
-                <span>{shippingError}</span>
-                <button
-                  type="button"
-                  disabled={shippingLoading}
-                  onClick={() => setShippingRetryNonce((n) => n + 1)}
-                  className="bg-white border border-[#e5322d]/30 hover:bg-[#fff5f5] text-[#e5322d] text-[12px] font-semibold px-3.5 py-1.5 rounded-full transition-colors cursor-pointer"
-                >
-                  {shippingLoading ? 'Retrying...' : 'Retry'}
-                </button>
-              </div>
-            )}
 
             {checkoutStores.map((group, idx) => {
               const storeMeta = stores.find((s) => s.id === group.store.id);
               const isVerified = Boolean(
                 storeMeta?.is_verified ?? buyNowItem?.store.is_verified,
               );
-              const methods = shippingMethodsByStore[group.store.id] || [];
-              const chosenId = selectedMethodByStore[group.store.id];
+              const pkgFee = shippingByStore[group.store.id] ?? 0;
+              const allItemsFree =
+                group.all_free_shipping ??
+                (group.items.length > 0 &&
+                  group.items.every((i) => Boolean(i.free_shipping)));
 
               return (
                 <div
@@ -706,6 +624,17 @@ export function CheckoutPage() {
                         </p>
                       </div>
                     </Link>
+                    {(allItemsFree || selectedMethod) && (
+                      <span
+                        className={`text-[12px] font-semibold shrink-0 tabular-nums ${
+                          pkgFee === 0 ? 'text-[#ff6e20]' : 'text-[#555555]'
+                        }`}
+                      >
+                        {pkgFee === 0
+                          ? 'Free delivery'
+                          : `+$${pkgFee.toFixed(2)} delivery`}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex flex-col gap-3">
@@ -746,112 +675,6 @@ export function CheckoutPage() {
                       </div>
                     ))}
                   </div>
-
-                  {methods.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 md:gap-2.5 pt-1">
-                      {methods.map((m) => {
-                        const active = chosenId === m.id;
-                        const allItemsFree =
-                          group.all_free_shipping ??
-                          (group.items.length > 0 &&
-                            group.items.every((i) => Boolean(i.free_shipping)));
-                        const {
-                          fee,
-                          baseFee,
-                          threshold,
-                          isFreeByThreshold,
-                          isFreeByProduct,
-                        } = computeShippingOption(
-                          m,
-                          Number(group.store_subtotal || 0),
-                          allItemsFree,
-                        );
-                        const remainingForFree =
-                          threshold !== null &&
-                          !isFreeByThreshold &&
-                          !isFreeByProduct
-                            ? Math.max(
-                                0,
-                                threshold - Number(group.store_subtotal || 0),
-                              )
-                            : 0;
-                        return (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() =>
-                              setSelectedMethodByStore((prev) => ({
-                                ...prev,
-                                [group.store.id]: m.id,
-                              }))
-                            }
-                            className={`text-left rounded-[14px] p-4 flex flex-col gap-1 transition-all ${
-                              active
-                                ? 'bg-[#ffefe6] border border-[#ff6e20]'
-                                : 'bg-[#f7f7f7] border border-transparent hover:border-[#ececec]'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span
-                                className={`text-[13.5px] font-semibold ${
-                                  active ? 'text-[#ff6e20]' : 'text-black'
-                                }`}
-                              >
-                                {m.name}
-                              </span>
-                              <span className="text-[13.5px] font-bold shrink-0 flex items-center gap-1.5">
-                                {(isFreeByThreshold || isFreeByProduct) &&
-                                  baseFee > 0 && (
-                                    <span className="text-[12px] font-normal text-[#979797] line-through">
-                                      ${baseFee.toFixed(2)}
-                                    </span>
-                                  )}
-                                <span
-                                  className={
-                                    fee === 0 ? 'text-[#ff6e20]' : 'text-black'
-                                  }
-                                >
-                                  {fee > 0 ? `$${fee.toFixed(2)}` : 'Free'}
-                                </span>
-                              </span>
-                            </div>
-                            {(m.estimated_delivery_days || m.description) && (
-                              <span className="text-[12px] text-[#767676]">
-                                {m.estimated_delivery_days || m.description}
-                              </span>
-                            )}
-                            {isFreeByProduct ? (
-                              <span className="text-[11.5px] font-medium text-[#ff6e20]">
-                                Free shipping included on your items
-                              </span>
-                            ) : (
-                              threshold !== null && (
-                                <span
-                                  className={`text-[11.5px] font-medium ${
-                                    isFreeByThreshold
-                                      ? 'text-[#ff6e20]'
-                                      : 'text-[#8a8a8a]'
-                                  }`}
-                                >
-                                  {isFreeByThreshold
-                                    ? `Free delivery unlocked (over $${threshold.toFixed(2)})`
-                                    : `Free delivery over $${threshold.toFixed(2)} (add $${remainingForFree.toFixed(2)} more)`}
-                                </span>
-                              )
-                            )}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : shippingLoading ? (
-                    <p className="text-[12.5px] text-[#767676] bg-[#f7f7f7] px-4 py-3 rounded-[14px]">
-                      Calculating delivery options...
-                    </p>
-                  ) : (
-                    <p className="text-[12.5px] text-[#767676] bg-[#f7f7f7] px-4 py-3 rounded-[14px]">
-                      Standard store delivery will be applied automatically.
-                    </p>
-                  )}
                 </div>
               );
             })}
@@ -1407,6 +1230,7 @@ export function CheckoutPage() {
                 type="button"
                 onClick={() => {
                   setSelectedAddrId(addr.id);
+                  setManualShippingMethodId(null);
                   setShowAddressPicker(false);
                 }}
                 className={`text-left rounded-[14px] p-3.5 flex flex-col gap-1 transition-all cursor-pointer ${
@@ -1436,6 +1260,15 @@ export function CheckoutPage() {
                 <p className="text-[12px] text-[#767676] leading-snug">
                   {addrLine}
                 </p>
+                {addr.shipping_method?.name && (
+                  <p className="text-[11.5px] font-medium text-[#555555] flex items-center gap-1.5 mt-0.5">
+                    <FigmaIcon
+                      name="truck"
+                      className="w-3.5 h-3.5 text-[#ff6e20] shrink-0"
+                    />
+                    <span className="truncate">{addr.shipping_method.name}</span>
+                  </p>
+                )}
               </button>
             );
           })}
@@ -1586,8 +1419,50 @@ export function CheckoutPage() {
               </span>
             )}
           </label>
+
+          <AddressDeliveryMethodSelector
+            methods={shippingMethods}
+            loading={shippingLoading}
+            selectedId={newAddr.shipping_method_id ?? null}
+            province={newAddr.province}
+            error={addressErrors.shipping_method_id}
+            onChange={(id) => {
+              setNewAddr({ ...newAddr, shipping_method_id: id });
+              clearAddressError('shipping_method_id');
+            }}
+          />
         </form>
       </DashboardModal>
+
+      <DeliveryMethodPickerModal
+        open={showDeliveryPicker}
+        onClose={() => setShowDeliveryPicker(false)}
+        methods={shippingMethods}
+        selectedId={selectedMethod?.id ?? null}
+        packages={checkoutStores}
+        province={activeAddress?.province}
+        onSelect={(method) => {
+          setManualShippingMethodId(method.id);
+          setShowDeliveryPicker(false);
+          if (activeAddress && !activeAddress.shipping_method_id) {
+            void customerApi
+              .updateAddress(activeAddress.id, {
+                type: activeAddress.type || 'shipping',
+                full_name: activeAddress.full_name,
+                phone: activeAddress.phone,
+                address_line_1: activeAddress.address_line_1,
+                address_line_2: activeAddress.address_line_2 ?? null,
+                province: activeAddress.province,
+                district: activeAddress.district ?? null,
+                commune: activeAddress.commune ?? null,
+                postal_code: activeAddress.postal_code ?? null,
+                shipping_method_id: method.id,
+                is_default: activeAddress.is_default,
+              })
+              .catch(() => {});
+          }
+        }}
+      />
     </div>
   );
 }

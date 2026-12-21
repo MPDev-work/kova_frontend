@@ -466,6 +466,15 @@ html.kova-dashboard-light .kova-skeleton {
   background-size: 200% 100%;
 }
 
+html.kova-dashboard-light .kova-stepper-circle-muted {
+  background-color: #e4e4ec !important;
+  color: #52525b !important;
+}
+
+html.kova-dashboard-light .kova-stepper-line-muted {
+  background-color: #d4d4de !important;
+}
+
 html.kova-dashboard-dark body {
   background-color: var(--background);
   color: var(--foreground);
@@ -622,7 +631,8 @@ html.kova-dashboard-dark .border-\[\#ffdfcd\] {
   border-color: var(--dash-primary-border) !important;
 }
 
-html.kova-dashboard-dark .border-\[\#fdecec\] {
+html.kova-dashboard-dark .border-\[\#fdecec\],
+html.kova-dashboard-dark .border-\[\#fad8d8\] {
   border-color: var(--dash-red-border) !important;
 }
 
@@ -744,13 +754,19 @@ html.kova-dashboard-dark [class*='shadow-'] {
   --tw-shadow-color: var(--dash-shadow-color);
 }
 
+html.kova-dashboard-dark .kova-stepper-card {
+  background-color: var(--color-gluon-grey) !important;
+  border-color: var(--border) !important;
+}
+
 html.kova-dashboard-dark .kova-stepper-circle-muted {
-  background-color: var(--color-slate-grey) !important;
-  color: var(--color-dusty-grey) !important;
+  background-color: var(--tertiary-system-background) !important;
+  color: var(--secondary-label) !important;
+  box-shadow: inset 0 0 0 1px var(--border);
 }
 
 html.kova-dashboard-dark .kova-stepper-line-muted {
-  background-color: var(--color-slate-grey) !important;
+  background-color: var(--system-fill) !important;
 }
 
 

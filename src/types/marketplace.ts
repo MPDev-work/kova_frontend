@@ -306,6 +306,8 @@ export interface Address {
   district?: string | null;
   commune?: string | null;
   postal_code?: string | null;
+  shipping_method_id?: number | null;
+  shipping_method?: ShippingMethod | null;
   is_default: boolean;
 }
 

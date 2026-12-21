@@ -1102,8 +1102,8 @@
   background: var(--dash-bg);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    0 10px 30px rgba(120, 120, 128, 0.3),
-    0 2px 10px rgba(142, 142, 147, 0.18);
+    0 10px 30px rgba(0, 0, 0, 0.52),
+    0 2px 10px rgba(0, 0, 0, 0.34);
   color: #ffffff;
 }
 :root.kova-dashboard-dark .kova-toast-subtitle {

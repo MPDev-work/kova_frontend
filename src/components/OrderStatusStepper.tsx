@@ -1,4 +1,3 @@
-import { Fragment } from 'react';
 import { FigmaIcon } from './FigmaIcon';
 
 export interface OrderStatusStepperProps {
@@ -64,8 +63,8 @@ export function OrderStatusStepper({
 
   return (
     <div
-      className={`bg-[#f9f9fb] border border-[#ececec] rounded-[16px] ${
-        compact ? 'px-4 py-4' : 'px-5 py-4.5'
+      className={`kova-stepper-card bg-[#f9f9fb] border border-[#ececec] rounded-[16px] ${
+        compact ? 'px-3 py-4' : 'px-4 py-4.5'
       } ${className}`}
     >
       {(isCancelled || isRefunded) && (
@@ -79,25 +78,37 @@ export function OrderStatusStepper({
         </div>
       )}
 
-      <div
-        className={`hidden sm:flex items-center justify-between w-full ${
-          compact ? 'pb-6' : 'pb-7'
-        }`}
-      >
+      <div className="hidden sm:grid sm:grid-cols-5 w-full">
         {ORDER_STEPS.map((step, idx) => {
           const isCompleted = step.number <= completedStep;
           const isConnectorCompleted = step.number < completedStep;
-          const isFirst = idx === 0;
           const isLast = idx === ORDER_STEPS.length - 1;
 
           return (
-            <Fragment key={step.number}>
-              <div className="relative flex flex-col items-center shrink-0">
+            <div
+              key={step.number}
+              className="flex flex-col items-center min-w-0"
+            >
+              <div className="relative flex items-center justify-center w-full">
+                {!isLast && (
+                  <div
+                    aria-hidden="true"
+                    className={`absolute top-1/2 -translate-y-1/2 h-[1.5px] rounded-full transition-colors ${
+                      compact
+                        ? 'left-[calc(50%+20px)] right-[calc(-50%+20px)]'
+                        : 'left-[calc(50%+24px)] right-[calc(-50%+24px)]'
+                    } ${
+                      isConnectorCompleted
+                        ? 'bg-[#ff6e20]'
+                        : 'kova-stepper-line-muted bg-[#dfe1ea]'
+                    }`}
+                  />
+                )}
                 <span
                   aria-current={
                     step.number === completedStep ? 'step' : undefined
                   }
-                  className={`${
+                  className={`relative z-10 ${
                     compact ? 'w-7 h-7 text-[12px]' : 'w-8 h-8 text-[13px]'
                   } rounded-full font-bold flex items-center justify-center shrink-0 transition-colors ${
                     isCompleted
@@ -109,35 +120,19 @@ export function OrderStatusStepper({
                 >
                   {step.number}
                 </span>
-                <span
-                  className={`absolute top-full whitespace-nowrap leading-snug ${
-                    compact ? 'mt-2 text-[11px]' : 'mt-2.5 text-[12px]'
-                  } ${
-                    isFirst
-                      ? 'left-0 text-left'
-                      : isLast
-                        ? 'right-0 text-right'
-                        : 'left-1/2 -translate-x-1/2 text-center'
-                  } ${
-                    isCompleted
-                      ? 'font-bold text-[#1c1c1c]'
-                      : 'font-semibold text-[#767676]'
-                  }`}
-                >
-                  {step.label}
-                </span>
               </div>
-
-              {!isLast && (
-                <div
-                  className={`h-[1.5px] flex-1 mx-2.5 rounded-full transition-colors ${
-                    isConnectorCompleted
-                      ? 'bg-[#ff6e20]'
-                      : 'kova-stepper-line-muted bg-[#dfe1ea]'
-                  }`}
-                />
-              )}
-            </Fragment>
+              <span
+                className={`text-center whitespace-nowrap leading-snug ${
+                  compact ? 'mt-2 text-[11px]' : 'mt-2.5 text-[12px]'
+                } ${
+                  isCompleted
+                    ? 'font-bold text-[#1c1c1c]'
+                    : 'font-semibold text-[#767676]'
+                }`}
+              >
+                {step.label}
+              </span>
+            </div>
           );
         })}
       </div>

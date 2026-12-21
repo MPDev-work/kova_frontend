@@ -17,6 +17,8 @@ export function validateAddressFields(input: {
   phone: string;
   province: string;
   address_line_1: string;
+  shipping_method_id?: number | null;
+  requireShippingMethod?: boolean;
 }): Record<string, string> {
   const errors: Record<string, string> = {};
   const fullName = input.full_name.trim();
@@ -43,6 +45,10 @@ export function validateAddressFields(input: {
     errors.address_line_1 = 'Please enter a street address.';
   } else if (street.length < 3) {
     errors.address_line_1 = 'Street address must be at least 3 characters.';
+  }
+
+  if (input.requireShippingMethod && !input.shipping_method_id) {
+    errors.shipping_method_id = 'Please select a delivery method.';
   }
 
   return errors;

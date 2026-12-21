@@ -10,14 +10,15 @@ import { Loader2 } from 'lucide-react';
 import { FigmaIcon, ICON_STROKE_WIDTH } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
 import { useConfirmDelete } from '../../context/ConfirmDeleteContext';
-import { ApiError, authApi, customerApi } from '../../services/api';
-import type { Address, ReviewItem } from '../../types/marketplace';
+import { ApiError, authApi, checkoutApi, customerApi } from '../../services/api';
+import type { Address, ReviewItem, ShippingMethod } from '../../types/marketplace';
 import { formatShortDate } from '../../utils/currency';
 import { DashboardModal } from '../../components/DashboardPrimitives';
 import { ContactVerificationCard } from '../../components/ContactVerificationCard';
 import { ProductCard } from '../../components/ProductCard';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
+import { AddressDeliveryMethodSelector } from '../../components/CheckoutAddressDeliveryCard';
 import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { SelectDropdown } from '../../components/SelectDropdown';
 import { PasswordInput } from '../../components/PasswordInput';
@@ -340,6 +341,11 @@ function AddressFormModal({
     editingAddress ? editingAddress.commune || '' : 'Tonle Basak',
   );
   const [street, setStreet] = useState(editingAddress?.address_line_1 || '');
+  const [shippingMethodId, setShippingMethodId] = useState<number | null>(
+    editingAddress?.shipping_method_id ?? null,
+  );
+  const [shippingMethods, setShippingMethods] = useState<ShippingMethod[]>([]);
+  const [methodsLoading, setMethodsLoading] = useState(false);
   const [isDefault, setIsDefault] = useState(
     editingAddress ? Boolean(editingAddress.is_default) : true,
   );
@@ -354,12 +360,34 @@ function AddressFormModal({
     setDistrict(editingAddress ? editingAddress.district || '' : 'Chamkar Mon');
     setCommune(editingAddress ? editingAddress.commune || '' : 'Tonle Basak');
     setStreet(editingAddress?.address_line_1 || '');
+    setShippingMethodId(editingAddress?.shipping_method_id ?? null);
     setIsDefault(editingAddress ? Boolean(editingAddress.is_default) : true);
     setFieldErrors({});
     setSaving(false);
   } else if (!open && prevSyncKey !== null) {
     setPrevSyncKey(null);
   }
+
+  useEffect(() => {
+    if (!open) return;
+    let active = true;
+    const loadMethods = async () => {
+      setMethodsLoading(true);
+      try {
+        const list = await checkoutApi.getShippingMethods();
+        if (!active) return;
+        setShippingMethods(list);
+      } catch {
+        if (active) setShippingMethods([]);
+      } finally {
+        if (active) setMethodsLoading(false);
+      }
+    };
+    void loadMethods();
+    return () => {
+      active = false;
+    };
+  }, [open]);
 
   const clearFieldError = (field: string) => {
     setFieldErrors((prev) => {
@@ -377,6 +405,8 @@ function AddressFormModal({
       phone,
       province,
       address_line_1: street,
+      shipping_method_id: shippingMethodId,
+      requireShippingMethod: shippingMethods.length > 0,
     });
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -396,6 +426,7 @@ function AddressFormModal({
           address_line_1: street.trim(),
           address_line_2: editingAddress.address_line_2 ?? null,
           postal_code: editingAddress.postal_code ?? null,
+          shipping_method_id: shippingMethodId,
           is_default: isDefault,
         });
       } else {
@@ -407,6 +438,7 @@ function AddressFormModal({
           district: district || null,
           commune: commune || null,
           address_line_1: street.trim(),
+          shipping_method_id: shippingMethodId,
           is_default: isDefault,
         });
       }
@@ -570,6 +602,18 @@ function AddressFormModal({
             </span>
           )}
         </label>
+        <AddressDeliveryMethodSelector
+          methods={shippingMethods}
+          loading={methodsLoading}
+          selectedId={shippingMethodId}
+          province={province}
+          error={fieldErrors.shipping_method_id}
+          onChange={(id) => {
+            setShippingMethodId(id);
+            clearFieldError('shipping_method_id');
+          }}
+        />
+
         <div className="sm:col-span-2 flex items-center justify-between gap-3 pt-2 border-t border-[#f1f1f1]">
           <div>
             <p className="text-[13px] font-semibold text-black">
@@ -739,6 +783,12 @@ export function AddressBookPage() {
                   .filter(Boolean)
                   .join(', ')}
               </p>
+              {addr.shipping_method?.name && (
+                <p className="text-[12px] font-medium text-[#555555] flex items-center gap-1.5">
+                  <FigmaIcon name="truck" className="w-3.5 h-3.5 text-[#ff6e20] shrink-0" />
+                  <span className="truncate">{addr.shipping_method.name}</span>
+                </p>
+              )}
               {!addr.is_default && (
                 <button
                   type="button"

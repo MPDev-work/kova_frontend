@@ -1189,6 +1189,11 @@ export const wishlistApi = {
 };
 
 export const checkoutApi = {
+  async getShippingMethods() {
+    const res = await apiRequest<ShippingMethod[]>('/shipping/methods');
+    return Array.isArray(res.data) ? res.data : [];
+  },
+
   async getStoreShippingMethods(storeId: number) {
     const res = await apiRequest<ShippingMethod[]>(
       `/shipping/stores/${storeId}/methods`,
@@ -1210,6 +1215,7 @@ export const checkoutApi = {
     payment_method: 'bakong_khqr' | 'cod';
     coupon_code?: string | null;
     notes?: string | null;
+    shipping_method_id?: number | null;
     shipping_methods?: Record<number, number>;
     cart_item_ids?: number[];
     buy_now_item?: {
@@ -1429,7 +1435,7 @@ export const customerApi = {
     return Array.isArray(res.data) ? res.data : [];
   },
 
-  async createAddress(payload: Omit<Address, 'id'>) {
+  async createAddress(payload: Omit<Address, 'id' | 'shipping_method'>) {
     const res = await apiRequest<Address>('/customer/addresses', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -1437,7 +1443,10 @@ export const customerApi = {
     return res.data;
   },
 
-  async updateAddress(id: number, payload: Omit<Address, 'id'>) {
+  async updateAddress(
+    id: number,
+    payload: Omit<Address, 'id' | 'shipping_method'>,
+  ) {
     const res = await apiRequest<Address>(`/customer/addresses/${id}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
