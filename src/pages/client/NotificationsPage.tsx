@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { groupNotifications } from '../../components/NotificationModal';
 import { useStore } from '../../context/StoreContext';
-import { formatShortDate } from '../../utils/currency';
+import { formatRelativeTime } from '../../utils/currency';
 import { NotificationsSkeleton } from '../../components/Skeleton';
 
 export function NotificationsPage() {
@@ -76,11 +76,13 @@ export function NotificationsPage() {
         )}
       </div>
 
-      <div className="bg-white border border-[#ececec] p-2 sm:p-3 flex flex-col gap-1.5 md:gap-2.5 rounded-[24px]">
+      <div className="bg-white border border-[#ececec] overflow-hidden rounded-[24px]">
         {bootstrapping && isSignedIn ? (
-          <NotificationsSkeleton count={4} />
+          <div className="p-2 sm:p-3">
+            <NotificationsSkeleton count={4} />
+          </div>
         ) : !isSignedIn ? (
-          <div className="py-12 text-center flex flex-col items-center gap-3">
+          <div className="py-12 px-4 text-center flex flex-col items-center gap-3">
             <FigmaIcon name="bell" className="w-8 h-8 text-[#979797]" />
             <p className="text-[16px] font-semibold text-black">
               Sign in to view notifications
@@ -93,7 +95,7 @@ export function NotificationsPage() {
             </Link>
           </div>
         ) : !hasAny ? (
-          <div className="py-12 text-center flex flex-col items-center gap-2">
+          <div className="py-12 px-4 text-center flex flex-col items-center gap-2">
             <FigmaIcon name="bell" className="w-8 h-8 text-[#979797]" />
             <p className="text-[15px] font-semibold text-black">
               No notifications yet
@@ -104,7 +106,7 @@ export function NotificationsPage() {
             </p>
           </div>
         ) : (
-          <>
+          <div className="kova-notif-list divide-y divide-[#ececec]">
             {groupedNotifications.map((group) => {
               const notif = group.latest;
               const isUnread = group.unreadIds.length > 0;
@@ -116,115 +118,121 @@ export function NotificationsPage() {
                     ? group.items.length
                     : null;
               return (
-                <div
+                <button
                   key={group.key}
-                  className={`rounded-[16px] p-4 flex items-start gap-3.5 border transition-colors ${
-                    isUnread
-                      ? 'bg-[#fff7f2] border-[#ffdfcd]'
-                      : 'bg-[#f7f7f7] border-transparent'
-                  }`}
+                  type="button"
+                  data-unread={isUnread ? 'true' : 'false'}
+                  onClick={() => {
+                    group.unreadIds.forEach((id) => {
+                      void markNotificationRead(id);
+                    });
+                    if (isOrder) {
+                      const orderKey =
+                        notif.data?.order_number ||
+                        (notif.data?.order_id
+                          ? String(notif.data.order_id)
+                          : undefined) ||
+                        notif.title.match(/#([A-Za-z0-9-]+)/)?.[1];
+                      const isSellerStore = Boolean(
+                        user?.store?.id &&
+                          notif.data?.store_id &&
+                          Number(notif.data.store_id) ===
+                            Number(user.store.id),
+                      );
+                      if (isSellerStore) {
+                        navigate(
+                          orderKey
+                            ? `/seller/orders?order=${encodeURIComponent(orderKey)}`
+                            : '/seller/orders',
+                        );
+                      } else {
+                        navigate(
+                          orderKey
+                            ? `/account/orders?order=${encodeURIComponent(orderKey)}`
+                            : '/account/orders',
+                        );
+                      }
+                    } else {
+                      navigate(
+                        notif.data?.ticket_id
+                          ? `/help/tickets?chat=${notif.data.ticket_id}`
+                          : '/help/tickets',
+                      );
+                    }
+                  }}
+                  className="kova-notif-item w-full text-left px-4 sm:px-5 py-4 bg-transparent hover:bg-[#f5f5f5] flex items-start gap-3.5 transition-colors cursor-pointer"
                 >
                   <div className="relative shrink-0 mt-0.5">
-                    <span className="w-10 h-10 rounded-full bg-white text-[#ff6e20] overflow-hidden flex items-center justify-center border border-[#ececec]">
+                    <span
+                      className={`kova-notif-icon w-10 h-10 rounded-full flex items-center justify-center overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.06)] ring-1 bg-white ${
+                        isUnread
+                          ? 'ring-black/8 text-[#111111]'
+                          : 'ring-black/6 text-[#94A3B8]'
+                      }`}
+                    >
                       {notif.avatar_url ? (
                         <img
                           src={notif.avatar_url}
                           alt={group.title}
-                          className="w-full h-full object-cover"
+                          className={`w-full h-full object-cover ${
+                            isUnread ? '' : 'opacity-70'
+                          }`}
                         />
                       ) : isOrder ? (
-                        <FigmaIcon name="shopping-bag" className="w-4 h-4" />
+                        <FigmaIcon
+                          name="shopping-bag"
+                          className="w-[17px] h-[17px]"
+                        />
                       ) : (
-                        <FigmaIcon name="message-circle" className="w-4 h-4" />
+                        <FigmaIcon
+                          name="message-circle"
+                          className="w-[17px] h-[17px]"
+                        />
                       )}
                     </span>
                     {countBadge && (
-                      <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">
+                      <span
+                        className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-white text-[10px] font-bold flex items-center justify-center border-2 border-white ${
+                          isUnread ? 'bg-[#ff6e20]' : 'bg-[#94A3B8]'
+                        }`}
+                      >
                         {countBadge}
                       </span>
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[15px] font-semibold text-black flex items-center gap-1.5 truncate">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p
+                        className={`kova-notif-title flex items-center gap-1.5 min-w-0 text-[14.5px] leading-snug ${
+                          isUnread
+                            ? 'font-semibold text-[#111111]'
+                            : 'font-medium text-[#64748B]'
+                        }`}
+                      >
                         {isUnread && (
-                          <span className="w-2 h-2 rounded-full bg-[#ff6e20] shrink-0" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#ff6e20] shrink-0" />
                         )}
                         <span className="truncate">{group.title}</span>
                       </p>
-                      <span className="text-[12px] text-[#767676] shrink-0">
-                        {formatShortDate(notif.created_at)}
+                      <span
+                        className={`kova-notif-time text-[12px] shrink-0 whitespace-nowrap ${
+                          isUnread ? 'text-[#71717A]' : 'text-[#94A3B8]'
+                        }`}
+                      >
+                        {formatRelativeTime(notif.created_at)}
                       </span>
                     </div>
                     {notif.body && (
-                      <p className="text-[13.5px] text-[#555555] mt-0.5">
+                      <p
+                        className={`kova-notif-body mt-1 text-[13.5px] leading-relaxed line-clamp-2 ${
+                          isUnread ? 'text-[#52525B]' : 'text-[#94A3B8]'
+                        }`}
+                      >
                         {notif.body}
                       </p>
                     )}
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        {isUnread && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              group.unreadIds.forEach((id) => {
-                                void markNotificationRead(id);
-                              });
-                            }}
-                            className="inline-flex items-center gap-1 bg-white hover:bg-[#ffefe6] border border-[#ececec] text-[#555555] hover:text-[#ff6e20] text-[12px] font-semibold px-3 py-1.5 rounded-full transition-colors"
-                          >
-                            <FigmaIcon name="check" className="w-3.5 h-3.5" />
-                            <span>Mark read</span>
-                          </button>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          group.unreadIds.forEach((id) => {
-                            void markNotificationRead(id);
-                          });
-                          if (isOrder) {
-                            const orderKey =
-                              notif.data?.order_number ||
-                              (notif.data?.order_id
-                                ? String(notif.data.order_id)
-                                : undefined) ||
-                              notif.title.match(/#([A-Za-z0-9-]+)/)?.[1];
-                            const isSellerStore = Boolean(
-                              user?.store?.id &&
-                                notif.data?.store_id &&
-                                Number(notif.data.store_id) ===
-                                  Number(user.store.id),
-                            );
-                            if (isSellerStore) {
-                              navigate(
-                                orderKey
-                                  ? `/seller/orders?order=${encodeURIComponent(orderKey)}`
-                                  : '/seller/orders',
-                              );
-                            } else {
-                              navigate(
-                                orderKey
-                                  ? `/account/orders?order=${encodeURIComponent(orderKey)}`
-                                  : '/account/orders',
-                              );
-                            }
-                          } else {
-                            navigate(
-                              notif.data?.ticket_id
-                                ? `/help/tickets?chat=${notif.data.ticket_id}`
-                                : '/help/tickets',
-                            );
-                          }
-                        }}
-                        className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12px] font-semibold px-4 py-1.5 rounded-full transition-colors"
-                      >
-                        {isOrder ? 'View order' : 'Reply'}
-                      </button>
-                    </div>
                   </div>
-                </div>
+                </button>
               );
             })}
 
@@ -232,28 +240,29 @@ export function NotificationsPage() {
               <Link
                 key={`order-${order.id}`}
                 to={`/account/orders/${order.order_number}`}
-                className="p-2.5 flex items-start gap-3.5 bg-[#f7f7f7] hover:bg-[#ffefe6] transition-colors rounded-[14px]"
+                data-unread="false"
+                className="kova-notif-item w-full text-left px-4 sm:px-5 py-4 bg-transparent hover:bg-[#f5f5f5] flex items-start gap-3.5 transition-colors"
               >
-                <span className="w-10 h-10 rounded-full bg-white text-[#ff6e20] flex items-center justify-center shrink-0 mt-0.5 border border-[#ececec]">
-                  <FigmaIcon name="bell" className="w-4 h-4" />
+                <span className="kova-notif-icon w-10 h-10 rounded-full bg-white text-[#94A3B8] flex items-center justify-center shrink-0 mt-0.5 shadow-[0_1px_3px_rgba(0,0,0,0.06)] ring-1 ring-black/6">
+                  <FigmaIcon name="bell" className="w-[17px] h-[17px]" />
                 </span>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-[15px] font-semibold text-black">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="kova-notif-title text-[14.5px] font-medium leading-snug text-[#64748B] truncate">
                       Order #{order.order_number} · {order.status}
                     </p>
-                    <span className="text-[12px] text-[#767676] shrink-0">
-                      {formatShortDate(order.created_at)}
+                    <span className="kova-notif-time text-[12px] text-[#94A3B8] shrink-0 whitespace-nowrap">
+                      {formatRelativeTime(order.created_at)}
                     </span>
                   </div>
-                  <p className="text-[13.5px] text-[#767676] mt-0.5">
+                  <p className="kova-notif-body text-[13.5px] leading-relaxed text-[#94A3B8] mt-1">
                     Total ${order.total_amount.toFixed(2)} · Payment:{' '}
                     {order.payment_status}
                   </p>
                 </div>
               </Link>
             ))}
-          </>
+          </div>
         )}
       </div>
     </div>

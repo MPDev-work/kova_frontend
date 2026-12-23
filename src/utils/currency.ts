@@ -55,3 +55,18 @@ export function formatChatTimestamp(iso?: string | null): string {
   }
   return formatShortDate(iso);
 }
+
+export function formatRelativeTime(iso?: string | null): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  const elapsedSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+  if (elapsedSec < 60) return 'Just now';
+  const mins = Math.floor(elapsedSec / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days}d ago`;
+  return formatShortDate(iso);
+}

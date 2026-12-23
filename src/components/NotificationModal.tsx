@@ -4,7 +4,7 @@ import { FigmaIcon } from './FigmaIcon';
 import { RightSlideModal } from './RightSlideModal';
 import { useClientDrawer } from '../context/ClientDrawerContext';
 import { useStore } from '../context/StoreContext';
-import { formatShortDate } from '../utils/currency';
+import { formatRelativeTime } from '../utils/currency';
 import type { UserNotificationItem } from '../types/marketplace';
 
 export interface GroupedNotification {
@@ -186,12 +186,6 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
     navigate(targetUrl);
   };
 
-  const handleMarkGroupRead = (group: GroupedNotification) => {
-    group.unreadIds.forEach((id) => {
-      void markNotificationRead(id);
-    });
-  };
-
   const handleClearAll = () => {
     void clearAllNotifications().catch(() => {});
   };
@@ -246,96 +240,99 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
     </div>
   );
 
-  const isFullBleedState = !isSignedIn || grouped.length === 0;
-
-  const renderNotificationCards = () =>
-    grouped.map((group) => {
-      const notif = group.latest;
-      const isUnread = group.unreadIds.length > 0;
-      const isOrder = notif.type === 'order';
-      const countBadge =
-        group.unreadIds.length > 1
-          ? group.unreadIds.length
-          : group.items.length > 1
-            ? group.items.length
-            : null;
-      const cardClasses = `rounded-[14px] p-3 border transition-colors flex items-start gap-3 ${
-        isUnread
-          ? 'bg-[#fff7f2] border-[#ffdfcd]'
-          : 'bg-[#f7f7f7] border-transparent hover:bg-[#f2f2f2]'
-      }`;
-      return (
-        <div key={group.key} className={cardClasses}>
-          <div className="relative shrink-0">
-            <span className="w-10 h-10 rounded-full border border-[#ececec] bg-white text-[#ff6e20] overflow-hidden flex items-center justify-center">
-              {notif.avatar_url ? (
-                <img
-                  src={notif.avatar_url}
-                  alt={group.title}
-                  className="w-full h-full object-cover"
-                />
-              ) : isOrder ? (
-                <FigmaIcon name="shopping-bag" className="w-4 h-4" />
-              ) : (
-                <FigmaIcon name="message-circle" className="w-4 h-4" />
-              )}
-            </span>
-            {countBadge && (
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff6e20] text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">
-                {countBadge}
-              </span>
-            )}
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-[13.5px] font-semibold text-black truncate flex items-center gap-1.5">
-                {isUnread && (
-                  <span className="w-2 h-2 rounded-full bg-[#ff6e20] shrink-0" />
-                )}
-                <span className="truncate">{group.title}</span>
-              </p>
-              <span className="text-[11px] text-[#8a8a8a] shrink-0">
-                {formatShortDate(notif.created_at)}
-              </span>
-            </div>
-            {notif.body && (
-              <p className="text-[12.5px] text-[#555555] line-clamp-2 mt-0.5 leading-snug">
-                {notif.body}
-              </p>
-            )}
-            <div className="flex items-center justify-between gap-2 mt-2.5">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {notif.data?.order_number && !isOrder && (
-                  <span className="text-[11px] font-semibold bg-white border border-[#ececec] text-[#555555] px-2.5 py-0.5 rounded-full">
-                    Order #{notif.data.order_number}
-                  </span>
-                )}
-                {isUnread && (
-                  <button
-                    type="button"
-                    onClick={() => handleMarkGroupRead(group)}
-                    title="Mark as read"
-                    aria-label="Mark as read"
-                    className="inline-flex items-center gap-1 bg-white hover:bg-[#ffefe6] border border-[#ececec] hover:border-[#ffdfcd] text-[#555555] hover:text-[#ff6e20] text-[11px] font-semibold px-2.5 py-1 rounded-full transition-colors cursor-pointer"
-                  >
-                    <FigmaIcon name="check" className="w-3 h-3" />
-                    <span>Mark read</span>
-                  </button>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => handlePrimaryClick(group)}
-                className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[11.5px] font-semibold px-4 py-1.5 rounded-full transition-colors shrink-0 cursor-pointer"
+  const renderNotificationCards = () => (
+    <div className="kova-notif-list divide-y divide-[#ececec]">
+      {grouped.map((group) => {
+        const notif = group.latest;
+        const isUnread = group.unreadIds.length > 0;
+        const isOrder = notif.type === 'order';
+        const countBadge =
+          group.unreadIds.length > 1
+            ? group.unreadIds.length
+            : group.items.length > 1
+              ? group.items.length
+              : null;
+        return (
+          <button
+            key={group.key}
+            type="button"
+            data-unread={isUnread ? 'true' : 'false'}
+            onClick={() => handlePrimaryClick(group)}
+            className="kova-notif-item w-full text-left px-4 py-3.5 bg-transparent hover:bg-[#f5f5f5] flex items-start gap-3 transition-colors cursor-pointer"
+          >
+            <div className="relative shrink-0 mt-0.5">
+              <span
+                className={`kova-notif-icon w-10 h-10 rounded-full flex items-center justify-center overflow-hidden shadow-[0_1px_3px_rgba(0,0,0,0.06)] ring-1 bg-white ${
+                  isUnread
+                    ? 'ring-black/8 text-[#111111]'
+                    : 'ring-black/6 text-[#94A3B8]'
+                }`}
               >
-                {isOrder ? 'View order' : 'Reply'}
-              </button>
+                {notif.avatar_url ? (
+                  <img
+                    src={notif.avatar_url}
+                    alt={group.title}
+                    className={`w-full h-full object-cover ${
+                      isUnread ? '' : 'opacity-70'
+                    }`}
+                  />
+                ) : isOrder ? (
+                  <FigmaIcon name="shopping-bag" className="w-[17px] h-[17px]" />
+                ) : (
+                  <FigmaIcon
+                    name="message-circle"
+                    className="w-[17px] h-[17px]"
+                  />
+                )}
+              </span>
+              {countBadge && (
+                <span
+                  className={`absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full text-white text-[10px] font-bold flex items-center justify-center border-2 border-white ${
+                    isUnread ? 'bg-[#ff6e20]' : 'bg-[#94A3B8]'
+                  }`}
+                >
+                  {countBadge}
+                </span>
+              )}
             </div>
-          </div>
-        </div>
-      );
-    });
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-baseline justify-between gap-2">
+                <p
+                  className={`kova-notif-title flex items-center gap-1.5 min-w-0 text-[13.5px] leading-snug ${
+                    isUnread
+                      ? 'font-semibold text-[#111111]'
+                      : 'font-medium text-[#64748B]'
+                  }`}
+                >
+                  {isUnread && (
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#ff6e20] shrink-0" />
+                  )}
+                  <span className="truncate">{group.title}</span>
+                </p>
+                <span
+                  className={`kova-notif-time text-[11.5px] shrink-0 whitespace-nowrap ${
+                    isUnread ? 'text-[#71717A]' : 'text-[#94A3B8]'
+                  }`}
+                >
+                  {formatRelativeTime(notif.created_at)}
+                </span>
+              </div>
+              {notif.body && (
+                <p
+                  className={`kova-notif-body mt-1 text-[13px] leading-relaxed line-clamp-2 ${
+                    isUnread ? 'text-[#52525B]' : 'text-[#94A3B8]'
+                  }`}
+                >
+                  {notif.body}
+                </p>
+              )}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
 
   const signedOutEmptyState = (
     <div className="flex-1 min-h-full w-full bg-white px-6 py-10 flex flex-col items-center justify-center text-center gap-2.5">
@@ -382,7 +379,8 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
       onClose={onClose}
       title="Notifications"
       subtitle={subtitle}
-      bodyClassName={isFullBleedState ? 'p-0 flex flex-col bg-white' : 'p-2.5'}
+      widthClass="w-[75vw] sm:w-[420px]"
+      bodyClassName="p-0 flex flex-col bg-white"
       footer={footerContent}
       ariaLabel="Notifications"
     >
@@ -391,9 +389,7 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
       ) : grouped.length === 0 ? (
         emptyNotificationsState
       ) : (
-        <div className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2.5 rounded-[24px]">
-          {renderNotificationCards()}
-        </div>
+        renderNotificationCards()
       )}
     </RightSlideModal>
   );

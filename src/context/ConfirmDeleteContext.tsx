@@ -114,7 +114,7 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
               onClick={() => setModalRequest(null)}
             />
             <div
-              className={`t-modal ${isOpen ? 'is-open' : ''} ${
+              className={`t-modal kova-modal-shell ${isOpen ? 'is-open' : ''} ${
                 isClosing ? 'is-closing' : ''
               } relative z-10 w-full max-w-[420px] max-h-[90dvh] bg-white border border-[#ececec] rounded-[24px] shadow-2xl overflow-hidden flex flex-col`}
             >
@@ -140,13 +140,13 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setModalRequest(null)}
                   aria-label="Close"
-                  className="w-8 h-8 rounded-full bg-[#f7f7f7] hover:bg-[#eeeeee] flex items-center justify-center text-[#767676] hover:text-black transition-colors shrink-0"
+                  className="kova-modal-close-btn w-8 h-8 rounded-full bg-[#f7f7f7] hover:bg-[#eeeeee] flex items-center justify-center text-[#767676] hover:text-black transition-colors shrink-0"
                 >
                   <FigmaIcon name="x" className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="px-6 py-4 bg-[#fafafa] border-t border-[#ececec] flex items-center justify-end gap-2.5">
+              <div className="kova-modal-footer px-6 py-4 bg-[#fafafa] border-t border-[#ececec] flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => void handleConfirmModal()}

@@ -853,7 +853,7 @@ export function SlideOverDrawer({
         onClick={onClose}
       />
       <div
-        className={`t-modal ${isOpen ? 'is-open' : ''} ${
+        className={`t-modal kova-modal-shell ${isOpen ? 'is-open' : ''} ${
           isClosing ? 'is-closing' : ''
         } relative z-10 w-full ${
           displayFullscreen
@@ -892,7 +892,7 @@ export function SlideOverDrawer({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="w-8 h-8 rounded-full bg-[#e8e8e8] hover:bg-[#dcdcdc] border border-[#d4d4d4] text-[#171717] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                className="kova-modal-close-btn w-8 h-8 rounded-full bg-[#e8e8e8] hover:bg-[#dcdcdc] border border-[#d4d4d4] text-[#171717] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               >
                 <FigmaIcon name="x" className="w-4 h-4" />
               </button>
@@ -903,8 +903,8 @@ export function SlideOverDrawer({
         <div
           className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${
             displayFullscreen
-              ? 'kova-modal-fullscreen-body bg-[#F7F7F8] p-3 sm:p-5'
-              : 'p-3.5 sm:p-5'
+              ? 'kova-modal-body kova-modal-fullscreen-body bg-[#F7F7F8] p-3 sm:p-5'
+              : 'kova-modal-body p-3.5 sm:p-5'
           }`}
         >
           {displayChildren}

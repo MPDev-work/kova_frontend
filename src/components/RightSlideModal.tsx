@@ -220,7 +220,7 @@ export function RightSlideModal({
         }`}
       >
         {!hideHeader && (
-          <div className="bg-white px-4 py-3.5 border-b border-[#ececec] flex items-center justify-between gap-2.5 shrink-0">
+          <div className="kova-modal-header bg-white px-4 py-3.5 border-b border-[#ececec] flex items-center justify-between gap-2.5 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               {headerLeft}
               <div className="min-w-0">
@@ -242,7 +242,7 @@ export function RightSlideModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close panel"
-                className="w-8 h-8 rounded-full bg-[#f4f4f4] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                className="kova-modal-close-btn w-8 h-8 rounded-full bg-[#f4f4f4] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               >
                 <FigmaIcon name="x" className="w-4 h-4" />
               </button>
@@ -257,7 +257,7 @@ export function RightSlideModal({
         </div>
 
         {footer && (
-          <div className="shrink-0 bg-white border-t border-[#ececec] pb-[env(safe-area-inset-bottom)]">
+          <div className="kova-modal-footer shrink-0 bg-white border-t border-[#ececec] pb-[env(safe-area-inset-bottom)]">
             {footer}
           </div>
         )}

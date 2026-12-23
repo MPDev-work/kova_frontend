@@ -1116,7 +1116,7 @@ export function PosOrderReceiptModal({
         </div>
       }
     >
-      <div className="bg-[#f2f3f5] rounded-[16px] py-6 px-4 flex flex-col items-center gap-3">
+      <div className="kova-pos-stage bg-[#f2f3f5] rounded-[16px] py-6 px-4 flex flex-col items-center gap-3">
         {actionError && (
           <div className="w-full bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-3.5 py-2 rounded-[12px] text-[12px] font-medium text-center">
             {actionError}
