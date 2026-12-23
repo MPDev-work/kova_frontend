@@ -745,8 +745,6 @@ export interface SellerDashboardData {
     net_earnings: number;
     available_balance: number;
     lifetime_available_balance?: number;
-    paid_payouts: number;
-    pending_payouts: number;
   };
   orders: {
     total: number;
@@ -1012,15 +1010,6 @@ export interface SellerBakongStatus {
     token_expires_at?: string | null;
     last_checked_at?: string | null;
   } | null;
-}
-
-export interface SellerPayoutItem {
-  id: number;
-  payout_reference: string;
-  amount: number | string;
-  status: string;
-  payment_method: string;
-  created_at: string;
 }
 
 export interface DashboardTicketStats {
@@ -1528,27 +1517,6 @@ export const storeOwnerApi = {
       stats: res.data.stats,
       transactions: normalizePaginated(res.data.transactions),
     };
-  },
-
-  async getPayouts(page = 1, perPage?: number) {
-    const qs = new URLSearchParams();
-    qs.set('page', String(page));
-    if (perPage) qs.set('per_page', String(perPage));
-    const res = await apiRequest<RawPaginated<SellerPayoutItem>>(
-      `/store-owner/payouts?${qs.toString()}`,
-    );
-    return normalizePaginated(res.data);
-  },
-
-  async requestPayout(payload: {
-    amount: number;
-    payout_method: 'bakong' | 'bank_transfer';
-    payout_details?: Record<string, string>;
-  }) {
-    return apiRequest<SellerPayoutItem>('/store-owner/payouts', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
   },
 
   async getReviews(params?: {

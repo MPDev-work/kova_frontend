@@ -107,7 +107,7 @@ export const ROUTE_SEO: RouteSeo[] = [
     label: 'Become a Seller',
     title: 'Sell on KOVA — Open Your Online Store in Cambodia',
     description:
-      'Apply to open an official store on KOVA, manage inventory, accept instant Bakong KHQR payouts, and reach shoppers across all 25 provinces.',
+      'Apply to open an official store on KOVA, manage inventory, accept instant Bakong KHQR payments, and reach shoppers across all 25 provinces.',
     keywords: 'sell on Kova, Cambodia seller center, Bakong KHQR merchant',
     changefreq: 'monthly',
     priority: 0.6,

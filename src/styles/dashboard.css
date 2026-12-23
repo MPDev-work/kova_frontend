@@ -1561,10 +1561,12 @@ html.kova-dashboard-dark
   .kova-seller-card
   input:not([disabled]):not([type='checkbox']):not([type='radio']):not(
     [type='range']
-  ):not(.kova-inline-input),
+  ):not(.kova-inline-input):not(.bg-transparent),
 html.kova-dashboard-dark .kova-seller-card select:not([disabled]),
 html.kova-dashboard-dark .kova-seller-card .kova-select-trigger:not([disabled]),
-html.kova-dashboard-dark .kova-seller-card textarea:not([disabled]) {
+html.kova-dashboard-dark
+  .kova-seller-card
+  textarea:not([disabled]):not(.bg-transparent) {
   background-color: var(--tertiary-system-background) !important;
   border-color: var(--border) !important;
   color: var(--color-snow) !important;
@@ -1574,7 +1576,7 @@ html.kova-dashboard-dark
   .kova-seller-card
   input:not([disabled]):not([type='checkbox']):not([type='radio']):not(
     [type='range']
-  ):not(.kova-inline-input):focus {
+  ):not(.kova-inline-input):not(.bg-transparent):focus {
   border-color: var(--color-liquid-lava) !important;
 }
 
@@ -1837,6 +1839,11 @@ html.kova-dashboard-dark .kova-select-option[data-selected='true'] {
     .kova-select-trigger, .kova-chip-bar, .kova-seller-search-box
   ) {
     background-color: var(--dash-control-bg) !important;
+    border-color: transparent !important;
+  }
+
+  html:is(.kova-dashboard-light, .kova-dashboard-dark) :where(.kova-seller-search-box, .kova-chip-bar) :where(input, textarea) {
+    background-color: transparent !important;
     border-color: transparent !important;
   }
 

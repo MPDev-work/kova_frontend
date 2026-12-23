@@ -218,11 +218,6 @@ const SellerOrdersPage = lazyPage(() =>
     (m) => m.SellerOrdersPage,
   ),
 );
-const SellerPayoutsPage = lazyPage(() =>
-  import('./pages/seller/SellerOperationsPages').then(
-    (m) => m.SellerPayoutsPage,
-  ),
-);
 const SellerPromotionsPage = lazyPage(() =>
   import('./pages/seller/SellerOperationsPages').then(
     (m) => m.SellerPromotionsPage,
@@ -822,7 +817,6 @@ export default function App() {
                       element={<SellerPromotionsPage />}
                     />
                     <Route path="bakong" element={<SellerBakongPage />} />
-                    <Route path="payouts" element={<SellerPayoutsPage />} />
                     <Route
                       path="storefront"
                       element={<SellerStorefrontPage />}

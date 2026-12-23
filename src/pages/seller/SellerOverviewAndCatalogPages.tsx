@@ -411,15 +411,12 @@ export function SellerOverviewPage() {
     {
       label: 'Avg Order Value',
       value: `$${avgOrder.toFixed(2)}`,
-      sub: `Available $${lifetimeWithdrawable.toLocaleString('en-US', {
+      sub: `Lifetime $${lifetimeWithdrawable.toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`,
-      badge:
-        f.pending_payouts > 0
-          ? `$${f.pending_payouts.toFixed(2)} pending`
-          : 'USD / order',
-      badgeTone: f.pending_payouts > 0 ? 'orange' : 'neutral',
+      badge: 'USD / order',
+      badgeTone: 'neutral',
       tooltip: 'Average gross revenue per order in selected range',
     },
   ];

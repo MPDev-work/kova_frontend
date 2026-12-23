@@ -259,7 +259,7 @@ export function AdminLayout() {
 
   const navSections: AdminNavSection[] = [
     {
-      title: 'PLATFORM',
+      title: 'Platform',
       items: [
         { label: 'Overview', to: '/admin', icon: 'home', exact: true },
         {
@@ -273,7 +273,7 @@ export function AdminLayout() {
       ],
     },
     {
-      title: 'COMMERCE',
+      title: 'Commerce',
       items: [
         {
           label: 'Categories',
@@ -295,7 +295,7 @@ export function AdminLayout() {
       ],
     },
     {
-      title: 'TRUST & SYSTEM',
+      title: 'Trust & system',
       items: [
         {
           label: 'Support Tickets',
@@ -542,7 +542,7 @@ export function AdminLayout() {
               }
             >
               {!collapsed && (
-                <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                <p className="px-2.5 pb-1 text-[11px] font-normal normal-case tracking-normal text-[#8E8E93]">
                   {section.title}
                 </p>
               )}

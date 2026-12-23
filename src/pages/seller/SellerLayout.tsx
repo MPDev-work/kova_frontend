@@ -86,9 +86,6 @@ function getSellerHeaderMeta(pathname: string): SellerHeaderMeta {
   if (pathname.startsWith('/seller/bakong')) {
     return { title: 'Bakong KHQR' };
   }
-  if (pathname.startsWith('/seller/payouts')) {
-    return { title: 'Finance & Payouts' };
-  }
   if (pathname.startsWith('/seller/storefront')) {
     return { title: 'Storefront' };
   }
@@ -220,8 +217,8 @@ export function SellerLayout() {
             Sign in to your Seller Center
           </h1>
           <p className="text-[13.5px] text-[#767676]">
-            Manage products, inventory, customer orders, Bakong KHQR payments,
-            and payouts.
+            Manage products, inventory, customer orders, and Bakong KHQR
+            payments.
           </p>
           <div className="flex flex-wrap gap-2.5 pt-1">
             <Link
@@ -347,7 +344,7 @@ export function SellerLayout() {
 
   const navSections: SellerNavSection[] = [
     {
-      title: 'MAIN MENU',
+      title: 'Main menu',
       items: [
         { label: 'Overview', to: '/seller', icon: 'home', exact: true },
         {
@@ -387,7 +384,7 @@ export function SellerLayout() {
       ],
     },
     {
-      title: 'STORE & GROWTH',
+      title: 'Store & growth',
       items: [
         { label: 'Reviews', to: '/seller/reviews', icon: 'star' },
         {
@@ -399,13 +396,6 @@ export function SellerLayout() {
         },
         { label: 'Discounts', to: '/seller/promotions', icon: 'tag' },
         { label: 'Storefront', to: '/seller/storefront', icon: 'user' },
-      ],
-    },
-    {
-      title: 'FINANCE',
-      items: [
-        { label: 'Bakong KHQR', to: '/seller/bakong', icon: 'zap' },
-        { label: 'Payouts', to: '/seller/payouts', icon: 'shield' },
       ],
     },
   ];
@@ -638,7 +628,7 @@ export function SellerLayout() {
               }
             >
               {!collapsed && (
-                <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#8E8E93]">
+                <p className="px-2.5 pb-1 text-[11px] font-normal normal-case tracking-normal text-[#8E8E93]">
                   {section.title}
                 </p>
               )}
@@ -663,6 +653,11 @@ export function SellerLayout() {
           collapsed ? 'items-center gap-1' : 'gap-0.5'
         }`}
       >
+        {renderNavLink(
+          { label: 'Bakong KHQR', to: '/seller/bakong', icon: 'zap' },
+          isMobile,
+          collapsed,
+        )}
         {renderNavLink(
           { label: 'Settings', to: '/seller/settings', icon: 'lock' },
           isMobile,

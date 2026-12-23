@@ -527,7 +527,7 @@ export function AdminUsersPage() {
                   {
                     slug: 'store_owner',
                     title: 'Store Owner',
-                    desc: 'Access Seller Center to manage products, inventory, orders, and payouts.',
+                    desc: 'Access Seller Center to manage products, inventory, orders, and payments.',
                   },
                   {
                     slug: 'admin',
