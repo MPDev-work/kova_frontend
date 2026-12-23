@@ -69,7 +69,7 @@ export function SellerProductFormModal({
 }: SellerProductFormModalProps) {
   const isEdit = Boolean(productId);
   const { user, categories, showToast, refreshCatalog } = useStore();
-  const storeId = user?.store?.id ?? null;
+  const storeSkuPrefix = user?.store?.slug?.trim() || user?.store?.id || null;
 
   const nextProductOrder = storeProducts.length + 1;
 
@@ -126,7 +126,11 @@ export function SellerProductFormModal({
     setSku(
       productId
         ? ''
-        : generateClientSku(storeId, nextProductOrder, existingStoreSkus),
+        : generateClientSku(
+            storeSkuPrefix,
+            nextProductOrder,
+            existingStoreSkus,
+          ),
     );
     setCategoryId('');
     setTags([]);
@@ -159,7 +163,26 @@ export function SellerProductFormModal({
   );
   const savedSuccessfullyRef = useRef(false);
   const isMountedRef = useRef(true);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+
+  const syncTitleHeight = useCallback(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(40, el.scrollHeight)}px`;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open || loading) return;
+    syncTitleHeight();
+    const raf = requestAnimationFrame(syncTitleHeight);
+    window.addEventListener('resize', syncTitleHeight);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', syncTitleHeight);
+    };
+  }, [open, loading, name, syncTitleHeight]);
 
   const syncDescriptionHeight = useCallback(() => {
     const el = descriptionRef.current;
@@ -1204,47 +1227,53 @@ export function SellerProductFormModal({
           >
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] gap-2.5 items-start">
               <div className="flex flex-col gap-2.5 min-w-0">
-                <SellerCard padding="none" className="overflow-hidden flex flex-col">
-                  <div className="p-4 sm:p-5 flex flex-col gap-4">
-                    <label className="flex flex-col gap-1.5">
-                      <span className="text-[12.5px] font-medium text-[#71717A]">
-                        Title
-                      </span>
-                      <input
-                        type="text"
-                        required={status !== 'draft'}
-                        maxLength={150}
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder='e.g. Xiaomi 18 Pro Max — 6.9" Flagship'
-                        className="h-[40px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13.5px] font-medium text-[#111111] outline-none"
-                      />
-                    </label>
+                <SellerCard padding="md" className="flex flex-col gap-4">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12.5px] font-medium text-[#71717A]">
+                      Title
+                    </span>
+                    <textarea
+                      ref={titleRef}
+                      rows={1}
+                      required={status !== 'draft'}
+                      maxLength={150}
+                      value={name}
+                      onChange={(e) => {
+                        setName(e.target.value.replace(/\r?\n/g, ' '));
+                        syncTitleHeight();
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                        }
+                      }}
+                      placeholder='e.g. Xiaomi 18 Pro Max — 6.9" Flagship'
+                      className="min-h-[40px] resize-none overflow-hidden border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3.5 py-2 text-[13.5px] font-medium text-[#111111] leading-[1.45] outline-none"
+                    />
+                  </label>
 
-                    <label className="flex flex-col gap-1.5">
-                      <span className="text-[12.5px] font-medium text-[#71717A]">
-                        Description
-                      </span>
-                      <textarea
-                        ref={descriptionRef}
-                        rows={4}
-                        value={description}
-                        onChange={(e) => {
-                          setDescription(e.target.value);
-                          syncDescriptionHeight();
-                        }}
-                        placeholder="Detailed specifications, warranty coverage, what's in the box..."
-                        className="min-h-[104px] resize-none overflow-hidden border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] p-3 text-[13px] text-[#111111] leading-relaxed outline-none"
-                      />
-                    </label>
-                  </div>
-
-                  <SellerSpecsEditor
-                    embedded
-                    specs={specRows}
-                    onChangeSpecs={setSpecRows}
-                  />
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12.5px] font-medium text-[#71717A]">
+                      Description
+                    </span>
+                    <textarea
+                      ref={descriptionRef}
+                      rows={4}
+                      value={description}
+                      onChange={(e) => {
+                        setDescription(e.target.value);
+                        syncDescriptionHeight();
+                      }}
+                      placeholder="Detailed specifications, warranty coverage, what's in the box..."
+                      className="min-h-[104px] resize-none overflow-hidden border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] p-3 text-[13px] text-[#111111] leading-relaxed outline-none"
+                    />
+                  </label>
                 </SellerCard>
+
+                <SellerSpecsEditor
+                  specs={specRows}
+                  onChangeSpecs={setSpecRows}
+                />
 
                 <SellerVariantBuilder
                   key={syncKey ?? 'closed'}
@@ -1259,136 +1288,6 @@ export function SellerProductFormModal({
                   basePrice={regularPrice}
                   onShowToast={showToast}
                 />
-
-                <SellerCard padding="md" className="flex flex-col gap-3.5">
-                  <div>
-                    <h2 className="text-[15px] font-semibold text-[#111111]">
-                      {hasVariants
-                        ? 'Inventory & SKU'
-                        : 'Pricing, Inventory & SKU'}
-                    </h2>
-                    <p className="text-[12px] text-[#71717A] mt-0.5">
-                      {hasVariants
-                        ? 'Price and total stock sync automatically from your active variants.'
-                        : 'Set regular pricing, optional promo discount, stock count, and SKU.'}
-                    </p>
-                  </div>
-
-                  {!hasVariants && (
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <label className="flex flex-col gap-1.5">
-                        <span className="text-[12.5px] font-medium text-[#71717A]">
-                          Regular price (USD)
-                        </span>
-                        <div className="relative flex items-center">
-                          <span className="absolute left-3 text-[13px] text-[#8a8a8a] pointer-events-none">
-                            $
-                          </span>
-                          <input
-                            type="number"
-                            required={status !== 'draft'}
-                            step="0.01"
-                            min={status === 'draft' ? 0 : 0.01}
-                            value={regularPrice}
-                            onChange={(e) => setRegularPrice(e.target.value)}
-                            placeholder="0.00"
-                            className="h-[38px] w-full border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] pl-7 pr-3 text-[13px] tabular-nums outline-none"
-                          />
-                        </div>
-                      </label>
-
-                      <label className="flex flex-col gap-1.5">
-                        <span className="text-[12.5px] font-medium text-[#71717A]">
-                          Sale price (optional)
-                        </span>
-                        <div className="relative flex items-center">
-                          <span className="absolute left-3 text-[13px] text-[#8a8a8a] pointer-events-none">
-                            $
-                          </span>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min={0}
-                            value={discountPrice}
-                            onChange={(e) => setDiscountPrice(e.target.value)}
-                            placeholder="0.00"
-                            className="h-[38px] w-full border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] pl-7 pr-3 text-[13px] tabular-nums outline-none"
-                          />
-                        </div>
-                        {discountPct > 0 && (
-                          <span className="text-[11px] text-[#029500] font-semibold">
-                            -{discountPct}% off (${effectivePrice.toFixed(2)} USD)
-                          </span>
-                        )}
-                      </label>
-
-                      <label className="flex flex-col gap-1.5">
-                        <span className="text-[12.5px] font-medium text-[#71717A]">
-                          Stock quantity
-                        </span>
-                        <input
-                          type="number"
-                          required={status !== 'draft'}
-                          min={0}
-                          value={stockQuantity}
-                          onChange={(e) => setStockQuantity(e.target.value)}
-                          className="h-[38px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] tabular-nums outline-none"
-                        />
-                      </label>
-                    </div>
-                  )}
-
-                  <div
-                    className={`grid grid-cols-1 ${
-                      hasVariants ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-                    } gap-3`}
-                  >
-                    <label className="flex flex-col gap-1.5">
-                      <span className="text-[12.5px] font-medium text-[#71717A]">
-                        Base SKU (optional)
-                      </span>
-                      <input
-                        type="text"
-                        value={sku}
-                        onChange={(e) => setSku(e.target.value)}
-                        placeholder="Auto-generated if left blank"
-                        className="h-[38px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] font-mono outline-none"
-                      />
-                    </label>
-
-                    {hasVariants && (
-                      <div className="flex flex-col gap-1.5">
-                        <span className="text-[12.5px] font-medium text-[#71717A]">
-                          Active variant stock
-                        </span>
-                        <div className="h-[38px] bg-[#fafafa] border border-[#E6E6E8] rounded-[10px] px-3 flex items-center text-[13px] font-semibold text-[#111111] tabular-nums">
-                          {variantTotalStock} units · {activeVariantDrafts.length}{' '}
-                          active
-                        </div>
-                      </div>
-                    )}
-
-                    <label className="flex flex-col gap-1.5">
-                      <span
-                        title="Alerts when stock drops to or below this count"
-                        className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#71717A] w-fit cursor-help"
-                      >
-                        <span>Low stock threshold</span>
-                        <FigmaIcon
-                          name="help-circle"
-                          className="w-3.5 h-3.5 text-[#979797]"
-                        />
-                      </span>
-                      <input
-                        type="number"
-                        min={0}
-                        value={lowStockThreshold}
-                        onChange={(e) => setLowStockThreshold(e.target.value)}
-                        className="h-[38px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] tabular-nums outline-none"
-                      />
-                    </label>
-                  </div>
-                </SellerCard>
 
                 <SellerCard padding="md" className="flex flex-col gap-3">
                   <div className="flex items-center justify-between gap-2.5">
@@ -1723,6 +1622,170 @@ export function SellerProductFormModal({
                       ariaLabel="Toggle free shipping"
                     />
                   </div>
+                </SellerCard>
+
+                <SellerCard padding="md" className="flex flex-col gap-3.5">
+                  <div>
+                    <h2 className="text-[15px] font-semibold text-[#111111]">
+                      {hasVariants
+                        ? 'Inventory & SKU'
+                        : 'Pricing, Inventory & SKU'}
+                    </h2>
+                    <p className="text-[12px] text-[#71717A] mt-0.5">
+                      {hasVariants
+                        ? 'Price and total stock sync automatically from your active variants.'
+                        : 'Set regular pricing, optional promo discount, stock count, and SKU.'}
+                    </p>
+                  </div>
+
+                  {!hasVariants ? (
+                    <div className="flex flex-col gap-3">
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <label className="flex flex-col gap-1.5">
+                          <span className="text-[12.5px] font-medium text-[#71717A]">
+                            Regular price (USD)
+                          </span>
+                          <div className="relative flex items-center">
+                            <span className="absolute left-3 text-[13px] text-[#8a8a8a] pointer-events-none">
+                              $
+                            </span>
+                            <input
+                              type="number"
+                              required={status !== 'draft'}
+                              step="0.01"
+                              min={status === 'draft' ? 0 : 0.01}
+                              value={regularPrice}
+                              onChange={(e) => setRegularPrice(e.target.value)}
+                              placeholder="0.00"
+                              className="h-[38px] w-full border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] pl-7 pr-3 text-[13px] tabular-nums outline-none"
+                            />
+                          </div>
+                        </label>
+
+                        <label className="flex flex-col gap-1.5">
+                          <span className="text-[12.5px] font-medium text-[#71717A]">
+                            Sale price (optional)
+                          </span>
+                          <div className="relative flex items-center">
+                            <span className="absolute left-3 text-[13px] text-[#8a8a8a] pointer-events-none">
+                              $
+                            </span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min={0}
+                              value={discountPrice}
+                              onChange={(e) => setDiscountPrice(e.target.value)}
+                              placeholder="0.00"
+                              className="h-[38px] w-full border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] pl-7 pr-3 text-[13px] tabular-nums outline-none"
+                            />
+                          </div>
+                          {discountPct > 0 && (
+                            <span className="text-[11px] text-[#029500] font-semibold">
+                              -{discountPct}% off (${effectivePrice.toFixed(2)}{' '}
+                              USD)
+                            </span>
+                          )}
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2.5">
+                        <label className="flex flex-col gap-1.5">
+                          <span className="text-[12.5px] font-medium text-[#71717A]">
+                            Stock quantity
+                          </span>
+                          <input
+                            type="number"
+                            required={status !== 'draft'}
+                            min={0}
+                            value={stockQuantity}
+                            onChange={(e) => setStockQuantity(e.target.value)}
+                            className="h-[38px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] tabular-nums outline-none"
+                          />
+                        </label>
+
+                        <label className="flex flex-col gap-1.5">
+                          <span
+                            title="Alerts when stock drops to or below this count"
+                            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#71717A] w-fit cursor-help"
+                          >
+                            <span>Low stock threshold</span>
+                            <FigmaIcon
+                              name="help-circle"
+                              className="w-3.5 h-3.5 text-[#979797]"
+                            />
+                          </span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={lowStockThreshold}
+                            onChange={(e) =>
+                              setLowStockThreshold(e.target.value)
+                            }
+                            className="h-[38px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] tabular-nums outline-none"
+                          />
+                        </label>
+                      </div>
+
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-[12.5px] font-medium text-[#71717A]">
+                          Base SKU (optional)
+                        </span>
+                        <input
+                          type="text"
+                          value={sku}
+                          onChange={(e) => setSku(e.target.value)}
+                          placeholder="Auto-generated if left blank"
+                          className="h-[38px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] font-mono outline-none"
+                        />
+                      </label>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-3">
+                      <label className="flex flex-col gap-1.5">
+                        <span className="text-[12.5px] font-medium text-[#71717A]">
+                          Base SKU (optional)
+                        </span>
+                        <input
+                          type="text"
+                          value={sku}
+                          onChange={(e) => setSku(e.target.value)}
+                          placeholder="Auto-generated if left blank"
+                          className="h-[38px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] font-mono outline-none"
+                        />
+                      </label>
+
+                      <div className="flex flex-col gap-1.5">
+                        <span className="text-[12.5px] font-medium text-[#71717A]">
+                          Active variant stock
+                        </span>
+                        <div className="h-[38px] bg-[#fafafa] border border-[#E6E6E8] rounded-[10px] px-3 flex items-center text-[13px] font-semibold text-[#111111] tabular-nums">
+                          {variantTotalStock} units ·{' '}
+                          {activeVariantDrafts.length} active
+                        </div>
+                      </div>
+
+                      <label className="flex flex-col gap-1.5">
+                        <span
+                          title="Alerts when stock drops to or below this count"
+                          className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#71717A] w-fit cursor-help"
+                        >
+                          <span>Low stock threshold</span>
+                          <FigmaIcon
+                            name="help-circle"
+                            className="w-3.5 h-3.5 text-[#979797]"
+                          />
+                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          value={lowStockThreshold}
+                          onChange={(e) => setLowStockThreshold(e.target.value)}
+                          className="h-[38px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] tabular-nums outline-none"
+                        />
+                      </label>
+                    </div>
+                  )}
                 </SellerCard>
               </div>
             </div>

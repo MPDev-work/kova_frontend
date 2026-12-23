@@ -33,9 +33,16 @@ export function SellerSpecsEditor({
 
   const headerContent = (
     <div className="flex flex-wrap items-center justify-between gap-2.5">
-      <h2 className="text-[15px] font-semibold text-[#111111]">
-        Specification
-      </h2>
+      <div className="flex items-center gap-2 min-w-0">
+        <h2 className="text-[15px] font-semibold text-[#111111]">
+          Specification
+        </h2>
+        {specs.length > 0 && (
+          <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#ffefe6] text-[#ff6e20] tabular-nums">
+            {specs.length}
+          </span>
+        )}
+      </div>
       <button
         type="button"
         onClick={() => addSpecRow('', '')}

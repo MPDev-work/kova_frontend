@@ -264,10 +264,13 @@ interface StoreContextValue {
   updatePrivacyPrefs: (patch: Partial<PrivacyPrefs>) => void;
 
   toast: string | null;
+  toastTone: ToastTone | null;
   toastDismissReason: 'auto' | 'manual';
-  showToast: (msg: string) => void;
+  showToast: (msg: string, tone?: ToastTone) => void;
   dismissToast: () => void;
 }
+
+export type ToastTone = 'success' | 'error' | 'warning' | 'info';
 
 const EMPTY_CART: CartSummary = {
   cart_id: null,
@@ -525,6 +528,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const [toast, setToast] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<ToastTone | null>(null);
   const [toastDismissReason, setToastDismissReason] = useState<'auto' | 'manual'>(
     'auto',
   );
@@ -553,9 +557,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     setToastDismissReason('manual');
     setToast(null);
+    setToastTone(null);
   }, []);
 
-  const showToast = useCallback((msg: string) => {
+  const showToast = useCallback((msg: string, tone?: ToastTone) => {
     if (!msg || !msg.trim()) return;
     const friendly = toFriendlyErrorMessage(msg, 0);
     if (toastTimerRef.current !== null) {
@@ -563,11 +568,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       toastTimerRef.current = null;
     }
     setToastDismissReason('auto');
+    setToastTone(tone ?? null);
     setToast(friendly);
     toastTimerRef.current = window.setTimeout(() => {
       toastTimerRef.current = null;
       setToastDismissReason('auto');
-      setToast((prev) => (prev === friendly ? null : prev));
+      setToast((prev) => {
+        if (prev === friendly) {
+          setToastTone(null);
+          return null;
+        }
+        return prev;
+      });
     }, 5000);
   }, []);
 
@@ -582,7 +594,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     pathnameRef.current = location.pathname;
     if (isInMessageView(location.pathname)) {
-      const t = window.setTimeout(() => setToast(null), 0);
+      const t = window.setTimeout(() => {
+        setToast(null);
+        setToastTone(null);
+      }, 0);
       return () => window.clearTimeout(t);
     }
   }, [location.pathname]);
@@ -591,6 +606,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return subscribeActiveMessengerChange((active) => {
       if (active) {
         setToast(null);
+        setToastTone(null);
       }
     });
   }, []);
@@ -2576,6 +2592,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         privacyPrefs,
         updatePrivacyPrefs,
         toast,
+        toastTone,
         toastDismissReason,
         showToast,
         dismissToast,

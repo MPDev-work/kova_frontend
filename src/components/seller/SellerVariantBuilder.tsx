@@ -670,10 +670,9 @@ export function SellerVariantBuilder({
   );
 
   return (
-    <div ref={cardHostRef}>
-      <SellerCard padding="none" className="overflow-hidden flex flex-col">
-        <div className="p-4 sm:p-5 flex flex-col gap-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <div ref={cardHostRef} className="flex flex-col gap-2.5">
+      <SellerCard padding="md" className="flex flex-col gap-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 min-w-0">
               <h2 className="text-[15px] font-semibold text-[#111111]">
                 Variants
@@ -862,7 +861,7 @@ export function SellerVariantBuilder({
             })}
             </div>
           )}
-        </div>
+      </SellerCard>
 
         {enabled &&
           validSelectedKeys.length > 0 &&
@@ -945,7 +944,7 @@ export function SellerVariantBuilder({
         {enabled && variants.length > 0 && (
           <>
             <div className="hidden md:block">
-              <SellerTableFrame className="kova-flush-table border-t border-[#EAEAEA]">
+              <SellerTableFrame>
                   <table>
                     <thead>
                       <tr>
@@ -1221,7 +1220,7 @@ export function SellerVariantBuilder({
                 </SellerTableFrame>
               </div>
 
-              <div className="flex flex-col gap-2.5 px-4 pb-4 md:hidden">
+              <div className="flex flex-col gap-2.5 md:hidden">
                 {variants.map((row) => {
                   const isUploading = uploadingRowKey === row.key;
                   const stockNum = Number(row.stock_quantity) || 0;
@@ -1237,9 +1236,10 @@ export function SellerVariantBuilder({
                       : 'indigo';
 
                   return (
-                    <div
+                    <SellerCard
                       key={row.key}
-                      className={`border border-[#EAEAEA] rounded-[14px] p-3 bg-white flex flex-col gap-2.5 ${
+                      padding="sm"
+                      className={`flex flex-col gap-2.5 ${
                         !row.is_active ? 'opacity-65' : ''
                       }`}
                     >
@@ -1358,7 +1358,7 @@ export function SellerVariantBuilder({
                           />
                         </label>
                       </div>
-                    </div>
+                    </SellerCard>
                   );
                 })}
               </div>
@@ -1530,7 +1530,6 @@ export function SellerVariantBuilder({
           </>
         )}
       </PortalPopover>
-      </SellerCard>
     </div>
   );
 }

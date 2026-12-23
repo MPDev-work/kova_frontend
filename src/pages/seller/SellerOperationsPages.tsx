@@ -3411,11 +3411,6 @@ export function SellerPayoutsPage() {
 
 export function SellerStorefrontPage() {
   const { showToast, refreshUser, refreshCatalog } = useStore();
-  const [searchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<'profile' | 'shipping'>(() =>
-    searchParams.get('tab') === 'shipping' ? 'shipping' : 'profile',
-  );
-  const shipping = useSellerShippingMethods();
 
   const [profile, setProfile] = useState<SellerStoreProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -3680,44 +3675,15 @@ export function SellerStorefrontPage() {
         return (
           <div className="flex flex-col gap-2.5">
       <SellerToolbar
-        left={
-          <>
-            <SellerToolbarButton
-              active={activeTab === 'profile'}
-              onClick={() => setActiveTab('profile')}
-            >
-              <FigmaIcon name="user" className="w-3.5 h-3.5" />
-              <span>Store Profile</span>
-            </SellerToolbarButton>
-            <SellerToolbarButton
-              active={activeTab === 'shipping'}
-              onClick={() => setActiveTab('shipping')}
-            >
-              <FigmaIcon name="truck" className="w-3.5 h-3.5" />
-              <span>Shipping Methods ({shipping.methods.length})</span>
-            </SellerToolbarButton>
-          </>
-        }
         right={
-          <>
-            <SellerToolbarButton onClick={() => setPreviewOpen(true)}>
-              <FigmaIcon name="external-link" className="w-3.5 h-3.5" />
-              <span>Preview live store</span>
-            </SellerToolbarButton>
-            {activeTab === 'shipping' && (
-              <SellerPrimaryButton onClick={shipping.openNewDrawer}>
-                <FigmaIcon name="plus" className="w-3.5 h-3.5" />
-                <span>Add Method</span>
-              </SellerPrimaryButton>
-            )}
-          </>
+          <SellerToolbarButton onClick={() => setPreviewOpen(true)}>
+            <FigmaIcon name="external-link" className="w-3.5 h-3.5" />
+            <span>Preview live store</span>
+          </SellerToolbarButton>
         }
       />
 
-      {activeTab === 'shipping' ? (
-        <SellerShippingPanel shipping={shipping} />
-      ) : (
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
           <div className="flex flex-col gap-2.5">
             <SellerCard padding="md">
               <form
@@ -3805,6 +3771,7 @@ export function SellerStorefrontPage() {
                         district={district}
                         commune={commune}
                         required={false}
+                        inputClassName={FIELD_INPUT_CLASS}
                         onChange={(loc) => {
                           setProvince(loc.province);
                           setDistrict(loc.district);
@@ -4107,7 +4074,6 @@ export function SellerStorefrontPage() {
             </SellerCard>
           </div>
         </div>
-      )}
 
       <StorefrontPreviewModal
         open={previewOpen}

@@ -552,14 +552,18 @@ export function buildVariantKey(attributes: Record<string, string>): string {
 }
 
 export function generateClientSku(
-  storeId: number | string | null | undefined,
+  storeIdentifier: string | number | null | undefined,
   productOrder = 1,
   existingSkus: string[] = [],
 ): string {
-  const sid =
-    storeId !== null && storeId !== undefined && String(storeId).trim() !== ''
-      ? String(storeId).trim()
-      : '0';
+  const sanitized =
+    storeIdentifier !== null && storeIdentifier !== undefined
+      ? String(storeIdentifier)
+          .trim()
+          .replace(/[^A-Za-z0-9-]/g, '')
+          .slice(0, 80)
+      : '';
+  const sid = sanitized !== '' ? sanitized : '0';
   const taken = new Set(
     existingSkus.map((s) => s.trim().toUpperCase()).filter(Boolean),
   );

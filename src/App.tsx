@@ -467,8 +467,33 @@ function splitToastMessage(msg: string): {
   return { title: msg, subtitle: null };
 }
 
+function inferToastTone(message: string): 'success' | 'error' | 'warning' | 'info' {
+  if (
+    /\b(error|fail(?:ed|ure)?|unable|could not|couldn't|cannot|can't|not found|went wrong|invalid|expired|denied|unauthorized|forbidden|blocked|rejected|incorrect|unavailable|not available|no permission|don't have permission|do not have permission|timed out|timeout|network error|sorry)\b/i.test(
+      message,
+    )
+  ) {
+    return 'error';
+  }
+  if (
+    /\b(please|sign in|log in|required|must|enter a|select a|choose a|at least|maximum|limit reached|too large|too many|exceeds|out of stock|low stock|already|duplicate|offline|unsaved|missing|wait a minute|try again|warning)\b/i.test(
+      message,
+    )
+  ) {
+    return 'warning';
+  }
+  if (
+    /(\.\.\.$|\b(updating|loading|syncing|processing|queued|reconnecting|no changes|nothing to|no in-stock|no items|already up to date|switched to)\b)/i.test(
+      message,
+    )
+  ) {
+    return 'info';
+  }
+  return 'success';
+}
+
 function GlobalToast() {
-  const { toast, toastDismissReason, dismissToast } = useStore();
+  const { toast, toastTone, toastDismissReason, dismissToast } = useStore();
   const location = useLocation();
   const [hasActiveMessenger, setHasActiveMessenger] = useState(() =>
     isInMessageView(),
@@ -485,6 +510,8 @@ function GlobalToast() {
     !hasActiveMessenger &&
     !isInMessageView(location.pathname);
   const displayToast = useLastNonNull(canShow ? toast : null);
+  const activeTone = toast ? (toastTone ?? inferToastTone(toast)) : null;
+  const displayTone = useLastNonNull(canShow ? activeTone : null) ?? 'success';
   const { shouldRender, isOpen, isClosing } = usePresenceTransition(
     canShow,
     220,
@@ -495,15 +522,19 @@ function GlobalToast() {
   }
 
   const { title, subtitle } = splitToastMessage(displayToast);
-  const isErrorToast =
-    /error|failed|unable|invalid|expired|cannot|not found|required|please|must|sorry/i.test(
-      displayToast,
-    );
+  const iconBgClass =
+    displayTone === 'error'
+      ? 'bg-[#e5322d]'
+      : displayTone === 'warning'
+        ? 'bg-[#ff9500]'
+        : displayTone === 'info'
+          ? 'bg-[#007aff]'
+          : 'bg-[#34c759]';
 
   return (
     <div
-      role="status"
-      aria-live="polite"
+      role={displayTone === 'error' ? 'alert' : 'status'}
+      aria-live={displayTone === 'error' ? 'assertive' : 'polite'}
       className={`t-toast kova-toast-card ${isOpen ? 'is-open' : ''} ${
         isClosing ? 'is-closing pointer-events-none' : ''
       } ${
@@ -511,16 +542,34 @@ function GlobalToast() {
       } fixed top-[calc(60px+env(safe-area-inset-top))] inset-x-5 w-[calc(100vw-40px)] max-w-none md:top-auto md:inset-x-auto md:bottom-20 md:right-10 md:w-auto md:max-w-[360px] z-[80] rounded-[14px] px-3.5 py-2.5 md:py-2 flex items-center gap-2.5`}
     >
       <span
-        key={displayToast}
+        key={`${displayTone}:${displayToast}`}
         aria-hidden="true"
         className={`t-toast-icon w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
           subtitle ? 'self-start mt-0.5' : ''
-        } ${isErrorToast ? 'bg-[#e5322d]' : 'bg-[#34c759]'}`}
+        } ${iconBgClass}`}
       >
-        {isErrorToast ? (
+        {displayTone === 'error' ? (
+          <svg viewBox="0 0 20 20" className="w-3 h-3" fill="none">
+            <path
+              d="M6.5 6.5l7 7M13.5 6.5l-7 7"
+              stroke="#ffffff"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+            />
+          </svg>
+        ) : displayTone === 'warning' ? (
           <svg viewBox="0 0 20 20" className="w-3 h-3" fill="none">
             <path
               d="M10 6v4.5M10 13.75h.01"
+              stroke="#ffffff"
+              strokeWidth="2.1"
+              strokeLinecap="round"
+            />
+          </svg>
+        ) : displayTone === 'info' ? (
+          <svg viewBox="0 0 20 20" className="w-3 h-3" fill="none">
+            <path
+              d="M10 9.25v4.5M10 6.25h.01"
               stroke="#ffffff"
               strokeWidth="2.1"
               strokeLinecap="round"

@@ -1787,17 +1787,17 @@ export function MessengerWorkspace({
     <div
       className={
         fullScreen
-          ? 'bg-white flex flex-1 min-h-0 w-full h-full overflow-hidden'
-          : 'bg-white border border-[#ececec] rounded-[24px] overflow-hidden shadow-[0_6px_24px_rgba(0,0,0,0.04)] flex h-[calc(100vh-124px)] min-h-[560px]'
+          ? 'kova-messenger-root bg-white flex flex-1 min-h-0 w-full h-full overflow-hidden'
+          : 'kova-messenger-root bg-white border border-[#ececec] rounded-[24px] overflow-hidden shadow-[0_6px_24px_rgba(0,0,0,0.04)] flex h-[calc(100vh-124px)] min-h-[560px]'
       }
     >
       <aside
         className={
           drawerMode && !isMaximized
-            ? `${selectedId ? 'hidden' : 'flex'} w-full flex-1 min-h-0 bg-white flex-col`
+            ? `${selectedId ? 'hidden' : 'flex'} kova-messenger-list w-full flex-1 min-h-0 bg-white flex-col`
             : `${
                 selectedId ? 'hidden lg:flex' : 'flex'
-              } w-full lg:w-[340px] xl:w-[360px] border-r border-[#ececec] bg-white flex-col shrink-0`
+              } kova-messenger-list w-full lg:w-[340px] xl:w-[360px] border-r border-[#ececec] bg-white flex-col shrink-0`
         }
       >
         <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-2 shrink-0">
@@ -2038,7 +2038,7 @@ export function MessengerWorkspace({
               Loading chats...
             </div>
           ) : filteredTickets.length === 0 ? (
-            <div className="flex-1 w-full bg-white px-6 py-10 text-center flex flex-col items-center justify-center gap-2">
+            <div className="kova-messenger-list-empty flex-1 w-full bg-white px-6 py-10 text-center flex flex-col items-center justify-center gap-2">
               <span className="w-14 h-14 rounded-full bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
                 <FigmaIcon name="message-circle" className="w-6 h-6" />
               </span>
@@ -2212,7 +2212,7 @@ export function MessengerWorkspace({
             : selectedId
               ? 'flex'
               : 'hidden lg:flex'
-        } relative flex-1 min-w-0 flex-col bg-[#fafafa]`}
+        } kova-messenger-thread relative flex-1 min-w-0 flex-col bg-[#fafafa]`}
       >
         {isDraggingFiles && matchedActiveTicket && !headerTicket?.is_blocked && (
           <div className="pointer-events-none absolute inset-2.5 z-40 rounded-[24px] border-2 border-dashed border-[#ff6e20] bg-white/90 backdrop-blur-sm flex flex-col items-center justify-center gap-2 text-center p-6">
@@ -2289,10 +2289,10 @@ export function MessengerWorkspace({
         ) : (
           <>
             <div
-              className={`bg-white border-b border-[#ececec] ${
+              className={`kova-messenger-thread-header bg-white border-b border-[#ececec] ${
                 drawerMode && !isMaximized
-                  ? 'px-3.5 py-3'
-                  : 'px-4 sm:px-5 py-3.5'
+                  ? 'px-3.5 py-2'
+                  : 'px-4 py-2'
               } flex items-center justify-between gap-2.5 shrink-0`}
             >
               <div className="flex items-center gap-2.5 min-w-0">
@@ -2308,7 +2308,7 @@ export function MessengerWorkspace({
                 </button>
 
                 <div className="relative shrink-0">
-                  <span className="w-10 h-10 rounded-full border border-[#ececec] bg-[#ffefe6] text-[#ff6e20] overflow-hidden flex items-center justify-center text-[14px] font-bold">
+                  <span className="w-9 h-9 rounded-full border border-[#ececec] bg-[#ffefe6] text-[#ff6e20] overflow-hidden flex items-center justify-center text-[13px] font-bold">
                     {activePeer.avatar ? (
                       <img
                         src={activePeer.avatar}
@@ -2334,18 +2334,18 @@ export function MessengerWorkspace({
                       <Link
                         to={`/store/${activePeer.storeSlug}`}
                         onClick={drawerMode ? onCloseDrawer : undefined}
-                        className="text-[15px] font-bold text-black hover:text-[#ff6e20] truncate transition-colors"
+                        className="text-[14px] font-bold leading-tight text-black hover:text-[#ff6e20] truncate transition-colors"
                       >
                         {activePeer.name}
                       </Link>
                     ) : (
-                      <p className="text-[15px] font-bold text-black truncate">
+                      <p className="text-[14px] font-bold leading-tight text-black truncate">
                         {activePeer.name}
                       </p>
                     )}
                     {activePeer.verified && <VerifiedBadge size="xs" />}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                  <div className="flex flex-wrap items-center gap-2 text-[11.5px] leading-tight mt-0.5">
                     <span
                       className={`font-medium ${
                         !headerTicket.is_blocked && headerTicket.peer_is_online
@@ -2370,7 +2370,7 @@ export function MessengerWorkspace({
                     aria-label="Conversation options"
                     aria-expanded={chatMenuOpen}
                     aria-haspopup="menu"
-                    className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+                    className={`w-[34px] h-[34px] rounded-full flex items-center justify-center transition-colors ${
                       chatMenuOpen
                         ? 'bg-[#ffefe6] text-[#ff6e20]'
                         : 'bg-[#f4f4f4] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555]'
@@ -2697,7 +2697,7 @@ export function MessengerWorkspace({
             )}
 
             {headerTicket.is_blocked ? (
-              <div className="bg-white border-t border-[#ececec] px-4 sm:px-5 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="kova-messenger-composer bg-white border-t border-[#ececec] px-4 sm:px-5 py-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] flex flex-wrap items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-2 text-[13px] text-[#767676]">
                   <FigmaIcon
                     name="slash"
@@ -2725,54 +2725,58 @@ export function MessengerWorkspace({
             ) : (
               <form
                 onSubmit={handleSendReply}
-                className="bg-white border-t border-[#ececec] px-3 sm:px-4 pt-2.5 sm:pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex flex-col gap-2 shrink-0"
+                className="kova-messenger-composer bg-white border-t border-[#ececec] px-3 sm:px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex flex-col gap-2 shrink-0"
               >
-                <div className="flex flex-col gap-2">
-                  {inlineFeedback && (
-                    <div
-                      role="alert"
-                      className="bg-[#fff4ed] border border-[#ff6e20]/30 text-[#b44406] rounded-[12px] px-3 py-2 text-[12px] font-medium flex items-center justify-between gap-2"
-                    >
-                      <span className="min-w-0 break-words">
-                        {inlineFeedback}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setInlineFeedback(null)}
-                        aria-label="Dismiss alert"
-                        className="w-5 h-5 rounded-full hover:bg-[#ff6e20]/15 flex items-center justify-center shrink-0 cursor-pointer"
+                {(inlineFeedback ||
+                  pendingContextCard ||
+                  replyAttachments.length > 0) && (
+                  <div className="flex flex-col gap-2">
+                    {inlineFeedback && (
+                      <div
+                        role="alert"
+                        className="bg-[#fff4ed] border border-[#ff6e20]/30 text-[#b44406] rounded-[12px] px-3 py-2 text-[12px] font-medium flex items-center justify-between gap-2"
                       >
-                        <FigmaIcon name="x" className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  )}
-                  <PendingContextCardBar
-                  card={pendingContextCard}
-                  onRemove={() => {
-                    pendingContextCardRef.current = null;
-                    setPendingContextCard(null);
-                  }}
-                />
-                  <PendingAttachmentsBar
-                    attachments={replyAttachments}
-                    onRemove={(idx) =>
-                      setReplyAttachments((prev) => {
-                        const next = prev.filter((_, i) => i !== idx);
-                        replyAttachmentsRef.current = next;
-                        return next;
-                      })
-                    }
-                  />
-                </div>
+                        <span className="min-w-0 break-words">
+                          {inlineFeedback}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setInlineFeedback(null)}
+                          aria-label="Dismiss alert"
+                          className="w-5 h-5 rounded-full hover:bg-[#ff6e20]/15 flex items-center justify-center shrink-0 cursor-pointer"
+                        >
+                          <FigmaIcon name="x" className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
+                    <PendingContextCardBar
+                      card={pendingContextCard}
+                      onRemove={() => {
+                        pendingContextCardRef.current = null;
+                        setPendingContextCard(null);
+                      }}
+                    />
+                    <PendingAttachmentsBar
+                      attachments={replyAttachments}
+                      onRemove={(idx) =>
+                        setReplyAttachments((prev) => {
+                          const next = prev.filter((_, i) => i !== idx);
+                          replyAttachmentsRef.current = next;
+                          return next;
+                        })
+                      }
+                    />
+                  </div>
+                )}
 
                 {isRecording ? (
-                  <div className="flex items-center justify-between gap-2.5 bg-[#fff6f1] border border-[#ff6e20]/40 rounded-full px-2.5 py-1.5">
+                  <div className="flex items-center justify-between gap-2.5 bg-[#fff6f1] border border-[#ff6e20]/40 rounded-full px-2 py-1">
                     <button
                       type="button"
                       onClick={cancelVoiceRecording}
                       aria-label="Cancel voice recording"
                       title="Cancel recording"
-                      className="w-9 h-9 rounded-full bg-white hover:bg-[#fff0f0] border border-[#ececec] text-[#555555] hover:text-[#e5322d] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                      className="w-8 h-8 rounded-full bg-white hover:bg-[#fff0f0] border border-[#ececec] text-[#555555] hover:text-[#e5322d] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                     >
                       <FigmaIcon name="x" className="w-4 h-4" />
                     </button>
@@ -2791,7 +2795,7 @@ export function MessengerWorkspace({
                       type="button"
                       onClick={stopAndSendVoiceRecording}
                       aria-label="Send voice message"
-                      className="inline-flex items-center gap-1.5 bg-[#ff6e20] hover:bg-[#e85d12] text-white px-4 py-2 rounded-full text-[13px] font-semibold transition-colors shrink-0 cursor-pointer"
+                      className="h-8 inline-flex items-center gap-1.5 bg-[#ff6e20] hover:bg-[#e85d12] text-white px-3.5 rounded-full text-[13px] font-semibold transition-colors shrink-0 cursor-pointer"
                     >
                       <FigmaIcon name="send" className="w-3.5 h-3.5" />
                       <span>Send</span>
@@ -2813,7 +2817,7 @@ export function MessengerWorkspace({
                       onClick={() => fileInputRef.current?.click()}
                       title="Send photo (or drag & drop)"
                       aria-label="Send photo"
-                      className="w-9 h-9 mb-0.5 rounded-full bg-[#f4f4f4] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center shrink-0 transition-colors disabled:opacity-50 cursor-pointer"
+                      className="w-[34px] h-[34px] rounded-full bg-[#f4f4f4] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center shrink-0 transition-colors disabled:opacity-50 cursor-pointer"
                     >
                       <FigmaIcon name="image-plus" className="w-4 h-4" />
                     </button>
@@ -2828,7 +2832,7 @@ export function MessengerWorkspace({
                       onClick={() => void startVoiceRecording()}
                       title="Record voice message"
                       aria-label="Record voice message"
-                      className="w-9 h-9 mb-0.5 rounded-full bg-[#f4f4f4] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center shrink-0 transition-colors disabled:opacity-50 cursor-pointer"
+                      className="w-[34px] h-[34px] rounded-full bg-[#f4f4f4] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center shrink-0 transition-colors disabled:opacity-50 cursor-pointer"
                     >
                       {uploadingVoice ? (
                         <Loader2
@@ -2866,7 +2870,7 @@ export function MessengerWorkspace({
                             ? 'Uploading photo...'
                             : 'Message'
                       }
-                      className="flex-1 bg-[#f4f4f4] focus:bg-white border border-transparent focus:border-[#ff6e20] rounded-[20px] px-4 py-2.5 text-[14px] leading-[1.45] text-black placeholder:text-[#8a8a8a] outline-none transition-colors min-w-0 resize-none max-h-[140px] overflow-y-auto no-scrollbar"
+                      className="flex-1 bg-[#f4f4f4] focus:bg-white border border-transparent focus:border-[#ff6e20] min-h-[34px] rounded-[17px] px-3.5 py-[6px] text-[13.5px] leading-[1.45] text-black placeholder:text-[#8a8a8a] outline-none transition-colors min-w-0 resize-none max-h-[140px] overflow-y-auto no-scrollbar"
                     />
                     <button
                       type="submit"
@@ -2879,7 +2883,7 @@ export function MessengerWorkspace({
                           replyAttachments.length === 0 &&
                           !pendingContextCard)
                       }
-                      className="mb-0.5 inline-flex items-center gap-1.5 bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-45 text-white px-4.5 py-2 rounded-full text-[13px] font-semibold transition-colors shrink-0 cursor-pointer"
+                      className="h-[34px] inline-flex items-center gap-1.5 bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-45 text-white px-4 rounded-full text-[13px] font-semibold transition-colors shrink-0 cursor-pointer"
                     >
                       <FigmaIcon name="send" className="w-3.5 h-3.5" />
                       <span>{sending ? 'Sending...' : 'Send'}</span>

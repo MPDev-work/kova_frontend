@@ -86,8 +86,8 @@ function ChatContextCardView({
         : null;
 
   return (
-    <div className="w-[272px] sm:w-[308px] max-w-full bg-white border border-[#ececec] overflow-hidden text-left rounded-[24px]">
-      <div className="bg-[#fafafa] border-b border-[#f0f0f0] px-3 py-2 flex items-center justify-between gap-2">
+    <div className="kova-chat-card w-[272px] sm:w-[308px] max-w-full bg-white border border-[#ececec] overflow-hidden text-left rounded-[24px]">
+      <div className="kova-chat-card-header bg-[#fafafa] border-b border-[#f0f0f0] px-3 py-2 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
           {isOrder ? (
             <FigmaIcon
@@ -477,7 +477,7 @@ function VoiceMessagePlayer({
       )} pl-2.5 pr-3.5 py-2 flex items-center gap-2.5 ${
         isOwn
           ? 'bg-[#ff6e20] text-white'
-          : 'bg-white border border-[#ececec] text-black'
+          : 'kova-chat-bubble-incoming bg-white border border-[#ececec] text-black'
       }`}
     >
       <audio ref={audioRef} src={srcUrl} preload="auto" playsInline />
@@ -657,7 +657,7 @@ export function ChatMessageBody({
             )} px-4 py-2.5 ${
               isOwn
                 ? 'bg-[#ff6e20] text-white'
-                : 'bg-white border border-[#ececec] text-black'
+                : 'kova-chat-bubble-incoming bg-white border border-[#ececec] text-black'
             }`}
           >
             <p className="text-[14px] leading-[1.55] whitespace-pre-wrap break-words">

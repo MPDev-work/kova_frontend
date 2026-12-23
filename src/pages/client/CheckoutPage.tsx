@@ -129,7 +129,9 @@ export function CheckoutPage() {
   const [selectedAddrId, setSelectedAddrId] = useState<number | null>(null);
   const [showAddAddressForm, setShowAddAddressForm] = useState(false);
 
-  const [newAddr, setNewAddr] = useState<Omit<Address, 'id' | 'shipping_method'>>({
+  const [newAddr, setNewAddr] = useState<
+    Omit<Address, 'id' | 'shipping_method'>
+  >({
     type: 'shipping',
     full_name: user?.name || '',
     phone: user?.phone || '',
@@ -1266,7 +1268,9 @@ export function CheckoutPage() {
                       name="truck"
                       className="w-3.5 h-3.5 text-[#ff6e20] shrink-0"
                     />
-                    <span className="truncate">{addr.shipping_method.name}</span>
+                    <span className="truncate">
+                      {addr.shipping_method.name}
+                    </span>
                   </p>
                 )}
               </button>

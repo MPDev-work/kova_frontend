@@ -2042,10 +2042,9 @@ export function SellerProductsPage() {
                     <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] gap-2.5 items-start">
                       <div className="flex flex-col gap-2.5 min-w-0">
                         <SellerCard
-                          padding="none"
-                          className="overflow-hidden flex flex-col"
+                          padding="md"
+                          className="flex flex-col gap-4"
                         >
-                          <div className="p-4 sm:p-5 flex flex-col gap-4">
                             <div className="flex flex-col sm:flex-row gap-4 items-start">
                               <div className="w-full sm:w-[168px] shrink-0 flex flex-col gap-2">
                                 <div className="relative aspect-square w-full overflow-hidden bg-[#f7f7f7] border border-[#EAEAEA] flex items-center justify-center rounded-[12px]">
@@ -2080,7 +2079,7 @@ export function SellerProductsPage() {
                                         className={`relative w-11 h-11 rounded-[8px] overflow-hidden border-2 shrink-0 transition-all cursor-pointer ${
                                           currentImg === img.url
                                             ? 'border-[#ff6e20]'
-                                            : 'border-[#EAEAEA] opacity-75 hover:opacity-100'
+                                            : 'border-transparent opacity-75 hover:opacity-100'
                                         }`}
                                       >
                                         <img
@@ -2147,11 +2146,12 @@ export function SellerProductsPage() {
                                 </p>
                               </div>
                             )}
-                          </div>
+                        </SellerCard>
 
-                          {specEntries.length > 0 && (
-                            <div className="kova-seller-section-divider border-t border-[#EAEAEA] flex flex-col">
-                              <div className="px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2">
+                        {specEntries.length > 0 && (
+                          <SellerTableFrame
+                            header={
+                              <div className="flex items-center justify-between gap-2">
                                 <h4 className="text-[15px] font-semibold text-[#111111]">
                                   Specification
                                 </h4>
@@ -2159,46 +2159,48 @@ export function SellerProductsPage() {
                                   {specEntries.length}
                                 </span>
                               </div>
-                              <SellerTableFrame className="kova-flush-table border-t border-[#EAEAEA]">
-                                <table>
-                                  <thead>
-                                    <tr>
-                                      <th className="w-[38%] sm:w-[34%]">
-                                        Specification
-                                      </th>
-                                      <th>Value</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {specEntries.map(([k, v]) => (
-                                      <tr key={k}>
-                                        <td className="font-medium text-[#111111]">
-                                          {k}
-                                        </td>
-                                        <td className="text-[#52525B]">{v}</td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </SellerTableFrame>
-                            </div>
-                          )}
-                        </SellerCard>
-
-                        {activeVariants.length > 0 && (
-                          <SellerCard
-                            padding="none"
-                            className="overflow-hidden flex flex-col"
+                            }
                           >
-                            <div className="p-4 sm:p-5 flex flex-col gap-3">
-                              <h4 className="text-[15px] font-semibold text-[#111111] tabular-nums">
-                                Variants ({activeVariants.length})
-                              </h4>
+                            <table>
+                              <thead>
+                                <tr>
+                                  <th className="w-[38%] sm:w-[34%]">
+                                    Specification
+                                  </th>
+                                  <th>Value</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {specEntries.map(([k, v]) => (
+                                  <tr key={k}>
+                                    <td className="font-medium text-[#111111]">
+                                      {k}
+                                    </td>
+                                    <td className="text-[#52525B]">{v}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </SellerTableFrame>
+                        )}
 
-                              {Array.isArray(p.attributes) &&
-                                p.attributes.length > 0 && (
+                        {activeVariants.length > 0 && (() => {
+                          const hasAttrGroups =
+                            Array.isArray(p.attributes) &&
+                            p.attributes.length > 0;
+                          return (
+                            <>
+                              {hasAttrGroups && (
+                                <SellerCard
+                                  padding="md"
+                                  className="flex flex-col gap-3"
+                                >
+                                  <h4 className="text-[15px] font-semibold text-[#111111] tabular-nums">
+                                    Variants ({activeVariants.length})
+                                  </h4>
+
                                   <div className="flex flex-col gap-2">
-                                    {p.attributes.map((attr, idx) => {
+                                    {p.attributes!.map((attr, idx) => {
                                       const vals = Array.isArray(attr.values)
                                         ? attr.values
                                         : attr.value
@@ -2230,104 +2232,113 @@ export function SellerProductsPage() {
                                       );
                                     })}
                                   </div>
-                                )}
-                            </div>
+                                </SellerCard>
+                              )}
 
-                            <SellerTableFrame className="kova-flush-table border-t border-[#EAEAEA]">
-                              <table>
-                                <thead>
-                                  <tr>
-                                    <th>Variant</th>
-                                    <th className="w-[100px]">Price</th>
-                                    <th className="w-[100px]">Compare</th>
-                                    <th className="w-[84px]">Stock</th>
-                                    <th className="w-[140px]">SKU</th>
-                                    <th className="w-[110px]">Status</th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {activeVariants.map((v) => {
-                                    const vPrice = Number(v.price);
-                                    const vCompare =
-                                      v.compare_at_price !== null &&
-                                      v.compare_at_price !== undefined &&
-                                      Number(v.compare_at_price) > vPrice
-                                        ? Number(v.compare_at_price)
-                                        : null;
-                                    const vStatusLabel =
-                                      v.is_active === false
-                                        ? 'Hidden'
-                                        : v.stock_quantity === 0
-                                          ? 'Out of Stock'
-                                          : 'Active';
-                                    const vStatusTone =
-                                      v.is_active === false
-                                        ? 'neutral'
-                                        : v.stock_quantity === 0
-                                          ? 'red'
-                                          : 'indigo';
-                                    return (
-                                      <tr
-                                        key={v.id}
-                                        className={
-                                          v.is_active === false
-                                            ? 'opacity-60'
-                                            : ''
-                                        }
-                                      >
-                                        <td>
-                                          <div className="flex items-center gap-2.5 min-w-0">
-                                            {v.image_url ? (
-                                              <img
-                                                src={v.image_url}
-                                                alt={v.name}
-                                                className="w-8 h-8 rounded-[8px] object-cover border border-[#EAEAEA] shrink-0"
-                                              />
-                                            ) : (
-                                              <span className="w-8 h-8 rounded-[8px] border border-dashed border-[#D4D4D8] bg-[#FAFAFB] flex items-center justify-center shrink-0">
-                                                <FigmaIcon
-                                                  name="image"
-                                                  className="w-3.5 h-3.5 text-[#A1A1AA]"
+                              <SellerTableFrame
+                                header={
+                                  !hasAttrGroups ? (
+                                    <h4 className="text-[15px] font-semibold text-[#111111] tabular-nums">
+                                      Variants ({activeVariants.length})
+                                    </h4>
+                                  ) : undefined
+                                }
+                              >
+                                <table>
+                                  <thead>
+                                    <tr>
+                                      <th>Variant</th>
+                                      <th className="w-[100px]">Price</th>
+                                      <th className="w-[100px]">Compare</th>
+                                      <th className="w-[84px]">Stock</th>
+                                      <th className="w-[140px]">SKU</th>
+                                      <th className="w-[110px]">Status</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {activeVariants.map((v) => {
+                                      const vPrice = Number(v.price);
+                                      const vCompare =
+                                        v.compare_at_price !== null &&
+                                        v.compare_at_price !== undefined &&
+                                        Number(v.compare_at_price) > vPrice
+                                          ? Number(v.compare_at_price)
+                                          : null;
+                                      const vStatusLabel =
+                                        v.is_active === false
+                                          ? 'Hidden'
+                                          : v.stock_quantity === 0
+                                            ? 'Out of Stock'
+                                            : 'Active';
+                                      const vStatusTone =
+                                        v.is_active === false
+                                          ? 'neutral'
+                                          : v.stock_quantity === 0
+                                            ? 'red'
+                                            : 'indigo';
+                                      return (
+                                        <tr
+                                          key={v.id}
+                                          className={
+                                            v.is_active === false
+                                              ? 'opacity-60'
+                                              : ''
+                                          }
+                                        >
+                                          <td>
+                                            <div className="flex items-center gap-2.5 min-w-0">
+                                              {v.image_url ? (
+                                                <img
+                                                  src={v.image_url}
+                                                  alt={v.name}
+                                                  className="w-8 h-8 rounded-[8px] object-cover border border-[#EAEAEA] shrink-0"
                                                 />
+                                              ) : (
+                                                <span className="w-8 h-8 rounded-[8px] border border-dashed border-[#D4D4D8] bg-[#FAFAFB] flex items-center justify-center shrink-0">
+                                                  <FigmaIcon
+                                                    name="image"
+                                                    className="w-3.5 h-3.5 text-[#A1A1AA]"
+                                                  />
+                                                </span>
+                                              )}
+                                              <span className="font-medium text-[#111111] truncate">
+                                                {v.name}
                                               </span>
+                                            </div>
+                                          </td>
+                                          <td className="font-semibold text-[#ff6e20] tabular-nums whitespace-nowrap">
+                                            ${vPrice.toFixed(2)}
+                                          </td>
+                                          <td className="text-[#8a8a8a] tabular-nums whitespace-nowrap">
+                                            {vCompare !== null ? (
+                                              <span className="line-through">
+                                                ${vCompare.toFixed(2)}
+                                              </span>
+                                            ) : (
+                                              '—'
                                             )}
-                                            <span className="font-medium text-[#111111] truncate">
-                                              {v.name}
-                                            </span>
-                                          </div>
-                                        </td>
-                                        <td className="font-semibold text-[#ff6e20] tabular-nums whitespace-nowrap">
-                                          ${vPrice.toFixed(2)}
-                                        </td>
-                                        <td className="text-[#8a8a8a] tabular-nums whitespace-nowrap">
-                                          {vCompare !== null ? (
-                                            <span className="line-through">
-                                              ${vCompare.toFixed(2)}
-                                            </span>
-                                          ) : (
-                                            '—'
-                                          )}
-                                        </td>
-                                        <td className="font-medium text-[#111111] tabular-nums">
-                                          {v.stock_quantity}
-                                        </td>
-                                        <td className="font-mono text-[12px] text-[#71717A]">
-                                          {v.sku || '—'}
-                                        </td>
-                                        <td>
-                                          <SellerStatusBadge
-                                            label={vStatusLabel}
-                                            tone={vStatusTone}
-                                          />
-                                        </td>
-                                      </tr>
-                                    );
-                                  })}
-                                </tbody>
-                              </table>
-                            </SellerTableFrame>
-                          </SellerCard>
-                        )}
+                                          </td>
+                                          <td className="font-medium text-[#111111] tabular-nums">
+                                            {v.stock_quantity}
+                                          </td>
+                                          <td className="font-mono text-[12px] text-[#71717A]">
+                                            {v.sku || '—'}
+                                          </td>
+                                          <td>
+                                            <SellerStatusBadge
+                                              label={vStatusLabel}
+                                              tone={vStatusTone}
+                                            />
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </SellerTableFrame>
+                            </>
+                          );
+                        })()}
 
                         {supportMediaUrls.length > 0 && (
                           <SellerCard padding="md" className="flex flex-col gap-3">
@@ -2368,60 +2379,6 @@ export function SellerProductsPage() {
                             </div>
                           </SellerCard>
                         )}
-
-                        <SellerCard padding="md" className="flex flex-col gap-3">
-                          <div>
-                            <h4 className="text-[15px] font-semibold text-[#111111]">
-                              Inventory &amp; SKU
-                            </h4>
-                            <p className="text-[12px] text-[#71717A] mt-0.5">
-                              {activeVariants.length > 0
-                                ? `Total stock synced across ${activeVariants.filter((v) => v.is_active !== false).length} active variants.`
-                                : 'Single-SKU inventory and threshold overview.'}
-                            </p>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-[12.5px]">
-                            <div className="border border-[#EAEAEA] rounded-[10px] px-3 py-2.5">
-                              <p className="text-[11px] text-[#8a8a8a]">
-                                Base SKU
-                              </p>
-                              <p className="font-mono font-semibold text-[#111111] mt-0.5 truncate">
-                                {p.sku}
-                              </p>
-                            </div>
-                            <div className="border border-[#EAEAEA] rounded-[10px] px-3 py-2.5">
-                              <p className="text-[11px] text-[#8a8a8a]">
-                                Total Stock
-                              </p>
-                              <p
-                                className={`font-semibold mt-0.5 tabular-nums ${
-                                  p.stock_quantity === 0 || low
-                                    ? 'text-[#e5322d]'
-                                    : 'text-[#029500]'
-                                }`}
-                              >
-                                {p.stock_quantity} units
-                                {p.low_stock_threshold !== undefined && (
-                                  <span className="text-[11px] font-normal text-[#8a8a8a]">
-                                    {' '}
-                                    · Threshold {p.low_stock_threshold}
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                            <div className="border border-[#EAEAEA] rounded-[10px] px-3 py-2.5">
-                              <p className="text-[11px] text-[#8a8a8a]">
-                                Listed / Updated
-                              </p>
-                              <p className="font-semibold text-[#111111] mt-0.5 truncate">
-                                {formatShortDate(p.created_at)}
-                                {p.updated_at
-                                  ? ` · ${formatShortDate(p.updated_at)}`
-                                  : ''}
-                              </p>
-                            </div>
-                          </div>
-                        </SellerCard>
                       </div>
 
                       <div className="flex flex-col gap-2.5 lg:sticky lg:top-0 min-w-0">
@@ -2531,6 +2488,60 @@ export function SellerProductsPage() {
                                 </p>
                               </div>
                             )}
+                          </div>
+                        </SellerCard>
+
+                        <SellerCard padding="md" className="flex flex-col gap-3">
+                          <div>
+                            <h4 className="text-[15px] font-semibold text-[#111111]">
+                              Inventory &amp; SKU
+                            </h4>
+                            <p className="text-[12px] text-[#71717A] mt-0.5">
+                              {activeVariants.length > 0
+                                ? `Total stock synced across ${activeVariants.filter((v) => v.is_active !== false).length} active variants.`
+                                : 'Single-SKU inventory and threshold overview.'}
+                            </p>
+                          </div>
+                          <div className="flex flex-col gap-2 text-[12.5px]">
+                            <div className="bg-[#f5f5f5] rounded-[10px] px-3 py-2.5">
+                              <p className="text-[11px] text-[#8a8a8a]">
+                                Base SKU
+                              </p>
+                              <p className="font-mono font-semibold text-[#111111] mt-0.5 truncate">
+                                {p.sku}
+                              </p>
+                            </div>
+                            <div className="bg-[#f5f5f5] rounded-[10px] px-3 py-2.5">
+                              <p className="text-[11px] text-[#8a8a8a]">
+                                Total Stock
+                              </p>
+                              <p
+                                className={`font-semibold mt-0.5 tabular-nums ${
+                                  p.stock_quantity === 0 || low
+                                    ? 'text-[#e5322d]'
+                                    : 'text-[#029500]'
+                                }`}
+                              >
+                                {p.stock_quantity} units
+                                {p.low_stock_threshold !== undefined && (
+                                  <span className="text-[11px] font-normal text-[#8a8a8a]">
+                                    {' '}
+                                    · Threshold {p.low_stock_threshold}
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+                            <div className="bg-[#f5f5f5] rounded-[10px] px-3 py-2.5">
+                              <p className="text-[11px] text-[#8a8a8a]">
+                                Listed / Updated
+                              </p>
+                              <p className="font-semibold text-[#111111] mt-0.5 truncate">
+                                {formatShortDate(p.created_at)}
+                                {p.updated_at
+                                  ? ` · ${formatShortDate(p.updated_at)}`
+                                  : ''}
+                              </p>
+                            </div>
                           </div>
                         </SellerCard>
                       </div>

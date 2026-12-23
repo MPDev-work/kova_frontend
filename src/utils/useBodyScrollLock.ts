@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 let activeLockCount = 0;
 let savedHtmlOverflow = '';
+let savedHtmlScrollbarGutter = '';
 let savedBodyPaddingRight = '';
 
 function supportsStableScrollbarGutter(): boolean {
@@ -83,16 +84,20 @@ export function useBodyScrollLock(active: boolean): void {
 
     if (activeLockCount === 0) {
       savedHtmlOverflow = html.style.overflow;
+      savedHtmlScrollbarGutter = html.style.getPropertyValue('scrollbar-gutter');
       savedBodyPaddingRight = body.style.paddingRight;
 
-      const needsPaddingFallback = !supportsStableScrollbarGutter();
-      const scrollbarWidth = needsPaddingFallback
-        ? window.innerWidth - html.clientWidth
-        : 0;
+      const scrollbarWidth = window.innerWidth - html.clientWidth;
+      const useGutter = scrollbarWidth > 0 && supportsStableScrollbarGutter();
+      const needsPaddingFallback = scrollbarWidth > 0 && !useGutter;
+
+      if (useGutter) {
+        html.style.setProperty('scrollbar-gutter', 'stable');
+      }
 
       html.style.overflow = 'hidden';
 
-      if (needsPaddingFallback && scrollbarWidth > 0) {
+      if (needsPaddingFallback) {
         const computedPaddingRight =
           Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0;
         body.style.paddingRight = `${computedPaddingRight + scrollbarWidth}px`;
@@ -108,6 +113,11 @@ export function useBodyScrollLock(active: boolean): void {
       if (activeLockCount === 0) {
         window.removeEventListener('wheel', handleLockedWheel);
         html.style.overflow = savedHtmlOverflow;
+        if (savedHtmlScrollbarGutter) {
+          html.style.setProperty('scrollbar-gutter', savedHtmlScrollbarGutter);
+        } else {
+          html.style.removeProperty('scrollbar-gutter');
+        }
         body.style.paddingRight = savedBodyPaddingRight;
       }
     };

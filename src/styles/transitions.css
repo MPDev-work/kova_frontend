@@ -265,13 +265,11 @@
   --subtle-distance: 0.14em;
   --subtle-blur: 0.042em;
   --subtle-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  /* Toggle (44px track, 18px thumb at 3px inset -> 20px travel) */
-  --toggle-dur: 250ms;
-  --toggle-travel: 20px;
-  --toggle-ov1: 1px;
-  --toggle-ov2: 0px;
-  --toggle-track: 150ms;
-  --toggle-ease: cubic-bezier(0.34, 1.35, 0.64, 1);
+  /* Toggle (48px track, 28x20px pill thumb at 2px inset -> 16px travel) */
+  --toggle-dur: 260ms;
+  --toggle-travel: 16px;
+  --toggle-track: 220ms;
+  --toggle-ease: cubic-bezier(0.3, 0.7, 0.3, 1);
   /* Thinking states */
   --think-hold: 2000ms;
   --think-swap: 150ms;
@@ -1340,44 +1338,19 @@
 }
 .t-toggle-thumb {
   translate: 0 0;
-  will-change: translate;
+  transition:
+    translate var(--toggle-dur) var(--toggle-ease),
+    width var(--toggle-dur) var(--toggle-ease);
+  will-change: translate, width;
 }
 .t-toggle[data-on='true'] .t-toggle-thumb {
   translate: var(--toggle-travel) 0;
 }
-.t-toggle.is-init[data-on='true'] .t-toggle-thumb {
-  animation: t-toggle-on var(--toggle-dur) var(--toggle-ease) both;
+.t-toggle:not(:disabled):active .t-toggle-thumb {
+  width: 30px;
 }
-.t-toggle.is-init[data-on='false'] .t-toggle-thumb {
-  animation: t-toggle-off var(--toggle-dur) var(--toggle-ease) both;
-}
-@keyframes t-toggle-on {
-  0% {
-    translate: 0 0;
-  }
-  55% {
-    translate: calc(var(--toggle-travel) + var(--toggle-ov1)) 0;
-  }
-  80% {
-    translate: calc(var(--toggle-travel) - var(--toggle-ov2)) 0;
-  }
-  100% {
-    translate: var(--toggle-travel) 0;
-  }
-}
-@keyframes t-toggle-off {
-  0% {
-    translate: var(--toggle-travel) 0;
-  }
-  55% {
-    translate: calc(0px - var(--toggle-ov1)) 0;
-  }
-  80% {
-    translate: var(--toggle-ov2) 0;
-  }
-  100% {
-    translate: 0 0;
-  }
+.t-toggle[data-on='true']:not(:disabled):active .t-toggle-thumb {
+  translate: calc(var(--toggle-travel) - 2px) 0;
 }
 
 html.kova-dashboard-dark {
@@ -1965,6 +1938,7 @@ html.kova-dashboard-dark .t-toggle[data-on='false'] {
   .t-check,
   .t-check svg path,
   .t-toggle,
+  .t-toggle-thumb,
   .t-error-msg,
   .t-progress-fill,
   .t-row,
@@ -2000,8 +1974,7 @@ html.kova-dashboard-dark .t-toggle[data-on='false'] {
   .kova-input-shake,
   .t-skel-skeleton.is-pulsing > *,
   .t-like-icon,
-  .t-like-particles i,
-  .t-toggle-thumb {
+  .t-like-particles i {
     animation: none !important;
   }
 
