@@ -1704,7 +1704,7 @@ function ProductDetailContent({
                     <tr key={k}>
                       <th
                         scope="row"
-                        className="w-[36%] sm:w-[30%] bg-[#f7f7f7] px-4 py-3 text-[13px] font-medium text-[#767676] border-r border-[#ececec] align-top"
+                        className="w-[36%] sm:w-[30%] bg-white px-4 py-3 text-[13px] font-semibold text-[#1f1f24] border-r border-[#ececec] align-top"
                       >
                         {k}
                       </th>

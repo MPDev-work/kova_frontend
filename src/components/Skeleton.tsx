@@ -1305,9 +1305,6 @@ export function AdminCategoriesTableSkeleton({
   );
 }
 
-const GAUGE_SKELETON_TRACK_PATH =
-  'M 28.09 156.77 A 122 122 0 1 1 271.91 156.77 Q 271.33 164.75 263.38 163.92 L 233.54 160.78 Q 225.58 159.94 226.00 151.96 A 76 76 0 0 0 74.00 151.96 Q 74.42 159.94 66.46 160.78 L 36.62 163.92 Q 28.67 164.75 28.09 156.77 Z';
-
 export function SellerOverviewSkeleton({
   statsStrips = 1,
 }: {
@@ -1363,44 +1360,45 @@ export function SellerOverviewSkeleton({
         </div>
 
         <div className="kova-seller-card rounded-[14px] border border-[#EAEAEA] bg-white p-4 sm:p-5 flex flex-col justify-between gap-4 h-full">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex flex-col gap-1.5 min-w-0">
-              <Skeleton className="h-3 w-32 rounded-[6px]" />
-              <Skeleton className="h-5 w-44 rounded-[6px]" />
+          <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-col gap-1.5 min-w-0">
+                <Skeleton className="h-3 w-32 rounded-[6px]" />
+                <Skeleton className="h-5 w-44 rounded-[6px]" />
+              </div>
+              <Skeleton className="h-8 w-[100px] rounded-[9px] shrink-0" />
             </div>
-            <Skeleton className="h-[28px] w-[108px] rounded-[10px] shrink-0" />
+            <div className="mt-3">
+              <Skeleton className="h-8 w-[156px] rounded-[9px]" />
+            </div>
           </div>
 
-          <div className="relative w-full max-w-[290px] mx-auto my-auto flex flex-col items-center">
+          <div className="relative w-full max-w-[320px] mx-auto my-auto flex flex-col items-center">
             <svg
-              viewBox="0 0 300 176"
+              viewBox="0 0 320 204"
               className="w-full h-auto overflow-visible"
               aria-hidden="true"
             >
-              <path
-                d={GAUGE_SKELETON_TRACK_PATH}
-                className="kova-gauge-track animate-pulse"
-                fill="#EAEAEA"
+              <ellipse
+                cx="160"
+                cy="112"
+                rx="112"
+                ry="67"
+                fill="none"
+                stroke="#EAEAEA"
+                strokeWidth="28"
+                className="kova-donut-track animate-pulse"
               />
             </svg>
-            <div className="pointer-events-none absolute inset-x-0 bottom-[10px] flex flex-col items-center text-center px-10">
-              <Skeleton className="h-6 w-20 rounded-[8px]" />
-              <Skeleton className="h-3 w-24 rounded-[6px] mt-2" />
+            <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 flex flex-col items-center text-center px-10">
+              <Skeleton className="h-6 w-24 rounded-[8px]" />
+              <Skeleton className="h-3 w-20 rounded-[6px] mt-1.5" />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-start justify-around gap-x-3 gap-y-2 pt-1">
-            {Array.from({ length: 3 }).map((_, idx) => (
-              <div key={idx} className="px-1.5 py-1 flex flex-col gap-1">
-                <div className="flex items-center gap-1.5">
-                  <Skeleton className="w-2.5 h-2.5 rounded-full shrink-0" />
-                  <Skeleton className="h-3 w-14 rounded-[4px]" />
-                </div>
-                <div className="pl-4 flex items-baseline gap-1.5">
-                  <Skeleton className="h-3.5 w-10 rounded-[4px]" />
-                  <Skeleton className="h-2.5 w-10 rounded-[4px]" />
-                </div>
-              </div>
+          <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
+            {Array.from({ length: 4 }).map((_, idx) => (
+              <Skeleton key={idx} className="h-7 w-24 rounded-full" />
             ))}
           </div>
         </div>

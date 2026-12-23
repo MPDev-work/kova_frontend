@@ -438,6 +438,9 @@ function KhqrModalContent({
   const downloadFeedbackTimerRef = useRef<number | null>(null);
   const activeBillRef = useRef<string>('');
   const mountedRef = useRef(true);
+  const checkStatusRef = useRef<
+    ((isFinalTimeoutCheck?: boolean) => Promise<void>) | null
+  >(null);
 
   const currentOrder = payableOrders[activeIndex] || payableOrders[0];
   const khqr = currentOrder.khqr!;
@@ -672,7 +675,7 @@ function KhqrModalContent({
               finalRetryTimerRef.current = window.setTimeout(() => {
                 finalRetryTimerRef.current = null;
                 if (mountedRef.current) {
-                  void checkStatusRef.current(true);
+                  void checkStatusRef.current?.(true);
                 }
               }, 1200);
               return;
@@ -713,7 +716,7 @@ function KhqrModalContent({
             finalRetryTimerRef.current = window.setTimeout(() => {
               finalRetryTimerRef.current = null;
               if (mountedRef.current) {
-                void checkStatusRef.current(true);
+                void checkStatusRef.current?.(true);
               }
             }, 1500);
           } else {
@@ -737,7 +740,6 @@ function KhqrModalContent({
     ],
   );
 
-  const checkStatusRef = useRef(checkStatus);
   useEffect(() => {
     checkStatusRef.current = checkStatus;
   }, [checkStatus]);
@@ -760,16 +762,16 @@ function KhqrModalContent({
 
     const triggerCheck = () => {
       if (stopped || document.hidden) return;
-      void checkStatusRef.current(false);
+      void checkStatusRef.current?.(false);
     };
 
     const initialTimer = window.setTimeout(triggerCheck, 4000);
     const poll = window.setInterval(triggerCheck, 4000);
     const onFocus = () => {
-      if (!stopped) void checkStatusRef.current(false);
+      if (!stopped) void checkStatusRef.current?.(false);
     };
     const onVisibility = () => {
-      if (!stopped && !document.hidden) void checkStatusRef.current(false);
+      if (!stopped && !document.hidden) void checkStatusRef.current?.(false);
     };
 
     window.addEventListener('focus', onFocus);

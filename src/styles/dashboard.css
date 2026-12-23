@@ -79,6 +79,10 @@ html.kova-dashboard-light {
   --dash-border: var(--border);
   --dash-border-subtle: #f1f1f4;
   --dash-border-strong: #d4d4d8;
+  --dash-table-header-bg: var(--dash-surface);
+  --dash-table-header-border: #dcdce2;
+  --dash-table-header-divider: var(--dash-border-subtle);
+  --dash-table-header-text: #1f1f24;
   --dash-text-primary: #111111;
   --dash-text-secondary: #52525b;
   --dash-text-muted: #71717a;
@@ -1517,9 +1521,12 @@ html.kova-dashboard-dark
   border-color: #e6e6e8;
 }
 
-.kova-seller-table-frame.kova-nested-table thead tr {
-  background-color: #f4f4f6 !important;
-  border-bottom-color: #e6e6e8 !important;
+html:not(.kova-dashboard-dark)
+  .kova-seller-table-frame.kova-nested-table
+  thead
+  tr {
+  background-color: var(--dash-table-header-bg) !important;
+  border-bottom-color: var(--dash-table-header-border) !important;
 }
 
 .kova-seller-table-frame.kova-nested-table tbody tr {

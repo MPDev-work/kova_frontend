@@ -12,6 +12,7 @@
   "dependencies": {
     "@sothikhorn/cambodia-gazetteer": "^2.2.0",
     "@tailwindcss/vite": "^4.3.5",
+    "framer-motion": "^15.0.3",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.77.0",
     "qrcode": "^1.5.4",
