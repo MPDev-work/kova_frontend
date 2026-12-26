@@ -412,16 +412,48 @@ html.kova-dashboard-light .bg-\[\#eef4ff\] {
   background-color: var(--dash-blue-tint) !important;
 }
 
-html.kova-dashboard-light .kova-seller-badge-green,
 html.kova-dashboard-light .kova-seller-stat-badge-green {
   background-color: var(--dash-green-tint) !important;
   color: var(--dash-green) !important;
 }
 
-html.kova-dashboard-light .kova-seller-badge-indigo,
 html.kova-dashboard-light .kova-seller-stat-badge-blue {
   background-color: var(--dash-blue-tint) !important;
   color: var(--dash-blue) !important;
+}
+
+html:is(.kova-dashboard-light, .kova-dashboard-dark) .kova-seller-badge {
+  background-color: transparent !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+html.kova-dashboard-light .kova-seller-badge-green {
+  background-color: transparent !important;
+  color: var(--dash-green) !important;
+}
+
+html.kova-dashboard-light .kova-seller-badge-indigo {
+  background-color: transparent !important;
+  color: var(--dash-blue) !important;
+}
+
+html.kova-dashboard-light .kova-seller-badge-red {
+  background-color: transparent !important;
+  color: var(--dash-red-text) !important;
+}
+
+html.kova-dashboard-light .kova-seller-badge-amber {
+  background-color: transparent !important;
+  color: var(--dash-amber) !important;
+}
+
+html.kova-dashboard-light .kova-seller-badge-neutral {
+  background-color: transparent !important;
+  color: var(--dash-text-secondary) !important;
 }
 
 html.kova-dashboard-light .text-\[\#e5322d\],
@@ -1415,27 +1447,27 @@ html.kova-dashboard-dark .kova-seller-pagination-active {
 }
 
 html.kova-dashboard-dark .kova-seller-badge-indigo {
-  background-color: var(--dash-blue-tint) !important;
+  background-color: transparent !important;
   color: var(--dash-blue) !important;
 }
 
 html.kova-dashboard-dark .kova-seller-badge-red {
-  background-color: var(--dash-red-tint) !important;
+  background-color: transparent !important;
   color: var(--dash-red-text) !important;
 }
 
 html.kova-dashboard-dark .kova-seller-badge-amber {
-  background-color: var(--dash-amber-tint) !important;
+  background-color: transparent !important;
   color: var(--dash-amber) !important;
 }
 
 html.kova-dashboard-dark .kova-seller-badge-green {
-  background-color: var(--dash-green-tint) !important;
+  background-color: transparent !important;
   color: var(--dash-green) !important;
 }
 
 html.kova-dashboard-dark .kova-seller-badge-neutral {
-  background-color: var(--tertiary-system-fill) !important;
+  background-color: transparent !important;
   color: var(--color-dusty-grey) !important;
 }
 

@@ -2359,6 +2359,9 @@ export function SellerProductsPage() {
                                 label={listingStatusBadge.label}
                                 tone={listingStatusBadge.tone}
                               />
+                              <span aria-hidden="true" className="text-[#A1A1AA]">
+                                ·
+                              </span>
                               <SellerStatusBadge
                                 label={badge.label}
                                 tone={badge.tone}
