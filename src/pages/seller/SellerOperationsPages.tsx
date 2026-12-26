@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Receipt } from 'lucide-react';
+import {
+  FileText,
+  Mail,
+  MapPin,
+  MessageSquare,
+  Phone,
+  Receipt,
+  Truck,
+} from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useConfirmDelete } from '../../context/ConfirmDeleteContext';
 import { ApiError, customerApi } from '../../services/api';
@@ -136,10 +144,10 @@ export function SellerOrdersPage() {
   const [nextStatus, setNextStatus] = useState<
     'processing' | 'shipped' | 'delivered' | 'completed' | 'cancelled'
   >('processing');
-  const [carrier, setCarrier] = useState('');
   const [tracking, setTracking] = useState('');
   const [notes, setNotes] = useState('');
   const [updating, setUpdating] = useState(false);
+  const [messagingCustomer, setMessagingCustomer] = useState(false);
   const updatingRef = useRef(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
 
@@ -247,7 +255,6 @@ export function SellerOrdersPage() {
               ? 'cancelled'
               : 'completed',
     );
-    setCarrier(ord.shipping_carrier || ord.shipping_method_name || '');
     setTracking(ord.tracking_number || '');
     setNotes('');
   }, []);
@@ -320,7 +327,6 @@ export function SellerOrdersPage() {
     const target = selectedOrder;
     const payload = {
       status: nextStatus,
-      shipping_carrier: carrier.trim() || undefined,
       tracking_number: tracking.trim() || undefined,
       notes: notes.trim() || undefined,
     };
@@ -338,8 +344,6 @@ export function SellerOrdersPage() {
                 ? {
                     ...o,
                     status: nextStatus,
-                    shipping_carrier:
-                      payload.shipping_carrier ?? o.shipping_carrier,
                     tracking_number:
                       payload.tracking_number ?? o.tracking_number,
                   }
@@ -447,6 +451,26 @@ export function SellerOrdersPage() {
           ? err.message
           : 'Unable to send receipt to customer.',
       );
+    }
+  };
+
+  const handleMessageCustomer = async () => {
+    if (!selectedOrder || messagingCustomer) return;
+    setMessagingCustomer(true);
+    try {
+      const ticket = await storeOwnerApi.startConversation({
+        order_id: selectedOrder.id,
+      });
+      setSelectedOrder(null);
+      navigate(`/seller/messages?chat=${ticket.id}`);
+    } catch (err) {
+      showToast(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to open chat with customer.',
+      );
+    } finally {
+      setMessagingCustomer(false);
     }
   };
 
@@ -696,7 +720,8 @@ export function SellerOrdersPage() {
             ? `Placed ${formatShortDate(selectedOrder.created_at)} · ${selectedOrder.payment_method || 'KHQR'} · ${selectedOrder.items?.length ?? 0} items`
             : undefined
         }
-        widthClass="max-w-[640px]"
+        widthClass="max-w-[900px]"
+        bodyClassName="p-[10px]"
         footer={
           <>
             <SellerToolbarButton onClick={() => setReceiptOpen(true)}>
@@ -721,7 +746,7 @@ export function SellerOrdersPage() {
         }
       >
         {selectedOrder && (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-[10px]">
             <OrderStatusStepper
               status={selectedOrder.status}
               paymentStatus={selectedOrder.payment_status}
@@ -729,224 +754,415 @@ export function SellerOrdersPage() {
               compact
             />
 
-            <SellerCard padding="md" className="flex flex-col gap-3">
-              <h3 className="text-[13.5px] font-semibold text-black">
-                Ordered products
-              </h3>
-              {selectedOrder.items && selectedOrder.items.length > 0 ? (
-                <div className="divide-y divide-[#f1f1f1] text-[12.5px]">
-                  {selectedOrder.items.map((it) => (
-                    <div
-                      key={it.id}
-                      className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
-                    >
-                      <div className="min-w-0">
-                        <p className="font-semibold text-black truncate">
-                          {it.product_name}
-                        </p>
-                        {it.attributes_snapshot &&
-                          Object.keys(it.attributes_snapshot).length > 0 && (
-                            <div className="flex flex-wrap gap-1 mt-0.5">
-                              {Object.entries(it.attributes_snapshot).map(
-                                ([attrKey, attrVal]) => (
-                                  <span
-                                    key={attrKey}
-                                    className="inline-flex items-center px-2 py-[1px] rounded-full bg-[#f7f7f7] border border-[#ececec] text-[10.5px] text-[#555555]"
-                                  >
-                                    {attrKey}: {attrVal}
-                                  </span>
-                                ),
-                              )}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-[10px] items-start">
+              <div className="lg:col-span-7 flex flex-col gap-[10px] min-w-0">
+                <SellerCard
+                  padding="sm"
+                  className="!p-[10px] flex flex-col"
+                >
+                  {selectedOrder.items && selectedOrder.items.length > 0 ? (
+                    <div className="divide-y divide-[#f1f1f1] text-[12.5px]">
+                      {selectedOrder.items.map((it) => {
+                        const imgUrl =
+                          it.variant?.image_url ||
+                          it.product?.primary_image?.image_url ||
+                          it.product?.primaryImage?.image_url ||
+                          it.product_image ||
+                          null;
+                        const variantText =
+                          it.attributes_snapshot &&
+                          Object.keys(it.attributes_snapshot).length > 0
+                            ? Object.entries(it.attributes_snapshot)
+                                .filter(
+                                  ([, attrVal]) =>
+                                    attrVal !== null &&
+                                    attrVal !== undefined &&
+                                    String(attrVal).trim() !== '',
+                                )
+                                .map(
+                                  ([attrKey, attrVal]) =>
+                                    `${attrKey}: ${attrVal}`,
+                                )
+                                .join(', ')
+                            : '';
+                        const isFreeDelivery =
+                          Number(selectedOrder.shipping_amount) <= 0;
+                        return (
+                          <div
+                            key={it.id}
+                            className="flex items-stretch gap-[10px] py-[10px] first:pt-0 last:pb-0"
+                          >
+                            {imgUrl ? (
+                              <img
+                                src={imgUrl}
+                                alt={it.product_name}
+                                className="w-[84px] h-[84px] sm:w-[92px] sm:h-[92px] rounded-[12px] object-cover border border-[#ececec] bg-[#f7f7f7] shrink-0"
+                              />
+                            ) : (
+                              <span className="w-[84px] h-[84px] sm:w-[92px] sm:h-[92px] rounded-[12px] bg-[#f7f7f7] border border-[#ececec] flex items-center justify-center shrink-0">
+                                <FigmaIcon
+                                  name="package"
+                                  className="w-6 h-6 text-[#979797]"
+                                />
+                              </span>
+                            )}
+                            <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
+                              <div className="min-w-0">
+                                <p className="text-[14px] sm:text-[15px] font-semibold text-black leading-snug line-clamp-2">
+                                  {it.product_name}
+                                </p>
+                                {variantText && (
+                                  <p className="text-[12px] text-[#767676] leading-snug mt-0.5 truncate">
+                                    {variantText}
+                                  </p>
+                                )}
+                                {isFreeDelivery && (
+                                  <p className="text-[12px] font-medium text-[#029500] leading-snug mt-0.5">
+                                    Free delivery
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 mt-1.5">
+                                <span className="text-[16px] font-bold text-[#ff6e20] leading-none tabular-nums">
+                                  ${Number(it.total).toFixed(2)}
+                                </span>
+                                <span className="text-[11.5px] text-[#8a8a8a] tabular-nums">
+                                  Qty {it.quantity} × $
+                                  {Number(it.unit_price).toFixed(2)}
+                                  {it.product_sku ? ` · ${it.product_sku}` : ''}
+                                </span>
+                              </div>
                             </div>
-                          )}
-                        <p className="text-[11px] text-[#8a8a8a] mt-0.5">
-                          Qty {it.quantity} × $
-                          {Number(it.unit_price).toFixed(2)}
-                          {it.product_sku ? ` · ${it.product_sku}` : ''}
-                        </p>
-                      </div>
-                      <span className="font-bold text-[#ff6e20] shrink-0 tabular-nums">
-                        ${Number(it.total).toFixed(2)}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-[12.5px] text-[#767676]">
+                      No line items loaded.
+                    </p>
+                  )}
+                </SellerCard>
+
+                <SellerCard
+                  padding="sm"
+                  className="!p-[10px] flex flex-col gap-[10px] text-[12.5px]"
+                >
+                  <div className="flex items-center justify-between gap-[10px]">
+                    <h3 className="text-[13px] font-semibold text-black">
+                      Payment breakdown
+                    </h3>
+                    {selectedOrder.payment_status && (
+                      <span className="text-[11px] font-semibold capitalize text-[#029500] bg-[#e7f6e7] px-2 py-0.5 rounded-full shrink-0">
+                        {selectedOrder.payment_status}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <div className="flex justify-between text-[#555555]">
+                      <span>Subtotal</span>
+                      <span className="font-semibold text-black tabular-nums">
+                        ${Number(selectedOrder.subtotal_amount).toFixed(2)}
                       </span>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[12.5px] text-[#767676]">
-                  No line items loaded.
-                </p>
-              )}
-            </SellerCard>
-
-            <SellerCard
-              padding="sm"
-              className="flex flex-col gap-2 text-[12.5px]"
-            >
-              <h3 className="text-[13.5px] font-semibold text-black pb-0.5">
-                Payment breakdown
-              </h3>
-              <div className="flex justify-between text-[#555555]">
-                <span>Subtotal</span>
-                <span className="font-semibold text-black tabular-nums">
-                  ${Number(selectedOrder.subtotal_amount).toFixed(2)}
-                </span>
-              </div>
-              <div className="flex justify-between text-[#555555]">
-                <span>Shipping fee</span>
-                <span className="font-semibold text-black tabular-nums">
-                  ${Number(selectedOrder.shipping_amount).toFixed(2)}
-                </span>
-              </div>
-              {Number(selectedOrder.discount_amount) > 0 && (
-                <div className="flex justify-between text-[#e5322d]">
-                  <span>Voucher discount</span>
-                  <span className="tabular-nums">
-                    -${Number(selectedOrder.discount_amount).toFixed(2)}
-                  </span>
-                </div>
-              )}
-              <div className="mt-1.5 bg-[#e7f6e7] px-3.5 py-2.5 flex items-center justify-between rounded-[10px]">
-                <span className="font-semibold text-[#029500]">
-                  Customer paid total
-                </span>
-                <span className="font-bold text-[#029500] tabular-nums">
-                  ${Number(selectedOrder.total_amount).toFixed(2)}
-                </span>
-              </div>
-            </SellerCard>
-
-            <SellerCard
-              padding="md"
-              className="flex flex-col gap-1.5 text-[12.5px]"
-            >
-              <h3 className="text-[13.5px] font-semibold text-black pb-0.5">
-                Customer &amp; shipping address
-              </h3>
-              <div className="flex items-center gap-2.5">
-                <SellerCustomerAvatar
-                  size="md"
-                  name={selectedOrder.customer_name}
-                  avatar={
-                    selectedOrder.customer_avatar ??
-                    selectedOrder.user?.avatar ??
-                    selectedOrder.customer?.avatar ??
-                    selectedOrder.parent?.user?.avatar
-                  }
-                />
-                <div className="min-w-0">
-                  <p className="font-semibold text-black truncate">
-                    {selectedOrder.customer_name}
-                  </p>
-                  <p className="text-[#767676] truncate">
-                    {[
-                      selectedOrder.customer_phone,
-                      selectedOrder.customer_email,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
-                </div>
-              </div>
-              {selectedOrder.shipping_address && (
-                <p className="text-[#555555] pt-1">
-                  {[
-                    selectedOrder.shipping_address.address_line_1,
-                    selectedOrder.shipping_address.commune,
-                    selectedOrder.shipping_address.district,
-                    selectedOrder.shipping_address.province,
-                  ]
-                    .filter(Boolean)
-                    .join(', ')}
-                </p>
-              )}
-            </SellerCard>
-
-            {selectedOrder.status === 'cancelled' ||
-            selectedOrder.status === 'completed' ? (
-              <div className="border border-[#ececec] bg-[#f7f7f7] rounded-[14px] p-4 text-[13px] text-[#555555]">
-                This order is{' '}
-                <strong className="text-black capitalize">
-                  {selectedOrder.status}
-                </strong>{' '}
-                and can no longer change fulfillment status.
-              </div>
-            ) : (
-              <form
-                id="seller-order-fulfillment-form"
-                onSubmit={handleUpdateOrder}
-                className="kova-seller-card border border-[#ececec] bg-white rounded-[14px] p-4 sm:p-5 flex flex-col gap-3.5"
-              >
-                <h3 className="text-[13.5px] font-semibold text-black">
-                  Update fulfillment &amp; tracking
-                </h3>
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-black">
-                    Next status
-                  </span>
-                  <SelectDropdown
-                    value={nextStatus}
-                    onChange={(val) =>
-                      setNextStatus(
-                        val as
-                          | 'processing'
-                          | 'shipped'
-                          | 'delivered'
-                          | 'completed'
-                          | 'cancelled',
-                      )
-                    }
-                    className={FIELD_INPUT_CLASS}
-                    options={[
-                      { value: 'processing', label: 'Processing (Confirmed)' },
-                      { value: 'shipped', label: 'Shipped (Handed to courier)' },
-                      { value: 'delivered', label: 'Delivered' },
-                      { value: 'completed', label: 'Completed' },
-                      { value: 'cancelled', label: 'Cancelled' },
-                    ]}
-                  />
-                </label>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-black">
-                      Courier / Carrier
+                    <div className="flex justify-between text-[#555555]">
+                      <span>Shipping fee</span>
+                      <span className="font-semibold text-black tabular-nums">
+                        ${Number(selectedOrder.shipping_amount).toFixed(2)}
+                      </span>
+                    </div>
+                    {Number(selectedOrder.discount_amount) > 0 && (
+                      <div className="flex justify-between text-[#e5322d]">
+                        <span>Voucher discount</span>
+                        <span className="tabular-nums">
+                          -${Number(selectedOrder.discount_amount).toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="bg-[#e7f6e7] px-[10px] py-[10px] flex items-center justify-between rounded-[10px]">
+                    <span className="font-semibold text-[#029500]">
+                      Customer paid total
                     </span>
-                    <input
-                      type="text"
-                      value={carrier}
-                      onChange={(e) => setCarrier(e.target.value)}
-                      placeholder="J&T Express, Virak Buntham..."
-                      className={FIELD_INPUT_CLASS}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-black">
-                      Tracking number
+                    <span className="font-bold text-[#029500] text-[14px] tabular-nums">
+                      ${Number(selectedOrder.total_amount).toFixed(2)}
                     </span>
-                    <input
-                      type="text"
-                      value={tracking}
-                      onChange={(e) => setTracking(e.target.value)}
-                      placeholder="e.g. JT-KH-88412"
-                      className={`${FIELD_INPUT_CLASS} font-mono`}
-                    />
-                  </label>
-                </div>
+                  </div>
+                </SellerCard>
 
-                <label className="flex flex-col gap-1.5">
-                  <span className="text-[12px] font-semibold text-black">
-                    Internal fulfillment note
-                  </span>
-                  <input
-                    type="text"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Optional packing or rider note..."
-                    className={FIELD_INPUT_CLASS}
-                  />
-                </label>
-              </form>
-            )}
+                {selectedOrder.status === 'cancelled' ||
+                selectedOrder.status === 'completed' ? (
+                  <div className="border border-[#ececec] bg-[#f7f7f7] rounded-[14px] p-[10px] text-[12.5px] text-[#555555]">
+                    This order is{' '}
+                    <strong className="text-black capitalize">
+                      {selectedOrder.status}
+                    </strong>{' '}
+                    and can no longer change fulfillment status.
+                  </div>
+                ) : (
+                  <form
+                    id="seller-order-fulfillment-form"
+                    onSubmit={handleUpdateOrder}
+                    className="kova-seller-card border border-[#ececec] bg-white rounded-[14px] p-[10px] flex flex-col gap-[10px]"
+                  >
+                    <h3 className="text-[13px] font-semibold text-black">
+                      Update fulfillment &amp; tracking
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
+                      <label className="flex flex-col gap-[6px]">
+                        <span className="text-[12px] font-semibold text-black">
+                          Next status
+                        </span>
+                        <SelectDropdown
+                          value={nextStatus}
+                          onChange={(val) =>
+                            setNextStatus(
+                              val as
+                                | 'processing'
+                                | 'shipped'
+                                | 'delivered'
+                                | 'completed'
+                                | 'cancelled',
+                            )
+                          }
+                          className={FIELD_INPUT_CLASS}
+                          options={[
+                            {
+                              value: 'processing',
+                              label: 'Processing (Confirmed)',
+                            },
+                            {
+                              value: 'shipped',
+                              label: 'Shipped (Handed to courier)',
+                            },
+                            { value: 'delivered', label: 'Delivered' },
+                            { value: 'completed', label: 'Completed' },
+                            { value: 'cancelled', label: 'Cancelled' },
+                          ]}
+                        />
+                      </label>
+                      <label className="flex flex-col gap-[6px]">
+                        <span className="text-[12px] font-semibold text-black">
+                          Tracking number
+                        </span>
+                        <input
+                          type="text"
+                          value={tracking}
+                          onChange={(e) => setTracking(e.target.value)}
+                          placeholder="e.g. JT-KH-88412"
+                          className={`${FIELD_INPUT_CLASS} font-mono`}
+                        />
+                      </label>
+                    </div>
+
+                    <label className="flex flex-col gap-[6px]">
+                      <span className="text-[12px] font-semibold text-black">
+                        Internal fulfillment note
+                      </span>
+                      <input
+                        type="text"
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        placeholder="Optional packing or rider note..."
+                        className={FIELD_INPUT_CLASS}
+                      />
+                    </label>
+                  </form>
+                )}
+              </div>
+
+              <div className="lg:col-span-5 flex flex-col gap-[10px] min-w-0">
+                <SellerCard
+                  padding="sm"
+                  className="!p-[10px] flex flex-col gap-[10px] text-[12.5px]"
+                >
+                  <div className="flex items-center gap-[10px]">
+                    <SellerCustomerAvatar
+                      size="md"
+                      name={selectedOrder.customer_name}
+                      avatar={
+                        selectedOrder.customer_avatar ??
+                        selectedOrder.user?.avatar ??
+                        selectedOrder.customer?.avatar ??
+                        selectedOrder.parent?.user?.avatar
+                      }
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13.5px] font-semibold text-black leading-snug truncate">
+                        {selectedOrder.customer_name}
+                      </p>
+                      {(() => {
+                        const orderCount = selectedOrder.customer_orders_count;
+                        const sinceYear = selectedOrder.user?.created_at
+                          ? new Date(
+                              selectedOrder.user.created_at,
+                            ).getFullYear()
+                          : null;
+                        const parts = [
+                          orderCount != null
+                            ? `${orderCount} ${orderCount === 1 ? 'order' : 'orders'}`
+                            : null,
+                          sinceYear && Number.isFinite(sinceYear)
+                            ? `Customer since ${sinceYear}`
+                            : null,
+                        ].filter(Boolean);
+                        if (parts.length === 0) return null;
+                        return (
+                          <p className="text-[11.5px] text-[#8a8a8a] leading-tight mt-0.5 truncate tabular-nums">
+                            {parts.join(' · ')}
+                          </p>
+                        );
+                      })()}
+                    </div>
+                  </div>
+
+                  {(selectedOrder.customer_email ||
+                    selectedOrder.customer_phone) && (
+                    <div className="flex flex-col gap-1.5">
+                      {selectedOrder.customer_email && (
+                        <a
+                          href={`mailto:${selectedOrder.customer_email}`}
+                          className="flex items-center gap-2 text-[12.5px] text-[#555555] hover:text-black transition-colors min-w-0"
+                        >
+                          <Mail
+                            size={14}
+                            strokeWidth={1}
+                            absoluteStrokeWidth
+                            className="text-[#8a8a8a] shrink-0"
+                          />
+                          <span className="truncate">
+                            {selectedOrder.customer_email}
+                          </span>
+                        </a>
+                      )}
+                      {selectedOrder.customer_phone && (
+                        <a
+                          href={`tel:${selectedOrder.customer_phone}`}
+                          className="flex items-center gap-2 text-[12.5px] text-[#555555] hover:text-black transition-colors min-w-0 tabular-nums"
+                        >
+                          <Phone
+                            size={14}
+                            strokeWidth={1}
+                            absoluteStrokeWidth
+                            className="text-[#8a8a8a] shrink-0"
+                          />
+                          <span className="truncate">
+                            {selectedOrder.customer_phone}
+                          </span>
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  <SellerToolbarButton
+                    onClick={() => void handleMessageCustomer()}
+                    disabled={messagingCustomer}
+                    className="w-full justify-center !h-9 !rounded-full !text-[12.5px] font-medium"
+                  >
+                    <MessageSquare
+                      size={14}
+                      strokeWidth={1}
+                      absoluteStrokeWidth
+                      className="shrink-0"
+                    />
+                    <span>
+                      {messagingCustomer ? 'Opening chat...' : 'Message customer'}
+                    </span>
+                  </SellerToolbarButton>
+                </SellerCard>
+
+                <SellerCard
+                  padding="sm"
+                  className="!p-0 flex flex-col overflow-hidden text-[12.5px]"
+                >
+                  <div className="flex items-center px-[10px] py-[10px] border-b border-[#f1f1f1]">
+                    <h3 className="text-[13px] font-semibold text-black">
+                      Shipping
+                    </h3>
+                  </div>
+
+                  <div className="p-[10px] flex flex-col gap-[10px]">
+                    {selectedOrder.shipping_address && (
+                      <div className="flex items-start gap-2 min-w-0">
+                        <MapPin
+                          size={14}
+                          strokeWidth={1}
+                          absoluteStrokeWidth
+                          className="text-[#8a8a8a] shrink-0 mt-0.5"
+                        />
+                        <div className="min-w-0 flex flex-col gap-0.5">
+                          <span className="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#8a8a8a]">
+                            Delivery address
+                          </span>
+                          <p className="font-semibold text-black leading-snug">
+                            {selectedOrder.shipping_address.full_name ||
+                              selectedOrder.customer_name}
+                          </p>
+                          <p className="text-[#555555] text-[12px] leading-relaxed">
+                            {[
+                              selectedOrder.shipping_address.address_line_1,
+                              selectedOrder.shipping_address.commune,
+                              selectedOrder.shipping_address.district,
+                              selectedOrder.shipping_address.province,
+                            ]
+                              .filter(Boolean)
+                              .join(', ')}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex items-start gap-2 min-w-0">
+                      <Truck
+                        size={14}
+                        strokeWidth={1}
+                        absoluteStrokeWidth
+                        className="text-[#8a8a8a] shrink-0 mt-0.5"
+                      />
+                      <div className="min-w-0 flex flex-col gap-0.5">
+                        <span className="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#8a8a8a]">
+                          Carrier
+                        </span>
+                        <p className="font-semibold text-black leading-snug">
+                          {selectedOrder.shipping_carrier ||
+                            selectedOrder.shipping_method_name ||
+                            'Standard delivery'}
+                        </p>
+                        <p className="text-[#767676] text-[12px] leading-snug tabular-nums">
+                          {[
+                            Number(selectedOrder.shipping_amount) <= 0
+                              ? 'Free shipping'
+                              : `$${Number(selectedOrder.shipping_amount).toFixed(2)} shipping`,
+                            selectedOrder.tracking_number
+                              ? `Tracking #${selectedOrder.tracking_number}`
+                              : 'Tracking no. pending',
+                          ].join(' · ')}
+                        </p>
+                      </div>
+                    </div>
+
+                    {selectedOrder.notes && (
+                      <div className="flex items-start gap-2 min-w-0">
+                        <FileText
+                          size={14}
+                          strokeWidth={1}
+                          absoluteStrokeWidth
+                          className="text-[#8a8a8a] shrink-0 mt-0.5"
+                        />
+                        <div className="min-w-0 flex flex-col gap-0.5">
+                          <span className="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-[#8a8a8a]">
+                            Customer note
+                          </span>
+                          <p className="text-[#555555] text-[12px] leading-relaxed">
+                            “{selectedOrder.notes}”
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </SellerCard>
+              </div>
+            </div>
           </div>
         )}
       </SlideOverDrawer>
@@ -988,7 +1204,11 @@ export function SellerOrdersPage() {
         store={storeProfile}
         operatorName={user?.name}
         khrRate={khrRate}
-        carrierOverride={carrier}
+        carrierOverride={
+          selectedOrder?.shipping_carrier ||
+          selectedOrder?.shipping_method_name ||
+          ''
+        }
         trackingOverride={tracking}
         viewerRole="seller"
         onSendToChat={handleSendReceiptToCustomer}

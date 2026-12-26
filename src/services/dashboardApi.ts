@@ -332,6 +332,7 @@ export interface AdminShipmentItem {
   shipping_method_name?: string | null;
   shipping_carrier?: string | null;
   tracking_number?: string | null;
+  notes?: string | null;
   status: string;
   created_at: string;
   store?: {
@@ -910,11 +911,13 @@ export interface SellerOrderItem {
   customer_email?: string;
   customer_phone?: string;
   customer_avatar?: string | null;
+  customer_orders_count?: number | null;
   user?: {
     id?: number;
     name?: string;
     email?: string | null;
     avatar?: string | null;
+    created_at?: string | null;
   } | null;
   customer?: {
     id?: number;
@@ -938,6 +941,7 @@ export interface SellerOrderItem {
   shipping_method_name?: string | null;
   shipping_carrier?: string | null;
   tracking_number?: string | null;
+  notes?: string | null;
   subtotal_amount: number | string;
   shipping_amount: number | string;
   discount_amount: number | string;
@@ -950,13 +954,26 @@ export interface SellerOrderItem {
   created_at: string;
   items?: {
     id: number;
+    product_id?: number | null;
     product_variant_id?: number | null;
     product_name: string;
     product_sku?: string | null;
+    product_image?: string | null;
     unit_price: number | string;
     quantity: number;
     total: number | string;
     attributes_snapshot?: Record<string, string> | null;
+    variant?: {
+      image_url?: string | null;
+    } | null;
+    product?: {
+      primary_image?: {
+        image_url?: string | null;
+      } | null;
+      primaryImage?: {
+        image_url?: string | null;
+      } | null;
+    } | null;
   }[];
   bakong_transaction?: {
     bill_number: string;
@@ -1354,7 +1371,6 @@ export const storeOwnerApi = {
     payload: {
       status: 'processing' | 'shipped' | 'delivered' | 'completed' | 'cancelled';
       tracking_number?: string;
-      shipping_carrier?: string;
       notes?: string;
     },
   ) {

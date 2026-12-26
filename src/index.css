@@ -598,7 +598,6 @@ html:not(.kova-dashboard-dark) .kova-data-table thead tr {
 
 html:not(.kova-dashboard-dark) .kova-data-table thead th {
   color: var(--dash-table-header-text);
-  font-weight: 600;
 }
 
 .kova-data-table thead th:first-child {
@@ -838,7 +837,6 @@ html:not(.kova-dashboard-dark) .kova-seller-table-frame thead tr {
 
 html:not(.kova-dashboard-dark) .kova-seller-table-frame thead th {
   color: var(--dash-table-header-text);
-  font-weight: 600;
   border-right-color: var(--dash-table-header-divider);
 }
 

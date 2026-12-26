@@ -715,6 +715,7 @@ export function SlideOverDrawer({
   headerActions,
   hideCloseButton = false,
   widthClass = 'max-w-[620px]',
+  bodyClassName,
   fullscreen = false,
 }: {
   open: boolean;
@@ -726,6 +727,7 @@ export function SlideOverDrawer({
   headerActions?: ReactNode;
   hideCloseButton?: boolean;
   widthClass?: string;
+  bodyClassName?: string;
   fullscreen?: boolean;
 }) {
   const { shouldRender, isOpen, isClosing } = usePresenceTransition(open, 180);
@@ -737,6 +739,7 @@ export function SlideOverDrawer({
     headerActions?: ReactNode;
     hideCloseButton: boolean;
     widthClass: string;
+    bodyClassName?: string;
     fullscreen: boolean;
   } | null>(null);
   useBodyScrollLock(open);
@@ -755,6 +758,7 @@ export function SlideOverDrawer({
             Object.is(prev.headerActions, headerActions) &&
             Object.is(prev.hideCloseButton, hideCloseButton) &&
             Object.is(prev.widthClass, widthClass) &&
+            Object.is(prev.bodyClassName, bodyClassName) &&
             Object.is(prev.fullscreen, fullscreen)
           ) {
             return prev;
@@ -767,6 +771,7 @@ export function SlideOverDrawer({
             headerActions,
             hideCloseButton,
             widthClass,
+            bodyClassName,
             fullscreen,
           };
         });
@@ -789,6 +794,7 @@ export function SlideOverDrawer({
     headerActions,
     hideCloseButton,
     widthClass,
+    bodyClassName,
     fullscreen,
   ]);
 
@@ -828,6 +834,9 @@ export function SlideOverDrawer({
   const displayWidthClass = open
     ? widthClass
     : (closingSnapshot?.widthClass ?? widthClass);
+  const displayBodyClassName = open
+    ? bodyClassName
+    : (closingSnapshot?.bodyClassName ?? bodyClassName);
   const displayFullscreen = open
     ? fullscreen
     : (closingSnapshot?.fullscreen ?? fullscreen);
@@ -862,25 +871,13 @@ export function SlideOverDrawer({
         } bg-white shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div
-          className={`kova-modal-header border-b border-[#ececec] flex justify-between gap-[10px] shrink-0 ${
-            displayFullscreen
-              ? 'px-3.5 sm:px-4 py-2.5 items-center'
-              : 'px-4 sm:px-5 py-3.5 items-start'
-          }`}
-        >
+        <div className="kova-modal-header border-b border-[#ececec] flex justify-between gap-[10px] shrink-0 px-3.5 sm:px-4 py-2.5 items-center">
           <div className="min-w-0">
-            <h2
-              className={`font-bold text-black leading-snug truncate ${
-                displayFullscreen
-                  ? 'text-[15.5px] sm:text-[16.5px]'
-                  : 'text-[17px] sm:text-[18px]'
-              }`}
-            >
+            <h2 className="font-bold text-black leading-snug truncate text-[15.5px] sm:text-[16.5px]">
               {displayTitle}
             </h2>
             {displaySubtitle && (
-              <p className="text-[12px] text-[#767676] mt-0.5 truncate">
+              <p className="text-[11.5px] text-[#767676] mt-0.5 truncate">
                 {displaySubtitle}
               </p>
             )}
@@ -892,9 +889,9 @@ export function SlideOverDrawer({
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="kova-modal-close-btn w-8 h-8 rounded-full bg-[#e8e8e8] hover:bg-[#dcdcdc] border border-[#d4d4d4] text-[#171717] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                className="kova-modal-close-btn w-7 h-7 rounded-full bg-[#e8e8e8] hover:bg-[#dcdcdc] border border-[#d4d4d4] text-[#171717] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               >
-                <FigmaIcon name="x" className="w-4 h-4" />
+                <FigmaIcon name="x" className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -903,15 +900,18 @@ export function SlideOverDrawer({
         <div
           className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${
             displayFullscreen
-              ? 'kova-modal-body kova-modal-fullscreen-body bg-[#F7F7F8] p-3 sm:p-5'
-              : 'kova-modal-body p-3.5 sm:p-5'
+              ? 'kova-modal-body kova-modal-fullscreen-body bg-[#F7F7F8]'
+              : 'kova-modal-body'
+          } ${
+            displayBodyClassName ??
+            (displayFullscreen ? 'p-3 sm:p-5' : 'p-3.5 sm:p-5')
           }`}
         >
           {displayChildren}
         </div>
 
         {displayFooter && (
-          <div className="kova-modal-footer px-3.5 sm:px-5 py-3 border-t border-[#ececec] bg-[#fafafa] flex flex-nowrap items-center justify-end gap-2 overflow-x-auto shrink-0">
+          <div className="kova-modal-footer px-3.5 sm:px-4 py-2.5 border-t border-[#ececec] bg-[#fafafa] flex flex-nowrap items-center justify-end gap-2 overflow-x-auto shrink-0">
             {displayFooter}
           </div>
         )}

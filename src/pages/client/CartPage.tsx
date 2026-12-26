@@ -349,11 +349,11 @@ export function CartPage() {
                     return (
                       <div
                         key={item.id}
-                        className={`flex items-start gap-2.5 sm:gap-4 pb-3.5 sm:pb-5 border-b border-[#ececec] last:border-b-0 last:pb-0 transition-opacity ${
+                        className={`flex items-stretch gap-2.5 sm:gap-3.5 pb-3 sm:pb-4 border-b border-[#ececec] last:border-b-0 last:pb-0 transition-opacity ${
                           outOfStock || !isChecked ? 'opacity-70' : 'opacity-100'
                         }`}
                       >
-                        <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+                        <div className="flex items-center shrink-0">
                           <SelectionCheckbox
                             checked={isChecked}
                             disabled={outOfStock}
@@ -364,117 +364,120 @@ export function CartPage() {
                                 : `Select ${item.product_name}`
                             }
                           />
-                          {outOfStock ? (
-                            <div
-                              aria-disabled="true"
-                              className="relative w-[84px] h-[84px] sm:w-[116px] sm:h-[116px] overflow-hidden shrink-0 border border-[#ececec] bg-[#f7f7f7] flex items-center justify-center rounded-[14px] cursor-not-allowed select-none"
-                            >
-                              {item.product_image ? (
-                                <img
-                                  src={item.product_image}
-                                  alt={item.product_name}
-                                  className="w-full h-full object-cover grayscale opacity-70"
-                                />
-                              ) : (
-                                <FigmaIcon
-                                  name="package"
-                                  className="w-7 h-7 sm:w-8 sm:h-8 text-[#979797]"
-                                />
-                              )}
-                              <span className="absolute inset-x-1.5 bottom-1.5 text-center bg-[#222222]/85 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full truncate">
-                                Out of stock
-                              </span>
-                            </div>
-                          ) : (
-                            <Link
-                              to={`/product/${item.product_slug}`}
-                              className="w-[84px] h-[84px] sm:w-[116px] sm:h-[116px] overflow-hidden shrink-0 border border-[#ececec] bg-[#f7f7f7] flex items-center justify-center rounded-[14px]"
-                            >
-                              {item.product_image ? (
-                                <img
-                                  src={item.product_image}
-                                  alt={item.product_name}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <FigmaIcon
-                                  name="package"
-                                  className="w-7 h-7 sm:w-8 sm:h-8 text-[#979797]"
-                                />
-                              )}
-                            </Link>
-                          )}
                         </div>
 
-                        <div className="flex-1 min-w-0 flex flex-col gap-1">
-                          <div className="flex items-start justify-between gap-2">
-                            {outOfStock ? (
-                              <p
-                                aria-disabled="true"
-                                className="text-[13.5px] sm:text-[16.5px] font-medium text-[#767676] leading-[1.35] line-clamp-2 min-w-0 cursor-not-allowed select-none"
-                              >
-                                {item.product_name}
-                              </p>
-                            ) : (
-                              <Link
-                                to={`/product/${item.product_slug}`}
-                                className="text-[13.5px] sm:text-[16.5px] font-medium text-black hover:text-[#ff6e20] leading-[1.35] line-clamp-2 min-w-0"
-                              >
-                                {item.product_name}
-                              </Link>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleRemoveSingleItem(
-                                  item.id,
-                                  item.product_name,
-                                )
-                              }
-                              aria-label={`Remove ${item.product_name}`}
-                              className="sm:hidden shrink-0 p-1 -mr-1 -mt-0.5 text-[#979797] hover:text-[#e5322d] transition-colors cursor-pointer"
-                            >
-                              <FigmaIcon name="trash" className="w-4 h-4" />
-                            </button>
-                          </div>
-
-                          <div className="hidden sm:flex items-center gap-1.5 text-[12px] text-[#767676]">
-                            {group.store.logo && (
+                        {outOfStock ? (
+                          <div
+                            aria-disabled="true"
+                            className="relative w-[84px] h-[84px] sm:w-[104px] sm:h-[104px] aspect-square shrink-0 overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px] cursor-not-allowed select-none"
+                          >
+                            {item.product_image ? (
                               <img
-                                src={group.store.logo}
-                                alt=""
-                                className="w-4 h-4 rounded-full object-cover border border-[#ececec]"
+                                src={item.product_image}
+                                alt={item.product_name}
+                                className="w-full h-full object-cover grayscale opacity-70"
+                              />
+                            ) : (
+                              <FigmaIcon
+                                name="package"
+                                className="w-7 h-7 sm:w-8 sm:h-8 text-[#979797]"
                               />
                             )}
-                            <span>{group.store.name}</span>
-                            {isVerified && <VerifiedBadge size="xs" />}
+                            <span className="absolute inset-x-1.5 bottom-1.5 text-center bg-[#222222]/85 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full truncate">
+                              Out of stock
+                            </span>
+                          </div>
+                        ) : (
+                          <Link
+                            to={`/product/${item.product_slug}`}
+                            className="w-[84px] h-[84px] sm:w-[104px] sm:h-[104px] aspect-square shrink-0 overflow-hidden bg-[#f7f7f7] flex items-center justify-center rounded-[14px]"
+                          >
+                            {item.product_image ? (
+                              <img
+                                src={item.product_image}
+                                alt={item.product_name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <FigmaIcon
+                                name="package"
+                                className="w-7 h-7 sm:w-8 sm:h-8 text-[#979797]"
+                              />
+                            )}
+                          </Link>
+                        )}
+
+                        <div className="flex-1 min-w-0 min-h-[84px] sm:min-h-[104px] flex flex-col justify-between gap-1">
+                          <div className="flex flex-col gap-0.5 min-w-0">
+                            <div className="flex items-center justify-between gap-1.5 min-w-0">
+                              {outOfStock ? (
+                                <p
+                                  aria-disabled="true"
+                                  className="text-[13.5px] sm:text-[16.5px] font-medium text-[#767676] leading-tight truncate min-w-0 cursor-not-allowed select-none"
+                                >
+                                  {item.product_name}
+                                </p>
+                              ) : (
+                                <Link
+                                  to={`/product/${item.product_slug}`}
+                                  className="text-[13.5px] sm:text-[16.5px] font-medium text-black hover:text-[#ff6e20] leading-tight truncate min-w-0"
+                                >
+                                  {item.product_name}
+                                </Link>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleRemoveSingleItem(
+                                    item.id,
+                                    item.product_name,
+                                  )
+                                }
+                                aria-label={`Remove ${item.product_name}`}
+                                className="sm:hidden shrink-0 p-0.5 -mr-0.5 text-[#979797] hover:text-[#e5322d] transition-colors cursor-pointer"
+                              >
+                                <FigmaIcon name="trash" className="w-4 h-4" />
+                              </button>
+                            </div>
+
+                            <div className="hidden sm:flex items-center gap-1.5 text-[12px] leading-tight text-[#767676]">
+                              {group.store.logo && (
+                                <img
+                                  src={group.store.logo}
+                                  alt=""
+                                  className="w-4 h-4 rounded-full object-cover border border-[#ececec]"
+                                />
+                              )}
+                              <span>{group.store.name}</span>
+                              {isVerified && <VerifiedBadge size="xs" />}
+                            </div>
+
+                            {(() => {
+                              const optLabel = formatVariantOptions(
+                                item.variant_attributes,
+                                item.variant_name,
+                              );
+                              return optLabel ? (
+                                <p className="text-[11.5px] sm:text-[13px] leading-tight text-[#767676] truncate">
+                                  {optLabel}
+                                </p>
+                              ) : null;
+                            })()}
+
+                            {outOfStock ? (
+                              <p className="text-[11.5px] sm:text-[12px] leading-tight font-medium text-[#e5322d]">
+                                Out of stock
+                              </p>
+                            ) : (
+                              item.free_shipping && (
+                                <p className="text-[11.5px] sm:text-[12px] leading-tight font-medium text-[#029500]">
+                                  Free delivery
+                                </p>
+                              )
+                            )}
                           </div>
 
-                          {(() => {
-                            const optLabel = formatVariantOptions(
-                              item.variant_attributes,
-                              item.variant_name,
-                            );
-                            return optLabel ? (
-                              <p className="text-[11.5px] sm:text-[13px] text-[#767676] truncate">
-                                {optLabel}
-                              </p>
-                            ) : null;
-                          })()}
-
-                          {outOfStock ? (
-                            <p className="text-[11.5px] sm:text-[12px] font-medium text-[#e5322d]">
-                              Out of stock
-                            </p>
-                          ) : (
-                            item.free_shipping && (
-                              <p className="text-[11.5px] sm:text-[12px] font-medium text-[#029500]">
-                                Free delivery
-                              </p>
-                            )
-                          )}
-
-                          <div className="mt-1 sm:mt-1.5 flex items-center justify-between gap-2">
+                          <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-4 min-w-0">
                               <p
                                 className={`text-[15.5px] sm:text-[18px] font-bold sm:font-semibold tabular-nums ${
