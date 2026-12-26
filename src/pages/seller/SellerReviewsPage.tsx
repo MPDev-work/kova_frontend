@@ -253,8 +253,6 @@ export function SellerReviewsPage() {
               label: 'Total Reviews',
               value: String(stats.total_reviews),
               sub: 'Published customer feedback',
-              badge: 'All time',
-              badgeTone: 'neutral',
             },
             {
               label: 'Average Rating',
@@ -266,27 +264,16 @@ export function SellerReviewsPage() {
                 stats.total_reviews > 0
                   ? `Across ${stats.total_reviews} review${stats.total_reviews === 1 ? '' : 's'}`
                   : 'Waiting for first review',
-              badge:
-                stats.total_reviews > 0
-                  ? stats.average_rating >= 4.5
-                    ? 'Top rated'
-                    : 'Store score'
-                  : undefined,
-              badgeTone: stats.average_rating >= 4 ? 'green' : 'orange',
             },
             {
               label: '5-Star Reviews',
               value: String(stats.five_star_count),
               sub: `${fiveStarPct}% of all ratings`,
-              badge: '5★',
-              badgeTone: stats.five_star_count > 0 ? 'green' : 'neutral',
             },
             {
               label: 'Verified Buyers',
               value: String(stats.verified_count),
               sub: `${verifiedPct}% confirmed purchases`,
-              badge: 'Verified',
-              badgeTone: stats.verified_count > 0 ? 'orange' : 'neutral',
             },
           ]}
         />

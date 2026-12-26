@@ -202,22 +202,16 @@ export function SellerFollowersPage() {
               label: 'Total Followers',
               value: String(stats.total_followers),
               sub: 'All-time store followers',
-              badge: 'All time',
-              badgeTone: 'neutral',
             },
             {
               label: 'New (Last 30 Days)',
               value: String(stats.new_last_30_days),
               sub: 'Joined in the past 30 days',
-              badge: '30d',
-              badgeTone: stats.new_last_30_days > 0 ? 'green' : 'neutral',
             },
             {
               label: 'Repeat Buyers',
               value: String(stats.ordering_followers),
               sub: 'Followers who placed orders',
-              badge: 'Buyers',
-              badgeTone: stats.ordering_followers > 0 ? 'blue' : 'neutral',
             },
             {
               label: 'Buyer Conversion',
@@ -226,8 +220,6 @@ export function SellerFollowersPage() {
                 stats.total_followers > 0
                   ? `${stats.ordering_followers} of ${stats.total_followers} followers ordered`
                   : 'Waiting for first follower',
-              badge: stats.ordering_followers > 0 ? 'Active' : 'Waiting',
-              badgeTone: stats.ordering_followers > 0 ? 'orange' : 'neutral',
             },
           ]}
         />

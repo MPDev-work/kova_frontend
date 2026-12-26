@@ -443,29 +443,21 @@ export function AdminShippingPage() {
                 label: 'Active Methods',
                 value: String(stats.active_methods),
                 sub: 'Shown at buyer checkout',
-                badge: 'Configured',
-                badgeTone: 'green',
               },
               {
                 label: 'Pending Dispatch',
                 value: String(stats.pending_dispatch),
                 sub: 'Orders waiting to ship',
-                badge: stats.pending_dispatch > 0 ? 'Queue' : 'Clear',
-                badgeTone: stats.pending_dispatch > 0 ? 'orange' : 'green',
               },
               {
                 label: 'In Transit',
                 value: String(stats.in_transit),
                 sub: 'Phnom Penh & provinces',
-                badge: stats.in_transit > 0 ? 'Active' : undefined,
-                badgeTone: 'blue',
               },
               {
                 label: 'Delivered',
                 value: String(stats.delivered),
                 sub: 'Completed deliveries',
-                badge: 'Completed',
-                badgeTone: 'neutral',
               },
             ]}
           />

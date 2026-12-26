@@ -1780,6 +1780,143 @@ html.kova-dashboard-dark .kova-select-option[data-selected='true'] {
 }
 
 /* ==========================================================================
+   Dashboard Info Tooltip (portal-rendered, theme-aware)
+   ========================================================================== */
+html.kova-dashboard-light .kova-info-tooltip-trigger {
+  color: var(--dash-text-faint);
+}
+
+html.kova-dashboard-light .kova-info-tooltip-trigger:hover,
+html.kova-dashboard-light .kova-info-tooltip-trigger:focus-visible,
+html.kova-dashboard-light .kova-info-tooltip-trigger[data-open='true'] {
+  color: var(--dash-text-primary);
+  background-color: rgba(0, 0, 0, 0.055);
+}
+
+html.kova-dashboard-dark .kova-info-tooltip-trigger {
+  color: rgba(235, 235, 245, 0.45);
+}
+
+html.kova-dashboard-dark .kova-info-tooltip-trigger:hover,
+html.kova-dashboard-dark .kova-info-tooltip-trigger:focus-visible,
+html.kova-dashboard-dark .kova-info-tooltip-trigger[data-open='true'] {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.kova-info-tooltip {
+  position: fixed;
+  z-index: 140;
+  pointer-events: none;
+  max-width: min(248px, calc(100vw - 24px));
+  padding: 8px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: -0.005em;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: break-word;
+  background-color: var(--dash-tooltip-bg, #18181b);
+  color: var(--dash-tooltip-text, #ffffff);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 10px 26px -6px rgba(0, 0, 0, 0.24),
+    0 2px 6px rgba(0, 0, 0, 0.12);
+  opacity: 0;
+  filter: blur(1.5px);
+}
+
+html.kova-dashboard-dark .kova-info-tooltip {
+  border-color: rgba(255, 255, 255, 0.12);
+  box-shadow:
+    0 12px 32px -6px rgba(0, 0, 0, 0.62),
+    0 2px 8px rgba(0, 0, 0, 0.36);
+}
+
+.kova-info-tooltip[data-placement='top'] {
+  transform: translateY(4px) scale(0.96);
+  transform-origin: 50% 100%;
+}
+
+.kova-info-tooltip[data-placement='bottom'] {
+  transform: translateY(-4px) scale(0.96);
+  transform-origin: 50% 0%;
+}
+
+.kova-info-tooltip.is-open {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kova-info-tooltip.is-closing {
+  opacity: 0;
+  filter: blur(1px);
+  transition:
+    opacity 100ms ease-out,
+    transform 100ms ease-out,
+    filter 100ms ease-out;
+}
+
+.kova-info-tooltip.is-closing[data-placement='top'] {
+  transform: translateY(2px) scale(0.97);
+}
+
+.kova-info-tooltip.is-closing[data-placement='bottom'] {
+  transform: translateY(-2px) scale(0.97);
+}
+
+.kova-info-tooltip-arrow {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background-color: var(--dash-tooltip-bg, #18181b);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.kova-info-tooltip[data-placement='top'] .kova-info-tooltip-arrow {
+  bottom: -4.5px;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html.kova-dashboard-dark
+  .kova-info-tooltip[data-placement='top']
+  .kova-info-tooltip-arrow {
+  border-right-color: rgba(255, 255, 255, 0.12);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.kova-info-tooltip[data-placement='bottom'] .kova-info-tooltip-arrow {
+  top: -4.5px;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html.kova-dashboard-dark
+  .kova-info-tooltip[data-placement='bottom']
+  .kova-info-tooltip-arrow {
+  border-left-color: rgba(255, 255, 255, 0.12);
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kova-info-tooltip,
+  .kova-info-tooltip.is-open,
+  .kova-info-tooltip.is-closing {
+    filter: none;
+    transform: none !important;
+    transition: opacity 120ms ease;
+  }
+}
+
+/* ==========================================================================
    Borderless Seller/Admin dashboard components (light + dark).
    Layered !important beats all unlayered !important rules above.
    Specificity: removal rules = (0,2,1); restore rules use `body` for (0,2,2)+.

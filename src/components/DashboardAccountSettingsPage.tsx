@@ -507,15 +507,11 @@ export function DashboardAccountSettingsPage({
                   label: 'Workspace',
                   value: 'Root Admin',
                   sub: 'Root Administrator',
-                  badge: 'Console',
-                  badgeTone: 'orange',
                 }
               : {
                   label: 'Store',
                   value: user.store?.name || 'My Store',
                   sub: 'Store Owner',
-                  badge: 'Seller Center',
-                  badgeTone: 'orange',
                 },
             {
               label: 'Email',
@@ -525,8 +521,6 @@ export function DashboardAccountSettingsPage({
                   ? 'Unverified'
                   : 'Not set',
               sub: user.email || 'No email linked',
-              badge: user.email_verified_at ? 'Verified' : 'Verify',
-              badgeTone: user.email_verified_at ? 'green' : 'orange',
             },
             {
               label: 'Phone',
@@ -536,16 +530,6 @@ export function DashboardAccountSettingsPage({
                   ? 'Unverified'
                   : 'Optional',
               sub: user.phone || 'Not linked yet',
-              badge: user.phone_verified_at
-                ? 'Verified'
-                : hasLinkedPhone
-                  ? 'Verify'
-                  : 'Optional',
-              badgeTone: user.phone_verified_at
-                ? 'green'
-                : hasLinkedPhone
-                  ? 'orange'
-                  : 'neutral',
             },
             {
               label: 'Member since',
@@ -553,8 +537,6 @@ export function DashboardAccountSettingsPage({
                 ? formatShortDate(user.created_at)
                 : 'Active',
               sub: 'Account status',
-              badge: 'Active',
-              badgeTone: 'green',
             },
           ]}
         />

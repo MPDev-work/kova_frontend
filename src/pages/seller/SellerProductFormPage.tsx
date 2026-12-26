@@ -20,6 +20,7 @@ import { DashboardModal } from '../../components/DashboardPrimitives';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { SelectDropdown } from '../../components/SelectDropdown';
 import {
+  DashboardInfoTooltip,
   SellerCard,
   SellerStatusBadge,
   SellerToolbarButton,
@@ -1705,14 +1706,11 @@ export function SellerProductFormModal({
                         </label>
 
                         <label className="flex flex-col gap-1.5">
-                          <span
-                            title="Alerts when stock drops to or below this count"
-                            className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#71717A] w-fit cursor-help"
-                          >
+                          <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#71717A] w-fit">
                             <span>Low stock threshold</span>
-                            <FigmaIcon
-                              name="help-circle"
-                              className="w-3.5 h-3.5 text-[#979797]"
+                            <DashboardInfoTooltip
+                              content="Alerts when stock drops to or below this count"
+                              label="Low stock threshold"
                             />
                           </span>
                           <input
@@ -1766,14 +1764,11 @@ export function SellerProductFormModal({
                       </div>
 
                       <label className="flex flex-col gap-1.5">
-                        <span
-                          title="Alerts when stock drops to or below this count"
-                          className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#71717A] w-fit cursor-help"
-                        >
+                        <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#71717A] w-fit">
                           <span>Low stock threshold</span>
-                          <FigmaIcon
-                            name="help-circle"
-                            className="w-3.5 h-3.5 text-[#979797]"
+                          <DashboardInfoTooltip
+                            content="Alerts when stock drops to or below this count"
+                            label="Low stock threshold"
                           />
                         </span>
                         <input

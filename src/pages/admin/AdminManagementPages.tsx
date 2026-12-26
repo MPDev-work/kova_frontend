@@ -1324,31 +1324,21 @@ export function AdminBakongPage() {
           label: 'Total KHQR Paid',
           value: `$${overview.transactions.total_volume.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
           sub: `${overview.transactions.successful_count} settled transactions`,
-          badge: 'Paid',
-          badgeTone: 'green',
         },
         {
           label: 'Connected Merchants',
           value: String(overview.stores.connected),
           sub: `${overview.stores.not_configured} ${overview.stores.not_configured === 1 ? 'store' : 'stores'} not configured`,
-          badge: overview.environment.toUpperCase(),
-          badgeTone: 'orange',
         },
         {
           label: 'Pending KHQR',
           value: String(overview.transactions.pending_count),
           sub: 'Awaiting customer scan',
-          badge: overview.transactions.pending_count > 0 ? 'Pending' : 'Clear',
-          badgeTone:
-            overview.transactions.pending_count > 0 ? 'orange' : 'neutral',
         },
         {
           label: 'Expired / Failed',
           value: String(overview.transactions.failed_count),
           sub: `${overview.stores.disconnected_or_expired} expired merchant tokens`,
-          badge:
-            overview.transactions.failed_count > 0 ? 'Investigate' : 'Clean',
-          badgeTone: overview.transactions.failed_count > 0 ? 'red' : 'green',
         },
       ]
     : [];
@@ -1757,29 +1747,21 @@ export function AdminDisputesPage() {
                 label: 'Total Cases',
                 value: String(disputes.length),
                 sub: 'All recorded disputes',
-                badge: 'Desk',
-                badgeTone: 'neutral',
               },
               {
                 label: 'Active Disputes',
                 value: String(openCount),
                 sub: 'Requires Root Admin mediation',
-                badge: openCount > 0 ? 'Urgent' : 'Clear',
-                badgeTone: openCount > 0 ? 'red' : 'green',
               },
               {
                 label: 'Customer Favored',
                 value: String(resolvedCustomer),
                 sub: 'Refunds approved',
-                badge: 'Refunded',
-                badgeTone: 'orange',
               },
               {
                 label: 'Store Favored / Closed',
                 value: String(resolvedStore),
                 sub: 'Settled cases',
-                badge: 'Resolved',
-                badgeTone: 'green',
               },
             ]}
           />

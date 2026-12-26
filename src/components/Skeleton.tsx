@@ -1152,10 +1152,7 @@ export function SellerStatsStripSkeleton({ count = 4 }: { count?: number }) {
         <div key={idx} className="p-4 sm:p-5 flex flex-col gap-2 min-w-0">
           <Skeleton className="h-3.5 w-24 max-w-full rounded-[6px]" />
           <Skeleton className="h-7 w-28 max-w-full rounded-[8px]" />
-          <div className="flex items-center gap-1.5">
-            <Skeleton className="h-3 w-20 rounded-[6px]" />
-            <Skeleton className="h-5 w-14 rounded-[8px] shrink-0" />
-          </div>
+          <Skeleton className="h-3 w-24 rounded-[6px]" />
         </div>
       ))}
     </div>
@@ -1317,7 +1314,10 @@ export function SellerOverviewSkeleton({
           <Skeleton className="h-6 w-48 max-w-full rounded-[8px]" />
           <Skeleton className="h-3.5 w-72 max-w-full rounded-[6px]" />
         </div>
-        <Skeleton className="h-[34px] w-36 rounded-[10px]" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Skeleton className="h-[34px] w-48 rounded-[10px]" />
+          <Skeleton className="h-[34px] w-36 rounded-[10px]" />
+        </div>
       </div>
 
       {Array.from({ length: statsStrips }).map((_, idx) => (
@@ -1334,7 +1334,6 @@ export function SellerOverviewSkeleton({
                 <Skeleton className="h-5 w-20 rounded-[8px]" />
               </div>
             </div>
-            <Skeleton className="h-[34px] w-48 rounded-[10px]" />
           </div>
 
           <div className="flex items-end gap-2 sm:gap-2.5 h-[196px] sm:h-[216px]">

@@ -385,27 +385,18 @@ export function SellerOverviewPage() {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`,
-      badge: activePeriodLabel,
-      badgeTone: 'green',
       tooltip: `Gross order revenue after $${f.platform_commission.toFixed(2)} platform fee`,
     },
     {
       label: 'Orders',
       value: String(o.total),
       sub: `${o.completed} delivered · ${o.processing} processing`,
-      badge: o.pending > 0 ? `${o.pending} pending` : 'Up to date',
-      badgeTone: o.pending > 0 ? 'orange' : 'green',
       tooltip: `Orders recorded for ${user?.store?.name || 'your store'}`,
     },
     {
       label: 'Products',
       value: String(inv.total_products),
       sub: `${publishedCount} published · ${outOfStockCount} out of stock`,
-      badge:
-        inv.low_stock_count > 0
-          ? `${inv.low_stock_count} low stock`
-          : 'Healthy',
-      badgeTone: inv.low_stock_count > 0 ? 'red' : 'green',
       tooltip: 'Total SKUs in your store catalog',
     },
     {
@@ -415,8 +406,6 @@ export function SellerOverviewPage() {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`,
-      badge: 'USD / order',
-      badgeTone: 'neutral',
       tooltip: 'Average gross revenue per order in selected range',
     },
   ];
@@ -560,12 +549,15 @@ export function SellerOverviewPage() {
           </div>
         }
         right={
-          <SellerPrimaryButton
-            onClick={() => navigate('/seller/products?add=1')}
-          >
-            <FigmaIcon name="plus" className="w-3.5 h-3.5 shrink-0" />
-            <span>Add New Product</span>
-          </SellerPrimaryButton>
+          <>
+            {rangeSwitcher}
+            <SellerPrimaryButton
+              onClick={() => navigate('/seller/products?add=1')}
+            >
+              <FigmaIcon name="plus" className="w-3.5 h-3.5 shrink-0" />
+              <span>Add New Product</span>
+            </SellerPrimaryButton>
+          </>
         }
       />
 
@@ -594,7 +586,6 @@ export function SellerOverviewPage() {
               }
               subBadgeTone={refreshing ? 'orange' : 'green'}
               subtitle={`Gross order revenue vs net earnings (${activePeriodLabel})`}
-              headerRight={rangeSwitcher}
               points={trendPoints}
               emptyHint={`No settled sales recorded for ${activePeriodLabel.toLowerCase()}.`}
               className="flex-1"
@@ -1302,32 +1293,24 @@ export function SellerProductsPage() {
       label: 'Total Products',
       value: String(counts.all),
       sub: `${counts.draft} draft · ${counts.archived} archived`,
-      badge: `${counts.published} published`,
-      badgeTone: 'green',
       tooltip: 'Total catalog products in your store',
     },
     {
       label: 'Published',
       value: String(counts.published),
       sub: 'Live on storefront',
-      badge: counts.published > 0 ? 'Active' : 'None',
-      badgeTone: counts.published > 0 ? 'green' : 'neutral',
       tooltip: 'Products currently published to buyers',
     },
     {
       label: 'Low Stock',
       value: String(counts.low_stock),
       sub: '1–5 units remaining',
-      badge: counts.low_stock > 0 ? 'Restock' : 'Healthy',
-      badgeTone: 'orange',
       tooltip: 'Products at or below their low stock threshold (<= 5)',
     },
     {
       label: 'Out of Stock',
       value: String(counts.out_of_stock),
       sub: '0 units available',
-      badge: counts.out_of_stock > 0 ? 'Restock' : 'None',
-      badgeTone: 'red',
       tooltip: 'Products with stock quantity equal to 0',
     },
   ];
@@ -2851,36 +2834,28 @@ export function SellerInventoryPage() {
     {
       label: 'Total SKUs',
       value: String(products.length),
-      sub: `${totalUnits.toLocaleString('en-US')} total units`,
-      badge: `Est. $${totalValue.toLocaleString('en-US', {
+      sub: `${totalUnits.toLocaleString('en-US')} total units · Est. $${totalValue.toLocaleString('en-US', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`,
-      badgeTone: 'neutral',
       tooltip: 'Total tracked SKUs across your catalog',
     },
     {
       label: 'In Stock',
       value: String(inStockProducts.length),
       sub: `${inStockUnits.toLocaleString('en-US')} units ready`,
-      badge: 'Healthy',
-      badgeTone: 'green',
       tooltip: 'SKUs stocked above their low stock threshold',
     },
     {
       label: 'Low Stock',
       value: String(lowProducts.length),
       sub: 'At or below threshold',
-      badge: lowProducts.length > 0 ? 'Restock' : 'Good',
-      badgeTone: lowProducts.length > 0 ? 'orange' : 'green',
       tooltip: 'SKUs running low that need restocking',
     },
     {
       label: 'Out of Stock',
       value: String(outProducts.length),
       sub: 'Unavailable at checkout',
-      badge: outProducts.length > 0 ? 'Urgent' : 'None',
-      badgeTone: outProducts.length > 0 ? 'red' : 'green',
       tooltip: 'SKUs with 0 available units',
     },
   ];

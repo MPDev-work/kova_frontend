@@ -329,8 +329,6 @@ export function AdminOverviewPage() {
         maximumFractionDigits: 2,
       })}`,
       sub: `${m.total_orders} orders`,
-      badge: activePeriodLabel,
-      badgeTone: 'green',
       tooltip: 'Total gross merchandise value across all Cambodia stores',
     },
     {
@@ -340,8 +338,6 @@ export function AdminOverviewPage() {
         maximumFractionDigits: 2,
       })}`,
       sub: `Avg take rate ${avgTakeRate}%`,
-      badge: 'Settled',
-      badgeTone: 'green',
       tooltip: 'Platform commission earned on settled orders',
     },
     {
@@ -351,16 +347,12 @@ export function AdminOverviewPage() {
         maximumFractionDigits: 2,
       })}`,
       sub: `${m.pending_payments_count} pending KHQR ${m.pending_payments_count === 1 ? 'invoice' : 'invoices'}`,
-      badge: 'KHQR',
-      badgeTone: 'orange',
       tooltip: 'Successful Bakong KHQR payment settlement volume',
     },
     {
       label: 'Total orders',
       value: m.total_orders.toLocaleString('en-US'),
       sub: `Orders in ${activePeriodLabel.toLowerCase()}`,
-      badge: 'Orders',
-      badgeTone: 'neutral',
       tooltip: 'Total marketplace orders recorded in the selected range',
     },
   ];
@@ -372,11 +364,6 @@ export function AdminOverviewPage() {
       sub: isFiltered
         ? `${m.total_stores_all ?? m.total_stores} total active · ${m.pending_store_applications} pending`
         : `${m.pending_store_applications} pending approval`,
-      badge:
-        m.pending_store_applications > 0
-          ? `${m.pending_store_applications} pending`
-          : 'Up to date',
-      badgeTone: m.pending_store_applications > 0 ? 'orange' : 'green',
       tooltip: 'Approved marketplace merchant storefronts',
     },
     {
@@ -385,8 +372,6 @@ export function AdminOverviewPage() {
       sub: isFiltered
         ? `${(m.total_customers_all ?? m.total_customers).toLocaleString('en-US')} total buyers`
         : 'Registered buyer accounts',
-      badge: 'Buyers',
-      badgeTone: 'green',
       tooltip: 'Registered customer accounts on Kova',
     },
     {
@@ -395,16 +380,12 @@ export function AdminOverviewPage() {
       sub: isFiltered
         ? `${(m.total_products_all ?? m.total_products).toLocaleString('en-US')} active catalog`
         : 'Active marketplace catalog',
-      badge: 'Catalog',
-      badgeTone: 'neutral',
       tooltip: 'Published products across all stores',
     },
     {
       label: 'Pending queue',
       value: String(pendingQueueTotal),
       sub: `${m.pending_store_applications_all ?? m.pending_store_applications} KYC · ${openDisputes.length} disputes`,
-      badge: pendingQueueTotal > 0 ? 'Action needed' : 'All clear',
-      badgeTone: pendingQueueTotal > 0 ? 'red' : 'green',
       tooltip: 'Pending store KYC applications and open customer disputes',
     },
   ];
@@ -597,10 +578,13 @@ export function AdminOverviewPage() {
           </div>
         }
         right={
-          <SellerPrimaryButton onClick={handleExportReport}>
-            <FigmaIcon name="download" className="w-3.5 h-3.5 shrink-0" />
-            <span>Export report</span>
-          </SellerPrimaryButton>
+          <>
+            {rangeSwitcher}
+            <SellerPrimaryButton onClick={handleExportReport}>
+              <FigmaIcon name="download" className="w-3.5 h-3.5 shrink-0" />
+              <span>Export report</span>
+            </SellerPrimaryButton>
+          </>
         }
       />
 
@@ -633,7 +617,6 @@ export function AdminOverviewPage() {
               }
               subBadgeTone={refreshing ? 'orange' : 'green'}
               subtitle={`Marketplace transaction volume across Cambodia (${activePeriodLabel})`}
-              headerRight={rangeSwitcher}
               points={trendPoints}
               emptyHint={`No settled payments recorded for ${activePeriodLabel.toLowerCase()}.`}
               className="flex-1"
@@ -1475,32 +1458,24 @@ export function AdminStoresPage() {
       label: 'Active stores',
       value: String(activeCount),
       sub: 'Verified & selling on Kova',
-      badge: `${visibleStores.length} total`,
-      badgeTone: 'green',
       tooltip: 'Approved stores actively selling on Kova',
     },
     {
       label: 'Pending approval',
       value: String(pendingAppCount),
       sub: 'Awaiting KYC review',
-      badge: pendingAppCount > 0 ? 'Action' : 'Clear',
-      badgeTone: pendingAppCount > 0 ? 'orange' : 'green',
       tooltip: 'New store applications pending Root Admin KYC approval',
     },
     {
       label: 'Suspended stores',
       value: String(suspendedCount),
       sub: 'SLA / policy hold',
-      badge: suspendedCount > 0 ? 'Review' : 'None',
-      badgeTone: suspendedCount > 0 ? 'red' : 'neutral',
       tooltip: 'Stores currently suspended from selling',
     },
     {
       label: 'Official stores',
       value: String(verifiedCount),
       sub: 'Official KYC badge granted',
-      badge: 'Verified',
-      badgeTone: 'blue',
       tooltip: 'Stores with the official Kova verification badge',
     },
   ];

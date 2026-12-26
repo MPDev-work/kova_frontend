@@ -1,10 +1,16 @@
 import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type ButtonHTMLAttributes,
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { NumberPopIn } from './TransitionPrimitives';
+import { createPortal } from 'react-dom';
+import { NumberPopIn, usePresenceTransition } from './TransitionPrimitives';
 import { SelectDropdown } from './SelectDropdown';
 
 export type SellerStatBadgeTone =
@@ -18,8 +24,6 @@ export interface SellerStatItem {
   label: string;
   value: string;
   sub?: string;
-  badge?: string;
-  badgeTone?: SellerStatBadgeTone;
   tooltip?: string;
 }
 
@@ -35,6 +39,200 @@ const STAT_BADGE_CLASSES: Record<SellerStatBadgeTone, string> = {
   blue: 'kova-seller-stat-badge-blue bg-[#EAF3FF] text-[#1D4ED8]',
   neutral: 'kova-seller-stat-badge-neutral bg-[#F4F4F5] text-[#52525B]',
 };
+
+export function DashboardInfoTooltip({
+  content,
+  label,
+  className = '',
+}: {
+  content: string;
+  label?: string;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const { shouldRender, isOpen, isClosing } = usePresenceTransition(open, 120);
+  const [coords, setCoords] = useState<{
+    top: number;
+    left: number;
+    arrowLeft: number;
+    placement: 'top' | 'bottom';
+  }>({
+    top: -9999,
+    left: -9999,
+    arrowLeft: 24,
+    placement: 'top',
+  });
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const openTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const tooltipId = useId();
+
+  const clearTimers = useCallback(() => {
+    if (openTimerRef.current !== null) {
+      window.clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearTimers, [clearTimers]);
+
+  const updatePosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    const tip = tooltipRef.current;
+    if (!trigger || !tip) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const tipW = tip.offsetWidth;
+    const tipH = tip.offsetHeight;
+    const gap = 10;
+    const pad = 12;
+
+    const placement: 'top' | 'bottom' =
+      rect.top - tipH - gap < pad ? 'bottom' : 'top';
+    const top =
+      placement === 'top' ? rect.top - tipH - gap : rect.bottom + gap;
+    const centerX = rect.left + rect.width / 2;
+    const left = Math.max(
+      pad,
+      Math.min(centerX - tipW / 2, window.innerWidth - tipW - pad),
+    );
+    const arrowLeft = Math.max(14, Math.min(centerX - left, tipW - 14));
+
+    setCoords({ top, left, arrowLeft, placement });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!shouldRender) return;
+    updatePosition();
+  }, [shouldRender, content, updatePosition]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const handleScroll = () => {
+      clearTimers();
+      setOpen(false);
+    };
+    const handleResize = () => updatePosition();
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        clearTimers();
+        setOpen(false);
+      }
+    };
+    const handlePointerDown = (e: PointerEvent) => {
+      const target = e.target as Node | null;
+      if (triggerRef.current && target && !triggerRef.current.contains(target)) {
+        clearTimers();
+        setOpen(false);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, true);
+    window.addEventListener('resize', handleResize);
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll, true);
+      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+    };
+  }, [open, clearTimers, updatePosition]);
+
+  const scheduleOpen = () => {
+    clearTimers();
+    openTimerRef.current = window.setTimeout(() => {
+      setOpen(true);
+    }, 60);
+  };
+
+  const scheduleClose = () => {
+    clearTimers();
+    closeTimerRef.current = window.setTimeout(() => {
+      setOpen(false);
+    }, 70);
+  };
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        data-open={open ? 'true' : 'false'}
+        aria-label={label ? `${label} info` : 'More information'}
+        aria-describedby={open ? tooltipId : undefined}
+        onMouseEnter={scheduleOpen}
+        onMouseLeave={scheduleClose}
+        onFocus={() => {
+          clearTimers();
+          setOpen(true);
+        }}
+        onBlur={() => {
+          clearTimers();
+          setOpen(false);
+        }}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          clearTimers();
+          setOpen((prev) => !prev);
+        }}
+        className={`kova-info-tooltip-trigger inline-flex items-center justify-center w-5 h-5 -my-[3px] rounded-full shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff6e20]/45 ${className}`}
+      >
+        <svg
+          viewBox="0 0 16 16"
+          fill="none"
+          className="w-3.5 h-3.5"
+          aria-hidden="true"
+        >
+          <circle
+            cx="8"
+            cy="8"
+            r="6.25"
+            stroke="currentColor"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M8 7.25V11"
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+          <circle cx="8" cy="5.1" r="0.7" fill="currentColor" />
+        </svg>
+      </button>
+      {shouldRender &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={tooltipRef}
+            id={tooltipId}
+            role="tooltip"
+            data-placement={coords.placement}
+            style={{ top: coords.top, left: coords.left }}
+            className={`kova-info-tooltip ${isOpen ? 'is-open' : ''} ${
+              isClosing ? 'is-closing' : ''
+            }`}
+          >
+            <span>{content}</span>
+            <span
+              aria-hidden="true"
+              className="kova-info-tooltip-arrow"
+              style={{ left: coords.arrowLeft }}
+            />
+          </div>,
+          document.body,
+        )}
+    </>
+  );
+}
 
 export function SellerStatsStrip({
   items,
@@ -56,9 +254,7 @@ export function SellerStatsStrip({
       aria-label="Key statistics"
       className={`kova-seller-stats-strip rounded-[14px] border border-[#EAEAEA] bg-white grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x divide-[#EFEFEF] overflow-hidden ${className}`}
     >
-      {items.map((item) => {
-        const badgeTone = item.badgeTone ?? 'neutral';
-        return (
+      {items.map((item) => (
           <div
             key={item.label}
             className="p-4 sm:p-5 flex flex-col justify-between gap-1.5 min-w-0"
@@ -68,33 +264,7 @@ export function SellerStatsStrip({
                 {item.label}
               </p>
               {item.tooltip && (
-                <span
-                  title={item.tooltip}
-                  aria-label={item.tooltip}
-                  className="inline-flex items-center justify-center text-[#A1A1AA] hover:text-[#52525B] shrink-0 cursor-help"
-                >
-                  <svg
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    className="w-3.5 h-3.5"
-                    aria-hidden="true"
-                  >
-                    <circle
-                      cx="8"
-                      cy="8"
-                      r="6.25"
-                      stroke="currentColor"
-                      strokeWidth="1.25"
-                    />
-                    <path
-                      d="M8 7.25V11"
-                      stroke="currentColor"
-                      strokeWidth="1.35"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="8" cy="5.1" r="0.75" fill="currentColor" />
-                  </svg>
-                </span>
+                <DashboardInfoTooltip content={item.tooltip} label={item.label} />
               )}
             </div>
 
@@ -102,25 +272,13 @@ export function SellerStatsStrip({
               <NumberPopIn value={item.value} />
             </p>
 
-            {(item.sub || item.badge) && (
-              <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
-                {item.sub && (
-                  <span className="text-[11.5px] text-[#8E8E93] truncate">
-                    {item.sub}
-                  </span>
-                )}
-                {item.badge && (
-                  <span
-                    className={`inline-flex items-center rounded-[8px] px-2 py-[2px] text-[11px] font-semibold leading-[1.35] whitespace-nowrap ${STAT_BADGE_CLASSES[badgeTone]}`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </div>
+            {item.sub && (
+              <p className="text-[11.5px] text-[#8E8E93] truncate">
+                {item.sub}
+              </p>
             )}
           </div>
-        );
-      })}
+      ))}
     </section>
   );
 }

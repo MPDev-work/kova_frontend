@@ -547,36 +547,21 @@ export function SellerOrdersPage() {
                 label: 'Total Orders',
                 value: String(counts.all),
                 sub: 'All recorded orders',
-                badge:
-                  counts.cancelled > 0
-                    ? `${counts.cancelled} cancelled`
-                    : 'Active',
-                badgeTone: 'neutral',
               },
               {
                 label: 'Pending',
                 value: String(counts.pending),
                 sub: 'Awaiting seller confirmation',
-                badge: counts.pending > 0 ? 'Action needed' : 'Clear',
-                badgeTone: counts.pending > 0 ? 'orange' : 'green',
               },
               {
                 label: 'Processing / Shipped',
                 value: String(counts.processing + counts.shipped),
                 sub: `${counts.processing} packing · ${counts.shipped} in transit`,
-                badge:
-                  counts.processing + counts.shipped > 0
-                    ? 'In progress'
-                    : 'Idle',
-                badgeTone:
-                  counts.processing + counts.shipped > 0 ? 'blue' : 'neutral',
               },
               {
                 label: 'Completed',
                 value: String(counts.delivered + counts.completed),
                 sub: 'Delivered & completed',
-                badge: 'Fulfilled',
-                badgeTone: 'green',
               },
             ]}
           />
@@ -1295,29 +1280,21 @@ function SellerShippingPanel({
                 label: 'Active Methods',
                 value: String(methods.filter((m) => m.is_active).length),
                 sub: 'Shown at buyer checkout',
-                badge: 'Configured',
-                badgeTone: 'green',
               },
               {
                 label: 'Pending Dispatch',
                 value: String(pendingShip),
                 sub: 'Orders waiting to ship',
-                badge: pendingShip > 0 ? 'Today' : 'Clear',
-                badgeTone: pendingShip > 0 ? 'orange' : 'green',
               },
               {
                 label: 'In Transit',
                 value: String(inTransit),
                 sub: 'Phnom Penh & provinces',
-                badge: inTransit > 0 ? 'Active' : undefined,
-                badgeTone: 'blue',
               },
               {
                 label: 'Delivered',
                 value: String(delivered),
                 sub: 'Completed deliveries',
-                badge: 'Completed',
-                badgeTone: 'neutral',
               },
             ]}
           />
@@ -2107,29 +2084,21 @@ export function SellerPromotionsPage() {
                 label: 'Active Promotions',
                 value: String(activeCount),
                 sub: `${promoTotal || promos.length} total vouchers`,
-                badge: activeCount > 0 ? 'Live' : 'None',
-                badgeTone: activeCount > 0 ? 'green' : 'neutral',
               },
               {
                 label: 'Total Redemptions',
                 value: String(totalUses),
                 sub: 'Applied by buyers at checkout',
-                badge: 'Claims',
-                badgeTone: 'orange',
               },
               {
                 label: 'Percentage Vouchers',
                 value: String(percentageCount),
                 sub: 'Percent-off campaigns',
-                badge: 'Percent',
-                badgeTone: 'neutral',
               },
               {
                 label: 'Fixed Price Vouchers',
                 value: String(fixedCount),
                 sub: 'Flat USD savings',
-                badge: 'Fixed',
-                badgeTone: 'neutral',
               },
             ]}
           />
@@ -2755,29 +2724,21 @@ export function SellerBakongPage() {
                     maximumFractionDigits: 2,
                   })}`,
                   sub: 'Direct Bakong receipts',
-                  badge: 'Settled',
-                  badgeTone: 'green',
                 },
                 {
                   label: 'Successful Payments',
                   value: String(txStats.successful_count),
                   sub: 'Verified via NBC Bakong',
-                  badge: 'Paid',
-                  badgeTone: 'green',
                 },
                 {
                   label: 'Pending Scans',
                   value: String(txStats.pending_count),
                   sub: 'Awaiting buyer payment',
-                  badge: txStats.pending_count > 0 ? 'Waiting' : 'Clear',
-                  badgeTone: txStats.pending_count > 0 ? 'orange' : 'neutral',
                 },
                 {
                   label: 'Expired / Failed',
                   value: String(txStats.failed_count),
                   sub: 'Timed-out QR invoices',
-                  badge: txStats.failed_count > 0 ? 'Review' : 'Clean',
-                  badgeTone: txStats.failed_count > 0 ? 'red' : 'neutral',
                 },
               ]}
             />
