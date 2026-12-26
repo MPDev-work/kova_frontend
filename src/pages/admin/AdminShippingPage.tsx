@@ -705,7 +705,7 @@ export function AdminShippingPage() {
         <form
           id="admin-shipping-form"
           onSubmit={handleSaveMethod}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-[10px]"
         >
           <label className="flex flex-col gap-1.5">
             <span className="text-[12px] font-semibold text-black">
@@ -760,7 +760,7 @@ export function AdminShippingPage() {
             />
           </label>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-[10px]">
             <label className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold text-black">
                 Base cost (USD)
@@ -845,7 +845,7 @@ export function AdminShippingPage() {
         <form
           id="admin-shipment-update-form"
           onSubmit={handleSaveShipment}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-[10px]"
         >
           <label className="flex flex-col gap-1.5">
             <span className="text-[12px] font-semibold text-black">

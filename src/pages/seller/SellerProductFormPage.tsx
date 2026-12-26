@@ -1228,7 +1228,7 @@ export function SellerProductFormModal({
           >
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px] gap-2.5 items-start">
               <div className="flex flex-col gap-2.5 min-w-0">
-                <SellerCard padding="md" className="flex flex-col gap-4">
+                <SellerCard padding="md" className="flex flex-col gap-[10px]">
                   <label className="flex flex-col gap-1.5">
                     <span className="text-[12.5px] font-medium text-[#71717A]">
                       Title
@@ -1290,7 +1290,7 @@ export function SellerProductFormModal({
                   onShowToast={showToast}
                 />
 
-                <SellerCard padding="md" className="flex flex-col gap-3">
+                <SellerCard padding="md" className="flex flex-col gap-[10px]">
                   <div className="flex items-center justify-between gap-2.5">
                     <div>
                       <h2 className="text-[15px] font-semibold text-[#111111]">
@@ -1447,7 +1447,7 @@ export function SellerProductFormModal({
               </div>
 
               <div className="flex flex-col gap-2.5 lg:sticky lg:top-0 min-w-0">
-                <SellerCard padding="md" className="flex flex-col gap-4">
+                <SellerCard padding="md" className="flex flex-col gap-[10px]">
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[12.5px] font-medium text-[#71717A]">
@@ -1592,7 +1592,7 @@ export function SellerProductFormModal({
 
                   <div className="border-t border-[#f1f1f1]" />
 
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center justify-between gap-[10px]">
                     <div>
                       <p className="text-[12.5px] font-semibold text-[#111111]">
                         Feature on storefront
@@ -1608,7 +1608,7 @@ export function SellerProductFormModal({
                     />
                   </div>
 
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center justify-between gap-[10px]">
                     <div>
                       <p className="text-[12.5px] font-semibold text-[#111111]">
                         Free shipping
@@ -1625,7 +1625,7 @@ export function SellerProductFormModal({
                   </div>
                 </SellerCard>
 
-                <SellerCard padding="md" className="flex flex-col gap-3.5">
+                <SellerCard padding="md" className="flex flex-col gap-[10px]">
                   <div>
                     <h2 className="text-[15px] font-semibold text-[#111111]">
                       {hasVariants
@@ -1640,7 +1640,7 @@ export function SellerProductFormModal({
                   </div>
 
                   {!hasVariants ? (
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-[10px]">
                       <div className="grid grid-cols-2 gap-2.5">
                         <label className="flex flex-col gap-1.5">
                           <span className="text-[12.5px] font-medium text-[#71717A]">
@@ -1739,7 +1739,7 @@ export function SellerProductFormModal({
                       </label>
                     </div>
                   ) : (
-                    <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-[10px]">
                       <label className="flex flex-col gap-1.5">
                         <span className="text-[12.5px] font-medium text-[#71717A]">
                           Base SKU (optional)

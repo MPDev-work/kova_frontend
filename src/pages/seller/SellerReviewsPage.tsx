@@ -473,9 +473,9 @@ export function SellerReviewsPage() {
         }
       >
         {selectedReview && (
-          <div className="flex flex-col gap-4">
-            <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 flex items-center justify-between gap-3 rounded-[14px]">
-              <div className="flex items-center gap-3 min-w-0">
+          <div className="flex flex-col gap-[10px]">
+            <div className="bg-[#f7f7f7] border border-[#ececec] p-[10px] flex items-center justify-between gap-[10px] rounded-[14px]">
+              <div className="flex items-center gap-[10px] min-w-0">
                 <span className="w-10 h-10 rounded-full border border-[#ececec] bg-[#ffefe6] text-[#ff6e20] overflow-hidden shrink-0 flex items-center justify-center text-[14px] font-bold">
                   {selectedReview.user?.avatar ? (
                     <img
@@ -514,7 +514,7 @@ export function SellerReviewsPage() {
               </div>
             </div>
 
-            <div className="bg-white border border-[#ececec] p-3.5 flex items-center gap-3 rounded-[14px]">
+            <div className="bg-white border border-[#ececec] p-[10px] flex items-center gap-[10px] rounded-[14px]">
               <div className="w-12 h-12 border border-[#ececec] bg-[#f7f7f7] overflow-hidden shrink-0 flex items-center justify-center rounded-[10px]">
                 {selectedReview.product?.primary_image?.image_url ? (
                   <img

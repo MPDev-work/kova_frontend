@@ -587,7 +587,7 @@ export function SellerOverviewPage() {
                 </SellerPrimaryButton>
               }
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
                 <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#111111]">
                   <span>From</span>
                   <input
@@ -2007,9 +2007,9 @@ export function SellerProductsPage() {
                       <div className="flex flex-col gap-2.5 min-w-0">
                         <SellerCard
                           padding="md"
-                          className="flex flex-col gap-4"
+                          className="flex flex-col gap-[10px]"
                         >
-                            <div className="flex flex-col sm:flex-row gap-4 items-start">
+                            <div className="flex flex-col sm:flex-row gap-[10px] items-start">
                               <div className="w-full sm:w-[168px] shrink-0 flex flex-col gap-2">
                                 <div className="relative aspect-square w-full overflow-hidden bg-[#f7f7f7] border border-[#EAEAEA] flex items-center justify-center rounded-[12px]">
                                   {currentImg ? (
@@ -2079,7 +2079,7 @@ export function SellerProductsPage() {
                                 </div>
 
                                 {(user?.store?.name || reviewsCount > 0) && (
-                                  <div className="flex flex-wrap items-center gap-3">
+                                  <div className="flex flex-wrap items-center gap-[10px]">
                                     {user?.store?.name && (
                                       <span className="inline-flex items-center gap-1 text-[12px] text-[#71717A]">
                                         <span>{user.store.name}</span>
@@ -2157,7 +2157,7 @@ export function SellerProductsPage() {
                               {hasAttrGroups && (
                                 <SellerCard
                                   padding="md"
-                                  className="flex flex-col gap-3"
+                                  className="flex flex-col gap-[10px]"
                                 >
                                   <h4 className="text-[15px] font-semibold text-[#111111] tabular-nums">
                                     Variants ({activeVariants.length})
@@ -2305,7 +2305,7 @@ export function SellerProductsPage() {
                         })()}
 
                         {supportMediaUrls.length > 0 && (
-                          <SellerCard padding="md" className="flex flex-col gap-3">
+                          <SellerCard padding="md" className="flex flex-col gap-[10px]">
                             <div className="flex items-center justify-between gap-2.5">
                               <div>
                                 <h4 className="text-[15px] font-semibold text-[#111111]">
@@ -2348,7 +2348,7 @@ export function SellerProductsPage() {
                       <div className="flex flex-col gap-2.5 lg:sticky lg:top-0 min-w-0">
                         <SellerCard
                           padding="md"
-                          className="flex flex-col gap-3.5"
+                          className="flex flex-col gap-[10px]"
                         >
                           <div className="flex flex-col gap-2">
                             <span className="text-[12.5px] font-medium text-[#71717A]">
@@ -2458,7 +2458,7 @@ export function SellerProductsPage() {
                           </div>
                         </SellerCard>
 
-                        <SellerCard padding="md" className="flex flex-col gap-3">
+                        <SellerCard padding="md" className="flex flex-col gap-[10px]">
                           <div>
                             <h4 className="text-[15px] font-semibold text-[#111111]">
                               Inventory &amp; SKU

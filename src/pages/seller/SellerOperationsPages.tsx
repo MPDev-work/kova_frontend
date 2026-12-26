@@ -1708,7 +1708,7 @@ function SellerShippingPanel({
         <form
           id="seller-shipping-form"
           onSubmit={handleSave}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-[10px]"
         >
           <label className="flex flex-col gap-1.5">
             <span className="text-[12px] font-semibold text-black">
@@ -1747,7 +1747,7 @@ function SellerShippingPanel({
               ]}
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-[10px]">
             <label className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold text-black">
                 Base cost (USD)
@@ -2534,7 +2534,7 @@ export function SellerPromotionsPage() {
         <form
           id="seller-promo-form"
           onSubmit={handleSubmit}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-[10px]"
         >
           <label className="flex flex-col gap-1.5">
             <span className="text-[12px] font-semibold text-black">
@@ -2579,7 +2579,7 @@ export function SellerPromotionsPage() {
               ]}
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-[10px]">
             <label className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold text-black">
                 {discountType === 'percentage'
@@ -2611,7 +2611,7 @@ export function SellerPromotionsPage() {
               />
             </label>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
             <label className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold text-black">
                 Start date &amp; time

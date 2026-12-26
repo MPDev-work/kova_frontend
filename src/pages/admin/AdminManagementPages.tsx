@@ -496,8 +496,8 @@ export function AdminUsersPage() {
         }
       >
         {selectedUser && (
-          <div className="flex flex-col gap-4">
-            <div className="bg-[#f7f7f7] border border-[#ececec] p-3 flex items-center justify-between rounded-[10px]">
+          <div className="flex flex-col gap-[10px]">
+            <div className="bg-[#f7f7f7] border border-[#ececec] p-[10px] flex items-center justify-between rounded-[10px]">
               <div>
                 <p className="text-[12px] text-[#767676]">Account status</p>
                 <p className="text-[13.5px] font-semibold text-black mt-0.5">
@@ -507,7 +507,7 @@ export function AdminUsersPage() {
               <SellerStatusBadge label={selectedUser.status} />
             </div>
 
-            <SellerCard padding="sm" className="flex flex-col gap-3">
+            <SellerCard padding="sm" className="flex flex-col gap-[10px]">
               <div>
                 <h3 className="text-[14px] font-semibold text-black">
                   Assigned role
@@ -539,7 +539,7 @@ export function AdminUsersPage() {
                   return (
                     <div
                       key={r.slug}
-                      className={`flex items-center justify-between gap-3 border rounded-[10px] p-3 transition-colors ${
+                      className={`flex items-center justify-between gap-[10px] border rounded-[10px] p-[10px] transition-colors ${
                         checked
                           ? 'border-[#ff6e20] bg-[#fff9f5]'
                           : 'border-[#ececec] hover:border-[#cccccc]'
@@ -1139,7 +1139,7 @@ export function AdminCatalogPage() {
         <form
           id="admin-category-form"
           onSubmit={handleSaveCategory}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-[10px]"
         >
           <label className="flex flex-col gap-1.5">
             <span className="text-[12px] font-semibold text-black">
@@ -1155,7 +1155,7 @@ export function AdminCatalogPage() {
               className={FIELD_INPUT_CLASS}
             />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-[10px]">
             <label className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold text-black">
                 Commission % (optional)
@@ -1872,9 +1872,9 @@ export function AdminDisputesPage() {
           <form
             id="admin-dispute-form"
             onSubmit={handleResolve}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-[10px]"
           >
-            <div className="bg-[#f7f7f7] border border-[#ececec] p-3 flex flex-col gap-1.5 text-[12.5px] rounded-[10px]">
+            <div className="bg-[#f7f7f7] border border-[#ececec] p-[10px] flex flex-col gap-1.5 text-[12.5px] rounded-[10px]">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-black">
                   {activeDispute.reason || 'Refund Dispute'}

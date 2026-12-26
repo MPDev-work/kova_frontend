@@ -2148,14 +2148,23 @@ html.kova-dashboard-dark
   }
   html:is(.kova-dashboard-light, .kova-dashboard-dark) :where(.kova-modal-body, .kova-modal-fullscreen-body) {
     background-color: var(--dash-bg) !important;
+    padding: 10px !important;
+  }
+  html:is(.kova-dashboard-light, .kova-dashboard-dark) :where(.kova-modal-body, .kova-modal-fullscreen-body)
+    .kova-seller-card:not([class*='p-0']) {
+    padding: 10px !important;
   }
   html:is(.kova-dashboard-light, .kova-dashboard-dark) :where(.kova-modal-header) {
     background-color: var(--dash-surface) !important;
     border-bottom: 1px solid var(--dash-border) !important;
+    padding: 10px !important;
+    gap: 10px !important;
   }
   html:is(.kova-dashboard-light, .kova-dashboard-dark) :where(.kova-modal-footer) {
     background-color: var(--dash-surface) !important;
     border-top: 1px solid var(--dash-border) !important;
+    padding: 10px !important;
+    gap: 10px !important;
   }
   html:is(.kova-dashboard-light, .kova-dashboard-dark) :where(.kova-modal-footer)
     :where(

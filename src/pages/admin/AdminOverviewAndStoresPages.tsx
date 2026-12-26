@@ -631,7 +631,7 @@ export function AdminOverviewPage() {
                 </SellerPrimaryButton>
               }
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
                 <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#111111]">
                   <span>From</span>
                   <input
@@ -1853,9 +1853,9 @@ export function AdminStoresPage() {
         }
       >
         {selectedStore && (
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-3 gap-3">
-              <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 rounded-[10px]">
+          <div className="flex flex-col gap-[10px]">
+            <div className="grid grid-cols-3 gap-[10px]">
+              <div className="bg-[#f7f7f7] border border-[#ececec] p-[10px] rounded-[10px]">
                 <p className="text-[11px] font-medium text-[#767676]">
                   Products
                 </p>
@@ -1863,13 +1863,13 @@ export function AdminStoresPage() {
                   {selectedStore.products_count ?? 0}
                 </p>
               </div>
-              <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 rounded-[10px]">
+              <div className="bg-[#f7f7f7] border border-[#ececec] p-[10px] rounded-[10px]">
                 <p className="text-[11px] font-medium text-[#767676]">Orders</p>
                 <p className="text-[20px] font-semibold text-[#111111] mt-1 tabular-nums">
                   {selectedStore.orders_count ?? 0}
                 </p>
               </div>
-              <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 rounded-[10px]">
+              <div className="bg-[#f7f7f7] border border-[#ececec] p-[10px] rounded-[10px]">
                 <p className="text-[11px] font-medium text-[#767676]">Status</p>
                 <div className="mt-1.5">
                   <SellerStatusBadge
@@ -1883,7 +1883,7 @@ export function AdminStoresPage() {
               </div>
             </div>
 
-            <SellerCard padding="md" className="flex flex-col gap-3">
+            <SellerCard padding="md" className="flex flex-col gap-[10px]">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-[14px] font-semibold text-[#111111]">
                   Store &amp; owner profile
@@ -1894,7 +1894,7 @@ export function AdminStoresPage() {
                   <SellerStatusBadge label="Standard Seller" tone="neutral" />
                 )}
               </div>
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12.5px]">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-[10px] text-[12.5px]">
                 <div>
                   <dt className="text-[#8a8a8a]">Store name</dt>
                   <dd className="font-semibold text-[#111111] mt-0.5 flex items-center gap-1">
@@ -1949,7 +1949,7 @@ export function AdminStoresPage() {
             <SellerCard padding="md">
               <form
                 onSubmit={handleSaveCommission}
-                className="flex flex-col gap-3"
+                className="flex flex-col gap-[10px]"
               >
                 <div>
                   <h3 className="text-[14px] font-semibold text-[#111111]">
@@ -2028,8 +2028,8 @@ export function AdminStoresPage() {
         }
       >
         {selectedApp && (
-          <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between bg-[#f7f7f7] border border-[#ececec] p-3.5 rounded-[10px]">
+          <div className="flex flex-col gap-[10px]">
+            <div className="flex items-center justify-between bg-[#f7f7f7] border border-[#ececec] p-[10px] rounded-[10px]">
               <div>
                 <p className="text-[11.5px] text-[#767676]">
                   Application status
@@ -2042,7 +2042,7 @@ export function AdminStoresPage() {
             </div>
 
             <SellerCard padding="md">
-              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-[12.5px]">
+              <dl className="grid grid-cols-1 sm:grid-cols-2 gap-[10px] text-[12.5px]">
                 <div>
                   <dt className="text-[#8a8a8a]">Applicant name</dt>
                   <dd className="font-semibold text-[#111111] mt-0.5">
@@ -2088,7 +2088,7 @@ export function AdminStoresPage() {
                   </div>
                 )}
                 {selectedApp.rejection_reason && (
-                  <div className="sm:col-span-2 bg-[#fdecec] p-3 rounded-[10px]">
+                  <div className="sm:col-span-2 bg-[#fdecec] p-[10px] rounded-[10px]">
                     <dt className="text-[#e5322d] font-semibold">
                       Rejection reason
                     </dt>
@@ -2103,7 +2103,7 @@ export function AdminStoresPage() {
             {showRejectBox && selectedApp.status === 'pending' && (
               <form
                 onSubmit={handleRejectApp}
-                className="border border-[#f5c2c0] bg-[#fff8f8] rounded-[14px] p-4 flex flex-col gap-3"
+                className="border border-[#f5c2c0] bg-[#fff8f8] rounded-[14px] p-[10px] flex flex-col gap-[10px]"
               >
                 <label className="flex flex-col gap-1.5">
                   <span className="text-[12.5px] font-semibold text-[#e5322d]">
@@ -2115,7 +2115,7 @@ export function AdminStoresPage() {
                     value={rejectReason}
                     onChange={(e) => setRejectReason(e.target.value)}
                     placeholder="Explain clearly what documents or business details need correction..."
-                    className="bg-white border border-[#ececec] focus:border-[#e5322d] rounded-[10px] p-3 text-[13px] text-[#111111] outline-none"
+                    className="bg-white border border-[#ececec] focus:border-[#e5322d] rounded-[10px] p-[10px] text-[13px] text-[#111111] outline-none"
                   />
                 </label>
                 <div className="flex justify-end gap-2">
