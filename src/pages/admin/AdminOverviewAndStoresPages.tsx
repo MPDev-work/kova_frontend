@@ -44,7 +44,7 @@ import {
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 
-type OverviewRange = 'today' | '7d' | '30d' | 'ytd' | 'all' | 'custom';
+type OverviewRange = 'today' | '7d' | '30d' | 'all' | 'custom';
 
 const PER_PAGE_OPTIONS = [10, 20, 50];
 
@@ -300,14 +300,12 @@ export function AdminOverviewPage() {
               ? 'Last 7 days'
               : range === '30d'
                 ? 'Last 30 days'
-                : range === 'ytd'
-                  ? 'Year to date'
-                  : range === 'custom'
-                    ? formatAdminCompactRange(
-                        appliedCustom.start,
-                        appliedCustom.end,
-                      )
-                    : 'All time');
+                : range === 'custom'
+                  ? formatAdminCompactRange(
+                      appliedCustom.start,
+                      appliedCustom.end,
+                    )
+                  : 'All time');
 
         const avgTakeRate =
           m.total_gross_revenue > 0
@@ -528,7 +526,6 @@ export function AdminOverviewPage() {
           { id: 'today', label: 'Today', aria: 'Today' },
           { id: '7d', label: '7d', aria: 'Last 7 days' },
           { id: '30d', label: '30d', aria: 'Last 30 days' },
-          { id: 'ytd', label: 'YTD', aria: 'Year to date' },
           { id: 'all', label: 'All', aria: 'All time' },
         ] as {
           id: Exclude<OverviewRange, 'custom'>;

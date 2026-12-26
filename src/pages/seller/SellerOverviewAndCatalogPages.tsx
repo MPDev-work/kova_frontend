@@ -91,7 +91,7 @@ function getSellerProductPriceInfo(p: SellerProductItem) {
   };
 }
 
-type SellerRange = '7d' | '30d' | '90d' | 'all' | 'custom';
+type SellerRange = 'today' | '7d' | '30d' | 'all' | 'custom';
 
 function toLocalIsoDate(date: Date): string {
   const y = date.getFullYear();
@@ -104,13 +104,6 @@ function getDefaultCustomRange(): { start: string; end: string } {
   const end = new Date();
   const start = new Date();
   start.setDate(end.getDate() - 13);
-  return { start: toLocalIsoDate(start), end: toLocalIsoDate(end) };
-}
-
-function getNinetyDayWindow(): { start: string; end: string } {
-  const end = new Date();
-  const start = new Date();
-  start.setDate(end.getDate() - 89);
   return { start: toLocalIsoDate(start), end: toLocalIsoDate(end) };
 }
 
@@ -196,23 +189,14 @@ export function SellerOverviewPage() {
     const reqId = ++dashReqIdRef.current;
     setRefreshing(true);
     try {
-      let params: DashboardDateRangeParams;
-      if (range === '90d') {
-        const win = getNinetyDayWindow();
-        params = {
-          range: 'custom',
-          start_date: win.start,
-          end_date: win.end,
-        };
-      } else if (range === 'custom') {
-        params = {
-          range: 'custom',
-          start_date: appliedCustom.start,
-          end_date: appliedCustom.end,
-        };
-      } else {
-        params = { range };
-      }
+      const params: DashboardDateRangeParams =
+        range === 'custom'
+          ? {
+              range: 'custom',
+              start_date: appliedCustom.start,
+              end_date: appliedCustom.end,
+            }
+          : { range };
       const dash = await storeOwnerApi.getDashboard(params);
       if (reqId !== dashReqIdRef.current) return;
       setData(dash);
@@ -350,19 +334,19 @@ export function SellerOverviewPage() {
         const o = activeData.orders;
         const inv = activeData.inventory;
         const activePeriodLabel =
-          range === '90d'
-            ? 'Last 90 days'
-            : activeData.range?.label ||
-              (range === '7d'
-                ? 'Last 7 days'
-                : range === '30d'
-                  ? 'Last 30 days'
-                  : range === 'custom'
-                    ? formatCompactRangeLabel(
-                        appliedCustom.start,
-                        appliedCustom.end,
-                      )
-                    : 'All time');
+          activeData.range?.label ||
+          (range === 'today'
+            ? 'Today'
+            : range === '7d'
+              ? 'Last 7 days'
+              : range === '30d'
+                ? 'Last 30 days'
+                : range === 'custom'
+                  ? formatCompactRangeLabel(
+                      appliedCustom.start,
+                      appliedCustom.end,
+                    )
+                  : 'All time');
 
         const avgOrder = o.total > 0 ? f.gross_sales / o.total : 0;
         const publishedCount =
@@ -500,9 +484,9 @@ export function SellerOverviewPage() {
     >
       {(
         [
+          { id: 'today', label: 'Today', aria: 'Today' },
           { id: '7d', label: '7d', aria: 'Last 7 days' },
           { id: '30d', label: '30d', aria: 'Last 30 days' },
-          { id: '90d', label: '90d', aria: 'Last 90 days' },
           { id: 'all', label: 'All', aria: 'All time' },
         ] as {
           id: Exclude<SellerRange, 'custom'>;
