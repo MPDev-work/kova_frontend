@@ -4,6 +4,7 @@ export interface StatusScreenAction {
   label: string;
   onClick: () => void;
   variant?: 'primary' | 'secondary';
+  disabled?: boolean;
 }
 
 export interface StatusScreenReason {
@@ -12,7 +13,8 @@ export interface StatusScreenReason {
 }
 
 export interface StatusScreenProps {
-  variant: '404' | 'error';
+  variant: '404' | 'error' | 'server-error' | 'maintenance';
+  badgeText?: string;
   headline: string;
   reasons: StatusScreenReason[];
   embedded?: boolean;
@@ -28,7 +30,13 @@ const BROWSE_LINKS = [
   { label: 'Help center', path: '/help' },
 ] as const;
 
-function StatusIllustration({ variant }: { variant: '404' | 'error' }) {
+function StatusIllustration({
+  variant,
+  badgeText,
+}: {
+  variant: '404' | 'error' | 'server-error' | 'maintenance';
+  badgeText?: string;
+}) {
   if (variant === '404') {
     return (
       <svg
@@ -118,6 +126,195 @@ function StatusIllustration({ variant }: { variant: '404' | 'error' }) {
     );
   }
 
+  if (variant === 'server-error') {
+    const label = badgeText || '500';
+    return (
+      <svg
+        viewBox="0 0 220 200"
+        fill="none"
+        aria-hidden="true"
+        className="w-[176px] sm:w-[208px] h-auto shrink-0"
+      >
+        <circle cx="106" cy="104" r="76" fill="#FFEFE6" />
+        <ellipse cx="108" cy="166" rx="64" ry="8" fill="#F3D6C4" />
+        {/* Top server rack */}
+        <rect
+          x="46"
+          y="64"
+          width="124"
+          height="40"
+          rx="12"
+          fill="#FFFFFF"
+          stroke="#171717"
+          strokeWidth="2.5"
+        />
+        <circle cx="68" cy="84" r="4" fill="#FF6E20" />
+        <circle cx="82" cy="84" r="4" fill="#DCDCDC" />
+        <path
+          d="M104 84H122M134 84H150"
+          stroke="#171717"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        {/* Bottom server rack */}
+        <rect
+          x="46"
+          y="114"
+          width="124"
+          height="40"
+          rx="12"
+          fill="#FFF7F2"
+          stroke="#171717"
+          strokeWidth="2.5"
+        />
+        <circle cx="68" cy="134" r="4" fill="#FF6E20" />
+        <circle cx="82" cy="134" r="4" fill="#DCDCDC" />
+        {/* Disconnected cross */}
+        <path
+          d="M114 128L126 140M126 128L114 140"
+          stroke="#FF6E20"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <path
+          d="M136 134H150"
+          stroke="#171717"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        {/* Floating status code pill */}
+        <rect
+          x="130"
+          y="36"
+          width="54"
+          height="26"
+          rx="13"
+          fill="#FF6E20"
+        />
+        <text
+          x="157"
+          y="53"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize="12"
+          fontWeight="700"
+          fontFamily="Inter, sans-serif"
+        >
+          {label}
+        </text>
+        {/* Alert bubble */}
+        <circle
+          cx="74"
+          cy="44"
+          r="17"
+          fill="#FFFFFF"
+          stroke="#FF6E20"
+          strokeWidth="2.5"
+        />
+        <path
+          d="M74 36V45.5"
+          stroke="#FF6E20"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+        <circle cx="74" cy="51.5" r="1.6" fill="#FF6E20" />
+      </svg>
+    );
+  }
+
+  if (variant === 'maintenance') {
+    const label = badgeText || '503';
+    return (
+      <svg
+        viewBox="0 0 220 200"
+        fill="none"
+        aria-hidden="true"
+        className="w-[176px] sm:w-[208px] h-auto shrink-0"
+      >
+        <circle cx="106" cy="104" r="76" fill="#FFEFE6" />
+        <ellipse cx="108" cy="166" rx="64" ry="8" fill="#F3D6C4" />
+        {/* Main dashboard/server card */}
+        <rect
+          x="44"
+          y="62"
+          width="128"
+          height="92"
+          rx="16"
+          fill="#FFFFFF"
+          stroke="#171717"
+          strokeWidth="2.5"
+        />
+        <path d="M44 84H172" stroke="#ECECEC" strokeWidth="2" />
+        <circle cx="60" cy="73" r="3" fill="#FF6E20" />
+        <circle cx="71" cy="73" r="3" fill="#DCDCDC" />
+        <circle cx="82" cy="73" r="3" fill="#DCDCDC" />
+        {/* Soft inner accent panel */}
+        <rect
+          x="62"
+          y="98"
+          width="92"
+          height="42"
+          rx="10"
+          fill="#FFF7F2"
+          stroke="#F3D6C4"
+          strokeWidth="1.5"
+        />
+        {/* Gear icon inside card */}
+        <circle
+          cx="108"
+          cy="119"
+          r="11"
+          fill="#FFFFFF"
+          stroke="#171717"
+          strokeWidth="2.5"
+        />
+        <circle cx="108" cy="119" r="4" fill="#FF6E20" />
+        <path
+          d="M108 103V107M108 131V135M92 119H96M120 119H124M96.7 107.7L99.5 110.5M116.5 127.5L119.3 130.3M119.3 107.7L116.5 110.5M99.5 127.5L96.7 130.3"
+          stroke="#171717"
+          strokeWidth="2.3"
+          strokeLinecap="round"
+        />
+        {/* Floating 503 tag */}
+        <rect
+          x="130"
+          y="36"
+          width="54"
+          height="26"
+          rx="13"
+          fill="#FF6E20"
+        />
+        <text
+          x="157"
+          y="53"
+          textAnchor="middle"
+          fill="#FFFFFF"
+          fontSize="12"
+          fontWeight="700"
+          fontFamily="Inter, sans-serif"
+        >
+          {label}
+        </text>
+        {/* Wrench bubble */}
+        <circle
+          cx="74"
+          cy="44"
+          r="17"
+          fill="#FFFFFF"
+          stroke="#FF6E20"
+          strokeWidth="2.5"
+        />
+        <path
+          d="M80 39.5a5 5 0 0 0-6.6 6.6l-4.2 4.2a1.8 1.8 0 0 0 2.5 2.5l4.2-4.2A5 5 0 0 0 82.5 42l-2.8 2.8-2.5-2.5L80 39.5Z"
+          stroke="#FF6E20"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
   return (
     <svg
       viewBox="0 0 220 200"
@@ -191,6 +388,7 @@ function KovaWordmark() {
 
 export function StatusScreen({
   variant,
+  badgeText,
   headline,
   reasons,
   embedded = false,
@@ -264,7 +462,7 @@ export function StatusScreen({
 
       <main className="flex-1 w-full flex items-center justify-center px-5 sm:px-8 py-12 sm:py-16">
         <div className="max-w-[820px] w-full mx-auto flex flex-col md:flex-row items-center md:items-start justify-center gap-8 md:gap-12">
-          <StatusIllustration variant={variant} />
+          <StatusIllustration variant={variant} badgeText={badgeText} />
 
           <div className="flex-1 min-w-0 text-center md:text-left">
             <h1 className="text-[24px] sm:text-[30px] font-bold tracking-[-0.02em] text-[#171717] leading-snug">
@@ -296,11 +494,12 @@ export function StatusScreen({
                   <button
                     key={action.label}
                     type="button"
+                    disabled={action.disabled}
                     onClick={action.onClick}
                     className={
                       action.variant === 'primary'
-                        ? 'h-[38px] px-5 rounded-full bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-medium transition-colors'
-                        : 'h-[38px] px-5 rounded-full bg-white border border-[#e5e5e5] hover:border-[#171717] text-[#171717] text-[13.5px] font-medium transition-colors'
+                        ? 'h-[38px] px-5 rounded-full bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13.5px] font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer'
+                        : 'h-[38px] px-5 rounded-full bg-white border border-[#e5e5e5] hover:border-[#171717] text-[#171717] text-[13.5px] font-medium transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer'
                     }
                   >
                     {action.label}

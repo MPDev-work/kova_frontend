@@ -29,6 +29,11 @@ import { ConfirmDeleteProvider } from './context/ConfirmDeleteContext';
 import { ClientDrawerProvider } from './context/ClientDrawerContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { RouteMetaSync } from './components/RouteMetaSync';
+import {
+  checkServerHealth,
+  registerServerStatusHandler,
+  type ServerOutageDetail,
+} from './services/api';
 import { getUserDashboardPath } from './utils/authRedirect';
 import { Layout } from './components/Layout';
 import {
@@ -140,6 +145,9 @@ const AboutPage = lazyPage(() =>
 );
 const NotFoundPage = lazyPage(() =>
   import('./pages/client/NotFoundPage').then((m) => m.NotFoundPage),
+);
+const ServerStatusPage = lazyPage(() =>
+  import('./pages/client/ServerStatusPage').then((m) => m.ServerStatusPage),
 );
 const PrivacyPolicyPage = lazyPage(() =>
   import('./components/PrivacyPolicyContent').then((m) => m.PrivacyPolicyPage),
@@ -605,6 +613,61 @@ function GlobalToast() {
   );
 }
 
+function ServerStatusGate({ children }: { children: ReactNode }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [outage, setOutage] = useState<ServerOutageDetail | null>(null);
+  const [retrying, setRetrying] = useState(false);
+
+  useEffect(() => {
+    return registerServerStatusHandler((detail) => {
+      setOutage(detail);
+    });
+  }, []);
+
+  const isStatusRoute =
+    location.pathname === '/maintenance' ||
+    location.pathname === '/server-error';
+
+  const handleRetry = async () => {
+    setRetrying(true);
+    try {
+      const res = await checkServerHealth();
+      if (res.ok) {
+        setOutage(null);
+        window.location.reload();
+      } else {
+        setOutage({
+          mode: res.mode ?? 'error',
+          statusCode: res.statusCode,
+          path: location.pathname,
+        });
+      }
+    } finally {
+      setRetrying(false);
+    }
+  };
+
+  if (outage && !isStatusRoute) {
+    return (
+      <Suspense fallback={<RouteLoadingFallback />}>
+        <ServerStatusPage
+          mode={outage.mode}
+          statusCode={outage.statusCode}
+          retrying={retrying}
+          onRetry={() => void handleRetry()}
+          onNavigate={(path) => {
+            setOutage(null);
+            navigate(path);
+          }}
+        />
+      </Suspense>
+    );
+  }
+
+  return <>{children}</>;
+}
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -614,8 +677,9 @@ export default function App() {
             <RouteMetaSync />
             <RoleNavigationGate />
             <ErrorBoundary scope="router">
-              <Suspense fallback={<RouteLoadingFallback />}>
-                <Routes>
+              <ServerStatusGate>
+                <Suspense fallback={<RouteLoadingFallback />}>
+                  <Routes>
                   <Route element={<Layout />}>
                     <Route path="/" element={<HomePage />} />
                     <Route path="/products" element={<CatalogPage />} />
@@ -864,9 +928,18 @@ export default function App() {
                       </RequireAuth>
                     }
                   />
+                  <Route
+                    path="/maintenance"
+                    element={<ServerStatusPage mode="maintenance" />}
+                  />
+                  <Route
+                    path="/server-error"
+                    element={<ServerStatusPage mode="error" />}
+                  />
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
               </Suspense>
+              </ServerStatusGate>
             </ErrorBoundary>
             <GlobalToast />
           </ClientDrawerProvider>

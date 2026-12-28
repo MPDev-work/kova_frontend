@@ -168,6 +168,79 @@ export function registerUnauthorizedHandler(
   };
 }
 
+export interface ServerOutageDetail {
+  mode: 'error' | 'maintenance';
+  statusCode: number;
+  path: string;
+}
+
+type ServerStatusHandler = (detail: ServerOutageDetail | null) => void;
+let serverStatusHandler: ServerStatusHandler | null = null;
+
+export function registerServerStatusHandler(
+  handler: ServerStatusHandler | null,
+): () => void {
+  serverStatusHandler = handler;
+  return () => {
+    if (serverStatusHandler === handler) {
+      serverStatusHandler = null;
+    }
+  };
+}
+
+function notifyServerStatusError(
+  status: number,
+  path: string,
+  method: string,
+  isNonJsonBody = false,
+): void {
+  if (status === 503) {
+    serverStatusHandler?.({ mode: 'maintenance', statusCode: 503, path });
+  } else if (status === 502 || status === 504) {
+    serverStatusHandler?.({ mode: 'error', statusCode: status, path });
+  } else if (status >= 500 && (method === 'GET' || isNonJsonBody)) {
+    serverStatusHandler?.({ mode: 'error', statusCode: status, path });
+  } else if (
+    status === 0 &&
+    (typeof navigator === 'undefined' || navigator.onLine !== false)
+  ) {
+    serverStatusHandler?.({ mode: 'error', statusCode: 0, path });
+  }
+}
+
+export async function checkServerHealth(): Promise<{
+  ok: boolean;
+  mode?: 'error' | 'maintenance';
+  statusCode: number;
+}> {
+  const controller = new AbortController();
+  const timerId =
+    typeof window !== 'undefined'
+      ? window.setTimeout(() => controller.abort(), 8000)
+      : undefined;
+  try {
+    const res = await fetch(`${API_BASE_URL}/categories`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+      signal: controller.signal,
+    });
+    if (res.status === 503) {
+      return { ok: false, mode: 'maintenance', statusCode: 503 };
+    }
+    if (res.status >= 500) {
+      return { ok: false, mode: 'error', statusCode: res.status };
+    }
+    return { ok: true, statusCode: res.status };
+  } catch {
+    return { ok: false, mode: 'error', statusCode: 0 };
+  } finally {
+    if (timerId !== undefined) {
+      window.clearTimeout(timerId);
+    }
+  }
+}
+
 const AUTH_PUBLIC_PATH_RE =
   /^\/auth\/(login(?:\/verify|\/resend)?|register|forgot-password|reset-password|google|facebook|logout)(?:[/?]|$)/;
 
@@ -438,6 +511,7 @@ export async function apiRequest<T>(
       if (callerSignal?.aborted || isAbortError(err)) {
         throw err;
       }
+      notifyServerStatusError(0, path, method, true);
       throw new ApiError(
         toFriendlyErrorMessage(err instanceof Error ? err.message : undefined, 0),
         0,
@@ -456,6 +530,9 @@ export async function apiRequest<T>(
     try {
       parsed = text ? (JSON.parse(text) as unknown) : {};
     } catch {
+      if (res.status >= 500) {
+        notifyServerStatusError(res.status, path, method, true);
+      }
       throw new ApiError(
         toFriendlyErrorMessage(undefined, res.status),
         res.status,
@@ -468,6 +545,9 @@ export async function apiRequest<T>(
     if (!res.ok || !isObj || json.success === false) {
       if (res.status === 401 && token && !AUTH_PUBLIC_PATH_RE.test(path)) {
         unauthorizedHandler?.({ path, status: res.status });
+      }
+      if (res.status >= 500) {
+        notifyServerStatusError(res.status, path, method, false);
       }
       const firstFieldError = json.errors
         ? Object.values(json.errors).flat()[0]
@@ -503,6 +583,8 @@ export async function apiRequest<T>(
       data: hasDataKey ? (json.data as T) : (parsed as T),
       message: json.message || '',
     };
+
+    serverStatusHandler?.(null);
 
     if (method !== 'GET' && method !== 'HEAD') {
       clearApiCache();
