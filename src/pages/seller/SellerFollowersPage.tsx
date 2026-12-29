@@ -201,17 +201,14 @@ export function SellerFollowersPage() {
             {
               label: 'Total Followers',
               value: String(stats.total_followers),
-              sub: 'All-time store followers',
             },
             {
               label: 'New (Last 30 Days)',
               value: String(stats.new_last_30_days),
-              sub: 'Joined in the past 30 days',
             },
             {
               label: 'Repeat Buyers',
               value: String(stats.ordering_followers),
-              sub: 'Followers who placed orders',
             },
             {
               label: 'Buyer Conversion',
@@ -219,7 +216,7 @@ export function SellerFollowersPage() {
               sub:
                 stats.total_followers > 0
                   ? `${stats.ordering_followers} of ${stats.total_followers} followers ordered`
-                  : 'Waiting for first follower',
+                  : undefined,
             },
           ]}
         />
@@ -248,11 +245,6 @@ export function SellerFollowersPage() {
           </span>
           <p className="text-[14.5px] font-semibold text-[#111111]">
             {debouncedSearch ? 'No matching followers' : 'No followers yet'}
-          </p>
-          <p className="text-[12.5px] text-[#767676] max-w-[380px]">
-            {debouncedSearch
-              ? 'Try searching with a different name, email, or phone number.'
-              : 'When customers click Follow on your store card or storefront, they will appear here.'}
           </p>
         </SellerCard>
       ) : (

@@ -362,37 +362,33 @@ export function SellerOverviewPage() {
           {
             label: 'Revenue',
             value: `$${f.gross_sales.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`,
-      sub: `Net $${f.net_earnings.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`,
-      tooltip: `Gross order revenue after $${f.platform_commission.toFixed(2)} platform fee`,
-    },
-    {
-      label: 'Orders',
-      value: String(o.total),
-      sub: `${o.completed} delivered · ${o.processing} processing`,
-      tooltip: `Orders recorded for ${user?.store?.name || 'your store'}`,
-    },
-    {
-      label: 'Products',
-      value: String(inv.total_products),
-      sub: `${publishedCount} published · ${outOfStockCount} out of stock`,
-      tooltip: 'Total SKUs in your store catalog',
-    },
-    {
-      label: 'Avg Order Value',
-      value: `$${avgOrder.toFixed(2)}`,
-      sub: `Lifetime $${lifetimeWithdrawable.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`,
-      tooltip: 'Average gross revenue per order in selected range',
-    },
-  ];
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`,
+            sub: `Net $${f.net_earnings.toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`,
+          },
+          {
+            label: 'Orders',
+            value: String(o.total),
+            sub: `${o.completed} delivered · ${o.processing} processing`,
+          },
+          {
+            label: 'Products',
+            value: String(inv.total_products),
+            sub: `${publishedCount} published · ${outOfStockCount} out of stock`,
+          },
+          {
+            label: 'Avg Order Value',
+            value: `$${avgOrder.toFixed(2)}`,
+            sub: `Lifetime $${lifetimeWithdrawable.toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`,
+          },
+        ];
 
   const recentOrders = data.recent_orders ?? [];
   const topProducts = data.top_products ?? [];
@@ -522,15 +518,9 @@ export function SellerOverviewPage() {
     <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#111111] tracking-[-0.02em] leading-tight truncate">
-              Welcome, {user?.name || user?.store?.name || 'Seller'} 👋
-            </h2>
-            <p className="text-[12.5px] text-[#71717A] leading-snug">
-              An overview of customer insights, sales performance, and revenue
-              analytics.
-            </p>
-          </div>
+          <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#111111] tracking-[-0.02em] leading-tight truncate">
+            Welcome, {user?.name || user?.store?.name || 'Seller'} 👋
+          </h2>
         }
         right={
           <>
@@ -569,7 +559,6 @@ export function SellerOverviewPage() {
                     })}`
               }
               subBadgeTone={refreshing ? 'orange' : 'green'}
-              subtitle={`Gross order revenue vs net earnings (${activePeriodLabel})`}
               points={trendPoints}
               emptyHint={`No settled sales recorded for ${activePeriodLabel.toLowerCase()}.`}
               className="flex-1"
@@ -579,7 +568,6 @@ export function SellerOverviewPage() {
               open={showCustomPicker}
               onClose={() => setShowCustomPicker(false)}
               title="Custom date range"
-              subtitle="Filter revenue, orders, and product performance by date"
               widthClass="max-w-[440px]"
               footer={
                 <SellerPrimaryButton onClick={handleApplyCustom}>
@@ -636,14 +624,9 @@ export function SellerOverviewPage() {
           <SellerTableFrame
             header={
               <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[#111111]">
-                    Recent orders
-                  </h2>
-                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                    Incoming customer orders · {activePeriodLabel}
-                  </p>
-                </div>
+                <h2 className="text-[15px] font-semibold text-[#111111]">
+                  Recent orders
+                </h2>
                 <Link
                   to="/seller/orders"
                   className="text-[12.5px] font-semibold text-[#ff6e20] hover:underline"
@@ -657,10 +640,6 @@ export function SellerOverviewPage() {
               <div className="py-10 px-4 text-center">
                 <p className="text-[13.5px] font-semibold text-[#111111]">
                   No orders in {activePeriodLabel.toLowerCase()}
-                </p>
-                <p className="text-[12px] text-[#767676] mt-1">
-                  Try widening your date range or switch to All to inspect older
-                  orders.
                 </p>
               </div>
             ) : (
@@ -721,14 +700,9 @@ export function SellerOverviewPage() {
             <SellerTableFrame
               header={
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-[15px] font-semibold text-[#111111]">
-                      Top-selling products
-                    </h2>
-                    <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                      Highest revenue items · {activePeriodLabel}
-                    </p>
-                  </div>
+                  <h2 className="text-[15px] font-semibold text-[#111111]">
+                    Top-selling products
+                  </h2>
                   <Link
                     to="/seller/products"
                     className="text-[12px] font-semibold text-[#ff6e20] hover:underline"
@@ -796,14 +770,9 @@ export function SellerOverviewPage() {
 
             <SellerCard padding="sm" className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2 px-0.5">
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[#111111]">
-                    Inventory alerts
-                  </h2>
-                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                    Immediate restock needed
-                  </p>
-                </div>
+                <h2 className="text-[15px] font-semibold text-[#111111]">
+                  Inventory alerts
+                </h2>
                 {inv.low_stock_count > 0 && (
                   <SellerStatusBadge
                     label={`${inv.low_stock_count} low stock`}
@@ -1277,25 +1246,18 @@ export function SellerProductsPage() {
       label: 'Total Products',
       value: String(counts.all),
       sub: `${counts.draft} draft · ${counts.archived} archived`,
-      tooltip: 'Total catalog products in your store',
     },
     {
       label: 'Published',
       value: String(counts.published),
-      sub: 'Live on storefront',
-      tooltip: 'Products currently published to buyers',
     },
     {
       label: 'Low Stock',
       value: String(counts.low_stock),
-      sub: '1–5 units remaining',
-      tooltip: 'Products at or below their low stock threshold (<= 5)',
     },
     {
       label: 'Out of Stock',
       value: String(counts.out_of_stock),
-      sub: '0 units available',
-      tooltip: 'Products with stock quantity equal to 0',
     },
   ];
 
@@ -1497,16 +1459,9 @@ export function SellerProductsPage() {
           {paged.length === 0 ? (
         <SellerCard className="py-12 text-center flex flex-col items-center gap-3">
           <FigmaIcon name="package" className="w-8 h-8 text-[#979797]" />
-          <div>
-            <p className="text-[14.5px] font-semibold text-[#111111]">
-              No products found
-            </p>
-            <p className="text-[12.5px] text-[#8a8a8a] mt-0.5">
-              {activeFilterCount > 0
-                ? 'Try adjusting your active filters or search query.'
-                : 'Add your first product to start selling on Kova.'}
-            </p>
-          </div>
+          <p className="text-[14.5px] font-semibold text-[#111111]">
+            No products found
+          </p>
           <SellerPrimaryButton onClick={openAddProductModal}>
             <FigmaIcon name="plus" className="w-3.5 h-3.5 shrink-0" />
             <span>Add New Product</span>
@@ -2307,15 +2262,9 @@ export function SellerProductsPage() {
                         {supportMediaUrls.length > 0 && (
                           <SellerCard padding="md" className="flex flex-col gap-[10px]">
                             <div className="flex items-center justify-between gap-2.5">
-                              <div>
-                                <h4 className="text-[15px] font-semibold text-[#111111]">
-                                  Support Media
-                                </h4>
-                                <p className="text-[12px] text-[#71717A] mt-0.5">
-                                  Supporting product images shown on your
-                                  product page.
-                                </p>
-                              </div>
+                              <h4 className="text-[15px] font-semibold text-[#111111]">
+                                Support Media
+                              </h4>
                               <span className="text-[11.5px] font-semibold text-[#8a8a8a] tabular-nums shrink-0">
                                 {supportMediaUrls.length} / 8
                               </span>
@@ -2459,16 +2408,9 @@ export function SellerProductsPage() {
                         </SellerCard>
 
                         <SellerCard padding="md" className="flex flex-col gap-[10px]">
-                          <div>
-                            <h4 className="text-[15px] font-semibold text-[#111111]">
-                              Inventory &amp; SKU
-                            </h4>
-                            <p className="text-[12px] text-[#71717A] mt-0.5">
-                              {activeVariants.length > 0
-                                ? `Total stock synced across ${activeVariants.filter((v) => v.is_active !== false).length} active variants.`
-                                : 'Single-SKU inventory and threshold overview.'}
-                            </p>
-                          </div>
+                          <h4 className="text-[15px] font-semibold text-[#111111]">
+                            Inventory &amp; SKU
+                          </h4>
                           <div className="flex flex-col gap-2 text-[12.5px]">
                             <div className="bg-[#f5f5f5] rounded-[10px] px-3 py-2.5">
                               <p className="text-[11px] text-[#8a8a8a]">
@@ -2825,25 +2767,19 @@ export function SellerInventoryPage() {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`,
-      tooltip: 'Total tracked SKUs across your catalog',
     },
     {
       label: 'In Stock',
       value: String(inStockProducts.length),
       sub: `${inStockUnits.toLocaleString('en-US')} units ready`,
-      tooltip: 'SKUs stocked above their low stock threshold',
     },
     {
       label: 'Low Stock',
       value: String(lowProducts.length),
-      sub: 'At or below threshold',
-      tooltip: 'SKUs running low that need restocking',
     },
     {
       label: 'Out of Stock',
       value: String(outProducts.length),
-      sub: 'Unavailable at checkout',
-      tooltip: 'SKUs with 0 available units',
     },
   ];
 
@@ -2942,18 +2878,11 @@ export function SellerInventoryPage() {
           >
             {(() => {
               const inventoryTableHeader = (
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[#111111]">
-                    {tab === 'history'
-                      ? 'Stock movement history'
-                      : 'Stock levels & SKU ledger'}
-                  </h2>
-                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                    {tab === 'history'
-                      ? 'Audit trail of restocks, deductions, and order fulfillments.'
-                      : 'Click Adjust on any product row to restock or deduct inventory on the right.'}
-                  </p>
-                </div>
+                <h2 className="text-[15px] font-semibold text-[#111111]">
+                  {tab === 'history'
+                    ? 'Stock movement history'
+                    : 'Stock levels & SKU ledger'}
+                </h2>
               );
 
               if (tab === 'history') {
@@ -3256,13 +3185,14 @@ export function SellerInventoryPage() {
 
             <label className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold text-[#111111]">
-                Quantity change (negative to deduct)
+                Quantity change
               </span>
               <input
                 type="number"
                 required
                 value={qtyChange}
                 onChange={(e) => setQtyChange(e.target.value)}
+                placeholder="e.g. 10 or -5"
                 className="h-[38px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] outline-none"
               />
               {selectedProduct && (

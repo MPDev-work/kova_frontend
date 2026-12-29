@@ -20,7 +20,6 @@ import { DashboardModal } from '../../components/DashboardPrimitives';
 import { FigmaIcon } from '../../components/FigmaIcon';
 import { SelectDropdown } from '../../components/SelectDropdown';
 import {
-  DashboardInfoTooltip,
   SellerCard,
   SellerStatusBadge,
   SellerToolbarButton,
@@ -1182,7 +1181,6 @@ export function SellerProductFormModal({
       open={open}
       onClose={handleCancelClose}
       title={isEdit ? 'Edit Product' : 'Add Product'}
-      subtitle="Create or update product details, specifications, variants, pricing, and media."
       fullscreen
       hideCloseButton
         headerActions={
@@ -1292,15 +1290,9 @@ export function SellerProductFormModal({
 
                 <SellerCard padding="md" className="flex flex-col gap-[10px]">
                   <div className="flex items-center justify-between gap-2.5">
-                    <div>
-                      <h2 className="text-[15px] font-semibold text-[#111111]">
-                        Support Media
-                      </h2>
-                      <p className="text-[12px] text-[#71717A] mt-0.5">
-                        Upload your supporting image of your product. Drag
-                        images to reorder.
-                      </p>
-                    </div>
+                    <h2 className="text-[15px] font-semibold text-[#111111]">
+                      Support Media
+                    </h2>
                     <span className="text-[11.5px] font-semibold text-[#8a8a8a] tabular-nums shrink-0">
                       {supportMedia.length} / 8
                     </span>
@@ -1427,7 +1419,7 @@ export function SellerProductFormModal({
                             ? 'Uploading images...'
                             : draggingImages
                               ? 'Drop images here'
-                              : 'Drag & drop or click to upload'}
+                              : 'Upload images'}
                         </span>
                         <span className="text-[11px] text-[#8a8a8a]">
                           PNG, JPG, WebP · Max 20MB
@@ -1593,14 +1585,9 @@ export function SellerProductFormModal({
                   <div className="border-t border-[#f1f1f1]" />
 
                   <div className="flex items-center justify-between gap-[10px]">
-                    <div>
-                      <p className="text-[12.5px] font-semibold text-[#111111]">
-                        Feature on storefront
-                      </p>
-                      <p className="text-[11px] text-[#8a8a8a] leading-snug mt-0.5">
-                        Highlight in your store&apos;s featured section.
-                      </p>
-                    </div>
+                    <p className="text-[12.5px] font-semibold text-[#111111]">
+                      Feature on storefront
+                    </p>
                     <ToggleSwitch
                       checked={isFeatured}
                       onChange={setIsFeatured}
@@ -1609,14 +1596,9 @@ export function SellerProductFormModal({
                   </div>
 
                   <div className="flex items-center justify-between gap-[10px]">
-                    <div>
-                      <p className="text-[12.5px] font-semibold text-[#111111]">
-                        Free shipping
-                      </p>
-                      <p className="text-[11px] text-[#8a8a8a] leading-snug mt-0.5">
-                        Offer free delivery regardless of order amount.
-                      </p>
-                    </div>
+                    <p className="text-[12.5px] font-semibold text-[#111111]">
+                      Free shipping
+                    </p>
                     <ToggleSwitch
                       checked={freeShipping}
                       onChange={setFreeShipping}
@@ -1626,18 +1608,11 @@ export function SellerProductFormModal({
                 </SellerCard>
 
                 <SellerCard padding="md" className="flex flex-col gap-[10px]">
-                  <div>
-                    <h2 className="text-[15px] font-semibold text-[#111111]">
-                      {hasVariants
-                        ? 'Inventory & SKU'
-                        : 'Pricing, Inventory & SKU'}
-                    </h2>
-                    <p className="text-[12px] text-[#71717A] mt-0.5">
-                      {hasVariants
-                        ? 'Price and total stock sync automatically from your active variants.'
-                        : 'Set regular pricing, optional promo discount, stock count, and SKU.'}
-                    </p>
-                  </div>
+                  <h2 className="text-[15px] font-semibold text-[#111111]">
+                    {hasVariants
+                      ? 'Inventory & SKU'
+                      : 'Pricing, Inventory & SKU'}
+                  </h2>
 
                   {!hasVariants ? (
                     <div className="flex flex-col gap-[10px]">
@@ -1706,12 +1681,8 @@ export function SellerProductFormModal({
                         </label>
 
                         <label className="flex flex-col gap-1.5">
-                          <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#71717A] w-fit">
-                            <span>Low stock threshold</span>
-                            <DashboardInfoTooltip
-                              content="Alerts when stock drops to or below this count"
-                              label="Low stock threshold"
-                            />
+                          <span className="text-[12.5px] font-medium text-[#71717A]">
+                            Low stock threshold
                           </span>
                           <input
                             type="number"
@@ -1733,7 +1704,7 @@ export function SellerProductFormModal({
                           type="text"
                           value={sku}
                           onChange={(e) => setSku(e.target.value)}
-                          placeholder="Auto-generated if left blank"
+                          placeholder="Auto"
                           className="h-[38px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] font-mono outline-none"
                         />
                       </label>
@@ -1748,7 +1719,7 @@ export function SellerProductFormModal({
                           type="text"
                           value={sku}
                           onChange={(e) => setSku(e.target.value)}
-                          placeholder="Auto-generated if left blank"
+                          placeholder="Auto"
                           className="h-[38px] border border-[#E6E6E8] focus:border-[#ff6e20] rounded-[10px] px-3 text-[13px] font-mono outline-none"
                         />
                       </label>
@@ -1764,12 +1735,8 @@ export function SellerProductFormModal({
                       </div>
 
                       <label className="flex flex-col gap-1.5">
-                        <span className="inline-flex items-center gap-1 text-[12.5px] font-medium text-[#71717A] w-fit">
-                          <span>Low stock threshold</span>
-                          <DashboardInfoTooltip
-                            content="Alerts when stock drops to or below this count"
-                            label="Low stock threshold"
-                          />
+                        <span className="text-[12.5px] font-medium text-[#71717A]">
+                          Low stock threshold
                         </span>
                         <input
                           type="number"

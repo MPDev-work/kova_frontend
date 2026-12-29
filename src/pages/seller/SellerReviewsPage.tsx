@@ -252,7 +252,6 @@ export function SellerReviewsPage() {
             {
               label: 'Total Reviews',
               value: String(stats.total_reviews),
-              sub: 'Published customer feedback',
             },
             {
               label: 'Average Rating',
@@ -263,7 +262,7 @@ export function SellerReviewsPage() {
               sub:
                 stats.total_reviews > 0
                   ? `Across ${stats.total_reviews} review${stats.total_reviews === 1 ? '' : 's'}`
-                  : 'Waiting for first review',
+                  : undefined,
             },
             {
               label: '5-Star Reviews',
@@ -302,11 +301,6 @@ export function SellerReviewsPage() {
           </span>
           <p className="text-[14.5px] font-semibold text-[#111111]">
             No customer reviews found
-          </p>
-          <p className="text-[12.5px] text-[#767676] max-w-[400px]">
-            {ratingFilter || search.trim()
-              ? 'Try clearing your rating filter or search term.'
-              : 'Reviews submitted by customers on completed orders will appear here automatically.'}
           </p>
         </SellerCard>
       ) : (

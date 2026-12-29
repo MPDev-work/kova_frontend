@@ -1,13 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  KeyRound,
-  ShieldAlert,
-  UserRound,
-} from 'lucide-react';
+import { Clock, KeyRound, ShieldAlert, UserRound } from 'lucide-react';
 import { useStore, type LoginChallenge } from '../../context/StoreContext';
 import { ApiError, authApi, toFriendlyErrorMessage } from '../../services/api';
 import { getUserDashboardPath } from '../../utils/authRedirect';
@@ -18,35 +11,131 @@ import {
   useShakeAnimation,
 } from '../../components/PasswordInput';
 import authHeroImg from '../../assets/banners/kova-auth-hero.jpg';
+import authHeroImg2 from '../../assets/banners/kova-auth-hero-2.jpg';
+import authHeroImg3 from '../../assets/banners/kova-auth-hero-3.jpg';
 
-function AuthStaticHeroPanel() {
+const AUTH_HERO_SLIDES = [
+  {
+    image: authHeroImg,
+    alt: 'KOVA Curated Flagship Collection',
+    title: 'Curated Style,\nFlagship Tech.',
+    subtitle:
+      'Discover authentic collections from official brand stores, crafted for effortless everyday shopping.',
+  },
+  {
+    image: authHeroImg2,
+    alt: 'KOVA Official Verified Stores',
+    title: 'Official Stores,\nVerified Quality.',
+    subtitle:
+      'Shop directly from trusted local and international brands with protected checkout on every order.',
+  },
+  {
+    image: authHeroImg3,
+    alt: 'KOVA Instant KHQR Checkout and Delivery',
+    title: 'Instant KHQR,\nFast Delivery.',
+    subtitle:
+      'Pay seamlessly with Bakong KHQR and track your orders straight to your doorstep nationwide.',
+  },
+] as const;
+
+function AuthHeroPanel() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (paused || typeof window === 'undefined') return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % AUTH_HERO_SLIDES.length);
+    }, 6000);
+    return () => window.clearInterval(timer);
+  }, [paused]);
+
   return (
-    <aside className="hidden lg:flex sticky top-0 w-full h-screen overflow-hidden rounded-r-[60px] bg-[#ff6e20] text-white p-10 xl:p-14 pr-14 xl:pr-20 flex-col justify-center select-none">
-      <img
-        src={authHeroImg}
-        alt="KOVA Curated Flagship Collection"
-        className="absolute inset-0 w-full h-full object-cover object-center"
+    <aside
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      className="hidden lg:flex sticky top-0 w-full h-screen overflow-hidden bg-[#1a110d] text-white p-10 xl:p-14 flex-col justify-between select-none"
+    >
+      {AUTH_HERO_SLIDES.map((slide, idx) => (
+        <img
+          key={slide.title}
+          src={slide.image}
+          alt={slide.alt}
+          loading={idx === 0 ? 'eager' : 'lazy'}
+          aria-hidden={idx !== activeIndex}
+          className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ease-out ${
+            idx === activeIndex ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
+        />
+      ))}
+
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-transparent pointer-events-none"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/35 pointer-events-none"
+        className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent pointer-events-none"
       />
 
-      <div className="relative z-10 flex flex-col gap-7 max-w-[460px]">
-        <div className="flex items-center justify-between gap-3">
-          <Link to="/" className="inline-flex items-center">
-            <KovaLogo className="h-7 w-auto brightness-0 invert" />
-          </Link>
+      <div className="relative z-10">
+        <Link
+          to="/"
+          className="inline-flex items-center hover:opacity-90 transition-opacity"
+        >
+          <KovaLogo className="h-7 w-auto brightness-0 invert drop-shadow-[0_2px_10px_rgba(0,0,0,0.22)]" />
+        </Link>
+      </div>
+
+      <div className="relative z-10 flex flex-col gap-5 max-w-[420px]">
+        <div className="grid">
+          {AUTH_HERO_SLIDES.map((slide, idx) => {
+            const active = idx === activeIndex;
+            return (
+              <div
+                key={slide.title}
+                aria-hidden={!active}
+                className={`col-start-1 row-start-1 flex flex-col gap-3 transition-[opacity,transform] duration-500 ease-[var(--ease-smooth-out)] ${
+                  active
+                    ? 'opacity-100 translate-y-0'
+                    : 'opacity-0 translate-y-2 pointer-events-none'
+                }`}
+              >
+                <h2 className="text-[40px] xl:text-[46px] font-bold leading-[1.06] tracking-[-0.025em] whitespace-pre-line drop-shadow-[0_2px_16px_rgba(0,0,0,0.3)]">
+                  {slide.title}
+                </h2>
+                <p className="text-[14.5px] xl:text-[15px] text-white/85 leading-[1.55] max-w-[350px] drop-shadow-[0_1px_8px_rgba(0,0,0,0.28)]">
+                  {slide.subtitle}
+                </p>
+              </div>
+            );
+          })}
         </div>
 
-        <div className="flex flex-col gap-3">
-          <h2 className="text-[38px] xl:text-[44px] font-bold leading-[1.08] tracking-[-0.025em] drop-shadow-[0_2px_12px_rgba(0,0,0,0.18)]">
-            Curated style, flagship tech.
-          </h2>
-          <p className="text-[14.5px] text-white/90 leading-relaxed max-w-[380px] drop-shadow-[0_1px_6px_rgba(0,0,0,0.2)]">
-            Discover authentic collections from official brand stores, crafted
-            for effortless everyday shopping.
-          </p>
+        <div
+          role="tablist"
+          aria-label="Featured highlights"
+          className="flex items-center gap-2 pt-1"
+        >
+          {AUTH_HERO_SLIDES.map((slide, idx) => {
+            const active = idx === activeIndex;
+            return (
+              <button
+                key={slide.title}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={`Slide ${idx + 1}: ${slide.title.replace('\n', ' ')}`}
+                onClick={() => setActiveIndex(idx)}
+                className={`h-[5px] rounded-full transition-all duration-300 cursor-pointer ${
+                  active
+                    ? 'w-8 bg-white'
+                    : 'w-[5px] bg-white/40 hover:bg-white/75'
+                }`}
+              />
+            );
+          })}
         </div>
       </div>
     </aside>
@@ -59,13 +148,6 @@ interface LoginLockoutState {
   maxAttempts: number;
   totalSeconds: number;
   lockedUntilMs: number;
-}
-
-interface LoginAttemptFeedback {
-  used: number;
-  remaining: number;
-  max: number;
-  lockoutSeconds: number;
 }
 
 const LOGIN_LOCKOUT_STORAGE_KEY = 'kova_login_lockout';
@@ -153,9 +235,6 @@ export function LoginPage() {
     initialLockout,
   );
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const [attemptFeedback, setAttemptFeedback] =
-    useState<LoginAttemptFeedback | null>(null);
-  const [unlockedNotice, setUnlockedNotice] = useState(false);
 
   const [challenge, setChallenge] = useState<LoginChallenge | null>(null);
   const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
@@ -164,6 +243,7 @@ export function LoginPage() {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [resending, setResending] = useState(false);
   const digitRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const verifyingOtpRef = useRef(false);
   const identifierShaking = useShakeAnimation(
     Boolean(identifierError || credentialError),
     loginShakeKey,
@@ -185,8 +265,6 @@ export function LoginPage() {
         setLockout(null);
         setPassword('');
         setCredentialError(null);
-        setAttemptFeedback(null);
-        setUnlockedNotice(true);
       }
     }, 1000);
     return () => window.clearInterval(timer);
@@ -216,7 +294,6 @@ export function LoginPage() {
     setCredentialError(null);
     setIdentifierError(null);
     setPasswordError(null);
-    setUnlockedNotice(false);
 
     const trimmedIdentifier = identifier.trim();
     let hasError = false;
@@ -238,8 +315,6 @@ export function LoginPage() {
       const result = await login(trimmedIdentifier, password);
       writeStoredLockout(null);
       setLockout(null);
-      setAttemptFeedback(null);
-      setUnlockedNotice(false);
       if (result.requires_verification) {
         setChallenge(result);
         setDigits(['', '', '', '', '', '']);
@@ -275,8 +350,6 @@ export function LoginPage() {
         writeStoredLockout(nextLockout);
         setNowMs(now);
         setLockout(nextLockout);
-        setAttemptFeedback(null);
-        setUnlockedNotice(false);
         setPassword('');
         setCredentialError(null);
         setError(null);
@@ -291,26 +364,6 @@ export function LoginPage() {
           : 'Something went wrong. Please try again.';
       if (isFieldAuthError) {
         setCredentialError(msg);
-        if (
-          typeof err.data?.attempts_remaining === 'number' &&
-          typeof err.data?.max_attempts === 'number'
-        ) {
-          setAttemptFeedback({
-            used:
-              typeof err.data?.attempts_used === 'number'
-                ? err.data.attempts_used
-                : Math.max(
-                    1,
-                    err.data.max_attempts - err.data.attempts_remaining,
-                  ),
-            remaining: err.data.attempts_remaining,
-            max: err.data.max_attempts,
-            lockoutSeconds:
-              typeof err.data?.lockout_seconds === 'number'
-                ? err.data.lockout_seconds
-                : 300,
-          });
-        }
         setLoginShakeKey((k) => k + 1);
       } else {
         setError(msg);
@@ -324,8 +377,6 @@ export function LoginPage() {
   const handleSwitchAccountFromLockout = () => {
     writeStoredLockout(null);
     setLockout(null);
-    setAttemptFeedback(null);
-    setUnlockedNotice(false);
     setCredentialError(null);
     setError(null);
     setIdentifier('');
@@ -334,21 +385,21 @@ export function LoginPage() {
 
   const otpCode = digits.join('');
 
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!challenge) return;
-    if (!/^\d{6}$/.test(otpCode)) {
+  const submitOtpCode = async (code: string) => {
+    if (!challenge || verifyingOtpRef.current) return;
+    if (!/^\d{6}$/.test(code)) {
       setOtpError('Please enter all 6 digits of your verification code.');
       setOtpShakeKey((k) => k + 1);
       return;
     }
+    verifyingOtpRef.current = true;
     setError(null);
     setOtpError(null);
     setSubmitting(true);
     try {
       const signedInUser = await verifyLoginOtp(
         challenge.challenge_token,
-        otpCode,
+        code,
       );
       navigate(getUserDashboardPath(signedInUser) ?? '/', { replace: true });
     } catch (err) {
@@ -359,8 +410,14 @@ export function LoginPage() {
       setOtpError(msg);
       setOtpShakeKey((k) => k + 1);
     } finally {
+      verifyingOtpRef.current = false;
       setSubmitting(false);
     }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitOtpCode(otpCode);
   };
 
   const handleResend = async (nextChannel?: 'email' | 'phone') => {
@@ -392,6 +449,7 @@ export function LoginPage() {
   };
 
   const handleDigitChange = (idx: number, raw: string) => {
+    if (verifyingOtpRef.current) return;
     if (otpError) setOtpError(null);
     const clean = raw.replace(/\D/g, '');
     if (clean.length > 1) {
@@ -402,6 +460,10 @@ export function LoginPage() {
       setDigits(next);
       const focusIdx = Math.min(clean.length, 5);
       digitRefs.current[focusIdx]?.focus();
+      const nextCode = next.join('');
+      if (/^\d{6}$/.test(nextCode)) {
+        void submitOtpCode(nextCode);
+      }
       return;
     }
     const next = [...digits];
@@ -409,6 +471,10 @@ export function LoginPage() {
     setDigits(next);
     if (clean && idx < 5) {
       digitRefs.current[idx + 1]?.focus();
+    }
+    const nextCode = next.join('');
+    if (clean && /^\d{6}$/.test(nextCode)) {
+      void submitOtpCode(nextCode);
     }
   };
 
@@ -431,12 +497,14 @@ export function LoginPage() {
   };
 
   const handleDigitPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    if (verifyingOtpRef.current) return;
     const pasted = e.clipboardData
       .getData('text')
       .replace(/\D/g, '')
       .slice(0, 6);
     if (!pasted) return;
     e.preventDefault();
+    if (otpError) setOtpError(null);
     const next = ['', '', '', '', '', ''];
     for (let i = 0; i < pasted.length; i += 1) {
       next[i] = pasted[i];
@@ -444,6 +512,9 @@ export function LoginPage() {
     setDigits(next);
     const focusIdx = Math.min(pasted.length, 5);
     digitRefs.current[focusIdx]?.focus();
+    if (pasted.length === 6) {
+      void submitOtpCode(pasted);
+    }
   };
 
   const markOAuthPending = (provider: 'google' | 'facebook') => {
@@ -474,7 +545,7 @@ export function LoginPage() {
 
   return (
     <div className="h-screen w-full bg-white grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
-      <AuthStaticHeroPanel />
+      <AuthHeroPanel />
 
       <div className="h-full overflow-y-auto flex justify-center px-5 sm:px-10 lg:px-14 xl:px-20 py-8 sm:py-12">
         {challenge ? (
@@ -697,21 +768,6 @@ export function LoginPage() {
               </p>
             </div>
 
-            {unlockedNotice && (
-              <div className="bg-[#edf9f0] border border-[#22a447]/25 text-[#177833] px-4 py-3 text-[13px] font-medium rounded-[14px] flex items-center gap-2.5">
-                <CheckCircle2
-                  size={16}
-                  strokeWidth={1}
-                  absoluteStrokeWidth
-                  className="shrink-0"
-                />
-                <span>
-                  Sign-in is available again. You can try entering your password
-                  now.
-                </span>
-              </div>
-            )}
-
             {error && (
               <div className="bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px]">
                 {error}
@@ -799,8 +855,6 @@ export function LoginPage() {
                     setIdentifier(e.target.value);
                     if (identifierError) setIdentifierError(null);
                     if (credentialError) setCredentialError(null);
-                    if (attemptFeedback) setAttemptFeedback(null);
-                    if (unlockedNotice) setUnlockedNotice(false);
                   }}
                   placeholder="you@example.com or 012 345 678"
                   className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
@@ -826,51 +880,6 @@ export function LoginPage() {
                 shakeKey={loginShakeKey}
                 inputClassName="text-[14px]"
               />
-
-              {attemptFeedback &&
-                attemptFeedback.remaining > 0 &&
-                attemptFeedback.remaining <= 3 && (
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center gap-1.5">
-                      {Array.from({ length: attemptFeedback.max }).map(
-                        (_, idx) => {
-                          const isUsed = idx < attemptFeedback.used;
-                          return (
-                            <span
-                              key={idx}
-                              className={`h-1 flex-1 rounded-full transition-colors ${
-                                isUsed
-                                  ? attemptFeedback.remaining === 1
-                                    ? 'bg-[#e5322d]'
-                                    : 'bg-[#ff6e20]'
-                                  : 'bg-[#ececec]'
-                              }`}
-                            />
-                          );
-                        },
-                      )}
-                    </div>
-                    <p
-                      className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${
-                        attemptFeedback.remaining === 1
-                          ? 'text-[#e5322d]'
-                          : 'text-[#767676]'
-                      }`}
-                    >
-                      <AlertCircle
-                        size={14}
-                        strokeWidth={1}
-                        absoluteStrokeWidth
-                        className="shrink-0"
-                      />
-                      <span>
-                        {attemptFeedback.remaining === 1
-                          ? `Last try before a ${Math.ceil(attemptFeedback.lockoutSeconds / 60)}-minute sign-in pause.`
-                          : `${attemptFeedback.remaining} tries left before a temporary sign-in pause.`}
-                      </span>
-                    </p>
-                  </div>
-                )}
 
               <div className="flex items-center justify-end text-[13px]">
                 <Link
@@ -999,7 +1008,7 @@ export function RegisterPage() {
 
   return (
     <div className="h-screen w-full bg-white grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
-      <AuthStaticHeroPanel />
+      <AuthHeroPanel />
 
       <div className="h-full overflow-y-auto flex justify-center px-5 sm:px-10 lg:px-14 xl:px-20 py-8 sm:py-12">
         <div className="flex flex-col gap-5 w-full max-w-[430px] my-auto">

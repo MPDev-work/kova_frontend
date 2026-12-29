@@ -366,10 +366,6 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
       <h3 className="text-[17px] font-semibold text-black">
         No notifications yet
       </h3>
-      <p className="text-[13px] text-[#767676] max-w-[300px]">
-        New orders, customer messages, seller replies, and support alerts will
-        appear here in real time.
-      </p>
     </div>
   );
 

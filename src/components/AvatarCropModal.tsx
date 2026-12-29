@@ -317,10 +317,12 @@ function AvatarCropModalDialog({
             >
               Adjust profile photo
             </h2>
-            <p className="text-[12px] text-[#8a8a8a] mt-0.5 inline-flex items-center gap-1">
-              <FigmaIcon name="move" className="w-3 h-3 shrink-0" />
-              <span>Drag to reposition</span>
-            </p>
+            {!isSeller && (
+              <p className="text-[12px] text-[#8a8a8a] mt-0.5 inline-flex items-center gap-1">
+                <FigmaIcon name="move" className="w-3 h-3 shrink-0" />
+                <span>Drag to reposition</span>
+              </p>
+            )}
           </div>
           <button
             type="button"

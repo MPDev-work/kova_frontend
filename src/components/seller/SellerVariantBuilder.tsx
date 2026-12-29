@@ -701,10 +701,7 @@ export function SellerVariantBuilder({
 
           {!enabled ? (
             <p className="text-[12.5px] text-[#71717A]">
-              Click{' '}
-              <span className="font-semibold text-[#ff6e20]">+ Add option</span>{' '}
-              to add options like Color, Size, RAM, or Storage with individual
-              prices, photos, and stock.
+              No variants added yet.
             </p>
           ) : (
             <div className="flex flex-col gap-2">
@@ -836,7 +833,7 @@ export function SellerVariantBuilder({
                           );
                         }
                       }}
-                      placeholder="Type value & press Enter..."
+                      placeholder="Add value"
                       className="kova-inline-input flex-1 min-w-[120px] bg-transparent border-0 text-[12.5px] outline-none"
                     />
                   </div>

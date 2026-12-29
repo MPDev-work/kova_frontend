@@ -536,7 +536,6 @@ export function DashboardAccountSettingsPage({
               value: user.created_at
                 ? formatShortDate(user.created_at)
                 : 'Active',
-              sub: 'Account status',
             },
           ]}
         />
@@ -644,11 +643,7 @@ export function DashboardAccountSettingsPage({
                       </label>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#EFEFEF]">
-                      <p className="text-[11.5px] text-[#71717A]">
-                        Use verified change controls below to update your email
-                        or phone number.
-                      </p>
+                    <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#EFEFEF]">
                       <button
                         type="submit"
                         disabled={!isProfileDirty || savingProfile}
@@ -679,16 +674,9 @@ export function DashboardAccountSettingsPage({
                 />
 
                 <SellerCard padding="md" className="flex flex-col gap-3.5">
-                  <div>
-                    <h2 className="text-[15px] font-semibold text-[#111111]">
-                      Change email or phone number
-                    </h2>
-                    <p className="text-[12px] text-[#71717A] mt-0.5">
-                      {user.email
-                        ? `Updating your login email sends a 6-digit code to your current email (${user.email}); updating your phone verifies the new number first.`
-                        : 'Add or update your verified email address and phone number.'}
-                    </p>
-                  </div>
+                  <h2 className="text-[15px] font-semibold text-[#111111]">
+                    Change email or phone number
+                  </h2>
 
                   <div className="bg-[#FAFAFB] border border-[#EAEAEA] rounded-[10px] p-3.5 flex flex-col gap-3">
                     <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -870,14 +858,9 @@ export function DashboardAccountSettingsPage({
                         <span className="w-9 h-9 rounded-[10px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
                           <FigmaIcon name="key" className="w-4 h-4" />
                         </span>
-                        <div className="min-w-0">
-                          <h2 className="text-[15px] font-semibold text-[#111111]">
-                            Change password
-                          </h2>
-                          <p className="text-[12px] text-[#71717A] mt-0.5">
-                            Keep your account secure with a strong password
-                          </p>
-                        </div>
+                        <h2 className="text-[15px] font-semibold text-[#111111] truncate">
+                          Change password
+                        </h2>
                       </div>
 
                       <SellerToolbarButton
@@ -991,16 +974,9 @@ export function DashboardAccountSettingsPage({
 
                 {!isAdminWorkspace && (
                   <SellerCard padding="md" className="flex flex-col gap-3.5">
-                    <div>
-                      <h2 className="text-[15px] font-semibold text-[#111111]">
-                        Account deactivation &amp; deletion
-                      </h2>
-                    <p className="text-[12px] text-[#71717A] mt-0.5">
-                      Both actions require 6-digit OTP verification. Deleted
-                      accounts remain recoverable for 30 days before permanent
-                      removal.
-                    </p>
-                  </div>
+                    <h2 className="text-[15px] font-semibold text-[#111111]">
+                      Account deactivation &amp; deletion
+                    </h2>
 
                   <div className="bg-[#FAFAFB] border border-[#EAEAEA] rounded-[10px] p-3.5 flex flex-col gap-3">
                     <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -1284,29 +1260,10 @@ export function DashboardAccountSettingsPage({
               </dl>
             </SellerCard>
 
-            {isAdminWorkspace && (
-              <SellerCard padding="md" className="flex items-start gap-2.5">
-                <FigmaIcon
-                  name="alert-triangle"
-                  className="w-4 h-4 text-[#ff6e20] shrink-0 mt-0.5"
-                />
-                <p className="text-[12px] text-[#71717A] leading-relaxed">
-                  Root Administrator accounts are isolated from customer pages
-                  and protected against self-deletion to prevent platform
-                  lockout.
-                </p>
-              </SellerCard>
-            )}
-
             <SellerCard padding="md" className="flex flex-col gap-3">
               <h2 className="text-[14.5px] font-semibold text-[#111111]">
                 Session
               </h2>
-              <p className="text-[12px] text-[#71717A] leading-relaxed">
-                Sign out of your{' '}
-                {isAdminWorkspace ? 'Root Admin' : 'Seller Center'} session on
-                this device.
-              </p>
               <button
                 type="button"
                 onClick={() => void signOut().then(() => navigate('/login'))}

@@ -442,36 +442,26 @@ export function AdminShippingPage() {
               {
                 label: 'Active Methods',
                 value: String(stats.active_methods),
-                sub: 'Shown at buyer checkout',
               },
               {
                 label: 'Pending Dispatch',
                 value: String(stats.pending_dispatch),
-                sub: 'Orders waiting to ship',
               },
               {
                 label: 'In Transit',
                 value: String(stats.in_transit),
-                sub: 'Phnom Penh & provinces',
               },
               {
                 label: 'Delivered',
                 value: String(stats.delivered),
-                sub: 'Completed deliveries',
               },
             ]}
           />
 
           <div className="flex flex-col gap-2.5">
-            <div>
-              <h2 className="text-[14.5px] font-semibold text-black">
-                Configured delivery methods
-              </h2>
-              <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                Global Cambodia shipping options managed by Root Admin and
-                available to buyers across all Kova stores at checkout
-              </p>
-            </div>
+            <h2 className="text-[14.5px] font-semibold text-black">
+              Delivery methods
+            </h2>
 
             {methods.length === 0 ? (
               <SellerCard className="py-10 text-center flex flex-col items-center gap-3">
@@ -574,15 +564,9 @@ export function AdminShippingPage() {
 
           <div className="flex flex-col gap-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div>
-                <h2 className="text-[14.5px] font-semibold text-black">
-                  Active shipments
-                </h2>
-                <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                  Live fulfillment and courier tracking across all official
-                  stores
-                </p>
-              </div>
+              <h2 className="text-[14.5px] font-semibold text-black">
+                Active shipments
+              </h2>
 
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
                 <SelectDropdown
@@ -691,7 +675,6 @@ export function AdminShippingPage() {
         title={
           editing ? `Edit shipping · ${editing.name}` : 'Add shipping method'
         }
-        subtitle="Configure platform-wide delivery options shown to buyers at checkout."
         footer={
           <SellerPrimaryButton
             type="submit"
@@ -812,9 +795,7 @@ export function AdminShippingPage() {
               onChange={(e) => setIsActive(e.target.checked)}
               className="w-4 h-4 accent-[#ff6e20]"
             />
-            <span className="text-[13px] font-medium text-black">
-              Active (visible at buyer checkout)
-            </span>
+            <span className="text-[13px] font-medium text-black">Active</span>
           </label>
         </form>
       </SlideOverDrawer>

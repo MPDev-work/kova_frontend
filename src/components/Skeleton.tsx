@@ -1113,7 +1113,7 @@ export function AuthPageSkeleton() {
       aria-hidden="true"
       className="h-screen w-full bg-white grid grid-cols-1 lg:grid-cols-2 overflow-hidden"
     >
-      <Skeleton className="hidden lg:block w-full h-screen rounded-none rounded-r-[60px]" />
+      <Skeleton className="hidden lg:block w-full h-screen rounded-none" />
       <div className="h-full flex justify-center px-5 sm:px-10 lg:px-14 xl:px-20 py-8 sm:py-12">
         <div className="flex flex-col gap-5 w-full max-w-[430px] my-auto">
           <div className="flex flex-col items-center gap-2">

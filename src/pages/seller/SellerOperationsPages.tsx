@@ -570,12 +570,10 @@ export function SellerOrdersPage() {
               {
                 label: 'Total Orders',
                 value: String(counts.all),
-                sub: 'All recorded orders',
               },
               {
                 label: 'Pending',
                 value: String(counts.pending),
-                sub: 'Awaiting seller confirmation',
               },
               {
                 label: 'Processing / Shipped',
@@ -585,7 +583,6 @@ export function SellerOrdersPage() {
               {
                 label: 'Completed',
                 value: String(counts.delivered + counts.completed),
-                sub: 'Delivered & completed',
               },
             ]}
           />
@@ -1499,35 +1496,26 @@ function SellerShippingPanel({
               {
                 label: 'Active Methods',
                 value: String(methods.filter((m) => m.is_active).length),
-                sub: 'Shown at buyer checkout',
               },
               {
                 label: 'Pending Dispatch',
                 value: String(pendingShip),
-                sub: 'Orders waiting to ship',
               },
               {
                 label: 'In Transit',
                 value: String(inTransit),
-                sub: 'Phnom Penh & provinces',
               },
               {
                 label: 'Delivered',
                 value: String(delivered),
-                sub: 'Completed deliveries',
               },
             ]}
           />
 
           <div className="flex flex-col gap-2.5">
-            <div>
-              <h2 className="text-[14.5px] font-semibold text-black">
-                Configured delivery methods
-              </h2>
-              <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                Active Cambodia shipping options available to buyers at checkout
-              </p>
-            </div>
+            <h2 className="text-[14.5px] font-semibold text-black">
+              Delivery methods
+            </h2>
 
             {methods.length === 0 ? (
               <SellerCard className="py-10 text-center flex flex-col items-center gap-3">
@@ -1630,7 +1618,7 @@ function SellerShippingPanel({
             {activeShipments.length === 0 ? (
               <SellerCard className="py-10 text-center">
                 <p className="text-[13px] text-[#767676]">
-                  No active shipments yet. Dispatched orders will appear here.
+                  No active shipments.
                 </p>
               </SellerCard>
             ) : (
@@ -1694,7 +1682,6 @@ function SellerShippingPanel({
         title={
           editing ? `Edit shipping · ${editing.name}` : 'Add shipping method'
         }
-        subtitle="Set delivery cost and free-shipping threshold for Cambodia buyers."
         footer={
           <SellerPrimaryButton
             type="submit"
@@ -2308,17 +2295,14 @@ export function SellerPromotionsPage() {
               {
                 label: 'Total Redemptions',
                 value: String(totalUses),
-                sub: 'Applied by buyers at checkout',
               },
               {
                 label: 'Percentage Vouchers',
                 value: String(percentageCount),
-                sub: 'Percent-off campaigns',
               },
               {
                 label: 'Fixed Price Vouchers',
                 value: String(fixedCount),
-                sub: 'Flat USD savings',
               },
             ]}
           />
@@ -2490,11 +2474,6 @@ export function SellerPromotionsPage() {
         title={
           editingPromo ? 'Edit discount voucher' : 'Create discount voucher'
         }
-        subtitle={
-          editingPromo
-            ? 'Update voucher details, schedule, or pause this campaign.'
-            : 'Customers can claim and apply this code in their Kova shopping cart.'
-        }
         footer={
           <>
             {editingPromo && (
@@ -2559,7 +2538,7 @@ export function SellerPromotionsPage() {
               maxLength={120}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Leave empty or e.g. 10% Weekend Audio Drop"
+              placeholder="e.g. Weekend Sale"
               className={FIELD_INPUT_CLASS}
             />
           </label>
@@ -2658,7 +2637,7 @@ export function SellerPromotionsPage() {
               min={1}
               value={usageLimit}
               onChange={(e) => setUsageLimit(e.target.value)}
-              placeholder="Leave empty for unlimited"
+              placeholder="Unlimited"
               className={FIELD_INPUT_CLASS}
             />
           </label>
@@ -2943,22 +2922,18 @@ export function SellerBakongPage() {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}`,
-                  sub: 'Direct Bakong receipts',
                 },
                 {
                   label: 'Successful Payments',
                   value: String(txStats.successful_count),
-                  sub: 'Verified via NBC Bakong',
                 },
                 {
                   label: 'Pending Scans',
                   value: String(txStats.pending_count),
-                  sub: 'Awaiting buyer payment',
                 },
                 {
                   label: 'Expired / Failed',
                   value: String(txStats.failed_count),
-                  sub: 'Timed-out QR invoices',
                 },
               ]}
             />
@@ -2968,17 +2943,11 @@ export function SellerBakongPage() {
             <SellerCard padding="md">
               <form onSubmit={handleConnect} className="flex flex-col gap-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-[15px] font-semibold text-black">
-                      {status?.is_connected
-                        ? 'Bakong merchant credentials'
-                        : 'Connect Bakong merchant account'}
-                    </h2>
-                    <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                      Enter your Bakong receiving details. Kova manages the
-                      platform Bakong API token centrally.
-                    </p>
-                  </div>
+                  <h2 className="text-[15px] font-semibold text-black">
+                    {status?.is_connected
+                      ? 'Bakong merchant credentials'
+                      : 'Connect Bakong merchant account'}
+                  </h2>
                   <SellerPrimaryButton type="submit" disabled={saving}>
                     {saving ? 'Saving...' : 'Save configuration'}
                   </SellerPrimaryButton>
@@ -3551,15 +3520,9 @@ export function SellerStorefrontPage() {
                   </label>
 
                   <div className="sm:col-span-2 pt-3 border-t border-[#f1f1f1] flex flex-col gap-3">
-                    <div>
-                      <h3 className="text-[13px] font-semibold text-black">
-                        Store pickup address
-                      </h3>
-                      <p className="text-[11.5px] text-[#8a8a8a] mt-0.5">
-                        Select your store location and optionally add a Google
-                        Maps link for customers.
-                      </p>
-                    </div>
+                    <h3 className="text-[13px] font-semibold text-black">
+                      Store pickup address
+                    </h3>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                       <CambodiaLocationSelector
@@ -3656,14 +3619,9 @@ export function SellerStorefrontPage() {
                 onSubmit={handleSavePolicies}
                 className="flex flex-col gap-3.5"
               >
-                <div>
-                  <h2 className="text-[15px] font-semibold text-black">
-                    Store announcements &amp; policies
-                  </h2>
-                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                    Displayed on your public storefront and product pages
-                  </p>
-                </div>
+                <h2 className="text-[15px] font-semibold text-black">
+                  Store announcements &amp; policies
+                </h2>
 
                 <label className="flex flex-col gap-1.5">
                   <span className="text-[12px] font-semibold text-black">

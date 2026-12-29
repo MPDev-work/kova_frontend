@@ -323,70 +323,62 @@ export function AdminOverviewPage() {
           {
             label: 'Marketplace GMV',
             value: `$${m.total_gross_revenue.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`,
-      sub: `${m.total_orders} orders`,
-      tooltip: 'Total gross merchandise value across all Cambodia stores',
-    },
-    {
-      label: 'Commission earned',
-      value: `$${m.total_platform_commission.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`,
-      sub: `Avg take rate ${avgTakeRate}%`,
-      tooltip: 'Platform commission earned on settled orders',
-    },
-    {
-      label: 'Bakong KHQR volume',
-      value: `$${m.successful_payments_volume.toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })}`,
-      sub: `${m.pending_payments_count} pending KHQR ${m.pending_payments_count === 1 ? 'invoice' : 'invoices'}`,
-      tooltip: 'Successful Bakong KHQR payment settlement volume',
-    },
-    {
-      label: 'Total orders',
-      value: m.total_orders.toLocaleString('en-US'),
-      sub: `Orders in ${activePeriodLabel.toLowerCase()}`,
-      tooltip: 'Total marketplace orders recorded in the selected range',
-    },
-  ];
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`,
+            sub: `${m.total_orders} orders`,
+          },
+          {
+            label: 'Commission earned',
+            value: `$${m.total_platform_commission.toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`,
+            sub: `Avg take rate ${avgTakeRate}%`,
+          },
+          {
+            label: 'Bakong KHQR volume',
+            value: `$${m.successful_payments_volume.toLocaleString('en-US', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`,
+            sub: `${m.pending_payments_count} pending KHQR ${m.pending_payments_count === 1 ? 'invoice' : 'invoices'}`,
+          },
+          {
+            label: 'Total orders',
+            value: m.total_orders.toLocaleString('en-US'),
+            sub: activePeriodLabel,
+          },
+        ];
 
-  const secondaryStatItems: SellerStatItem[] = [
-    {
-      label: isFiltered ? 'New stores' : 'Active stores',
-      value: String(m.total_stores),
-      sub: isFiltered
-        ? `${m.total_stores_all ?? m.total_stores} total active · ${m.pending_store_applications} pending`
-        : `${m.pending_store_applications} pending approval`,
-      tooltip: 'Approved marketplace merchant storefronts',
-    },
-    {
-      label: isFiltered ? 'New customers' : 'Total customers',
-      value: m.total_customers.toLocaleString('en-US'),
-      sub: isFiltered
-        ? `${(m.total_customers_all ?? m.total_customers).toLocaleString('en-US')} total buyers`
-        : 'Registered buyer accounts',
-      tooltip: 'Registered customer accounts on Kova',
-    },
-    {
-      label: isFiltered ? 'New products' : 'Total products',
-      value: m.total_products.toLocaleString('en-US'),
-      sub: isFiltered
-        ? `${(m.total_products_all ?? m.total_products).toLocaleString('en-US')} active catalog`
-        : 'Active marketplace catalog',
-      tooltip: 'Published products across all stores',
-    },
-    {
-      label: 'Pending queue',
-      value: String(pendingQueueTotal),
-      sub: `${m.pending_store_applications_all ?? m.pending_store_applications} KYC · ${openDisputes.length} disputes`,
-      tooltip: 'Pending store KYC applications and open customer disputes',
-    },
-  ];
+        const secondaryStatItems: SellerStatItem[] = [
+          {
+            label: isFiltered ? 'New stores' : 'Active stores',
+            value: String(m.total_stores),
+            sub: isFiltered
+              ? `${m.total_stores_all ?? m.total_stores} total active · ${m.pending_store_applications} pending`
+              : `${m.pending_store_applications} pending approval`,
+          },
+          {
+            label: isFiltered ? 'New customers' : 'Total customers',
+            value: m.total_customers.toLocaleString('en-US'),
+            sub: isFiltered
+              ? `${(m.total_customers_all ?? m.total_customers).toLocaleString('en-US')} total buyers`
+              : undefined,
+          },
+          {
+            label: isFiltered ? 'New products' : 'Total products',
+            value: m.total_products.toLocaleString('en-US'),
+            sub: isFiltered
+              ? `${(m.total_products_all ?? m.total_products).toLocaleString('en-US')} active catalog`
+              : undefined,
+          },
+          {
+            label: 'Pending queue',
+            value: String(pendingQueueTotal),
+            sub: `${m.pending_store_applications_all ?? m.pending_store_applications} KYC · ${openDisputes.length} disputes`,
+          },
+        ];
 
   const allExportKpis = [...primaryStatItems, ...secondaryStatItems];
 
@@ -564,15 +556,9 @@ export function AdminOverviewPage() {
     <div className="flex flex-col gap-2.5">
       <SellerToolbar
         left={
-          <div className="flex flex-col gap-0.5 min-w-0">
-            <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#111111] tracking-[-0.02em] leading-tight truncate">
-              Welcome, {user?.name || 'Admin'} 👋
-            </h2>
-            <p className="text-[12.5px] text-[#71717A] leading-snug">
-              An overview of marketplace insights, store performance, and
-              revenue analytics.
-            </p>
-          </div>
+          <h2 className="text-[20px] sm:text-[22px] font-semibold text-[#111111] tracking-[-0.02em] leading-tight truncate">
+            Welcome, {user?.name || 'Admin'} 👋
+          </h2>
         }
         right={
           <>
@@ -613,7 +599,6 @@ export function AdminOverviewPage() {
                     )}`
               }
               subBadgeTone={refreshing ? 'orange' : 'green'}
-              subtitle={`Marketplace transaction volume across Cambodia (${activePeriodLabel})`}
               points={trendPoints}
               emptyHint={`No settled payments recorded for ${activePeriodLabel.toLowerCase()}.`}
               className="flex-1"
@@ -623,7 +608,6 @@ export function AdminOverviewPage() {
               open={showCustomPicker}
               onClose={() => setShowCustomPicker(false)}
               title="Custom date range"
-              subtitle="Filter marketplace GMV, commission, and order volume by date"
               widthClass="max-w-[440px]"
               footer={
                 <SellerPrimaryButton onClick={handleApplyCustom}>
@@ -680,14 +664,9 @@ export function AdminOverviewPage() {
           <SellerTableFrame
             header={
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[#111111]">
-                    Pending approvals &amp; system alerts
-                  </h2>
-                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                    Requires Root Admin review
-                  </p>
-                </div>
+                <h2 className="text-[15px] font-semibold text-[#111111]">
+                  Pending approvals &amp; system alerts
+                </h2>
                 <div className="flex items-center gap-2.5">
                   <SellerStatusBadge
                     label={`${pendingApps.length} stores · ${openDisputes.length} disputes`}
@@ -711,10 +690,6 @@ export function AdminOverviewPage() {
               <div className="py-10 px-4 text-center">
                 <p className="text-[13.5px] font-semibold text-[#111111]">
                   All queues are clear
-                </p>
-                <p className="text-[12px] text-[#767676] mt-1">
-                  New store applications and escalated customer disputes will
-                  appear here immediately.
                 </p>
               </div>
             ) : (
@@ -827,14 +802,9 @@ export function AdminOverviewPage() {
             <SellerTableFrame
               header={
                 <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-[15px] font-semibold text-[#111111]">
-                      Top-performing stores
-                    </h2>
-                    <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                      Gross marketplace sales · {activePeriodLabel}
-                    </p>
-                  </div>
+                  <h2 className="text-[15px] font-semibold text-[#111111]">
+                    Top-performing stores
+                  </h2>
                   <Link
                     to="/admin/stores"
                     className="text-[12px] font-semibold text-[#ff6e20] hover:underline"
@@ -901,14 +871,9 @@ export function AdminOverviewPage() {
 
             <SellerCard padding="sm" className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2 px-0.5">
-                <div>
-                  <h2 className="text-[15px] font-semibold text-[#111111]">
-                    Best-selling products
-                  </h2>
-                  <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                    Platform-wide unit volume · {activePeriodLabel}
-                  </p>
-                </div>
+                <h2 className="text-[15px] font-semibold text-[#111111]">
+                  Best-selling products
+                </h2>
               </div>
               {bestProducts.length === 0 ? (
                 <p className="text-[12.5px] text-[#767676] py-6 text-center bg-[#f7f7f7] rounded-[10px]">
@@ -951,7 +916,6 @@ export function AdminOverviewPage() {
             ? `Approve store "${confirmApproveApp.store_name}"?`
             : 'Approve store?'
         }
-        subtitle="Approving activates the seller storefront and dashboard immediately."
         widthClass="max-w-[440px]"
         footer={
           confirmApproveApp && (
@@ -1454,26 +1418,18 @@ export function AdminStoresPage() {
     {
       label: 'Active stores',
       value: String(activeCount),
-      sub: 'Verified & selling on Kova',
-      tooltip: 'Approved stores actively selling on Kova',
     },
     {
       label: 'Pending approval',
       value: String(pendingAppCount),
-      sub: 'Awaiting KYC review',
-      tooltip: 'New store applications pending Root Admin KYC approval',
     },
     {
       label: 'Suspended stores',
       value: String(suspendedCount),
-      sub: 'SLA / policy hold',
-      tooltip: 'Stores currently suspended from selling',
     },
     {
       label: 'Official stores',
       value: String(verifiedCount),
-      sub: 'Official KYC badge granted',
-      tooltip: 'Stores with the official Kova verification badge',
     },
   ];
 
@@ -1579,16 +1535,9 @@ export function AdminStoresPage() {
         pagedApps.length === 0 ? (
           <SellerCard className="py-12 text-center flex flex-col items-center gap-2.5">
             <FigmaIcon name="shopping-bag" className="w-8 h-8 text-[#979797]" />
-            <div>
-              <p className="text-[14.5px] font-semibold text-[#111111]">
-                No store applications found
-              </p>
-              <p className="text-[12.5px] text-[#8a8a8a] mt-0.5">
-                {search.trim()
-                  ? 'Try adjusting your search query.'
-                  : 'New seller applications awaiting KYC approval will appear here.'}
-              </p>
-            </div>
+            <p className="text-[14.5px] font-semibold text-[#111111]">
+              No store applications found
+            </p>
           </SellerCard>
         ) : (
           <SellerTableFrame>
@@ -1673,16 +1622,9 @@ export function AdminStoresPage() {
       ) : pagedStores.length === 0 ? (
         <SellerCard className="py-12 text-center flex flex-col items-center gap-2.5">
           <FigmaIcon name="shopping-bag" className="w-8 h-8 text-[#979797]" />
-          <div>
-            <p className="text-[14.5px] font-semibold text-[#111111]">
-              No stores found
-            </p>
-            <p className="text-[12.5px] text-[#8a8a8a] mt-0.5">
-              {search.trim() || filterMode !== 'all_stores'
-                ? 'Try adjusting your active filter or search query.'
-                : 'Approved stores on Kova will appear here.'}
-            </p>
-          </div>
+          <p className="text-[14.5px] font-semibold text-[#111111]">
+            No stores found
+          </p>
         </SellerCard>
       ) : (
         <SellerTableFrame>
@@ -1951,14 +1893,9 @@ export function AdminStoresPage() {
                 onSubmit={handleSaveCommission}
                 className="flex flex-col gap-[10px]"
               >
-                <div>
-                  <h3 className="text-[14px] font-semibold text-[#111111]">
-                    Store commission override
-                  </h3>
-                  <p className="text-[12px] text-[#767676] mt-0.5">
-                    Leave empty to inherit the global platform commission rate.
-                  </p>
-                </div>
+                <h3 className="text-[14px] font-semibold text-[#111111]">
+                  Store commission override
+                </h3>
                 <div className="flex flex-wrap items-center gap-2.5">
                   <input
                     type="number"
@@ -1967,7 +1904,7 @@ export function AdminStoresPage() {
                     max={100}
                     value={commissionDraft}
                     onChange={(e) => setCommissionDraft(e.target.value)}
-                    placeholder="Platform default (e.g. 5)"
+                    placeholder="Platform default"
                     className="kova-seller-select h-[38px] flex-1 min-w-[180px] border border-[#ececec] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] bg-white text-[#111111] outline-none transition-colors"
                   />
                   <SellerPrimaryButton

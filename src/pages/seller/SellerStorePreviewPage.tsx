@@ -283,14 +283,9 @@ function StorefrontPreviewBody({
 
       {storeVouchers.length > 0 && (
         <SellerCard padding="md" className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-[15px] font-semibold text-[#111111]">
-              Store Vouchers ({storeVouchers.length})
-            </h3>
-            <span className="text-[12px] text-[#767676]">
-              Applies to {store.name} products only
-            </span>
-          </div>
+          <h3 className="text-[15px] font-semibold text-[#111111]">
+            Store Vouchers ({storeVouchers.length})
+          </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {storeVouchers.map((promo) => (
               <VoucherCard
@@ -310,14 +305,9 @@ function StorefrontPreviewBody({
       )}
 
       <SellerCard padding="md" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-[15px] font-semibold text-[#111111]">
-            Storefront Catalog ({products.length})
-          </h3>
-          <span className="text-[12px] text-[#767676]">
-            Click any product card to inspect buyer detail view
-          </span>
-        </div>
+        <h3 className="text-[15px] font-semibold text-[#111111]">
+          Storefront Catalog ({products.length})
+        </h3>
 
         {products.length === 0 ? (
           <div className="py-10 px-6 bg-[#f7f7f7] flex flex-col items-center text-center gap-2 rounded-[12px]">
@@ -377,7 +367,7 @@ export function StorefrontPreviewModal({
           ? `${previewProduct.category_name || 'Product'} · ${
               previewProduct.in_stock ? 'In stock' : 'Out of stock'
             }`
-          : 'Exact buyer view inside Seller Center · Interactive links are preview-only'
+          : undefined
       }
       widthClass="max-w-[1100px]"
       footer={
@@ -487,11 +477,11 @@ export function SellerStorePreviewPage() {
           ) : (
             <div className="flex flex-wrap items-center gap-2">
               <SellerStatusBadge label="Preview Mode" tone="green" />
-              <span className="text-[12.5px] text-[#767676]">
-                {store
-                  ? `${store.name} · Interactive links are preview-only`
-                  : 'Exact buyer view inside Seller Center'}
-              </span>
+              {store && (
+                <span className="text-[12.5px] font-medium text-[#767676]">
+                  {store.name}
+                </span>
+              )}
             </div>
           )
         }

@@ -508,32 +508,14 @@ export function AdminUsersPage() {
             </div>
 
             <SellerCard padding="sm" className="flex flex-col gap-[10px]">
-              <div>
-                <h3 className="text-[14px] font-semibold text-black">
-                  Assigned role
-                </h3>
-                <p className="text-[12px] text-[#767676] mt-0.5">
-                  Each user has one active workspace role. Switching a customer
-                  to Store Owner permanently moves them to Seller Center.
-                </p>
-              </div>
+              <h3 className="text-[14px] font-semibold text-black">
+                Assigned role
+              </h3>
               <div className="flex flex-col gap-2">
                 {[
-                  {
-                    slug: 'customer',
-                    title: 'Customer',
-                    desc: 'Browse marketplace, place orders, and manage personal profile.',
-                  },
-                  {
-                    slug: 'store_owner',
-                    title: 'Store Owner',
-                    desc: 'Access Seller Center to manage products, inventory, orders, and payments.',
-                  },
-                  {
-                    slug: 'admin',
-                    title: 'Root Administrator',
-                    desc: 'Full platform governance across stores, users, Bakong, and settings.',
-                  },
+                  { slug: 'customer', title: 'Customer' },
+                  { slug: 'store_owner', title: 'Store Owner' },
+                  { slug: 'admin', title: 'Root Administrator' },
                 ].map((r) => {
                   const checked = draftRoles.includes(r.slug);
                   return (
@@ -545,14 +527,9 @@ export function AdminUsersPage() {
                           : 'border-[#ececec] hover:border-[#cccccc]'
                       }`}
                     >
-                      <div>
-                        <p className="text-[13px] font-semibold text-black">
-                          {r.title}
-                        </p>
-                        <p className="text-[11.5px] text-[#767676] mt-0.5">
-                          {r.desc}
-                        </p>
-                      </div>
+                      <p className="text-[13px] font-semibold text-black">
+                        {r.title}
+                      </p>
                       <ToggleSwitch
                         checked={checked}
                         onChange={() => setDraftRoles([r.slug])}
@@ -987,7 +964,7 @@ export function AdminCatalogPage() {
               required
               value={quickName}
               onChange={(e) => setQuickName(e.target.value)}
-              placeholder="Type a new category name (e.g. Fashion & Apparel, Phones & Audio)..."
+              placeholder="Category name"
               className={FIELD_INPUT_CLASS}
             />
           </label>
@@ -1121,7 +1098,6 @@ export function AdminCatalogPage() {
             ? `Edit category · ${editingCat.name}`
             : 'Add global category'
         }
-        subtitle="Marketplace categories are available to all approved store owners."
         footer={
           <SellerPrimaryButton
             type="submit"
@@ -1192,7 +1168,7 @@ export function AdminCatalogPage() {
               rows={3}
               value={catDesc}
               onChange={(e) => setCatDesc(e.target.value)}
-              placeholder="Short summary of products in this category..."
+              placeholder="Category description"
               className={FIELD_TEXTAREA_CLASS}
             />
           </label>
@@ -1333,7 +1309,6 @@ export function AdminBakongPage() {
         {
           label: 'Pending KHQR',
           value: String(overview.transactions.pending_count),
-          sub: 'Awaiting customer scan',
         },
         {
           label: 'Expired / Failed',
@@ -1746,22 +1721,18 @@ export function AdminDisputesPage() {
               {
                 label: 'Total Cases',
                 value: String(disputes.length),
-                sub: 'All recorded disputes',
               },
               {
                 label: 'Active Disputes',
                 value: String(openCount),
-                sub: 'Requires Root Admin mediation',
               },
               {
                 label: 'Customer Favored',
                 value: String(resolvedCustomer),
-                sub: 'Refunds approved',
               },
               {
                 label: 'Store Favored / Closed',
                 value: String(resolvedStore),
-                sub: 'Settled cases',
               },
             ]}
           />
@@ -2373,23 +2344,11 @@ export function AdminSettingsPage() {
                   padding="md"
                   className="flex flex-col gap-4"
                 >
-                  <div>
-                    <h2 className="text-[15px] font-semibold text-black capitalize">
-                      {groupName === 'bakong'
-                        ? 'Bakong Open API & KHQR settings'
-                        : `${groupName.replace(/_/g, ' ')} settings`}
-                    </h2>
-                    {groupName === 'bakong' && (
-                      <p className="text-[12px] text-[#8a8a8a] mt-0.5">
-                        Manage the single platform-wide NBC Bakong Open API JWT
-                        token used to generate and verify KHQR payments for
-                        every store on Kova. Bakong environment &amp; API URL
-                        are configured in <code className="font-mono">.env</code>{' '}
-                        (default:{' '}
-                        <span className="font-semibold">production</span>).
-                      </p>
-                    )}
-                  </div>
+                  <h2 className="text-[15px] font-semibold text-black capitalize">
+                    {groupName === 'bakong'
+                      ? 'Bakong Open API & KHQR settings'
+                      : `${groupName.replace(/_/g, ' ')} settings`}
+                  </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                     {items.map((item) => {
                       if (item.is_secret || item.key === 'bakong_api_token') {
@@ -2439,11 +2398,6 @@ export function AdminSettingsPage() {
                                       `Enter ${item.key.replace(/_/g, ' ')}`)
                               }
                             />
-                            {item.description && (
-                              <span className="text-[11px] text-[#8a8a8a]">
-                                {item.description}
-                              </span>
-                            )}
                           </label>
                         );
                       }
@@ -2485,11 +2439,6 @@ export function AdminSettingsPage() {
                                 ariaLabel={`Toggle ${labelText}`}
                               />
                             </div>
-                            {item.description && (
-                              <span className="text-[11px] text-[#8a8a8a]">
-                                {item.description}
-                              </span>
-                            )}
                           </div>
                         );
                       }
@@ -2530,11 +2479,6 @@ export function AdminSettingsPage() {
                                 };
                               })}
                             />
-                            {item.description && (
-                              <span className="text-[11px] text-[#8a8a8a]">
-                                {item.description}
-                              </span>
-                            )}
                           </label>
                         );
                       }
@@ -2566,15 +2510,9 @@ export function AdminSettingsPage() {
                             key={item.key}
                             className="flex flex-col gap-3 sm:col-span-2 bg-[#f7f7f7] border border-[#ececec] p-3.5 rounded-[10px]"
                           >
-                            <div>
-                              <span className="text-[12.5px] font-semibold text-black">
-                                Social links
-                              </span>
-                              <p className="text-[11px] text-[#8a8a8a] mt-0.5">
-                                Paste normal profile URLs — filled links appear
-                                automatically in the marketplace footer.
-                              </p>
-                            </div>
+                            <span className="text-[12.5px] font-semibold text-black">
+                              Social links
+                            </span>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               {SOCIAL_LINK_FIELDS.map((social) => (
                                 <label
@@ -2621,11 +2559,6 @@ export function AdminSettingsPage() {
                             }
                             className={FIELD_INPUT_CLASS}
                           />
-                          {item.description && (
-                            <span className="text-[11px] text-[#8a8a8a]">
-                              {item.description}
-                            </span>
-                          )}
                         </label>
                       );
                     })}

@@ -2043,17 +2043,15 @@ export function MessengerWorkspace({
                 <FigmaIcon name="message-circle" className="w-6 h-6" />
               </span>
               <p className="text-[15px] font-semibold text-black">
-                No conversations
-              </p>
-              <p className="text-[13px] text-[#8a8a8a] max-w-[260px]">
                 {filterTab === 'active' && !search.trim()
-                  ? 'No one is currently online.'
-                  : search.trim() || filterTab !== 'all'
-                    ? 'Try clearing your search or filter.'
-                    : mode === 'customer'
-                      ? 'Start a chat with a store or Kova Support.'
-                      : 'Incoming customer messages will appear here.'}
+                  ? 'No one is online'
+                  : 'No conversations'}
               </p>
+              {mode === 'customer' && !search.trim() && filterTab === 'all' && (
+                <p className="text-[13px] text-[#8a8a8a] max-w-[260px]">
+                  Start a chat with a store or Kova Support.
+                </p>
+              )}
             </div>
           ) : (
             filteredTickets.map((t) => {
@@ -2264,10 +2262,6 @@ export function MessengerWorkspace({
             <h2 className="text-[19px] font-bold text-black">
               No chats selected
             </h2>
-            <p className="text-[13.5px] text-[#767676] mt-1 max-w-[320px]">
-              Choose a conversation from the left to read messages, send photos,
-              and reply.
-            </p>
           </div>
         ) : loadingThread && !headerTicket ? (
           <div className="flex-1 flex items-center justify-center text-[13.5px] text-[#767676]">
@@ -2506,10 +2500,6 @@ export function MessengerWorkspace({
                         <p className="text-[16px] font-bold text-black flex items-center gap-1.5">
                           <span>{activePeer.name}</span>
                           {activePeer.verified && <VerifiedBadge size="xs" />}
-                        </p>
-                        <p className="text-[13px] text-[#767676] mt-1 max-w-[300px]">
-                          Start a conversation with {activePeer.name}. Send a
-                          message or photo below.
                         </p>
                       </div>
                     )}
@@ -2815,7 +2805,7 @@ export function MessengerWorkspace({
                       type="button"
                       disabled={uploadingImage || uploadingVoice}
                       onClick={() => fileInputRef.current?.click()}
-                      title="Send photo (or drag & drop)"
+                      title="Send photo"
                       aria-label="Send photo"
                       className="w-[34px] h-[34px] rounded-full bg-[#f4f4f4] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center shrink-0 transition-colors disabled:opacity-50 cursor-pointer"
                     >

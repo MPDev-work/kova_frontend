@@ -1066,7 +1066,7 @@ export function PosOrderReceiptModal({
       open={effectiveOpen}
       onClose={onClose}
       title="Order Receipt (80mm POS Slip)"
-      subtitle={`Order #${model.orderNumber} · Thermal POS format ready for PDF export, printing, or chat`}
+      subtitle={`Order #${model.orderNumber}`}
       widthClass="max-w-[520px]"
       footer={
         <div className="flex flex-nowrap items-center justify-end gap-1.5 sm:gap-2 w-full">
