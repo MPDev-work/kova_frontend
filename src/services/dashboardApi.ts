@@ -68,13 +68,13 @@ function normalizePaginated<T>(raw: RawPaginated<T>): PaginatedResult<T> {
 }
 
 export interface DashboardDateRangeParams {
-  range?: 'today' | '7d' | '30d' | 'ytd' | 'all' | 'custom';
+  range?: 'today' | '7d' | '30d' | 'year' | 'ytd' | 'all' | 'custom';
   start_date?: string;
   end_date?: string;
 }
 
 export interface DashboardRangeMeta {
-  key: 'today' | '7d' | '30d' | 'ytd' | 'all' | 'custom';
+  key: 'today' | '7d' | '30d' | 'year' | 'ytd' | 'all' | 'custom';
   start_date: string | null;
   end_date: string | null;
   label: string;

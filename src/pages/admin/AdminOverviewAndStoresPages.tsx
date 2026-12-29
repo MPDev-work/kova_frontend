@@ -44,7 +44,7 @@ import {
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 
-type OverviewRange = 'today' | '7d' | '30d' | 'all' | 'custom';
+type OverviewRange = 'today' | '7d' | '30d' | 'year' | 'custom';
 
 const PER_PAGE_OPTIONS = [10, 20, 50];
 
@@ -291,7 +291,7 @@ export function AdminOverviewPage() {
         if (!data) return null;
         const activeData = data;
         const m = activeData.metrics;
-        const isFiltered = range !== 'all';
+        const isFiltered = activeData.range?.is_filtered ?? true;
         const activePeriodLabel =
           activeData.range?.label ||
           (range === 'today'
@@ -300,12 +300,12 @@ export function AdminOverviewPage() {
               ? 'Last 7 days'
               : range === '30d'
                 ? 'Last 30 days'
-                : range === 'custom'
-                  ? formatAdminCompactRange(
+                : range === 'year'
+                  ? 'This year'
+                  : formatAdminCompactRange(
                       appliedCustom.start,
                       appliedCustom.end,
-                    )
-                  : 'All time');
+                    ));
 
         const avgTakeRate =
           m.total_gross_revenue > 0
@@ -521,8 +521,8 @@ export function AdminOverviewPage() {
 
   const handleExportReport = () => {
     const rangeSlug =
-      range === 'all'
-        ? 'all-time'
+      range === 'year'
+        ? 'this-year'
         : range === 'custom'
           ? `${appliedCustom.start}-to-${appliedCustom.end}`
           : range;
@@ -545,7 +545,7 @@ export function AdminOverviewPage() {
           { id: 'today', label: 'Today', aria: 'Today' },
           { id: '7d', label: '7d', aria: 'Last 7 days' },
           { id: '30d', label: '30d', aria: 'Last 30 days' },
-          { id: 'all', label: 'All', aria: 'All time' },
+          { id: 'year', label: 'Year', aria: 'This year' },
         ] as {
           id: Exclude<OverviewRange, 'custom'>;
           label: string;
@@ -610,6 +610,8 @@ export function AdminOverviewPage() {
           <div className="flex flex-col gap-2.5 min-w-0 h-full">
             <SellerRevenueBarChart
               title="Platform GMV & commission revenue"
+              primaryLabel="GMV"
+              secondaryLabel="Commission"
               headlineValue={`$${m.total_gross_revenue.toLocaleString('en-US', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2,
@@ -625,7 +627,13 @@ export function AdminOverviewPage() {
                       },
                     )}`
               }
-              subBadgeTone={refreshing ? 'orange' : 'green'}
+              subBadgeTone={
+                refreshing
+                  ? 'orange'
+                  : m.total_platform_commission > 0
+                    ? 'green'
+                    : 'neutral'
+              }
               points={trendPoints}
               emptyHint={`No settled payments recorded for ${activePeriodLabel.toLowerCase()}.`}
               className="flex-1"

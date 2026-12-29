@@ -391,6 +391,8 @@ export interface SellerRevenueBarChartProps {
   subBadge?: string;
   subBadgeTone?: SellerStatBadgeTone;
   subtitle?: string;
+  primaryLabel?: string;
+  secondaryLabel?: string;
   headerRight?: ReactNode;
   points: SellerRevenueBarPoint[];
   emptyHint?: string;
@@ -434,12 +436,16 @@ export function SellerRevenueBarChart({
   subBadge,
   subBadgeTone = 'green',
   subtitle,
+  primaryLabel = 'Gross',
+  secondaryLabel = 'Net',
   headerRight,
   points,
   emptyHint = 'No sales recorded for this period yet.',
   className = '',
 }: SellerRevenueBarChartProps) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
+  const [lastIndex, setLastIndex] = useState<number>(0);
 
   const safePoints = points.map((p) => ({
     label: p.label,
@@ -450,14 +456,64 @@ export function SellerRevenueBarChart({
         : undefined,
   }));
 
+  const activeIndex = hoveredIndex ?? pinnedIndex;
+  const validActiveIndex =
+    activeIndex !== null && activeIndex < safePoints.length
+      ? activeIndex
+      : null;
+  const displayIndex =
+    validActiveIndex !== null
+      ? validActiveIndex
+      : Math.min(lastIndex, Math.max(0, safePoints.length - 1));
+
   const maxPrimary = safePoints.reduce(
     (acc, pt) => Math.max(acc, pt.primary),
     0,
   );
+  const totalPrimary = safePoints.reduce((acc, pt) => acc + pt.primary, 0);
   const yMax = computeNiceChartMax(maxPrimary);
   const yTicks = [yMax, yMax * (2 / 3), yMax / 3, 0];
+  const isDense = safePoints.length >= 20;
   const labelStep =
-    safePoints.length > 12 ? Math.ceil(safePoints.length / 8) : 1;
+    safePoints.length > 12 ? Math.ceil(safePoints.length / 6) : 1;
+  const barGapClass = isDense
+    ? 'gap-[3px] sm:gap-[5px]'
+    : 'gap-1.5 sm:gap-2.5';
+  const barRadiusClass = isDense
+    ? 'rounded-[4px] sm:rounded-[6px]'
+    : 'rounded-[10px]';
+
+  const activePoint = safePoints[displayIndex];
+  const activeRawPct =
+    activePoint && maxPrimary > 0 ? (activePoint.primary / yMax) * 100 : 0;
+  const activeBarHeightPct =
+    activePoint && activePoint.primary > 0
+      ? Math.max(6, Math.min(100, activeRawPct))
+      : 0;
+  const activeSharePct =
+    activePoint && totalPrimary > 0
+      ? Math.round((activePoint.primary / totalPrimary) * 100)
+      : 0;
+  const isPeakPoint =
+    Boolean(activePoint) &&
+    maxPrimary > 0 &&
+    activePoint.primary === maxPrimary;
+
+  const centerPct =
+    safePoints.length > 0
+      ? ((displayIndex + 0.5) / safePoints.length) * 100
+      : 50;
+  const popoverHorizontalStyle =
+    centerPct < 18
+      ? { left: '0%', transform: 'translateX(0)' }
+      : centerPct > 82
+        ? { left: '100%', transform: 'translateX(-100%)' }
+        : { left: `${centerPct}%`, transform: 'translateX(-50%)' };
+
+  const handleEnter = (idx: number) => {
+    setHoveredIndex(idx);
+    setLastIndex(idx);
+  };
 
   return (
     <section
@@ -469,18 +525,9 @@ export function SellerRevenueBarChart({
           <p className="text-[13px] font-medium text-[#71717A] truncate">
             {title}
           </p>
-          <div className="flex flex-wrap items-center gap-2.5 mt-1">
-            <p className="text-[26px] sm:text-[30px] font-bold text-[#111111] tracking-[-0.03em] leading-[1.1] tabular-nums">
-              <NumberPopIn value={headlineValue} ariaLive="polite" />
-            </p>
-            {subBadge && (
-              <span
-                className={`inline-flex items-center rounded-[8px] px-2 py-[3px] text-[11.5px] font-semibold leading-[1.3] whitespace-nowrap ${STAT_BADGE_CLASSES[subBadgeTone]}`}
-              >
-                <NumberPopIn value={subBadge} ariaLive="off" />
-              </span>
-            )}
-          </div>
+          <p className="text-[26px] sm:text-[30px] font-bold text-[#111111] tracking-[-0.03em] leading-[1.1] tabular-nums mt-1">
+            <NumberPopIn value={headlineValue} ariaLive="polite" />
+          </p>
           {subtitle && (
             <p className="text-[12px] text-[#8E8E93] mt-1 truncate">
               {subtitle}
@@ -488,8 +535,26 @@ export function SellerRevenueBarChart({
           )}
         </div>
 
-        {headerRight && (
+        {(subBadge || headerRight) && (
           <div className="flex flex-wrap items-center gap-2 shrink-0 max-w-full">
+            {subBadge && (
+              <span
+                className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold leading-none whitespace-nowrap tabular-nums ${STAT_TREND_TEXT_CLASSES[subBadgeTone]}`}
+              >
+                {subBadgeTone !== 'orange' && (
+                  <StatTrendCircleIcon
+                    direction={
+                      subBadgeTone === 'red'
+                        ? 'down'
+                        : subBadgeTone === 'green'
+                          ? 'up'
+                          : 'flat'
+                    }
+                  />
+                )}
+                <NumberPopIn value={subBadge} ariaLive="off" />
+              </span>
+            )}
             {headerRight}
           </div>
         )}
@@ -503,7 +568,7 @@ export function SellerRevenueBarChart({
         </div>
       ) : (
         <div className="flex flex-col gap-2 min-w-0">
-          <div className="flex items-stretch gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-stretch gap-2.5 sm:gap-3.5 min-w-0">
             <div className="flex flex-col justify-between text-right text-[11px] font-medium text-[#8E8E93] tabular-nums select-none shrink-0 h-[196px] sm:h-[216px] py-0.5">
               {yTicks.map((tick, idx) => (
                 <span key={idx} className="leading-none">
@@ -513,64 +578,136 @@ export function SellerRevenueBarChart({
             </div>
 
             <div className="flex-1 min-w-0 flex flex-col">
-              <div className="relative h-[196px] sm:h-[216px] flex items-end gap-1.5 sm:gap-2.5 min-w-0 transition-[height,gap] duration-300 ease-[var(--ease-smooth-out)]">
+              <div
+                onMouseLeave={() => setHoveredIndex(null)}
+                className={`relative h-[196px] sm:h-[216px] flex items-end ${barGapClass} min-w-0`}
+              >
+                {/* Horizontal subtle gridlines */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 flex flex-col justify-between"
+                >
+                  {yTicks.map((_, idx) => (
+                    <span
+                      key={idx}
+                      className={`kova-chart-gridline w-full block ${
+                        idx === yTicks.length - 1
+                          ? 'kova-chart-gridline-base'
+                          : ''
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {/* Active bar horizontal reference guide */}
+                {validActiveIndex !== null && activeBarHeightPct > 0 && (
+                  <div
+                    aria-hidden="true"
+                    style={{ bottom: `${activeBarHeightPct}%` }}
+                    className="kova-chart-ref-line pointer-events-none absolute inset-x-0 z-[5] transition-[bottom,opacity] duration-[160ms] ease-[var(--ease-smooth-out)]"
+                  />
+                )}
+
+                {/* Floating animated card popup */}
+                {activePoint && (
+                  <div
+                    role="status"
+                    aria-live="polite"
+                    style={{
+                      ...popoverHorizontalStyle,
+                      bottom: 'calc(100% + 10px)',
+                    }}
+                    className={`kova-chart-popover pointer-events-none absolute z-30 min-w-[176px] rounded-[12px] p-3 transition-[left,transform,opacity] duration-[160ms] ease-[var(--ease-smooth-out)] ${
+                      validActiveIndex !== null
+                        ? 'opacity-100 scale-100'
+                        : 'opacity-0 scale-[0.96] translate-y-1'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="kova-chart-popover-title text-[12px] font-semibold leading-none">
+                        {activePoint.label}
+                      </span>
+                      {activePoint.primary === 0 ? (
+                        <span className="kova-chart-popover-chip text-[10.5px] font-medium px-1.5 py-[2px] rounded-[6px] leading-none">
+                          No sales
+                        </span>
+                      ) : isPeakPoint ? (
+                        <span className="kova-seller-stat-badge-orange bg-[#FFEFE6] text-[#DF540C] text-[10.5px] font-semibold px-1.5 py-[2px] rounded-[6px] leading-none">
+                          Peak
+                        </span>
+                      ) : (
+                        <span className="kova-chart-popover-chip text-[10.5px] font-semibold px-1.5 py-[2px] rounded-[6px] leading-none tabular-nums">
+                          {activeSharePct}%
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="kova-chart-popover-divider my-2 h-px w-full" />
+
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between gap-4 text-[12px]">
+                        <span className="kova-chart-popover-label font-medium">
+                          {primaryLabel}
+                        </span>
+                        <span className="kova-chart-popover-value font-semibold tabular-nums">
+                          {formatTooltipCurrency(activePoint.primary)}
+                        </span>
+                      </div>
+
+                      {activePoint.secondary !== undefined && (
+                        <div className="flex items-center justify-between gap-4 text-[12px]">
+                          <span className="kova-chart-popover-label font-medium">
+                            {secondaryLabel}
+                          </span>
+                          <span className="kova-chart-popover-secondary font-semibold tabular-nums">
+                            {formatTooltipCurrency(activePoint.secondary)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 {safePoints.map((pt, idx) => {
                   const rawPct = maxPrimary > 0 ? (pt.primary / yMax) * 100 : 0;
                   const barHeightPct =
                     pt.primary > 0 ? Math.max(6, Math.min(100, rawPct)) : 0;
-                  const isActive = activeIndex === idx;
-                  const tooltipPosClass =
-                    idx <= 1
-                      ? 'left-0'
-                      : idx >= safePoints.length - 2
-                        ? 'right-0'
-                        : 'left-1/2 -translate-x-1/2';
+                  const isActive = validActiveIndex === idx;
+                  const isDimmed =
+                    validActiveIndex !== null && validActiveIndex !== idx;
 
                   return (
                     <div
                       key={`${pt.label}-${idx}`}
-                      className="relative flex-1 min-w-0 h-full flex flex-col items-center justify-end"
+                      className="relative z-10 flex-1 min-w-0 h-full flex flex-col items-center justify-end"
                     >
-                      {isActive && (
-                        <div
-                          role="status"
-                          className={`kova-seller-bar-tooltip absolute bottom-full mb-2 z-20 ${tooltipPosClass} pointer-events-none whitespace-nowrap rounded-[10px] border border-[#E6E6E8] bg-[#18181B] text-white px-2.5 py-1.5 shadow-[0_8px_20px_rgba(0,0,0,0.16)]`}
-                        >
-                          <p className="text-[11px] font-semibold text-white/80 leading-tight">
-                            {pt.label}
-                          </p>
-                          <p className="text-[12px] font-bold tabular-nums leading-tight mt-0.5">
-                            Gross {formatTooltipCurrency(pt.primary)}
-                          </p>
-                          {pt.secondary !== undefined && (
-                            <p className="text-[11px] font-medium text-[#FF9C66] tabular-nums leading-tight mt-0.5">
-                              Net {formatTooltipCurrency(pt.secondary)}
-                            </p>
-                          )}
-                        </div>
-                      )}
-
                       <button
                         type="button"
-                        onMouseEnter={() => setActiveIndex(idx)}
-                        onMouseLeave={() =>
-                          setActiveIndex((cur) => (cur === idx ? null : cur))
-                        }
-                        onFocus={() => setActiveIndex(idx)}
+                        onMouseEnter={() => handleEnter(idx)}
+                        onFocus={() => handleEnter(idx)}
                         onBlur={() =>
-                          setActiveIndex((cur) => (cur === idx ? null : cur))
+                          setHoveredIndex((cur) => (cur === idx ? null : cur))
                         }
-                        aria-label={`${pt.label}: ${formatTooltipCurrency(pt.primary)}`}
-                        className="kova-seller-bar-track w-full max-w-[40px] h-full rounded-[10px] bg-[#F0F0F2] overflow-hidden flex items-end justify-center p-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6E20] transition-[width] duration-300 ease-[var(--ease-smooth-out)]"
+                        onClick={() => {
+                          setLastIndex(idx);
+                          setPinnedIndex((cur) => (cur === idx ? null : idx));
+                        }}
+                        aria-pressed={pinnedIndex === idx}
+                        aria-label={`${pt.label}: ${primaryLabel} ${formatTooltipCurrency(pt.primary)}`}
+                        className={`kova-chart-track w-full max-w-[40px] h-full ${barRadiusClass} overflow-visible flex items-end justify-center p-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6E20] transition-[background-color] duration-150 ${
+                          isActive ? 'is-active' : ''
+                        }`}
                       >
                         {barHeightPct > 0 && (
                           <span
                             aria-hidden="true"
                             style={{ height: `${barHeightPct}%` }}
-                            className={`kova-seller-bar-fill w-full rounded-[10px] transition-[height,filter,box-shadow] duration-[var(--duration-medium)] ease-[var(--ease-smooth-out)] ${
+                            className={`kova-seller-bar-fill kova-chart-bar w-full ${barRadiusClass} transition-[height,opacity,transform,filter,box-shadow] duration-[220ms] ease-[var(--ease-smooth-out)] ${
                               isActive
-                                ? 'brightness-105 ring-2 ring-[#FF6E20]/30'
-                                : ''
+                                ? 'is-active'
+                                : isDimmed
+                                  ? 'is-dimmed'
+                                  : ''
                             }`}
                           />
                         )}
@@ -580,27 +717,48 @@ export function SellerRevenueBarChart({
                 })}
               </div>
 
-              <div className="flex items-center gap-1.5 sm:gap-2.5 pt-2 min-w-0">
+              <div className={`flex items-center ${barGapClass} pt-2.5 min-w-0`}>
                 {safePoints.map((pt, idx) => {
+                  const isFirst = idx === 0;
+                  const isLast = idx === safePoints.length - 1;
+                  const tooCloseToLast =
+                    !isLast &&
+                    labelStep > 1 &&
+                    safePoints.length - 1 - idx < Math.max(2, Math.floor(labelStep / 2));
                   const showLabel =
                     labelStep === 1 ||
-                    idx === 0 ||
-                    idx === safePoints.length - 1 ||
-                    idx % labelStep === 0;
+                    isFirst ||
+                    isLast ||
+                    (idx % labelStep === 0 && !tooCloseToLast);
+                  const isActive = validActiveIndex === idx;
+                  const labelPosClass =
+                    labelStep > 1
+                      ? isFirst
+                        ? 'left-0'
+                        : isLast
+                          ? 'right-0'
+                          : 'left-1/2 -translate-x-1/2'
+                      : '';
                   return (
                     <div
                       key={`x-${pt.label}-${idx}`}
-                      className="flex-1 min-w-0 text-center"
+                      className="relative flex-1 min-w-0 h-5 flex items-center justify-center"
                     >
-                      <span
-                        className={`block text-[11px] font-medium truncate ${
-                          activeIndex === idx
-                            ? 'text-[#111111] font-semibold'
-                            : 'text-[#8E8E93]'
-                        }`}
-                      >
-                        {showLabel ? pt.label : ''}
-                      </span>
+                      {showLabel && (
+                        <span
+                          className={`kova-chart-x-label inline-block px-1.5 py-[2px] rounded-[6px] text-[11px] font-medium whitespace-nowrap transition-colors duration-150 ${
+                            labelStep > 1
+                              ? `absolute top-0 ${labelPosClass}`
+                              : 'max-w-full truncate'
+                          } ${
+                            isActive
+                              ? 'is-active text-[#111111] font-semibold'
+                              : 'text-[#8E8E93]'
+                          }`}
+                        >
+                          {pt.label}
+                        </span>
+                      )}
                     </div>
                   );
                 })}

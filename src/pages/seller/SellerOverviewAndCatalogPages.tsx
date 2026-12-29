@@ -91,7 +91,7 @@ function getSellerProductPriceInfo(p: SellerProductItem) {
   };
 }
 
-type SellerRange = 'today' | '7d' | '30d' | 'all' | 'custom';
+type SellerRange = 'today' | '7d' | '30d' | 'year' | 'custom';
 
 function toLocalIsoDate(date: Date): string {
   const y = date.getFullYear();
@@ -341,12 +341,12 @@ export function SellerOverviewPage() {
               ? 'Last 7 days'
               : range === '30d'
                 ? 'Last 30 days'
-                : range === 'custom'
-                  ? formatCompactRangeLabel(
+                : range === 'year'
+                  ? 'This year'
+                  : formatCompactRangeLabel(
                       appliedCustom.start,
                       appliedCustom.end,
-                    )
-                  : 'All time');
+                    ));
 
         const avgOrder = o.total > 0 ? f.gross_sales / o.total : 0;
         const publishedCount =
@@ -503,7 +503,7 @@ export function SellerOverviewPage() {
           { id: 'today', label: 'Today', aria: 'Today' },
           { id: '7d', label: '7d', aria: 'Last 7 days' },
           { id: '30d', label: '30d', aria: 'Last 30 days' },
-          { id: 'all', label: 'All', aria: 'All time' },
+          { id: 'year', label: 'Year', aria: 'This year' },
         ] as {
           id: Exclude<SellerRange, 'custom'>;
           label: string;
@@ -578,7 +578,9 @@ export function SellerOverviewPage() {
                       maximumFractionDigits: 2,
                     })}`
               }
-              subBadgeTone={refreshing ? 'orange' : 'green'}
+              subBadgeTone={
+                refreshing ? 'orange' : f.net_earnings > 0 ? 'green' : 'neutral'
+              }
               points={trendPoints}
               emptyHint={`No settled sales recorded for ${activePeriodLabel.toLowerCase()}.`}
               className="flex-1"
