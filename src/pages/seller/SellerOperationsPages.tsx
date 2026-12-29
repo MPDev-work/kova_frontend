@@ -574,6 +574,8 @@ export function SellerOrdersPage() {
               {
                 label: 'Pending',
                 value: String(counts.pending),
+                badge: counts.pending > 0 ? 'Awaiting' : undefined,
+                badgeTone: 'orange',
               },
               {
                 label: 'Processing / Shipped',
@@ -583,6 +585,11 @@ export function SellerOrdersPage() {
               {
                 label: 'Completed',
                 value: String(counts.delivered + counts.completed),
+                badge:
+                  counts.all > 0
+                    ? `${Math.round(((counts.delivered + counts.completed) / counts.all) * 100)}%`
+                    : undefined,
+                badgeTone: 'green',
               },
             ]}
           />
@@ -1496,14 +1503,20 @@ function SellerShippingPanel({
               {
                 label: 'Active Methods',
                 value: String(methods.filter((m) => m.is_active).length),
+                badge: methods.length > 0 ? `of ${methods.length}` : undefined,
+                badgeTone: 'green',
               },
               {
                 label: 'Pending Dispatch',
                 value: String(pendingShip),
+                badge: pendingShip > 0 ? 'Queue' : undefined,
+                badgeTone: 'orange',
               },
               {
                 label: 'In Transit',
                 value: String(inTransit),
+                badge: inTransit > 0 ? 'Active' : undefined,
+                badgeTone: 'blue',
               },
               {
                 label: 'Delivered',
@@ -1570,13 +1583,13 @@ function SellerShippingPanel({
                           />
                         </td>
                         <td className="text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => openEditDrawer(m)}
                               title="Edit shipping method"
                               aria-label={`Edit ${m.name}`}
-                              className="w-7 h-7 rounded-[8px] bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              className="w-8 h-8 rounded-[8px] text-[#555555] hover:text-[#ff6e20] hover:bg-[#ffefe6] inline-flex items-center justify-center transition-colors cursor-pointer"
                             >
                               <FigmaIcon
                                 name="edit-2"
@@ -1588,7 +1601,7 @@ function SellerShippingPanel({
                               onClick={() => void handleDelete(m.id)}
                               title="Delete shipping method"
                               aria-label={`Delete ${m.name}`}
-                              className="w-7 h-7 rounded-[8px] bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              className="w-8 h-8 rounded-[8px] text-[#555555] hover:text-[#e5322d] hover:bg-[#fdecec] inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
                             >
                               <FigmaIcon name="trash" className="w-3.5 h-3.5" />
                             </button>
@@ -2290,6 +2303,11 @@ export function SellerPromotionsPage() {
               {
                 label: 'Active Promotions',
                 value: String(activeCount),
+                badge:
+                  (promoTotal || promos.length) > 0
+                    ? `${Math.round((activeCount / (promoTotal || promos.length)) * 100)}%`
+                    : undefined,
+                badgeTone: activeCount > 0 ? 'green' : 'neutral',
                 sub: `${promoTotal || promos.length} total vouchers`,
               },
               {
@@ -2417,13 +2435,13 @@ export function SellerPromotionsPage() {
                           />
                         </td>
                         <td className="text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => openEditDrawer(pr)}
                               title="Edit promotion"
                               aria-label={`Edit ${pr.code}`}
-                              className="w-7 h-7 rounded-[8px] bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              className="w-8 h-8 rounded-[8px] text-[#555555] hover:text-[#ff6e20] hover:bg-[#ffefe6] inline-flex items-center justify-center transition-colors cursor-pointer"
                             >
                               <FigmaIcon
                                 name="edit-2"
@@ -2435,7 +2453,7 @@ export function SellerPromotionsPage() {
                               onClick={() => void handleDelete(pr.id)}
                               title="Delete promotion"
                               aria-label={`Delete ${pr.code}`}
-                              className="w-7 h-7 rounded-[8px] bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              className="w-8 h-8 rounded-[8px] text-[#555555] hover:text-[#e5322d] hover:bg-[#fdecec] inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
                             >
                               <FigmaIcon name="trash" className="w-3.5 h-3.5" />
                             </button>
@@ -2922,6 +2940,11 @@ export function SellerBakongPage() {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}`,
+                  badge:
+                    txStats.successful_count > 0
+                      ? `${txStats.successful_count} paid`
+                      : undefined,
+                  badgeTone: 'green',
                 },
                 {
                   label: 'Successful Payments',
@@ -2930,71 +2953,83 @@ export function SellerBakongPage() {
                 {
                   label: 'Pending Scans',
                   value: String(txStats.pending_count),
+                  badge: txStats.pending_count > 0 ? 'Waiting' : undefined,
+                  badgeTone: 'orange',
                 },
                 {
                   label: 'Expired / Failed',
                   value: String(txStats.failed_count),
+                  badge: txStats.failed_count > 0 ? 'Expired' : undefined,
+                  badgeTone: 'red',
                 },
               ]}
             />
           )}
 
-          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-start">
-            <SellerCard padding="md">
-              <form onSubmit={handleConnect} className="flex flex-col gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-[15px] font-semibold text-black">
-                    {status?.is_connected
-                      ? 'Bakong merchant credentials'
-                      : 'Connect Bakong merchant account'}
-                  </h2>
+          <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] gap-2.5 items-stretch">
+            <SellerCard padding="md" className="h-full flex flex-col">
+              <form
+                onSubmit={handleConnect}
+                className="flex flex-col flex-1 justify-between gap-4"
+              >
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-[15px] font-semibold text-black">
+                      {status?.is_connected
+                        ? 'Bakong merchant credentials'
+                        : 'Connect Bakong merchant account'}
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <label className="flex flex-col gap-1.5 sm:col-span-2">
+                      <span className="text-[12px] font-semibold text-black">
+                        Bakong Account ID
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        value={accountId}
+                        onChange={(e) => setAccountId(e.target.value)}
+                        placeholder="yourstore@aclb"
+                        className={`${FIELD_INPUT_CLASS} font-mono`}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-[12px] font-semibold text-black">
+                        Merchant display name
+                      </span>
+                      <input
+                        type="text"
+                        required
+                        value={merchantName}
+                        onChange={(e) => setMerchantName(e.target.value)}
+                        className={FIELD_INPUT_CLASS}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1.5">
+                      <span className="text-[12px] font-semibold text-black">
+                        Merchant city
+                      </span>
+                      <input
+                        type="text"
+                        value={merchantCity}
+                        onChange={(e) => setMerchantCity(e.target.value)}
+                        className={FIELD_INPUT_CLASS}
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end pt-3 border-t border-[#f1f1f1]">
                   <SellerPrimaryButton type="submit" disabled={saving}>
                     {saving ? 'Saving...' : 'Save configuration'}
                   </SellerPrimaryButton>
                 </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <label className="flex flex-col gap-1.5 sm:col-span-2">
-                    <span className="text-[12px] font-semibold text-black">
-                      Bakong Account ID
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={accountId}
-                      onChange={(e) => setAccountId(e.target.value)}
-                      placeholder="yourstore@aclb"
-                      className={`${FIELD_INPUT_CLASS} font-mono`}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-black">
-                      Merchant display name
-                    </span>
-                    <input
-                      type="text"
-                      required
-                      value={merchantName}
-                      onChange={(e) => setMerchantName(e.target.value)}
-                      className={FIELD_INPUT_CLASS}
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-[12px] font-semibold text-black">
-                      Merchant city
-                    </span>
-                    <input
-                      type="text"
-                      value={merchantCity}
-                      onChange={(e) => setMerchantCity(e.target.value)}
-                      className={FIELD_INPUT_CLASS}
-                    />
-                  </label>
-                </div>
               </form>
             </SellerCard>
 
-            <SellerCard padding="md" className="flex flex-col gap-3">
+            <SellerCard padding="md" className="h-full flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-[15px] font-semibold text-black">
                   Connection status
@@ -3045,7 +3080,7 @@ export function SellerBakongPage() {
               </dl>
 
               {status?.is_connected && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-[#f1f1f1]">
+                <div className="mt-auto flex flex-wrap gap-2 pt-3 border-t border-[#f1f1f1]">
                   <SellerToolbarButton
                     disabled={toggling || disconnecting}
                     onClick={() => void handleToggle()}

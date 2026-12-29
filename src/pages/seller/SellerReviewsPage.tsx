@@ -259,20 +259,23 @@ export function SellerReviewsPage() {
                 stats.total_reviews > 0
                   ? `${stats.average_rating.toFixed(1)} / 5`
                   : '—',
-              sub:
+              badge:
                 stats.total_reviews > 0
-                  ? `Across ${stats.total_reviews} review${stats.total_reviews === 1 ? '' : 's'}`
+                  ? `${stats.total_reviews} rated`
                   : undefined,
+              badgeTone: 'orange',
             },
             {
               label: '5-Star Reviews',
               value: String(stats.five_star_count),
-              sub: `${fiveStarPct}% of all ratings`,
+              badge: stats.total_reviews > 0 ? `${fiveStarPct}%` : undefined,
+              badgeTone: 'green',
             },
             {
               label: 'Verified Buyers',
               value: String(stats.verified_count),
-              sub: `${verifiedPct}% confirmed purchases`,
+              badge: stats.total_reviews > 0 ? `${verifiedPct}%` : undefined,
+              badgeTone: 'blue',
             },
           ]}
         />

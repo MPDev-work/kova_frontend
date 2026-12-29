@@ -506,12 +506,14 @@ export function DashboardAccountSettingsPage({
               ? {
                   label: 'Workspace',
                   value: 'Root Admin',
-                  sub: 'Root Administrator',
+                  badge: 'Admin',
+                  badgeTone: 'orange',
                 }
               : {
                   label: 'Store',
                   value: user.store?.name || 'My Store',
-                  sub: 'Store Owner',
+                  badge: 'Owner',
+                  badgeTone: 'orange',
                 },
             {
               label: 'Email',
@@ -520,6 +522,8 @@ export function DashboardAccountSettingsPage({
                 : hasLinkedEmail
                   ? 'Unverified'
                   : 'Not set',
+              badge: user.email_verified_at ? 'Confirmed' : undefined,
+              badgeTone: 'green',
               sub: user.email || 'No email linked',
             },
             {
@@ -529,6 +533,8 @@ export function DashboardAccountSettingsPage({
                 : hasLinkedPhone
                   ? 'Unverified'
                   : 'Optional',
+              badge: user.phone_verified_at ? 'Confirmed' : undefined,
+              badgeTone: 'green',
               sub: user.phone || 'Not linked yet',
             },
             {

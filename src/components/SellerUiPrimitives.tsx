@@ -20,9 +20,14 @@ export type SellerStatBadgeTone =
   | 'blue'
   | 'neutral';
 
+export type SellerStatTrend = 'up' | 'down' | 'flat';
+
 export interface SellerStatItem {
   label: string;
   value: string;
+  badge?: string;
+  badgeTone?: SellerStatBadgeTone;
+  badgeTrend?: SellerStatTrend;
   sub?: string;
   tooltip?: string;
 }
@@ -30,6 +35,71 @@ export interface SellerStatItem {
 export interface SellerStatsStripProps {
   items: SellerStatItem[];
   className?: string;
+}
+
+const STAT_TREND_TEXT_CLASSES: Record<SellerStatBadgeTone, string> = {
+  green: 'kova-seller-stat-trend-green text-[#16A34A]',
+  orange: 'kova-seller-stat-trend-orange text-[#EA580C]',
+  red: 'kova-seller-stat-trend-red text-[#DC2626]',
+  blue: 'kova-seller-stat-trend-blue text-[#2563EB]',
+  neutral: 'kova-seller-stat-trend-neutral text-[#8E8E93]',
+};
+
+function StatTrendCircleIcon({ direction }: { direction: SellerStatTrend }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="none"
+      className="w-[15px] h-[15px] shrink-0"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="7.5" fill="currentColor" />
+      {direction === 'up' && (
+        <path
+          d="M8 11.2V5M8 5L5.4 7.6M8 5L10.6 7.6"
+          stroke="var(--dash-surface, #ffffff)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {direction === 'down' && (
+        <path
+          d="M8 4.8V11M8 11L5.4 8.4M8 11L10.6 8.4"
+          stroke="var(--dash-surface, #ffffff)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
+      {direction === 'flat' && (
+        <path
+          d="M5.2 8H10.8"
+          stroke="var(--dash-surface, #ffffff)"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
+  );
+}
+
+function resolveBadgeTrend(item: SellerStatItem): SellerStatTrend | null {
+  if (item.badgeTrend) return item.badgeTrend;
+  if (!item.badge) return null;
+  const trimmed = item.badge.trim();
+  if (trimmed.startsWith('+')) return 'up';
+  if (trimmed.startsWith('-')) return 'down';
+  if (item.badgeTone === 'red') return 'down';
+  if (trimmed.includes('%')) {
+    const numeric = Number.parseFloat(trimmed.replace(/[^0-9.-]/g, ''));
+    if (Number.isFinite(numeric)) {
+      if (numeric > 0) return 'up';
+      if (numeric < 0) return 'down';
+      return 'flat';
+    }
+  }
+  return null;
 }
 
 const STAT_BADGE_CLASSES: Record<SellerStatBadgeTone, string> = {
@@ -254,18 +324,43 @@ export function SellerStatsStrip({
       aria-label="Key statistics"
       className={`kova-seller-stats-strip rounded-[14px] border border-[#EAEAEA] bg-white grid ${gridColsClass} divide-y sm:divide-y-0 sm:divide-x divide-[#EFEFEF] overflow-hidden ${className}`}
     >
-      {items.map((item) => (
+      {items.map((item) => {
+        const badgeTone = item.badgeTone ?? 'neutral';
+        const trend = resolveBadgeTrend(item);
+        const badgeLabel =
+          item.badge && trend && trend !== 'flat'
+            ? item.badge.replace(/^[+-]\s*/, '')
+            : item.badge;
+
+        return (
           <div
             key={item.label}
             className="p-4 sm:p-5 flex flex-col justify-between gap-1.5 min-w-0"
           >
-            <div className="flex items-center gap-1.5 min-w-0">
-              <p className="text-[12.5px] font-medium text-[#71717A] truncate">
-                {item.label}
-              </p>
-              {item.tooltip && (
-                <DashboardInfoTooltip content={item.tooltip} label={item.label} />
-              )}
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <p className="text-[12.5px] font-medium text-[#71717A] truncate">
+                  {item.label}
+                </p>
+                {item.tooltip && (
+                  <DashboardInfoTooltip content={item.tooltip} label={item.label} />
+                )}
+              </div>
+              {badgeLabel &&
+                (trend ? (
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold leading-none whitespace-nowrap tabular-nums shrink-0 ${STAT_TREND_TEXT_CLASSES[badgeTone]}`}
+                  >
+                    <StatTrendCircleIcon direction={trend} />
+                    <span>{badgeLabel}</span>
+                  </span>
+                ) : (
+                  <span
+                    className={`inline-flex items-center px-2 py-[2.5px] rounded-[7px] text-[11.5px] font-semibold leading-tight whitespace-nowrap tabular-nums shrink-0 ${STAT_BADGE_CLASSES[badgeTone]}`}
+                  >
+                    {badgeLabel}
+                  </span>
+                ))}
             </div>
 
             <p className="text-[24px] font-semibold text-[#111111] tracking-[-0.025em] leading-[1.15] whitespace-nowrap tabular-nums">
@@ -278,7 +373,8 @@ export function SellerStatsStrip({
               </p>
             )}
           </div>
-      ))}
+        );
+      })}
     </section>
   );
 }

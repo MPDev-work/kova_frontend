@@ -205,6 +205,11 @@ export function SellerFollowersPage() {
             {
               label: 'New (Last 30 Days)',
               value: String(stats.new_last_30_days),
+              badge:
+                stats.new_last_30_days > 0
+                  ? `+${stats.new_last_30_days}`
+                  : undefined,
+              badgeTone: 'green',
             },
             {
               label: 'Repeat Buyers',
@@ -213,10 +218,11 @@ export function SellerFollowersPage() {
             {
               label: 'Buyer Conversion',
               value: `${buyerConversionPct}%`,
-              sub:
+              badge:
                 stats.total_followers > 0
-                  ? `${stats.ordering_followers} of ${stats.total_followers} followers ordered`
+                  ? `${stats.ordering_followers}/${stats.total_followers}`
                   : undefined,
+              badgeTone: buyerConversionPct > 0 ? 'green' : 'neutral',
             },
           ]}
         />

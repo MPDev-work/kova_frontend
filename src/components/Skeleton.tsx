@@ -1150,7 +1150,10 @@ export function SellerStatsStripSkeleton({ count = 4 }: { count?: number }) {
     >
       {Array.from({ length: count }).map((_, idx) => (
         <div key={idx} className="p-4 sm:p-5 flex flex-col gap-2 min-w-0">
-          <Skeleton className="h-3.5 w-24 max-w-full rounded-[6px]" />
+          <div className="flex items-center justify-between gap-2">
+            <Skeleton className="h-3.5 w-24 max-w-full rounded-[6px]" />
+            <Skeleton className="h-5 w-12 rounded-[7px] shrink-0" />
+          </div>
           <Skeleton className="h-7 w-28 max-w-full rounded-[8px]" />
           <Skeleton className="h-3 w-24 rounded-[6px]" />
         </div>

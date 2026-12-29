@@ -319,6 +319,16 @@ export function AdminOverviewPage() {
           (m.pending_store_applications_all ?? m.pending_store_applications) +
           openDisputes.length;
 
+        const khqrSharePct =
+          m.total_gross_revenue > 0
+            ? Math.min(
+                100,
+                Math.round(
+                  (m.successful_payments_volume / m.total_gross_revenue) * 100,
+                ),
+              )
+            : 0;
+
         const primaryStatItems: SellerStatItem[] = [
           {
             label: 'Marketplace GMV',
@@ -326,6 +336,9 @@ export function AdminOverviewPage() {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })}`,
+            badge: m.total_gross_revenue > 0 ? `${avgTakeRate}%` : '0.0%',
+            badgeTone: m.total_gross_revenue > 0 ? 'green' : 'neutral',
+            badgeTrend: m.total_gross_revenue > 0 ? 'up' : 'flat',
             sub: `${m.total_orders} orders`,
           },
           {
@@ -334,6 +347,10 @@ export function AdminOverviewPage() {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })}`,
+            badge:
+              m.total_platform_commission > 0 ? `${avgTakeRate}%` : '0.0%',
+            badgeTone: m.total_platform_commission > 0 ? 'green' : 'neutral',
+            badgeTrend: m.total_platform_commission > 0 ? 'up' : 'flat',
             sub: `Avg take rate ${avgTakeRate}%`,
           },
           {
@@ -342,6 +359,9 @@ export function AdminOverviewPage() {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })}`,
+            badge: m.total_gross_revenue > 0 ? `${khqrSharePct}%` : '0.0%',
+            badgeTone: khqrSharePct > 0 ? 'green' : 'neutral',
+            badgeTrend: khqrSharePct > 0 ? 'up' : 'flat',
             sub: `${m.pending_payments_count} pending KHQR ${m.pending_payments_count === 1 ? 'invoice' : 'invoices'}`,
           },
           {
@@ -355,6 +375,11 @@ export function AdminOverviewPage() {
           {
             label: isFiltered ? 'New stores' : 'Active stores',
             value: String(m.total_stores),
+            badge:
+              m.pending_store_applications > 0
+                ? `${m.pending_store_applications} pending`
+                : undefined,
+            badgeTone: 'orange',
             sub: isFiltered
               ? `${m.total_stores_all ?? m.total_stores} total active · ${m.pending_store_applications} pending`
               : `${m.pending_store_applications} pending approval`,
@@ -376,6 +401,8 @@ export function AdminOverviewPage() {
           {
             label: 'Pending queue',
             value: String(pendingQueueTotal),
+            badge: pendingQueueTotal > 0 ? 'Action' : 'Clear',
+            badgeTone: pendingQueueTotal > 0 ? 'orange' : 'green',
             sub: `${m.pending_store_applications_all ?? m.pending_store_applications} KYC · ${openDisputes.length} disputes`,
           },
         ];
@@ -1422,14 +1449,23 @@ export function AdminStoresPage() {
     {
       label: 'Pending approval',
       value: String(pendingAppCount),
+      badge: pendingAppCount > 0 ? 'Review' : undefined,
+      badgeTone: 'orange',
     },
     {
       label: 'Suspended stores',
       value: String(suspendedCount),
+      badge: suspendedCount > 0 ? 'Paused' : undefined,
+      badgeTone: 'red',
     },
     {
       label: 'Official stores',
       value: String(verifiedCount),
+      badge:
+        activeCount > 0
+          ? `${Math.round((verifiedCount / activeCount) * 100)}%`
+          : undefined,
+      badgeTone: 'blue',
     },
   ];
 

@@ -1299,6 +1299,15 @@ export function AdminBakongPage() {
         {
           label: 'Total KHQR Paid',
           value: `$${overview.transactions.total_volume.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+          badge:
+            overview.transactions.successful_count +
+              overview.transactions.pending_count +
+              overview.transactions.failed_count >
+            0
+              ? `${Math.round((overview.transactions.successful_count / (overview.transactions.successful_count + overview.transactions.pending_count + overview.transactions.failed_count)) * 100)}%`
+              : undefined,
+          badgeTone:
+            overview.transactions.successful_count > 0 ? 'green' : 'neutral',
           sub: `${overview.transactions.successful_count} settled transactions`,
         },
         {
@@ -1309,10 +1318,16 @@ export function AdminBakongPage() {
         {
           label: 'Pending KHQR',
           value: String(overview.transactions.pending_count),
+          badge:
+            overview.transactions.pending_count > 0 ? 'Waiting' : undefined,
+          badgeTone: 'orange',
         },
         {
           label: 'Expired / Failed',
           value: String(overview.transactions.failed_count),
+          badge:
+            overview.transactions.failed_count > 0 ? 'Failed' : undefined,
+          badgeTone: 'red',
           sub: `${overview.stores.disconnected_or_expired} expired merchant tokens`,
         },
       ]
@@ -1725,6 +1740,8 @@ export function AdminDisputesPage() {
               {
                 label: 'Active Disputes',
                 value: String(openCount),
+                badge: openCount > 0 ? 'Open' : 'Clear',
+                badgeTone: openCount > 0 ? 'orange' : 'green',
               },
               {
                 label: 'Customer Favored',

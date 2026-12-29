@@ -448,7 +448,7 @@ export function SellerLayout() {
             : 'justify-between gap-2 px-2.5 h-[34px]'
         } ${
           active
-            ? 'kova-seller-nav-active bg-white border border-[#E6E6E8] shadow-[0_1px_2px_rgba(0,0,0,0.04)] font-semibold text-[#111111]'
+            ? 'kova-seller-nav-active bg-[#FFEFE6] border border-transparent font-semibold text-[#FF6E20]'
             : 'kova-seller-nav-link border border-transparent text-[#52525B] font-medium hover:bg-[#EFEFF1] hover:text-[#111111]'
         }`}
       >
@@ -463,7 +463,7 @@ export function SellerLayout() {
             <FigmaIcon
               name={item.icon}
               className={`w-[17px] h-[17px] shrink-0 ${
-                active ? 'text-[#111111]' : 'text-[#71717A]'
+                active ? 'text-[#FF6E20]' : 'text-[#71717A]'
               }`}
             />
             {item.badge !== undefined && (
@@ -485,7 +485,7 @@ export function SellerLayout() {
               <FigmaIcon
                 name={item.icon}
                 className={`w-[15px] h-[15px] shrink-0 ${
-                  active ? 'text-[#111111]' : 'text-[#71717A]'
+                  active ? 'text-[#FF6E20]' : 'text-[#71717A]'
                 }`}
               />
               <span className="truncate">{item.label}</span>
@@ -572,20 +572,7 @@ export function SellerLayout() {
                 title="Collapse sidebar"
                 className="w-7 h-7 rounded-[8px] text-[#71717A] hover:text-[#111111] hover:bg-[#F4F4F5] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  className="w-3.5 h-3.5"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M11.5 11.5L8 8L11.5 4.5M7 11.5L3.5 8L7 4.5"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+                <FigmaIcon name="sidebar" className="w-[17px] h-[17px]" />
               </button>
             )}
           </div>

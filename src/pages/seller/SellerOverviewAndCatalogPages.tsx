@@ -358,6 +358,15 @@ export function SellerOverviewPage() {
         const lifetimeWithdrawable =
           f.lifetime_available_balance ?? f.available_balance;
 
+        const netProfitPct =
+          f.gross_sales > 0 ? (f.net_earnings / f.gross_sales) * 100 : 0;
+        const completedOrderPct =
+          o.total > 0 ? Math.round((o.completed / o.total) * 100) : 0;
+        const publishedProductPct =
+          inv.total_products > 0
+            ? Math.round((publishedCount / inv.total_products) * 100)
+            : 0;
+
         const statItems: SellerStatItem[] = [
           {
             label: 'Revenue',
@@ -365,6 +374,10 @@ export function SellerOverviewPage() {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
             })}`,
+            badge:
+              f.gross_sales > 0 ? `${netProfitPct.toFixed(1)}%` : '0.0%',
+            badgeTone: f.net_earnings > 0 ? 'green' : 'neutral',
+            badgeTrend: f.net_earnings > 0 ? 'up' : 'flat',
             sub: `Net $${f.net_earnings.toLocaleString('en-US', {
               minimumFractionDigits: 2,
               maximumFractionDigits: 2,
@@ -373,11 +386,18 @@ export function SellerOverviewPage() {
           {
             label: 'Orders',
             value: String(o.total),
+            badge: o.total > 0 ? `${completedOrderPct}%` : '0.0%',
+            badgeTone: completedOrderPct > 0 ? 'green' : 'neutral',
+            badgeTrend: completedOrderPct > 0 ? 'up' : 'flat',
             sub: `${o.completed} delivered · ${o.processing} processing`,
           },
           {
             label: 'Products',
             value: String(inv.total_products),
+            badge:
+              inv.total_products > 0 ? `${publishedProductPct}%` : '0.0%',
+            badgeTone: publishedCount > 0 ? 'green' : 'neutral',
+            badgeTrend: publishedCount > 0 ? 'up' : 'flat',
             sub: `${publishedCount} published · ${outOfStockCount} out of stock`,
           },
           {
@@ -1250,14 +1270,23 @@ export function SellerProductsPage() {
     {
       label: 'Published',
       value: String(counts.published),
+      badge:
+        counts.all > 0
+          ? `${Math.round((counts.published / counts.all) * 100)}%`
+          : undefined,
+      badgeTone: 'green',
     },
     {
       label: 'Low Stock',
       value: String(counts.low_stock),
+      badge: counts.low_stock > 0 ? 'Restock' : undefined,
+      badgeTone: 'orange',
     },
     {
       label: 'Out of Stock',
       value: String(counts.out_of_stock),
+      badge: counts.out_of_stock > 0 ? 'Action' : undefined,
+      badgeTone: 'red',
     },
   ];
 
@@ -2771,15 +2800,24 @@ export function SellerInventoryPage() {
     {
       label: 'In Stock',
       value: String(inStockProducts.length),
+      badge:
+        products.length > 0
+          ? `${Math.round((inStockProducts.length / products.length) * 100)}%`
+          : undefined,
+      badgeTone: inStockProducts.length > 0 ? 'green' : 'neutral',
       sub: `${inStockUnits.toLocaleString('en-US')} units ready`,
     },
     {
       label: 'Low Stock',
       value: String(lowProducts.length),
+      badge: lowProducts.length > 0 ? 'Restock' : undefined,
+      badgeTone: 'orange',
     },
     {
       label: 'Out of Stock',
       value: String(outProducts.length),
+      badge: outProducts.length > 0 ? 'Empty' : undefined,
+      badgeTone: 'red',
     },
   ];
 

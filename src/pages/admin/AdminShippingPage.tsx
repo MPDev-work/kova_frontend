@@ -442,14 +442,20 @@ export function AdminShippingPage() {
               {
                 label: 'Active Methods',
                 value: String(stats.active_methods),
+                badge: methods.length > 0 ? `of ${methods.length}` : undefined,
+                badgeTone: 'green',
               },
               {
                 label: 'Pending Dispatch',
                 value: String(stats.pending_dispatch),
+                badge: stats.pending_dispatch > 0 ? 'Queue' : undefined,
+                badgeTone: 'orange',
               },
               {
                 label: 'In Transit',
                 value: String(stats.in_transit),
+                badge: stats.in_transit > 0 ? 'Active' : undefined,
+                badgeTone: 'blue',
               },
               {
                 label: 'Delivered',
@@ -533,13 +539,13 @@ export function AdminShippingPage() {
                           </button>
                         </td>
                         <td className="text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
+                          <div className="inline-flex items-center gap-1">
                             <button
                               type="button"
                               onClick={() => openEditDrawer(m)}
                               title="Edit shipping method"
                               aria-label={`Edit ${m.name}`}
-                              className="w-7 h-7 rounded-[8px] bg-[#ffefe6] hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              className="w-8 h-8 rounded-[8px] text-[#555555] hover:text-[#ff6e20] hover:bg-[#ffefe6] inline-flex items-center justify-center transition-colors cursor-pointer"
                             >
                               <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
                             </button>
@@ -548,7 +554,7 @@ export function AdminShippingPage() {
                               onClick={() => void handleDeleteMethod(m.id)}
                               title="Delete shipping method"
                               aria-label={`Delete ${m.name}`}
-                              className="w-7 h-7 rounded-[8px] bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              className="w-8 h-8 rounded-[8px] text-[#555555] hover:text-[#e5322d] hover:bg-[#fdecec] inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
                             >
                               <FigmaIcon name="trash" className="w-3.5 h-3.5" />
                             </button>
