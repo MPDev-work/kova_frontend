@@ -7,10 +7,14 @@ import {
   TableBadgePill,
 } from '../../components/DashboardPrimitives';
 import {
+  SellerCard,
   SellerPagination,
+  SellerStatsStrip,
   SellerStatusBadge,
   SellerTableFrame,
+  SellerToolbar,
 } from '../../components/SellerUiPrimitives';
+import { SelectDropdown } from '../../components/SelectDropdown';
 import { useStore } from '../../context/StoreContext';
 import { ApiError, customerApi, orderApi } from '../../services/api';
 import { formatShortDate } from '../../utils/currency';
@@ -140,109 +144,115 @@ function ProductReviewModal({
     <DashboardModal
       open={Boolean(target)}
       onClose={onClose}
-      title="Write a product review"
-      subtitle="Share your experience to help other Kova shoppers."
+      title="Write a review"
       widthClass="max-w-[540px]"
       footer={
         <button
           type="submit"
           form="order-product-review-form"
           disabled={submitting}
-          className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full transition-colors"
+          className="h-[36px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-4 rounded-[10px] transition-colors cursor-pointer"
         >
           {submitting ? 'Submitting...' : 'Submit review'}
         </button>
       }
     >
       {target && (
-        <form
-          id="order-product-review-form"
-          onSubmit={handleSubmit}
-          className="flex flex-col gap-4"
-        >
-          <div className="bg-[#f7f7f7] border border-[#ececec] p-3 flex items-center gap-3 rounded-[14px]">
-            <div className="w-12 h-12 rounded-[10px] overflow-hidden border border-[#ececec] bg-white shrink-0 flex items-center justify-center">
-              {target.productImage ? (
-                <img
-                  src={target.productImage}
-                  alt={target.productName}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <FigmaIcon name="package" className="w-5 h-5 text-[#979797]" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <p className="text-[13.5px] font-semibold text-black truncate">
-                {target.productName}
-              </p>
-              {target.storeName && (
-                <p className="text-[12px] text-[#767676] truncate">
-                  Sold by {target.storeName}
+        <SellerCard padding="md">
+          <form
+            id="order-product-review-form"
+            onSubmit={handleSubmit}
+            className="flex flex-col gap-4"
+          >
+            <div className="bg-[#FAFAFB] p-3 flex items-center gap-3 rounded-[10px]">
+              <div className="w-12 h-12 rounded-[10px] overflow-hidden bg-white shrink-0 flex items-center justify-center">
+                {target.productImage ? (
+                  <img
+                    src={target.productImage}
+                    alt={target.productName}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <FigmaIcon name="package" className="w-5 h-5 text-[#9CA3AF]" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-semibold text-[#111111] truncate">
+                  {target.productName}
                 </p>
-              )}
+                {target.storeName && (
+                  <p className="text-[12px] text-[#71717A] truncate">
+                    {target.storeName}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[12.5px] font-semibold text-black">
-                Your rating
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[12px] font-semibold text-[#111111]">
+                  Rating
+                </span>
+                <span className="text-[12px] font-semibold text-[#ff6e20]">
+                  {displayRating}/5 · {RATING_LABELS[displayRating]}
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onMouseEnter={() => setHoverRating(star)}
+                    onMouseLeave={() => setHoverRating(null)}
+                    onClick={() => setRating(star)}
+                    aria-label={`Rate ${star} out of 5`}
+                    className="p-0.5 transition-transform hover:scale-110 cursor-pointer"
+                  >
+                    <FigmaIcon
+                      name={star <= displayRating ? 'star-filled' : 'star'}
+                      className={`w-6 h-6 ${
+                        star <= displayRating
+                          ? 'text-[#ff6e20]'
+                          : 'text-[#D4D4D8]'
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-semibold text-[#111111]">
+                Title{' '}
+                <span className="font-normal text-[#71717A]">(optional)</span>
               </span>
-              <span className="text-[12px] font-semibold text-[#ff6e20]">
-                {displayRating}/5 · {RATING_LABELS[displayRating]}
+              <input
+                type="text"
+                maxLength={255}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Short summary..."
+                className="h-[40px] border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] text-[#111111] outline-none"
+              />
+            </label>
+
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[12px] font-semibold text-[#111111]">
+                Review
               </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  onMouseEnter={() => setHoverRating(star)}
-                  onMouseLeave={() => setHoverRating(null)}
-                  onClick={() => setRating(star)}
-                  aria-label={`Rate ${star} out of 5`}
-                  className={`text-[30px] leading-none transition-transform hover:scale-110 ${
-                    star <= displayRating ? 'text-[#ff6e20]' : 'text-[#dfdfdf]'
-                  }`}
-                >
-                  ★
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-semibold text-black">
-              Review title{' '}
-              <span className="font-normal text-[#8a8a8a]">(optional)</span>
-            </span>
-            <input
-              type="text"
-              maxLength={255}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Summarize your experience..."
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] text-black outline-none"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-semibold text-black">
-              Your review
-            </span>
-            <textarea
-              required
-              minLength={5}
-              maxLength={2000}
-              rows={4}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Share what you liked about product quality, packaging, and delivery..."
-              className="border border-[#ececec] focus:border-[#ff6e20] rounded-[12px] px-3.5 py-2.5 text-[13px] text-black outline-none resize-none"
-            />
-          </label>
-        </form>
+              <textarea
+                required
+                minLength={5}
+                maxLength={2000}
+                rows={4}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder="Product quality, packaging, delivery..."
+                className="border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 py-2.5 text-[13px] text-[#111111] outline-none resize-none"
+              />
+            </label>
+          </form>
+        </SellerCard>
       )}
     </DashboardModal>
   );
@@ -410,63 +420,97 @@ export function MyOrdersPage() {
     [filtered, safePage, perPage],
   );
 
+  const orderStats = useMemo(() => {
+    let activeCount = 0;
+    let completedCount = 0;
+    let totalSpent = 0;
+    for (const o of orders) {
+      if (o.status === 'delivered' || o.status === 'completed') {
+        completedCount += 1;
+      } else if (o.status !== 'cancelled' && o.status !== 'refunded') {
+        activeCount += 1;
+      }
+      if (o.status !== 'cancelled' && o.status !== 'refunded') {
+        totalSpent += Number(o.total_amount || 0);
+      }
+    }
+    return { activeCount, completedCount, totalSpent };
+  }, [orders]);
+
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-bold text-black leading-[1.35]">
-            Order history
-          </h1>
-          <p className="text-[12.5px] text-[#767676] mt-0.5">
-            View orders, check Bakong KHQR payment status, and manage
-            cancellations.
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-2.5">
+      <SellerStatsStrip
+        items={[
+          { label: 'Total orders', value: String(orders.length) },
+          {
+            label: 'In progress',
+            value: String(orderStats.activeCount),
+            badge: orderStats.activeCount > 0 ? 'Active' : undefined,
+            badgeTone: 'orange',
+          },
+          {
+            label: 'Completed',
+            value: String(orderStats.completedCount),
+          },
+          {
+            label: 'Total spent',
+            value: `$${orderStats.totalSpent.toFixed(2)}`,
+          },
+        ]}
+      />
 
-      <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium">
-        {STATUS_FILTERS.map((f) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => {
-              setStatusFilter(f);
-              setPage(1);
-            }}
-            className={`px-3.5 py-1.5 rounded-full capitalize transition-colors ${
-              statusFilter === f
-                ? 'bg-[#ff6e20] text-white font-semibold'
-                : 'bg-white border border-[#ececec] text-[#767676] hover:text-black'
-            }`}
-          >
-            {f === 'all' ? 'All orders' : f}
-          </button>
-        ))}
-      </div>
-
-      <div>
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setPage(1);
-          }}
-          placeholder="Search by order number, store, or product..."
-          className="h-[42px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] text-black outline-none w-full max-w-[460px]"
-        />
-      </div>
+      <SellerToolbar
+        left={
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <SelectDropdown
+              ariaLabel="Filter orders by status"
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(val);
+                setPage(1);
+              }}
+              options={STATUS_FILTERS.map((f) => ({
+                value: f,
+                label:
+                  f === 'all'
+                    ? 'All statuses'
+                    : f.charAt(0).toUpperCase() + f.slice(1),
+              }))}
+              className="kova-seller-select h-[34px] w-full sm:w-auto min-w-[150px] rounded-[10px] border border-[#E6E6E8] bg-white px-3 text-[12.5px] font-medium text-[#111111] outline-none"
+            />
+          </div>
+        }
+        right={
+          <div className="kova-seller-search-box flex items-center gap-2 h-[34px] w-full sm:w-[240px] rounded-[10px] bg-white border border-[#E6E6E8] focus-within:border-[#FF6E20] px-2.5 transition-colors">
+            <FigmaIcon
+              name="search"
+              className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0"
+            />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search order #, store, item..."
+              aria-label="Search orders"
+              className="flex-1 bg-transparent text-[12.5px] text-[#111111] placeholder:text-[#9CA3AF] outline-none min-w-0"
+            />
+          </div>
+        }
+      />
 
       {filtered.length === 0 ? (
-        <div className="bg-white border border-[#EAEAEA] rounded-[14px] py-12 px-4 text-center flex flex-col items-center gap-2">
-          <FigmaIcon name="package" className="w-8 h-8 text-[#979797]" />
-          <p className="text-[14.5px] font-semibold text-black">
-            No orders yet
+        <SellerCard
+          padding="lg"
+          className="py-12 text-center flex flex-col items-center gap-2"
+        >
+          <FigmaIcon name="package" className="w-8 h-8 text-[#9CA3AF]" />
+          <p className="text-[14.5px] font-semibold text-[#111111]">
+            No orders found
           </p>
-          <p className="text-[13px] text-[#767676]">
-            Orders placed at checkout will appear here automatically.
-          </p>
-        </div>
+        </SellerCard>
       ) : (
         <>
           <SellerTableFrame>
@@ -1163,15 +1207,17 @@ export function OrderDetailsPage() {
 
   if (!order) {
     return (
-      <div className="bg-white border border-[#ececec] p-8 text-center flex flex-col items-center gap-3 rounded-[24px]">
-        <p className="text-[16px] font-semibold text-black">Order not found</p>
+      <SellerCard padding="lg" className="py-12 text-center flex flex-col items-center gap-3">
+        <p className="text-[15px] font-semibold text-[#111111]">
+          Order not found
+        </p>
         <Link
           to="/account/orders"
-          className="bg-[#ff6e20] text-white text-[13px] font-semibold px-5 py-2.5 rounded-full"
+          className="h-[36px] bg-[#ff6e20] text-white text-[12.5px] font-semibold px-4 rounded-[10px] inline-flex items-center"
         >
           Back to orders
         </Link>
-      </div>
+      </SellerCard>
     );
   }
 
@@ -1180,36 +1226,41 @@ export function OrderDetailsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-bold text-black">
-            Order #{order.order_number}
-          </h1>
-          <p className="text-[12.5px] text-[#767676] mt-0.5 capitalize">
-            Placed {formatShortDate(order.created_at)} · Status:{' '}
-            {order.status === 'pending' && order.payment_status === 'pending'
-              ? 'Awaiting payment'
-              : order.status}{' '}
-            · Payment: {order.payment_status}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {order.status === 'pending' &&
-            order.payment_status !== 'paid' &&
-            (pendingKhqr.length > 0 ||
-              order.payment_method === 'bakong_khqr') && (
-              <button
-                type="button"
-                disabled={loadingKhqr}
-                onClick={() => void handleOpenKhqr()}
-                className="bg-[#E1232E] hover:bg-[#c51b25] disabled:opacity-60 text-white text-[12.5px] font-semibold px-4 py-2 rounded-full"
-              >
-                {loadingKhqr ? 'Loading KHQR...' : 'Pay with KHQR'}
-              </button>
-            )}
-        </div>
-      </div>
+    <div className="flex flex-col gap-2.5">
+      <SellerToolbar
+        left={
+          <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#71717A]">
+            <span className="font-mono font-semibold text-[#111111]">
+              #{order.order_number}
+            </span>
+            <span>·</span>
+            <span>{formatShortDate(order.created_at)}</span>
+            <SellerStatusBadge
+              label={
+                order.status === 'pending' && order.payment_status === 'pending'
+                  ? 'awaiting payment'
+                  : order.status
+              }
+            />
+            <SellerStatusBadge label={order.payment_status} />
+          </div>
+        }
+        right={
+          order.status === 'pending' &&
+          order.payment_status !== 'paid' &&
+          (pendingKhqr.length > 0 ||
+            order.payment_method === 'bakong_khqr') ? (
+            <button
+              type="button"
+              disabled={loadingKhqr}
+              onClick={() => void handleOpenKhqr()}
+              className="h-[34px] bg-[#E1232E] hover:bg-[#c51b25] disabled:opacity-60 text-white text-[12.5px] font-semibold px-4 rounded-[10px] cursor-pointer"
+            >
+              {loadingKhqr ? 'Loading KHQR...' : 'Pay with KHQR'}
+            </button>
+          ) : undefined
+        }
+      />
 
       <OrderStatusStepper
         status={order.status}
@@ -1217,12 +1268,13 @@ export function OrderDetailsPage() {
         paymentMethod={order.payment_method}
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-1.5 md:gap-2.5 items-start">
-        <div className="flex flex-col gap-1.5 md:gap-2.5">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-2.5 items-start">
+        <div className="flex flex-col gap-2.5">
           {order.children.map((pkg, idx) => (
-            <div
+            <SellerCard
               key={pkg.id}
-              className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]"
+              padding="md"
+              className="flex flex-col gap-3"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#ececec]">
                 {pkg.store ? (
@@ -1383,19 +1435,19 @@ export function OrderDetailsPage() {
                   </div>
                 );
               })}
-            </div>
+            </SellerCard>
           ))}
         </div>
 
-        <aside className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-3 rounded-[24px]">
+        <SellerCard padding="md" className="flex flex-col gap-3">
           <div>
-            <h3 className="text-[15px] font-semibold text-black mb-1.5">
+            <h3 className="text-[14.5px] font-semibold text-[#111111] mb-1.5">
               Delivery address
             </h3>
-            <p className="text-[13.5px] font-medium text-black">
+            <p className="text-[13px] font-medium text-[#111111]">
               {order.shipping_address.full_name}
             </p>
-            <p className="text-[12.5px] text-[#767676]">
+            <p className="text-[12.5px] text-[#71717A]">
               {[
                 order.shipping_address.address_line_1,
                 order.shipping_address.commune,
@@ -1405,34 +1457,34 @@ export function OrderDetailsPage() {
                 .filter(Boolean)
                 .join(', ')}
             </p>
-            <p className="text-[12.5px] text-[#767676]">
+            <p className="text-[12.5px] text-[#71717A]">
               {order.shipping_address.phone}
             </p>
           </div>
 
-          <div className="border-t border-[#ececec] pt-4 flex flex-col gap-2 text-[13px]">
-            <h3 className="text-[15px] font-semibold text-black mb-1">
+          <div className="border-t border-[#EFEFEF] pt-3.5 flex flex-col gap-2 text-[12.5px]">
+            <h3 className="text-[14.5px] font-semibold text-[#111111] mb-0.5">
               Payment summary
             </h3>
             <div className="flex justify-between">
-              <span className="text-[#767676]">Subtotal</span>
-              <span>${order.subtotal_amount.toFixed(2)}</span>
+              <span className="text-[#71717A]">Subtotal</span>
+              <span className="tabular-nums">${order.subtotal_amount.toFixed(2)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#767676]">Shipping</span>
-              <span>${order.shipping_amount.toFixed(2)}</span>
+              <span className="text-[#71717A]">Shipping</span>
+              <span className="tabular-nums">${order.shipping_amount.toFixed(2)}</span>
             </div>
             {order.discount_amount > 0 && (
               <div className="flex justify-between">
-                <span className="text-[#767676]">Discount</span>
-                <span className="text-[#029500]">
+                <span className="text-[#71717A]">Discount</span>
+                <span className="text-[#029500] tabular-nums">
                   −${order.discount_amount.toFixed(2)}
                 </span>
               </div>
             )}
-            <div className="flex justify-between pt-2 border-t border-[#ececec] font-bold text-[15px]">
+            <div className="flex justify-between pt-2 border-t border-[#EFEFEF] font-semibold text-[14.5px]">
               <span>Total</span>
-              <span className="text-[#ff6e20]">
+              <span className="text-[#ff6e20] tabular-nums">
                 ${order.total_amount.toFixed(2)}
               </span>
             </div>
@@ -1441,12 +1493,12 @@ export function OrderDetailsPage() {
           {order.status === 'pending' && order.payment_status === 'pending' && (
             <Link
               to={`/account/orders/${order.id}/cancel`}
-              className="w-full text-center bg-white border border-[#ececec] hover:border-[#e5322d] hover:text-[#e5322d] text-[13px] font-semibold py-2.5 rounded-full"
+              className="w-full h-[36px] inline-flex items-center justify-center bg-[#fdecec] hover:bg-[#e5322d] text-[#e5322d] hover:text-white text-[12.5px] font-semibold rounded-[10px] transition-colors"
             >
               Cancel order
             </Link>
           )}
-        </aside>
+        </SellerCard>
       </div>
 
       <KhqrModal
@@ -1571,16 +1623,11 @@ export function CancelOrderPage() {
   };
 
   return (
-    <div className="max-w-[700px] flex flex-col gap-1.5 md:gap-2.5">
-      <div>
-        <h1 className="text-[22px] font-bold text-black">Cancel order</h1>
-      </div>
-
-      <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <p className="text-[13.5px] text-[#767676]">
-          Select a cancellation reason. Pending orders are cancelled immediately
-          and inventory is restored.
-        </p>
+    <div className="max-w-[560px] flex flex-col gap-2.5">
+      <SellerCard padding="md" className="flex flex-col gap-3.5">
+        <h2 className="text-[15px] font-semibold text-[#111111]">
+          Cancellation reason
+        </h2>
 
         <div className="flex flex-col gap-2">
           {[
@@ -1593,10 +1640,10 @@ export function CancelOrderPage() {
               key={r}
               type="button"
               onClick={() => setReason(r)}
-              className={`text-left px-4 py-3 rounded-[12px] text-[13.5px] transition-all ${
+              className={`text-left px-3.5 py-2.5 rounded-[10px] text-[13px] transition-colors cursor-pointer border ${
                 reason === r
-                  ? 'bg-[#ffefe6] border border-[#ff6e20] text-[#ff6e20] font-semibold'
-                  : 'bg-[#f7f7f7] text-black hover:bg-[#ffefe6]/60'
+                  ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20] font-semibold'
+                  : 'bg-[#FAFAFB] border-transparent text-[#111111] hover:bg-[#EFEFF1] font-medium'
               }`}
             >
               {r}
@@ -1604,10 +1651,10 @@ export function CancelOrderPage() {
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-2.5 pt-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#EFEFEF]">
           <Link
             to="/account/orders"
-            className="bg-white border border-[#ececec] text-black text-[13px] font-semibold px-5 py-2.5 rounded-full"
+            className="kova-seller-toolbar-btn h-[36px] rounded-[10px] border border-[#E6E6E8] bg-white px-4 text-[12.5px] font-medium text-[#27272A] inline-flex items-center"
           >
             Keep order
           </Link>
@@ -1615,12 +1662,12 @@ export function CancelOrderPage() {
             type="button"
             disabled={submitting}
             onClick={() => void handleCancel()}
-            className="bg-[#e5322d] hover:bg-[#c82520] disabled:opacity-60 text-white text-[13px] font-semibold px-6 py-2.5 rounded-full"
+            className="h-[36px] bg-[#e5322d] hover:bg-[#c82520] disabled:opacity-60 text-white text-[12.5px] font-semibold px-4 rounded-[10px] cursor-pointer transition-colors"
           >
-            {submitting ? 'Cancelling...' : 'Confirm cancellation'}
+            {submitting ? 'Cancelling...' : 'Cancel order'}
           </button>
         </div>
-      </div>
+      </SellerCard>
     </div>
   );
 }

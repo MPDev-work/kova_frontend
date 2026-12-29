@@ -84,6 +84,10 @@ export function HomePage() {
     products,
     promotions,
     orders,
+    followedStoreIds,
+    wishlistIds,
+    recentlyViewedIds,
+    privacyPrefs,
     refreshCatalog,
   } = useStore();
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string>('');
@@ -178,15 +182,51 @@ export function HomePage() {
     [scrollToCategoryBar],
   );
 
-  const filteredProducts = useMemo(
-    () =>
-      selectedCategorySlug
-        ? products.filter((p) =>
-            matchesSelectedCategory(p, selectedCategorySlug, categories),
-          )
-        : products,
-    [products, selectedCategorySlug, categories],
-  );
+  const filteredProducts = useMemo(() => {
+    if (selectedCategorySlug) {
+      return products.filter((p) =>
+        matchesSelectedCategory(p, selectedCategorySlug, categories),
+      );
+    }
+
+    if (!privacyPrefs.personalized_recs) {
+      return products;
+    }
+
+    const interestCategoryIds = new Set<number>();
+    const interestStoreIds = new Set<number>(followedStoreIds);
+    const viewedSet = new Set<number>(recentlyViewedIds);
+    const wishlistSet = new Set<number>(wishlistIds);
+
+    for (const p of products) {
+      if (viewedSet.has(p.id) || wishlistSet.has(p.id)) {
+        if (p.category_id) interestCategoryIds.add(p.category_id);
+        interestStoreIds.add(p.store_id);
+      }
+    }
+
+    if (interestCategoryIds.size === 0 && interestStoreIds.size === 0) {
+      return products;
+    }
+
+    return [...products].sort((a, b) => {
+      const score = (p: (typeof products)[number]) => {
+        let s = 0;
+        if (p.category_id && interestCategoryIds.has(p.category_id)) s += 2;
+        if (interestStoreIds.has(p.store_id)) s += 1;
+        return s;
+      };
+      return score(b) - score(a);
+    });
+  }, [
+    products,
+    selectedCategorySlug,
+    categories,
+    privacyPrefs.personalized_recs,
+    followedStoreIds,
+    wishlistIds,
+    recentlyViewedIds,
+  ]);
 
   // const flashProducts = useMemo(
   //   () => filteredProducts.filter((p) => p.discount_percent > 0).slice(0, 5),

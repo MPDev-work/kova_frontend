@@ -41,38 +41,31 @@ import {
   notifyIncomingMessageNotifications,
   subscribeActiveMessengerChange,
 } from '../utils/messengerSync';
-import type {
-  Address,
-  AppliedCoupon,
-  CartStoreGroup,
-  CartSummary,
-  Category,
-  ChatMessageMetadata,
-  OrderRecord,
-  PlatformSettings,
-  Product,
-  Promotion,
-  Province,
-  ReviewItem,
-  Store,
-  SupportTicket,
-  UserNotificationItem,
-  UserProfile,
+import {
+  DEFAULT_NOTIFICATION_PREFS,
+  DEFAULT_PRIVACY_PREFS,
+  type Address,
+  type AppliedCoupon,
+  type CartStoreGroup,
+  type CartSummary,
+  type Category,
+  type ChatMessageMetadata,
+  type NotificationPreferences,
+  type OrderRecord,
+  type PlatformSettings,
+  type PrivacyPreferences,
+  type Product,
+  type Promotion,
+  type Province,
+  type ReviewItem,
+  type Store,
+  type SupportTicket,
+  type UserNotificationItem,
+  type UserProfile,
 } from '../types/marketplace';
 
-interface NotificationPrefs {
-  orderUpdates: boolean;
-  flashSales: boolean;
-  priceDrops: boolean;
-  khqrVouchers: boolean;
-  smsAlerts: boolean;
-}
-
-interface PrivacyPrefs {
-  personalizedRecs: boolean;
-  shareReviewsPublicly: boolean;
-  browsingHistory: boolean;
-}
+type NotificationPrefs = NotificationPreferences;
+type PrivacyPrefs = PrivacyPreferences;
 
 export interface LoginChallenge {
   requires_verification: true;
@@ -181,6 +174,7 @@ interface StoreContextValue {
   ) => Promise<{ is_following: boolean; followers_count: number } | null>;
   recentlyViewedIds: number[];
   trackProductView: (productId: number) => void;
+  clearRecentlyViewed: () => void;
 
   orders: OrderRecord[];
   refreshOrders: () => Promise<void>;
@@ -259,9 +253,9 @@ interface StoreContextValue {
   clearAllNotifications: () => Promise<void>;
 
   notifPrefs: NotificationPrefs;
-  updateNotifPrefs: (patch: Partial<NotificationPrefs>) => void;
+  updateNotifPrefs: (patch: Partial<NotificationPrefs>) => Promise<void>;
   privacyPrefs: PrivacyPrefs;
-  updatePrivacyPrefs: (patch: Partial<PrivacyPrefs>) => void;
+  updatePrivacyPrefs: (patch: Partial<PrivacyPrefs>) => Promise<void>;
 
   toast: string | null;
   toastTone: ToastTone | null;
@@ -509,23 +503,43 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
 
-  const [notifPrefs, setNotifPrefs] = useState<NotificationPrefs>(() =>
-    loadJsonPref('kova_notif_prefs', {
-      orderUpdates: true,
-      flashSales: true,
-      priceDrops: true,
-      khqrVouchers: true,
-      smsAlerts: false,
-    }),
+  const [localNotifPrefs, setLocalNotifPrefs] = useState<NotificationPrefs>(() =>
+    loadJsonPref('kova_notif_prefs_v2', DEFAULT_NOTIFICATION_PREFS),
   );
 
-  const [privacyPrefs, setPrivacyPrefs] = useState<PrivacyPrefs>(() =>
-    loadJsonPref('kova_privacy_prefs', {
-      personalizedRecs: true,
-      shareReviewsPublicly: true,
-      browsingHistory: true,
-    }),
+  const [localPrivacyPrefs, setLocalPrivacyPrefs] = useState<PrivacyPrefs>(() =>
+    loadJsonPref('kova_privacy_prefs_v2', DEFAULT_PRIVACY_PREFS),
   );
+
+  const userNotifPrefs = user?.notification_preferences;
+  const userPrivacyPrefs = user?.privacy_preferences;
+
+  const notifPrefs = useMemo<NotificationPrefs>(
+    () =>
+      userNotifPrefs
+        ? { ...DEFAULT_NOTIFICATION_PREFS, ...userNotifPrefs }
+        : localNotifPrefs,
+    [userNotifPrefs, localNotifPrefs],
+  );
+
+  const privacyPrefs = useMemo<PrivacyPrefs>(
+    () =>
+      userPrivacyPrefs
+        ? { ...DEFAULT_PRIVACY_PREFS, ...userPrivacyPrefs }
+        : localPrivacyPrefs,
+    [userPrivacyPrefs, localPrivacyPrefs],
+  );
+
+  const notifPrefsRef = useRef(notifPrefs);
+  const privacyPrefsRef = useRef(privacyPrefs);
+
+  useEffect(() => {
+    notifPrefsRef.current = notifPrefs;
+  }, [notifPrefs]);
+
+  useEffect(() => {
+    privacyPrefsRef.current = privacyPrefs;
+  }, [privacyPrefs]);
 
   const [toast, setToast] = useState<string | null>(null);
   const [toastTone, setToastTone] = useState<ToastTone | null>(null);
@@ -689,6 +703,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             silent &&
             newest &&
             newlyArrivedUnread.length > 0 &&
+            notifPrefsRef.current.live_toast_alerts &&
             !isInMessageView(pathnameRef.current)
           ) {
             showToast(
@@ -1041,6 +1056,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCachedUser(user);
     if (user) {
       setOfflineQueueUserId(user.id);
+      if (user.notification_preferences) {
+        try {
+          window.localStorage.setItem(
+            'kova_notif_prefs_v2',
+            JSON.stringify({
+              ...DEFAULT_NOTIFICATION_PREFS,
+              ...user.notification_preferences,
+            }),
+          );
+        } catch {
+        }
+      }
+      if (user.privacy_preferences) {
+        try {
+          window.localStorage.setItem(
+            'kova_privacy_prefs_v2',
+            JSON.stringify({
+              ...DEFAULT_PRIVACY_PREFS,
+              ...user.privacy_preferences,
+            }),
+          );
+        } catch {
+        }
+      }
     } else if (!getAuthToken()) {
       setOfflineQueueUserId(null);
     }
@@ -2233,6 +2272,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const trackProductView = useCallback((productId: number) => {
+    if (!privacyPrefsRef.current.browsing_history) {
+      return;
+    }
     setRecentlyViewedIds((prev) => {
       const next = [productId, ...prev.filter((id) => id !== productId)].slice(
         0,
@@ -2248,6 +2290,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
   }, []);
+
+  const clearRecentlyViewed = useCallback(() => {
+    setRecentlyViewedIds([]);
+    try {
+      window.localStorage.removeItem('kova_recently_viewed');
+    } catch {
+    }
+    showToast('Recently viewed history cleared.');
+  }, [showToast]);
 
   const addAddress = async (
     addr: Omit<Address, 'id' | 'shipping_method'>,
@@ -2474,29 +2525,117 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     await refreshTickets();
   };
 
-  const updateNotifPrefs = (patch: Partial<NotificationPrefs>) => {
-    setNotifPrefs((prev) => {
-      const next = { ...prev, ...patch };
+  const updateNotifPrefs = useCallback(
+    async (patch: Partial<NotificationPrefs>) => {
+      const prevSnapshot = notifPrefsRef.current;
+      const nextSnapshot: NotificationPrefs = { ...prevSnapshot, ...patch };
+      notifPrefsRef.current = nextSnapshot;
+      setLocalNotifPrefs(nextSnapshot);
       try {
-        window.localStorage.setItem('kova_notif_prefs', JSON.stringify(next));
+        window.localStorage.setItem(
+          'kova_notif_prefs_v2',
+          JSON.stringify(nextSnapshot),
+        );
       } catch {
       }
-      return next;
-    });
-    showToast('Notification preferences updated.');
-  };
+      setUser((prev) =>
+        prev ? { ...prev, notification_preferences: nextSnapshot } : prev,
+      );
 
-  const updatePrivacyPrefs = (patch: Partial<PrivacyPrefs>) => {
-    setPrivacyPrefs((prev) => {
-      const next = { ...prev, ...patch };
+      if (!getAuthToken()) return;
+
       try {
-        window.localStorage.setItem('kova_privacy_prefs', JSON.stringify(next));
+        const res = await customerApi.updatePreferences({
+          notification_preferences: patch,
+        });
+        const confirmed = {
+          ...DEFAULT_NOTIFICATION_PREFS,
+          ...res.data.notification_preferences,
+        };
+        notifPrefsRef.current = confirmed;
+        setLocalNotifPrefs(confirmed);
+        setUser((prev) =>
+          prev ? { ...prev, notification_preferences: confirmed } : prev,
+        );
+        try {
+          window.localStorage.setItem(
+            'kova_notif_prefs_v2',
+            JSON.stringify(confirmed),
+          );
+        } catch {
+        }
+      } catch (err) {
+        notifPrefsRef.current = prevSnapshot;
+        setLocalNotifPrefs(prevSnapshot);
+        setUser((prev) =>
+          prev ? { ...prev, notification_preferences: prevSnapshot } : prev,
+        );
+        showToast(
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to save notification preferences.',
+          'error',
+        );
+      }
+    },
+    [showToast],
+  );
+
+  const updatePrivacyPrefs = useCallback(
+    async (patch: Partial<PrivacyPrefs>) => {
+      const prevSnapshot = privacyPrefsRef.current;
+      const nextSnapshot: PrivacyPrefs = { ...prevSnapshot, ...patch };
+      privacyPrefsRef.current = nextSnapshot;
+      setLocalPrivacyPrefs(nextSnapshot);
+      try {
+        window.localStorage.setItem(
+          'kova_privacy_prefs_v2',
+          JSON.stringify(nextSnapshot),
+        );
       } catch {
       }
-      return next;
-    });
-    showToast('Privacy settings updated.');
-  };
+      setUser((prev) =>
+        prev ? { ...prev, privacy_preferences: nextSnapshot } : prev,
+      );
+
+      if (!getAuthToken()) return;
+
+      try {
+        const res = await customerApi.updatePreferences({
+          privacy_preferences: patch,
+        });
+        const confirmed = {
+          ...DEFAULT_PRIVACY_PREFS,
+          ...res.data.privacy_preferences,
+        };
+        privacyPrefsRef.current = confirmed;
+        setLocalPrivacyPrefs(confirmed);
+        setUser((prev) =>
+          prev ? { ...prev, privacy_preferences: confirmed } : prev,
+        );
+        try {
+          window.localStorage.setItem(
+            'kova_privacy_prefs_v2',
+            JSON.stringify(confirmed),
+          );
+        } catch {
+        }
+      } catch (err) {
+        privacyPrefsRef.current = prevSnapshot;
+        setLocalPrivacyPrefs(prevSnapshot);
+        setUser((prev) =>
+          prev ? { ...prev, privacy_preferences: prevSnapshot } : prev,
+        );
+        showToast(
+          err instanceof ApiError
+            ? err.message
+            : 'Unable to save privacy settings.',
+          'error',
+        );
+      }
+    },
+    [showToast],
+  );
 
   const khrRate =
     Number(settings.khr_exchange_rate ?? settings.exchange_rate_khr) ||
@@ -2563,6 +2702,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         toggleFollowStore,
         recentlyViewedIds,
         trackProductView,
+        clearRecentlyViewed,
         orders,
         refreshOrders,
         submitCheckout,

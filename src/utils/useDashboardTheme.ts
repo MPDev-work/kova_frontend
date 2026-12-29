@@ -6,7 +6,9 @@ export type DashboardTheme = 'light' | 'dark';
 const ROOT_DARK_CLASS = 'kova-dashboard-dark';
 const ROOT_LIGHT_CLASS = 'kova-dashboard-light';
 
-function readStoredTheme(scope: 'seller' | 'admin'): DashboardTheme {
+export type DashboardThemeScope = 'seller' | 'admin' | 'customer';
+
+function readStoredTheme(scope: DashboardThemeScope): DashboardTheme {
   try {
     const saved = window.localStorage.getItem(`kova_dashboard_theme_${scope}`);
     if (saved === 'dark' || saved === 'light') {
@@ -17,14 +19,23 @@ function readStoredTheme(scope: 'seller' | 'admin'): DashboardTheme {
   return 'light';
 }
 
-export function useDashboardTheme(scope: 'seller' | 'admin') {
+export interface UseDashboardThemeOptions {
+  allowDark?: boolean;
+}
+
+export function useDashboardTheme(
+  scope: DashboardThemeScope,
+  options?: UseDashboardThemeOptions,
+) {
+  const allowDark = options?.allowDark ?? true;
   const [theme, setTheme] = useState<DashboardTheme>(() =>
-    readStoredTheme(scope),
+    allowDark ? readStoredTheme(scope) : 'light',
   );
+  const effectiveTheme: DashboardTheme = allowDark ? theme : 'light';
 
   useLayoutEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
+    if (effectiveTheme === 'dark') {
       root.classList.add(ROOT_DARK_CLASS);
       root.classList.remove(ROOT_LIGHT_CLASS);
       root.style.colorScheme = 'dark';
@@ -34,10 +45,14 @@ export function useDashboardTheme(scope: 'seller' | 'admin') {
       root.style.colorScheme = 'light';
     }
     try {
-      window.localStorage.setItem(`kova_dashboard_theme_${scope}`, theme);
+      if (allowDark) {
+        window.localStorage.setItem(`kova_dashboard_theme_${scope}`, effectiveTheme);
+      } else {
+        window.localStorage.removeItem(`kova_dashboard_theme_${scope}`);
+      }
     } catch {
     }
-  }, [scope, theme]);
+  }, [scope, effectiveTheme, allowDark]);
 
   useLayoutEffect(() => {
     return () => {
@@ -49,12 +64,13 @@ export function useDashboardTheme(scope: 'seller' | 'admin') {
   }, []);
 
   const toggleTheme = useCallback(() => {
+    if (!allowDark) return;
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  }, []);
+  }, [allowDark]);
 
   return {
-    theme,
-    isDark: theme === 'dark',
+    theme: effectiveTheme,
+    isDark: effectiveTheme === 'dark',
     setTheme,
     toggleTheme,
   };

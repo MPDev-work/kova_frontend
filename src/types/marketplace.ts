@@ -414,8 +414,16 @@ export interface UserNotificationItem {
   data?: {
     ticket_id?: number;
     store_id?: number;
+    store_slug?: string | null;
     order_id?: number;
     order_number?: string | null;
+    product_id?: number;
+    product_slug?: string | null;
+    promotion_id?: number;
+    code?: string | null;
+    status?: string | null;
+    old_price?: number;
+    new_price?: number;
     total_amount?: number;
     payment_method?: string;
     sender_name?: string | null;
@@ -423,6 +431,36 @@ export interface UserNotificationItem {
   read_at?: string | null;
   created_at: string;
 }
+
+export interface NotificationPreferences {
+  order_updates: boolean;
+  payment_receipts: boolean;
+  chat_messages: boolean;
+  store_promotions: boolean;
+  wishlist_price_drops: boolean;
+  live_toast_alerts: boolean;
+}
+
+export interface PrivacyPreferences {
+  personalized_recs: boolean;
+  share_reviews_publicly: boolean;
+  browsing_history: boolean;
+}
+
+export const DEFAULT_NOTIFICATION_PREFS: NotificationPreferences = {
+  order_updates: true,
+  payment_receipts: true,
+  chat_messages: true,
+  store_promotions: true,
+  wishlist_price_drops: true,
+  live_toast_alerts: true,
+};
+
+export const DEFAULT_PRIVACY_PREFS: PrivacyPreferences = {
+  personalized_recs: true,
+  share_reviews_publicly: true,
+  browsing_history: true,
+};
 
 export interface StoreApplication {
   id: number;
@@ -445,6 +483,8 @@ export interface UserProfile {
   phone_verified_at?: string | null;
   created_at?: string | null;
   status?: string;
+  notification_preferences?: NotificationPreferences;
+  privacy_preferences?: PrivacyPreferences;
   roles: string[];
   store?: Store | null;
   store_application?: StoreApplication | null;

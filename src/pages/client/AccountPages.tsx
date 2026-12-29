@@ -6,12 +6,31 @@ import {
   useParams,
   useSearchParams,
 } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
-import { FigmaIcon, ICON_STROKE_WIDTH } from '../../components/FigmaIcon';
+import {
+  AlertTriangle,
+  Bell,
+  Clock,
+  Eye,
+  KeyRound,
+  Loader2,
+  PauseCircle,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react';
+import { FigmaIcon } from '../../components/FigmaIcon';
 import { useStore } from '../../context/StoreContext';
 import { useConfirmDelete } from '../../context/ConfirmDeleteContext';
 import { ApiError, authApi, checkoutApi, customerApi } from '../../services/api';
-import type { Address, ReviewItem, ShippingMethod } from '../../types/marketplace';
+import {
+  DEFAULT_NOTIFICATION_PREFS,
+  DEFAULT_PRIVACY_PREFS,
+  type Address,
+  type NotificationPreferences,
+  type PrivacyPreferences,
+  type ReviewItem,
+  type ShippingMethod,
+} from '../../types/marketplace';
 import { formatShortDate } from '../../utils/currency';
 import { DashboardModal } from '../../components/DashboardPrimitives';
 import { ContactVerificationCard } from '../../components/ContactVerificationCard';
@@ -23,24 +42,89 @@ import { ToggleSwitch } from '../../components/ToggleSwitch';
 import { SelectDropdown } from '../../components/SelectDropdown';
 import { PasswordInput } from '../../components/PasswordInput';
 import { AvatarCropModal } from '../../components/AvatarCropModal';
+import {
+  SellerCard,
+  SellerPrimaryButton,
+  SellerStatsStrip,
+  SellerStatusBadge,
+  SellerToolbar,
+  SellerToolbarButton,
+} from '../../components/SellerUiPrimitives';
 import { validateUploadFile } from '../../utils/mediaUpload';
 import {
+  isValidEmail,
   isValidPhoneNumber,
   validateAddressFields,
 } from '../../utils/validation';
 
-export function MyProfilePage() {
-  const { user, updateProfile, uploadAvatar, showToast } = useStore();
+const SECURITY_NAV_TABS = [
+  { key: 'security', label: 'Sign-in & Contact', to: '/account/security', icon: 'shield' as const },
+  { key: 'password', label: 'Password', to: '/account/password', icon: 'key' as const },
+  { key: 'deactivate', label: 'Deactivate', to: '/account/deactivate', icon: 'pause-circle' as const },
+  { key: 'delete', label: 'Delete Account', to: '/account/delete', icon: 'trash' as const, danger: true },
+] as const;
 
-  const [name, setName] = useState(user?.name || '');
-  const [phone, setPhone] = useState(user?.phone || '');
+function AccountSecuritySubNav({
+  active,
+}: {
+  active: 'security' | 'password' | 'deactivate' | 'delete';
+}) {
+  return (
+    <SellerToolbar
+      left={
+        <>
+          {SECURITY_NAV_TABS.map((tab) => {
+            const isActive = tab.key === active;
+            const isDanger = 'danger' in tab && tab.danger;
+            return (
+              <Link
+                key={tab.key}
+                to={tab.to}
+                className={`kova-seller-toolbar-btn h-[34px] rounded-[10px] border px-3 text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                  isActive
+                    ? isDanger
+                      ? 'is-active border-[#e5322d] bg-[#fdecec] text-[#e5322d]'
+                      : 'is-active border-[#FF6E20] bg-[#FFF6F1] text-[#FF6E20]'
+                    : isDanger
+                      ? 'border-[#E6E6E8] bg-white text-[#52525B] hover:text-[#e5322d]'
+                      : 'border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#27272A]'
+                }`}
+              >
+                <FigmaIcon name={tab.icon} className="w-3.5 h-3.5 shrink-0" />
+                <span>{tab.label}</span>
+              </Link>
+            );
+          })}
+        </>
+      }
+    />
+  );
+}
+
+export function MyProfilePage() {
+  const {
+    user,
+    orders,
+    addresses,
+    followedStores,
+    updateProfile,
+    uploadAvatar,
+    showToast,
+  } = useStore();
+
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const [phoneDraft, setPhoneDraft] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
+  const [avatarFailedUrl, setAvatarFailedUrl] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   if (!user) return null;
+
+  const name = nameDraft ?? (user.name || '');
+  const phone = phoneDraft ?? (user.phone || '');
 
   const initials = user.name
     .split(' ')
@@ -48,6 +132,21 @@ export function MyProfilePage() {
     .join('')
     .slice(0, 2)
     .toUpperCase();
+
+  const avatarSrc =
+    typeof user.avatar === 'string' && user.avatar.trim()
+      ? user.avatar.trim()
+      : null;
+  const showAvatarImg = Boolean(avatarSrc && avatarFailedUrl !== avatarSrc);
+  const hasLinkedEmail = Boolean(user.email?.trim());
+  const hasLinkedPhone = Boolean(user.phone?.trim());
+  const activeOrdersCount = orders.filter(
+    (o) => !['delivered', 'completed', 'cancelled', 'refunded'].includes(o.status),
+  ).length;
+  const isSellerOrPending = Boolean(
+    user.roles?.includes('store_owner') ||
+      (user.store && user.store.status !== 'rejected'),
+  );
 
   const clearFieldError = (field: string) => {
     setFieldErrors((prev) => {
@@ -63,23 +162,27 @@ export function MyProfilePage() {
     const nextErrors: Record<string, string> = {};
     const trimmedName = name.trim();
     const trimmedPhone = phone.trim();
+
     if (!trimmedName) {
-      nextErrors.name = 'Please enter your full name.';
+      nextErrors.name = 'Full name is required.';
     } else if (trimmedName.length > 100) {
       nextErrors.name = 'Full name must be 100 characters or fewer.';
     }
     if (trimmedPhone && !isValidPhoneNumber(trimmedPhone)) {
       nextErrors.phone =
-        'Please enter a valid phone number (e.g. 012 345 678 or +855 12 345 678).';
+        'Enter a valid phone number (e.g. 012 345 678 or +855 12 345 678).';
     }
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       return;
     }
+
     setFieldErrors({});
     setSaving(true);
     try {
       await updateProfile({ name: trimmedName, phone: trimmedPhone || null });
+      setNameDraft(null);
+      setPhoneDraft(null);
     } catch (err) {
       if (err instanceof ApiError && err.errors) {
         const mapped: Record<string, string> = {};
@@ -94,7 +197,7 @@ export function MyProfilePage() {
       const msg =
         err instanceof ApiError ? err.message : 'Unable to save profile.';
       setFieldErrors({ phone: msg });
-      showToast(msg);
+      showToast(msg, 'error');
     } finally {
       setSaving(false);
     }
@@ -106,7 +209,7 @@ export function MyProfilePage() {
     if (!file) return;
     const err = validateUploadFile(file, 'image');
     if (err) {
-      showToast(err);
+      showToast(err, 'warning');
       return;
     }
     setPendingAvatarFile(file);
@@ -122,6 +225,7 @@ export function MyProfilePage() {
         err instanceof ApiError
           ? err.message
           : 'Image upload failed. Please try again.',
+        'error',
       );
     } finally {
       setUploading(false);
@@ -133,179 +237,339 @@ export function MyProfilePage() {
     phone.trim() !== (user.phone || '').trim();
 
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div>
-        <h1 className="text-[22px] font-bold text-black leading-[1.35]">
-          Customer profile &amp; general settings
-        </h1>
-        <p className="text-[12.5px] text-[#767676] mt-0.5">
-          Manage your Kova account identity, profile photo, and contact
-          information.
-        </p>
-      </div>
+    <div className="flex flex-col gap-2.5">
+      <SellerStatsStrip
+        items={[
+          {
+            label: 'Orders',
+            value: String(orders.length),
+            badge: activeOrdersCount > 0 ? `${activeOrdersCount} active` : undefined,
+            badgeTone: 'orange',
+            sub: `${addresses.length} saved address${addresses.length === 1 ? '' : 'es'}`,
+          },
+          {
+            label: 'Email',
+            value: user.email_verified_at
+              ? 'Verified'
+              : hasLinkedEmail
+                ? 'Unverified'
+                : 'Not set',
+            badge: user.email_verified_at ? 'Confirmed' : undefined,
+            badgeTone: 'green',
+            sub: user.email || 'No email linked',
+          },
+          {
+            label: 'Phone',
+            value: user.phone_verified_at
+              ? 'Verified'
+              : hasLinkedPhone
+                ? 'Unverified'
+                : 'Optional',
+            badge: user.phone_verified_at ? 'Confirmed' : undefined,
+            badgeTone: 'green',
+            sub: user.phone || 'Not linked yet',
+          },
+          {
+            label: 'Member since',
+            value: user.created_at ? formatShortDate(user.created_at) : 'Active',
+            sub: `${followedStores.length} followed store${followedStores.length === 1 ? '' : 's'}`,
+          },
+        ]}
+      />
 
-      <form
-        onSubmit={handleSave}
-        noValidate
-        className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 max-w-[820px] rounded-[24px]"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#ececec]">
-          <div className="flex items-center gap-3.5">
-            {user.avatar ? (
-              <img
-                src={user.avatar}
-                alt={user.name}
-                className="w-14 h-14 rounded-full object-cover border border-[#ececec]"
-              />
-            ) : (
-              <span className="w-14 h-14 rounded-full bg-[#ff6e20] text-white text-[18px] font-bold flex items-center justify-center">
-                {initials}
-              </span>
-            )}
-            <div>
-              <div className="flex items-center gap-1.5">
-                <p className="text-[16px] font-bold text-black">{user.name}</p>
-                {user.email_verified_at && (
-                  <VerifiedBadge size="sm" label="Verified email" />
-                )}
+      <AvatarCropModal
+        open={Boolean(pendingAvatarFile)}
+        file={pendingAvatarFile}
+        uploading={uploading}
+        variant="seller"
+        onCancel={() => setPendingAvatarFile(null)}
+        onConfirm={handleConfirmCroppedAvatar}
+      />
+
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)] gap-2.5 items-start">
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <SellerCard padding="md">
+            <form onSubmit={handleSave} noValidate className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#EFEFEF]">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  {showAvatarImg && avatarSrc ? (
+                    <img
+                      src={avatarSrc}
+                      alt={user.name}
+                      onError={() => setAvatarFailedUrl(avatarSrc)}
+                      className="w-16 h-16 rounded-[12px] object-cover border border-[#EAEAEA] bg-white shrink-0"
+                    />
+                  ) : (
+                    <span className="w-16 h-16 rounded-[12px] bg-[#ffefe6] text-[#ff6e20] text-[20px] font-bold flex items-center justify-center shrink-0">
+                      {initials}
+                    </span>
+                  )}
+
+                  <div className="min-w-0">
+                    <p className="text-[15.5px] font-semibold text-[#111111] flex items-center gap-1.5">
+                      <span className="truncate">{user.name}</span>
+                      {user.email_verified_at && (
+                        <VerifiedBadge size="xs" label="Verified email" />
+                      )}
+                    </p>
+                    <p className="text-[12.5px] text-[#71717A] truncate mt-0.5">
+                      {user.email || user.phone || 'Customer account'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="shrink-0">
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleAvatarChange}
+                    className="hidden"
+                  />
+                  <SellerToolbarButton
+                    disabled={uploading}
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    <FigmaIcon name="camera" className="w-3.5 h-3.5" />
+                    <span>{uploading ? 'Uploading...' : 'Change photo'}</span>
+                  </SellerToolbarButton>
+                </div>
               </div>
-              <p className="text-[12.5px] text-[#767676]">
-                {user.email || user.phone || 'Facebook account'}
-              </p>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-[12px] font-semibold text-[#111111]">
+                    Full name
+                  </span>
+                  <input
+                    type="text"
+                    required
+                    maxLength={100}
+                    value={name}
+                    aria-invalid={Boolean(fieldErrors.name) || undefined}
+                    onChange={(e) => {
+                      setNameDraft(e.target.value);
+                      clearFieldError('name');
+                    }}
+                    className={`h-[40px] bg-white border rounded-[10px] px-3.5 text-[13px] text-[#111111] outline-none transition-colors ${
+                      fieldErrors.name
+                        ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                        : 'border-[#EAEAEA] focus:border-[#ff6e20]'
+                    }`}
+                  />
+                  {fieldErrors.name && (
+                    <span
+                      role="alert"
+                      className="text-[11.5px] font-medium text-[#e5322d]"
+                    >
+                      {fieldErrors.name}
+                    </span>
+                  )}
+                </label>
+
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-[12px] font-semibold text-[#111111]">
+                    Phone number{' '}
+                    <span className="font-normal text-[#71717A]">(optional)</span>
+                  </span>
+                  <input
+                    type="text"
+                    value={phone}
+                    aria-invalid={Boolean(fieldErrors.phone) || undefined}
+                    onChange={(e) => {
+                      setPhoneDraft(e.target.value);
+                      clearFieldError('phone');
+                    }}
+                    placeholder="+855 12 345 678"
+                    className={`h-[40px] bg-white border rounded-[10px] px-3.5 text-[13px] text-[#111111] outline-none transition-colors ${
+                      fieldErrors.phone
+                        ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                        : 'border-[#EAEAEA] focus:border-[#ff6e20]'
+                    }`}
+                  />
+                  {fieldErrors.phone && (
+                    <span
+                      role="alert"
+                      className="text-[11.5px] font-medium text-[#e5322d]"
+                    >
+                      {fieldErrors.phone}
+                    </span>
+                  )}
+                </label>
+
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-semibold text-[#111111]">
+                      Email address
+                    </span>
+                    <Link
+                      to="/account/security"
+                      className="text-[11.5px] font-semibold text-[#ff6e20] hover:underline"
+                    >
+                      {user.email ? 'Change in Security' : 'Add in Security'}
+                    </Link>
+                  </div>
+                  <input
+                    type="email"
+                    disabled
+                    value={user.email || ''}
+                    placeholder="Not linked"
+                    className="h-[40px] border border-[#EAEAEA] bg-[#FAFAFB] text-[#71717A] rounded-[10px] px-3.5 text-[13px] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#EFEFEF]">
+                {isProfileDirty && (
+                  <SellerToolbarButton
+                    disabled={saving}
+                    onClick={() => {
+                      setNameDraft(null);
+                      setPhoneDraft(null);
+                      setFieldErrors({});
+                    }}
+                  >
+                    Reset
+                  </SellerToolbarButton>
+                )}
+                <button
+                  type="submit"
+                  disabled={!isProfileDirty || saving}
+                  className={`h-[36px] px-4 rounded-[10px] text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 ${
+                    isProfileDirty
+                      ? 'bg-[#ff6e20] hover:bg-[#e85d12] text-white cursor-pointer disabled:opacity-60'
+                      : 'kova-seller-stat-badge-green bg-[#EAF7EE] text-[#15803D] cursor-default'
+                  }`}
+                >
+                  {saving ? (
+                    <span>Saving...</span>
+                  ) : isProfileDirty ? (
+                    <span>Save profile</span>
+                  ) : (
+                    <>
+                      <FigmaIcon name="check" className="w-3.5 h-3.5" />
+                      <span>Saved</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          </SellerCard>
+
+          <ContactVerificationCard phoneDraft={phone} variant="seller" />
+        </div>
+
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <SellerCard padding="md" className="flex flex-col gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                <ShieldCheck size={16} strokeWidth={1} absoluteStrokeWidth />
+              </span>
+              <h2 className="text-[14.5px] font-semibold text-[#111111]">
+                Account overview
+              </h2>
             </div>
-          </div>
 
-          <div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              onChange={handleAvatarChange}
-              className="hidden"
-            />
-            <button
-              type="button"
-              disabled={uploading}
-              onClick={() => fileRef.current?.click()}
-              className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-semibold text-black px-4 py-2 rounded-full transition-colors"
+            <dl className="flex flex-col divide-y divide-[#EFEFEF] text-[12.5px] mt-1">
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#71717A]">Role</dt>
+                <dd className="font-semibold text-[#111111]">Customer</dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#71717A]">Email</dt>
+                <dd>
+                  <SellerStatusBadge
+                    label={user.email_verified_at ? 'Verified' : 'Unverified'}
+                    tone={user.email_verified_at ? 'green' : 'amber'}
+                  />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#71717A]">Phone</dt>
+                <dd>
+                  <SellerStatusBadge
+                    label={
+                      user.phone_verified_at
+                        ? 'Verified'
+                        : hasLinkedPhone
+                          ? 'Unverified'
+                          : 'Not linked'
+                    }
+                    tone={
+                      user.phone_verified_at
+                        ? 'green'
+                        : hasLinkedPhone
+                          ? 'amber'
+                          : 'neutral'
+                    }
+                  />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#71717A]">Saved addresses</dt>
+                <dd className="font-semibold text-[#111111] tabular-nums">
+                  {addresses.length}
+                </dd>
+              </div>
+              {user.created_at && (
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-[#71717A]">Joined</dt>
+                  <dd className="font-semibold text-[#111111]">
+                    {formatShortDate(user.created_at)}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </SellerCard>
+
+          <SellerCard padding="md" className="flex flex-col gap-2">
+            <h2 className="text-[14.5px] font-semibold text-[#111111] mb-0.5">
+              Shortcuts
+            </h2>
+            <Link
+              to="/account/security"
+              className="bg-[#FAFAFB] hover:bg-[#EFEFF1] rounded-[10px] px-3 py-2.5 flex items-center justify-between gap-2 text-[12.5px] font-medium text-[#111111] transition-colors"
             >
-              {uploading ? 'Uploading...' : 'Upload avatar'}
-            </button>
-          </div>
-        </div>
-
-        <AvatarCropModal
-          open={Boolean(pendingAvatarFile)}
-          file={pendingAvatarFile}
-          uploading={uploading}
-          onCancel={() => setPendingAvatarFile(null)}
-          onConfirm={handleConfirmCroppedAvatar}
-        />
-
-        <h2 className="text-[15px] font-semibold text-black">
-          Personal information
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold text-black">
-              Full name
-            </span>
-            <input
-              type="text"
-              required
-              maxLength={100}
-              value={name}
-              aria-invalid={Boolean(fieldErrors.name) || undefined}
-              onChange={(e) => {
-                setName(e.target.value);
-                clearFieldError('name');
-              }}
-              className={`h-[42px] bg-white border rounded-full px-4 text-[12.5px] text-black outline-none ${
-                fieldErrors.name
-                  ? 'border-[#e5322d] focus:border-[#e5322d]'
-                  : 'border-[#ececec] focus:border-[#ff6e20]'
-              }`}
-            />
-            {fieldErrors.name && (
-              <span
-                role="alert"
-                className="text-[11.5px] font-medium text-[#e5322d]"
-              >
-                {fieldErrors.name}
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <FigmaIcon name="shield" className="w-4 h-4 text-[#71717A] shrink-0" />
+                <span className="truncate">Security &amp; password</span>
               </span>
-            )}
-          </label>
-
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold text-black">
-              Phone number (optional)
-            </span>
-            <input
-              type="text"
-              value={phone}
-              aria-invalid={Boolean(fieldErrors.phone) || undefined}
-              onChange={(e) => {
-                setPhone(e.target.value);
-                clearFieldError('phone');
-              }}
-              placeholder="+855 ..."
-              className={`h-[42px] bg-white border rounded-full px-4 text-[12.5px] text-black outline-none ${
-                fieldErrors.phone
-                  ? 'border-[#e5322d] focus:border-[#e5322d]'
-                  : 'border-[#ececec] focus:border-[#ff6e20]'
-              }`}
-            />
-            {fieldErrors.phone && (
-              <span
-                role="alert"
-                className="text-[11.5px] font-medium text-[#e5322d]"
-              >
-                {fieldErrors.phone}
+              <FigmaIcon name="chevron-right" className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
+            </Link>
+            <Link
+              to="/account/notification-preferences"
+              className="bg-[#FAFAFB] hover:bg-[#EFEFF1] rounded-[10px] px-3 py-2.5 flex items-center justify-between gap-2 text-[12.5px] font-medium text-[#111111] transition-colors"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <FigmaIcon name="bell" className="w-4 h-4 text-[#71717A] shrink-0" />
+                <span className="truncate">Notification preferences</span>
               </span>
+              <FigmaIcon name="chevron-right" className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
+            </Link>
+            <Link
+              to="/account/privacy"
+              className="bg-[#FAFAFB] hover:bg-[#EFEFF1] rounded-[10px] px-3 py-2.5 flex items-center justify-between gap-2 text-[12.5px] font-medium text-[#111111] transition-colors"
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <FigmaIcon name="eye" className="w-4 h-4 text-[#71717A] shrink-0" />
+                <span className="truncate">Privacy settings</span>
+              </span>
+              <FigmaIcon name="chevron-right" className="w-3.5 h-3.5 text-[#71717A] shrink-0" />
+            </Link>
+            {!isSellerOrPending && (
+              <Link
+                to="/become-a-seller"
+                className="bg-[#ffefe6] hover:bg-[#ffdfcd] rounded-[10px] px-3 py-2.5 flex items-center justify-between gap-2 text-[12.5px] font-semibold text-[#ff6e20] transition-colors"
+              >
+                <span className="inline-flex items-center gap-2.5 min-w-0">
+                  <FigmaIcon name="shopping-bag" className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Sell on Kova</span>
+                </span>
+                <FigmaIcon name="chevron-right" className="w-3.5 h-3.5 shrink-0" />
+              </Link>
             )}
-          </label>
-
-          <label className="flex flex-col gap-1.5 sm:col-span-2">
-            <span className="text-[12px] font-semibold text-black">
-              Email address
-            </span>
-            <input
-              type="email"
-              disabled
-              value={user.email || ''}
-              placeholder="No email address added yet"
-              className="h-[42px] bg-[#f7f7f7] border border-[#ececec] rounded-full px-4 text-[12.5px] text-[#767676] outline-none"
-            />
-          </label>
+          </SellerCard>
         </div>
-
-        <div className="flex items-center justify-end pt-2 border-t border-[#f1f1f1]">
-          <button
-            type="submit"
-            disabled={!isProfileDirty || saving}
-            className={`inline-flex items-center gap-1.5 text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors ${
-              isProfileDirty
-                ? 'bg-[#ff6e20] hover:bg-[#e85d12] text-white cursor-pointer disabled:opacity-60'
-                : 'bg-[#e7f6e7] text-[#029500] cursor-default'
-            }`}
-          >
-            {saving ? (
-              <span>Saving...</span>
-            ) : isProfileDirty ? (
-              <span>Save changes</span>
-            ) : (
-              <>
-                <FigmaIcon name="check" className="w-3.5 h-3.5" />
-                <span>Saved</span>
-              </>
-            )}
-          </button>
-        </div>
-      </form>
-
-      <div className="max-w-[820px]">
-        <ContactVerificationCard phoneDraft={phone} />
       </div>
     </div>
   );
@@ -458,8 +722,9 @@ function AddressFormModal({
         err instanceof ApiError
           ? err.message
           : isEdit
-            ? 'We could not update this address right now.'
-            : 'We could not save this address right now.',
+            ? 'Unable to update address.'
+            : 'Unable to save address.',
+        'error',
       );
     } finally {
       setSaving(false);
@@ -472,20 +737,15 @@ function AddressFormModal({
     <DashboardModal
       open={open}
       onClose={onClose}
-      title={isEdit ? 'Edit address' : 'Add a new address'}
-      subtitle={
-        isEdit
-          ? 'Update your saved delivery location.'
-          : 'Save a delivery location to your account.'
-      }
+      title={isEdit ? 'Edit address' : 'Add address'}
       widthClass="max-w-[680px]"
       footer={
-        <div className="w-full flex flex-wrap items-center justify-end gap-2.5">
+        <div className="w-full flex flex-wrap items-center justify-end gap-2">
           <button
             type="submit"
             form={formId}
             disabled={saving}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[13px] font-semibold px-6 py-2 rounded-full transition-colors cursor-pointer"
+            className="h-[36px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 rounded-[10px] transition-colors cursor-pointer"
           >
             {saving
               ? isEdit
@@ -498,138 +758,142 @@ function AddressFormModal({
         </div>
       }
     >
-      <form
-        id={formId}
-        onSubmit={handleSubmit}
-        noValidate
-        className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-      >
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-semibold text-black">
-            Full name
-          </span>
-          <input
-            type="text"
-            required
-            maxLength={100}
-            value={fullName}
-            aria-invalid={Boolean(fieldErrors.full_name) || undefined}
-            onChange={(e) => {
-              setFullName(e.target.value);
-              clearFieldError('full_name');
-            }}
-            className={`h-[42px] border rounded-full px-4 text-[13px] outline-none ${
-              fieldErrors.full_name
-                ? 'border-[#e5322d] focus:border-[#e5322d]'
-                : 'border-[#ececec] focus:border-[#ff6e20]'
-            }`}
-          />
-          {fieldErrors.full_name && (
-            <span
-              role="alert"
-              className="text-[11.5px] font-medium text-[#e5322d]"
-            >
-              {fieldErrors.full_name}
+      <SellerCard padding="md">
+        <form
+          id={formId}
+          onSubmit={handleSubmit}
+          noValidate
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3.5"
+        >
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-semibold text-[#111111]">
+              Full name
             </span>
-          )}
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-semibold text-black">
-            Phone number
-          </span>
-          <input
-            type="text"
-            required
-            value={phone}
-            aria-invalid={Boolean(fieldErrors.phone) || undefined}
-            onChange={(e) => {
-              setPhone(e.target.value);
-              clearFieldError('phone');
-            }}
-            className={`h-[42px] border rounded-full px-4 text-[13px] outline-none ${
-              fieldErrors.phone
-                ? 'border-[#e5322d] focus:border-[#e5322d]'
-                : 'border-[#ececec] focus:border-[#ff6e20]'
-            }`}
-          />
-          {fieldErrors.phone && (
-            <span
-              role="alert"
-              className="text-[11.5px] font-medium text-[#e5322d]"
-            >
-              {fieldErrors.phone}
+            <input
+              type="text"
+              required
+              maxLength={100}
+              value={fullName}
+              aria-invalid={Boolean(fieldErrors.full_name) || undefined}
+              onChange={(e) => {
+                setFullName(e.target.value);
+                clearFieldError('full_name');
+              }}
+              className={`h-[40px] border rounded-[10px] px-3.5 text-[13px] outline-none ${
+                fieldErrors.full_name
+                  ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                  : 'border-[#EAEAEA] focus:border-[#ff6e20]'
+              }`}
+            />
+            {fieldErrors.full_name && (
+              <span
+                role="alert"
+                className="text-[11.5px] font-medium text-[#e5322d]"
+              >
+                {fieldErrors.full_name}
+              </span>
+            )}
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-semibold text-[#111111]">
+              Phone number
             </span>
-          )}
-        </label>
+            <input
+              type="text"
+              required
+              value={phone}
+              aria-invalid={Boolean(fieldErrors.phone) || undefined}
+              onChange={(e) => {
+                setPhone(e.target.value);
+                clearFieldError('phone');
+              }}
+              className={`h-[40px] border rounded-[10px] px-3.5 text-[13px] outline-none ${
+                fieldErrors.phone
+                  ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                  : 'border-[#EAEAEA] focus:border-[#ff6e20]'
+              }`}
+            />
+            {fieldErrors.phone && (
+              <span
+                role="alert"
+                className="text-[11.5px] font-medium text-[#e5322d]"
+              >
+                {fieldErrors.phone}
+              </span>
+            )}
+          </label>
 
-        <CambodiaLocationSelector
-          province={province}
-          district={district}
-          commune={commune}
-          onChange={(loc) => {
-            setProvince(loc.province);
-            setDistrict(loc.district);
-            setCommune(loc.commune);
-          }}
-        />
-
-        <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-semibold text-black">
-            Street address
-          </span>
-          <input
-            type="text"
-            required
-            value={street}
-            aria-invalid={Boolean(fieldErrors.address_line_1) || undefined}
-            onChange={(e) => {
-              setStreet(e.target.value);
-              clearFieldError('address_line_1');
+          <CambodiaLocationSelector
+            province={province}
+            district={district}
+            commune={commune}
+            onChange={(loc) => {
+              setProvince(loc.province);
+              setDistrict(loc.district);
+              setCommune(loc.commune);
             }}
-            placeholder="House #, Street..."
-            className={`h-[42px] border rounded-full px-4 text-[13px] outline-none ${
-              fieldErrors.address_line_1
-                ? 'border-[#e5322d] focus:border-[#e5322d]'
-                : 'border-[#ececec] focus:border-[#ff6e20]'
-            }`}
           />
-          {fieldErrors.address_line_1 && (
-            <span
-              role="alert"
-              className="text-[11.5px] font-medium text-[#e5322d]"
-            >
-              {fieldErrors.address_line_1}
-            </span>
-          )}
-        </label>
-        <AddressDeliveryMethodSelector
-          methods={shippingMethods}
-          loading={methodsLoading}
-          selectedId={shippingMethodId}
-          province={province}
-          error={fieldErrors.shipping_method_id}
-          onChange={(id) => {
-            setShippingMethodId(id);
-            clearFieldError('shipping_method_id');
-          }}
-        />
 
-        <div className="sm:col-span-2 flex items-center justify-between gap-3 pt-2 border-t border-[#f1f1f1]">
-          <div>
-            <p className="text-[13px] font-semibold text-black">
-              Default delivery address
-            </p>
-            <p className="text-[12px] text-[#767676]">
-              Automatically pre-select this address at checkout.
-            </p>
+          <label className="flex flex-col gap-1.5">
+            <span className="text-[12px] font-semibold text-[#111111]">
+              Street address
+            </span>
+            <input
+              type="text"
+              required
+              value={street}
+              aria-invalid={Boolean(fieldErrors.address_line_1) || undefined}
+              onChange={(e) => {
+                setStreet(e.target.value);
+                clearFieldError('address_line_1');
+              }}
+              placeholder="House #, Street..."
+              className={`h-[40px] border rounded-[10px] px-3.5 text-[13px] outline-none ${
+                fieldErrors.address_line_1
+                  ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
+                  : 'border-[#EAEAEA] focus:border-[#ff6e20]'
+              }`}
+            />
+            {fieldErrors.address_line_1 && (
+              <span
+                role="alert"
+                className="text-[11.5px] font-medium text-[#e5322d]"
+              >
+                {fieldErrors.address_line_1}
+              </span>
+            )}
+          </label>
+
+          <AddressDeliveryMethodSelector
+            methods={shippingMethods}
+            loading={methodsLoading}
+            selectedId={shippingMethodId}
+            province={province}
+            error={fieldErrors.shipping_method_id}
+            onChange={(id) => {
+              setShippingMethodId(id);
+              clearFieldError('shipping_method_id');
+            }}
+          />
+
+          <div className="sm:col-span-2 flex items-center justify-between gap-3 pt-3 border-t border-[#EFEFEF]">
+            <div>
+              <p className="text-[13px] font-semibold text-[#111111]">
+                Default address
+              </p>
+              <p className="text-[12px] text-[#71717A]">
+                Pre-select at checkout
+              </p>
+            </div>
+            <ToggleSwitch
+              checked={isDefault}
+              onChange={setIsDefault}
+              ariaLabel="Set as default delivery address"
+            />
           </div>
-          <ToggleSwitch
-            checked={isDefault}
-            onChange={setIsDefault}
-            ariaLabel="Set as my default delivery address"
-          />
-        </div>
-      </form>
+        </form>
+      </SellerCard>
     </DashboardModal>
   );
 }
@@ -645,6 +909,7 @@ export function AddressBookPage() {
   const visibleAddresses = addresses.filter(
     (addr) => !hiddenAddressIds.includes(addr.id),
   );
+  const defaultAddr = visibleAddresses.find((a) => a.is_default);
 
   const openAddModal = () => {
     setEditingAddress(null);
@@ -699,106 +964,126 @@ export function AddressBookPage() {
   };
 
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-bold text-black">Address book</h1>
-          <p className="text-[12.5px] text-[#767676] mt-0.5">
-            Manage your Phnom Penh and provincial delivery addresses.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openAddModal}
-          className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4 py-2 rounded-full transition-colors cursor-pointer"
-        >
-          Add address
-        </button>
-      </div>
+    <div className="flex flex-col gap-2.5">
+      <SellerToolbar
+        left={
+          <div className="flex items-center gap-2 text-[12.5px] text-[#71717A]">
+            <span className="font-medium text-[#111111] tabular-nums">
+              {visibleAddresses.length} saved
+            </span>
+            {defaultAddr?.province && (
+              <>
+                <span>·</span>
+                <span>Default: {defaultAddr.province}</span>
+              </>
+            )}
+          </div>
+        }
+        right={
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="h-[34px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-3.5 rounded-[10px] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <FigmaIcon name="plus" className="w-3.5 h-3.5" />
+            <span>Add address</span>
+          </button>
+        }
+      />
 
       {visibleAddresses.length === 0 ? (
-        <div className="bg-white border border-[#ececec] p-10 text-center flex flex-col items-center gap-3 rounded-[24px]">
-          <p className="text-[15px] font-semibold text-black">
-            No saved addresses yet
+        <SellerCard
+          padding="lg"
+          className="py-12 text-center flex flex-col items-center gap-3"
+        >
+          <span className="w-11 h-11 rounded-[12px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
+            <FigmaIcon name="map-pin" className="w-5 h-5" />
+          </span>
+          <p className="text-[14.5px] font-semibold text-[#111111]">
+            No saved addresses
           </p>
           <button
             type="button"
             onClick={openAddModal}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13px] font-semibold px-5 py-2.5 rounded-full transition-colors cursor-pointer"
+            className="h-[36px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4 rounded-[10px] transition-colors cursor-pointer"
           >
             Add address
           </button>
-        </div>
+        </SellerCard>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-1.5 md:gap-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {visibleAddresses.map((addr) => (
-            <div
+            <SellerCard
               key={addr.id}
-              className={`rounded-[24px] p-5 flex flex-col gap-2 ${
-                addr.is_default
-                  ? 'bg-[#ffefe6] border border-[#ff6e20]'
-                  : 'bg-white border border-[#ececec]'
-              }`}
+              padding="md"
+              className="flex flex-col justify-between gap-3"
             >
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-[15px] font-semibold text-black">
-                  {addr.full_name}
-                  {addr.is_default && (
-                    <span className="ml-2 text-[11.5px] text-[#ff6e20] font-semibold">
-                      · Default
-                    </span>
-                  )}
-                </p>
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openEditModal(addr)}
-                    title="Edit address"
-                    aria-label={`Edit address for ${addr.full_name}`}
-                    className={`w-8 h-8 rounded-full hover:bg-[#ff6e20] border border-[#ffd8c2] hover:border-[#ff6e20] text-[#ff6e20] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                      addr.is_default ? 'bg-white' : 'bg-[#ffefe6]'
-                    }`}
-                  >
-                    <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteAddress(addr)}
-                    title="Delete address"
-                    aria-label={`Delete address for ${addr.full_name}`}
-                    className="w-8 h-8 rounded-full bg-red-500/15 hover:bg-red-500 border border-red-300 hover:border-red-500 text-red-600 hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                  >
-                    <FigmaIcon name="trash" className="w-3.5 h-3.5" />
-                  </button>
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <p className="text-[14.5px] font-semibold text-[#111111] truncate">
+                      {addr.full_name}
+                    </p>
+                    {addr.is_default && (
+                      <SellerStatusBadge label="Default" tone="green" />
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(addr)}
+                      title="Edit address"
+                      aria-label={`Edit address for ${addr.full_name}`}
+                      className="kova-seller-toolbar-btn w-8 h-8 rounded-[8px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] hover:text-[#111111] inline-flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteAddress(addr)}
+                      title="Delete address"
+                      aria-label={`Delete address for ${addr.full_name}`}
+                      className="w-8 h-8 rounded-[8px] bg-[#fdecec] hover:bg-[#e5322d] text-[#e5322d] hover:text-white inline-flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <FigmaIcon name="trash" className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <p className="text-[13px] font-medium text-black">{addr.phone}</p>
-              <p className="text-[13px] text-[#767676]">
-                {[
-                  addr.address_line_1,
-                  addr.commune,
-                  addr.district,
-                  addr.province,
-                ]
-                  .filter(Boolean)
-                  .join(', ')}
-              </p>
-              {addr.shipping_method?.name && (
-                <p className="text-[12px] font-medium text-[#555555] flex items-center gap-1.5">
-                  <FigmaIcon name="truck" className="w-3.5 h-3.5 text-[#ff6e20] shrink-0" />
-                  <span className="truncate">{addr.shipping_method.name}</span>
+
+                <p className="text-[13px] font-medium text-[#111111]">
+                  {addr.phone}
                 </p>
-              )}
+                <p className="text-[12.5px] text-[#71717A] leading-relaxed">
+                  {[
+                    addr.address_line_1,
+                    addr.commune,
+                    addr.district,
+                    addr.province,
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </p>
+                {addr.shipping_method?.name && (
+                  <p className="text-[12px] font-medium text-[#52525B] flex items-center gap-1.5 pt-0.5">
+                    <FigmaIcon
+                      name="truck"
+                      className="w-3.5 h-3.5 text-[#ff6e20] shrink-0"
+                    />
+                    <span className="truncate">{addr.shipping_method.name}</span>
+                  </p>
+                )}
+              </div>
+
               {!addr.is_default && (
-                <button
-                  type="button"
-                  onClick={() => void setDefaultAddress(addr.id)}
-                  className="mt-2 self-start bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12px] font-semibold text-black px-4 py-1.5 rounded-full cursor-pointer"
-                >
-                  Set as default
-                </button>
+                <div className="pt-2 border-t border-[#EFEFEF] flex justify-end">
+                  <SellerToolbarButton
+                    onClick={() => void setDefaultAddress(addr.id)}
+                  >
+                    Set as default
+                  </SellerToolbarButton>
+                </div>
               )}
-            </div>
+            </SellerCard>
           ))}
         </div>
       )}
@@ -831,25 +1116,66 @@ export function EditAddressPage() {
 }
 
 export function RecentlyViewedPage() {
-  const { recentlyViewedIds, products } = useStore();
+  const { recentlyViewedIds, products, privacyPrefs, clearRecentlyViewed } =
+    useStore();
   const items = recentlyViewedIds
     .map((id) => products.find((p) => p.id === id))
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div>
-        <h1 className="text-[22px] font-bold text-black">Recently viewed</h1>
-        <p className="text-[12.5px] text-[#767676] mt-0.5">
-          Products you recently browsed.
-        </p>
-      </div>
+    <div className="flex flex-col gap-2.5">
+      <SellerToolbar
+        left={
+          <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#71717A]">
+            <span className="font-medium text-[#111111] tabular-nums">
+              {items.length} item{items.length === 1 ? '' : 's'}
+            </span>
+            {!privacyPrefs.browsing_history && (
+              <>
+                <SellerStatusBadge label="History paused" tone="amber" />
+                <Link
+                  to="/account/privacy"
+                  className="text-[12px] font-semibold text-[#ff6e20] hover:underline"
+                >
+                  Resume in Privacy
+                </Link>
+              </>
+            )}
+          </div>
+        }
+        right={
+          items.length > 0 ? (
+            <SellerToolbarButton
+              onClick={clearRecentlyViewed}
+              className="hover:text-[#e5322d]"
+            >
+              <Trash2 size={14} strokeWidth={1} absoluteStrokeWidth />
+              <span>Clear history</span>
+            </SellerToolbarButton>
+          ) : undefined
+        }
+      />
+
       {items.length === 0 ? (
-        <div className="bg-white border border-[#ececec] p-10 text-center text-[14px] text-[#767676] rounded-[24px]">
-          You have not viewed any products yet.
-        </div>
+        <SellerCard
+          padding="lg"
+          className="py-12 text-center flex flex-col items-center gap-2.5"
+        >
+          <span className="w-11 h-11 rounded-[12px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
+            <Clock size={20} strokeWidth={1} absoluteStrokeWidth />
+          </span>
+          <p className="text-[14.5px] font-semibold text-[#111111]">
+            No recently viewed products
+          </p>
+          <Link
+            to="/products"
+            className="h-[34px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4 rounded-[10px] inline-flex items-center transition-colors mt-1"
+          >
+            Browse products
+          </Link>
+        </SellerCard>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-1.5 md:gap-2.5">
+        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2.5">
           {items.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
@@ -969,7 +1295,7 @@ export function MyReviewsPage() {
     e.preventDefault();
     if (!reviewTarget) return;
     if (comment.trim().length < 5) {
-      showToast('Write at least 5 characters.');
+      showToast('Write at least 5 characters.', 'warning');
       return;
     }
     setSubmitting(true);
@@ -986,6 +1312,7 @@ export function MyReviewsPage() {
     } catch (err) {
       showToast(
         err instanceof ApiError ? err.message : 'Unable to submit review.',
+        'error',
       );
     } finally {
       setSubmitting(false);
@@ -1022,87 +1349,67 @@ export function MyReviewsPage() {
   const displayRating = hoverRating ?? rating;
 
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-[22px] font-bold text-black">My reviews</h1>
-          <p className="text-[12.5px] text-[#767676] mt-0.5">
-            Track products waiting for your feedback and review your past
-            ratings.
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-col gap-2.5">
+      <SellerToolbar
+        left={
+          <>
+            <SellerToolbarButton
+              active={activeTab === 'reviewed'}
+              onClick={() => setActiveTab('reviewed')}
+            >
+              <FigmaIcon name="star" className="w-3.5 h-3.5" />
+              <span>Reviewed</span>
+              <span className="text-[11px] opacity-75 tabular-nums">
+                ({visibleReviews.length})
+              </span>
+            </SellerToolbarButton>
 
-      <div className="bg-white border border-[#ececec] rounded-full p-1.5 inline-flex items-center gap-1.5 self-start">
-        <button
-          type="button"
-          onClick={() => setActiveTab('reviewed')}
-          className={`px-4 py-2 rounded-full text-[13px] font-semibold transition-colors flex items-center gap-2 ${
-            activeTab === 'reviewed'
-              ? 'bg-[#ff6e20] text-white'
-              : 'text-[#555555] hover:bg-[#f7f7f7] hover:text-black'
-          }`}
-        >
-          <span>Reviewed</span>
-          <span
-            className={`text-[11px] px-2 py-0.5 rounded-full ${
-              activeTab === 'reviewed'
-                ? 'bg-white/20 text-white'
-                : 'bg-[#f4f4f4] text-[#767676]'
-            }`}
-          >
-            {visibleReviews.length}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveTab('to_review')}
-          className={`px-4 py-2 rounded-full text-[13px] font-semibold transition-colors flex items-center gap-2 ${
-            activeTab === 'to_review'
-              ? 'bg-[#ff6e20] text-white'
-              : 'text-[#555555] hover:bg-[#f7f7f7] hover:text-black'
-          }`}
-        >
-          <span>To review</span>
-          <span
-            className={`text-[11px] px-2 py-0.5 rounded-full ${
-              activeTab === 'to_review'
-                ? 'bg-white/20 text-white'
-                : toReviewItems.length > 0
-                  ? 'bg-[#ffefe6] text-[#ff6e20]'
-                  : 'bg-[#f4f4f4] text-[#767676]'
-            }`}
-          >
-            {toReviewItems.length}
-          </span>
-        </button>
-      </div>
+            <SellerToolbarButton
+              active={activeTab === 'to_review'}
+              onClick={() => setActiveTab('to_review')}
+            >
+              <FigmaIcon name="edit-2" className="w-3.5 h-3.5" />
+              <span>To review</span>
+              <span className="text-[11px] opacity-75 tabular-nums">
+                ({toReviewItems.length})
+              </span>
+            </SellerToolbarButton>
+          </>
+        }
+      />
 
       {activeTab === 'reviewed' ? (
         visibleReviews.length === 0 ? (
-          <div className="bg-white border border-[#ececec] p-12 text-center flex flex-col items-center gap-2 rounded-[24px]">
-            <span className="w-12 h-12 rounded-full bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
+          <SellerCard
+            padding="lg"
+            className="py-12 text-center flex flex-col items-center gap-2"
+          >
+            <span className="w-11 h-11 rounded-[12px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
               <FigmaIcon name="star" className="w-5 h-5" />
             </span>
-            <p className="text-[15px] font-semibold text-black">
+            <p className="text-[14.5px] font-semibold text-[#111111]">
               No reviews yet
             </p>
-            <p className="text-[13px] text-[#767676]">
-              Switch to &ldquo;To review&rdquo; to rate your shipped or
-              completed orders.
-            </p>
-          </div>
+            {toReviewItems.length > 0 && (
+              <SellerToolbarButton
+                onClick={() => setActiveTab('to_review')}
+                className="mt-1"
+              >
+                Rate {toReviewItems.length} delivered item
+                {toReviewItems.length === 1 ? '' : 's'}
+              </SellerToolbarButton>
+            )}
+          </SellerCard>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5 md:gap-2.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
             {visibleReviews.map((rev) => (
               <button
                 key={rev.id}
                 type="button"
                 onClick={() => setSelectedReview(rev)}
-                className="group bg-white border border-[#ececec] hover:border-[#ff6e20]/60 hover:shadow-[0_10px_28px_rgba(0,0,0,0.06)] rounded-[24px] overflow-hidden text-left flex items-center justify-between transition-[border-color,box-shadow] duration-200"
+                className="kova-seller-card group bg-white border border-[#EAEAEA] rounded-[14px] p-3.5 text-left flex items-start gap-3.5 hover:shadow-[0_6px_20px_rgba(0,0,0,0.05)] transition-shadow cursor-pointer"
               >
-                <div className="relative w-[120px] h-[120px] shrink-0 bg-[#f7f7f7] overflow-hidden flex items-center justify-center rounded-r-[18px]">
+                <div className="w-[78px] h-[78px] shrink-0 bg-[#F4F4F5] overflow-hidden flex items-center justify-center rounded-[10px]">
                   {rev.product_image ? (
                     <img
                       src={rev.product_image}
@@ -1112,70 +1419,77 @@ export function MyReviewsPage() {
                   ) : (
                     <FigmaIcon
                       name="package"
-                      className="w-8 h-8 text-[#c4c4c4]"
+                      className="w-6 h-6 text-[#9CA3AF]"
                     />
                   )}
                 </div>
-                <div className="p-2.5 flex-1 flex flex-col gap-1">
-                  <div className="flex items-start gap-1.5">
-                    <p className="text-[14px] font-semibold text-black line-clamp-2 flex-1">
+
+                <div className="flex-1 min-w-0 flex flex-col gap-1">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[13.5px] font-semibold text-[#111111] line-clamp-1">
                       {rev.product_name || `Product #${rev.product_id}`}
                     </p>
+                    <span className="text-[11.5px] text-[#71717A] whitespace-nowrap shrink-0">
+                      {formatShortDate(rev.created_at)}
+                    </span>
                   </div>
 
-                  <p className="text-[13px] text-[#ff6e20] leading-none">
-                    {rev.rating} {'★'.repeat(rev.rating)}
-                    {'☆'.repeat(5 - rev.rating)}
-                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-flex items-center gap-0.5 text-[#ff6e20]">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <FigmaIcon
+                          key={i}
+                          name={i < rev.rating ? 'star-filled' : 'star'}
+                          className={`w-3.5 h-3.5 ${
+                            i < rev.rating ? 'text-[#ff6e20]' : 'text-[#D4D4D8]'
+                          }`}
+                        />
+                      ))}
+                    </span>
+                    <span className="text-[11.5px] font-semibold text-[#52525B] tabular-nums">
+                      {rev.rating}.0
+                    </span>
+                  </div>
 
                   {rev.title && (
-                    <p className="text-[13px] font-semibold text-black line-clamp-1">
+                    <p className="text-[13px] font-medium text-[#111111] line-clamp-1">
                       {rev.title}
                     </p>
                   )}
 
-                  <p className="text-[12.5px] text-[#767676] leading-[1.5] line-clamp-2 flex-1">
+                  <p className="text-[12.5px] text-[#71717A] leading-snug line-clamp-2">
                     {rev.comment}
                   </p>
-
-                  <div className="pt-2 mt-auto border-t border-[#f4f4f4] flex items-center justify-between text-[11.5px]">
-                    <span className="text-[#8a8a8a]">
-                      {formatShortDate(rev.created_at)}
-                    </span>
-                    <span
-                      title="Detail"
-                      className="inline-flex items-center gap-1.5 bg-[#ffefe6] group-hover:bg-[#ff6e20] border border-[#ff6e20]/35 group-hover:border-[#ff6e20] text-[#ff6e20] group-hover:text-white text-[11.5px] font-semibold px-3 py-1 rounded-full transition-colors shrink-0"
-                    >
-                      <FigmaIcon name="eye" className="w-3.5 h-3.5 shrink-0" />
-                      <span>Detail</span>
-                    </span>
-                  </div>
                 </div>
               </button>
             ))}
           </div>
         )
       ) : toReviewItems.length === 0 ? (
-        <div className="bg-white border border-[#ececec] p-12 text-center flex flex-col items-center gap-2 rounded-[24px]">
-          <span className="w-12 h-12 rounded-full bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
-            <FigmaIcon name="package" className="w-5 h-5" />
+        <SellerCard
+          padding="lg"
+          className="py-12 text-center flex flex-col items-center gap-2"
+        >
+          <span className="w-11 h-11 rounded-[12px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
+            <FigmaIcon name="check-circle" className="w-5 h-5" />
           </span>
-          <p className="text-[15px] font-semibold text-black">All caught up!</p>
-          <p className="text-[13px] text-[#767676]">
-            Products from your shipped or completed orders will appear here to
-            review.
+          <p className="text-[14.5px] font-semibold text-[#111111]">
+            All caught up
           </p>
-        </div>
+          <p className="text-[12.5px] text-[#71717A]">
+            Delivered products ready for rating appear here.
+          </p>
+        </SellerCard>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5 md:gap-2.5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
           {toReviewItems.map((item) => (
             <button
               key={item.key}
               type="button"
               onClick={() => openWriteModal(item)}
-              className="group bg-white border border-[#ececec] hover:border-[#ff6e20]/60 hover:shadow-[0_10px_28px_rgba(0,0,0,0.06)] rounded-[24px] overflow-hidden text-left flex items-center justify-between transition-all"
+              className="kova-seller-card group bg-white border border-[#EAEAEA] rounded-[14px] p-3.5 text-left flex items-center gap-3.5 hover:shadow-[0_6px_20px_rgba(0,0,0,0.05)] transition-shadow cursor-pointer"
             >
-              <div className="relative h-[120px] w-[120px] shrink-0 bg-[#f7f7f7] overflow-hidden flex items-center justify-center rounded-r-[18px]">
+              <div className="w-[78px] h-[78px] shrink-0 bg-[#F4F4F5] overflow-hidden flex items-center justify-center rounded-[10px]">
                 {item.productImage ? (
                   <img
                     src={item.productImage}
@@ -1185,32 +1499,26 @@ export function MyReviewsPage() {
                 ) : (
                   <FigmaIcon
                     name="package"
-                    className="w-8 h-8 text-[#c4c4c4]"
+                    className="w-6 h-6 text-[#9CA3AF]"
                   />
                 )}
               </div>
 
-              <div className="p-2.5 flex-1 min-w-0 flex flex-col gap-1">
+              <div className="flex-1 min-w-0 flex flex-col gap-1.5">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-[14px] font-semibold text-black line-clamp-2 flex-1">
+                  <p className="text-[13.5px] font-semibold text-[#111111] line-clamp-1">
                     {item.productName}
                   </p>
-                  <span className="shrink-0 bg-[#f4f4f4] text-[#555555] text-[10.5px] font-semibold px-2 py-0.5 rounded-full capitalize">
-                    {item.orderStatus}
-                  </span>
+                  <SellerStatusBadge label={item.orderStatus} />
                 </div>
 
-                <p className="text-[12.5px] text-[#767676] truncate">
+                <p className="text-[12px] text-[#71717A] truncate">
                   {item.storeName ? `${item.storeName} · ` : ''}#
                   {item.orderNumber}
                 </p>
 
-                <p className="text-[12.5px] text-[#ff6e20]/80 leading-none">
-                  ☆☆☆☆☆
-                </p>
-
-                <div className="pt-2 mt-auto border-t border-[#f4f4f4] flex items-center justify-between text-[11.5px]">
-                  <span className="text-[#8a8a8a]">
+                <div className="flex items-center justify-between pt-1 text-[11.5px]">
+                  <span className="text-[#71717A]">
                     {formatShortDate(item.orderDate)}
                   </span>
                   <span className="font-semibold text-[#ff6e20] group-hover:underline">
@@ -1229,7 +1537,7 @@ export function MyReviewsPage() {
         title="Review details"
         subtitle={
           selectedReview
-            ? `Submitted on ${formatShortDate(selectedReview.created_at)}`
+            ? formatShortDate(selectedReview.created_at)
             : undefined
         }
         widthClass="max-w-[540px]"
@@ -1239,7 +1547,7 @@ export function MyReviewsPage() {
               <button
                 type="button"
                 onClick={() => handleDelete(selectedReview)}
-                className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#e5322d] hover:bg-[#fdecec] px-3.5 py-2 rounded-full transition-colors"
+                className="h-[34px] inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#e5322d] hover:bg-[#fdecec] px-3.5 rounded-[10px] transition-colors cursor-pointer"
               >
                 <FigmaIcon name="trash" className="w-3.5 h-3.5" />
                 <span>Delete review</span>
@@ -1249,9 +1557,9 @@ export function MyReviewsPage() {
         }
       >
         {selectedReview && (
-          <div className="flex flex-col gap-4">
-            <div className="bg-[#f7f7f7] border border-[#ececec] p-3.5 flex items-center gap-3.5 rounded-[14px]">
-              <div className="w-16 h-16 rounded-[12px] overflow-hidden border border-[#ececec] bg-white shrink-0 flex items-center justify-center">
+          <SellerCard padding="md" className="flex flex-col gap-4">
+            <div className="bg-[#FAFAFB] p-3 flex items-center gap-3 rounded-[10px]">
+              <div className="w-14 h-14 rounded-[10px] overflow-hidden bg-white shrink-0 flex items-center justify-center">
                 {selectedReview.product_image ? (
                   <img
                     src={selectedReview.product_image}
@@ -1261,12 +1569,12 @@ export function MyReviewsPage() {
                 ) : (
                   <FigmaIcon
                     name="package"
-                    className="w-6 h-6 text-[#979797]"
+                    className="w-5 h-5 text-[#9CA3AF]"
                   />
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[14.5px] font-semibold text-black flex items-center gap-1.5">
+                <p className="text-[14px] font-semibold text-[#111111] flex items-center gap-1.5">
                   <span className="truncate">
                     {selectedReview.product_name ||
                       `Product #${selectedReview.product_id}`}
@@ -1275,10 +1583,19 @@ export function MyReviewsPage() {
                     <VerifiedBadge size="xs" />
                   )}
                 </p>
-                <div className="flex items-center gap-2 mt-1">
-                  <span className="text-[16px] text-[#ff6e20] leading-none">
-                    {'★'.repeat(selectedReview.rating)}
-                    {'☆'.repeat(5 - selectedReview.rating)}
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="inline-flex items-center gap-0.5 text-[#ff6e20]">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <FigmaIcon
+                        key={i}
+                        name={i < selectedReview.rating ? 'star-filled' : 'star'}
+                        className={`w-3.5 h-3.5 ${
+                          i < selectedReview.rating
+                            ? 'text-[#ff6e20]'
+                            : 'text-[#D4D4D8]'
+                        }`}
+                      />
+                    ))}
                   </span>
                   <span className="text-[12px] font-semibold text-[#ff6e20]">
                     {selectedReview.rating}/5 ·{' '}
@@ -1290,130 +1607,134 @@ export function MyReviewsPage() {
 
             <div className="flex flex-col gap-1.5">
               {selectedReview.title && (
-                <h3 className="text-[15px] font-semibold text-black">
+                <h3 className="text-[14.5px] font-semibold text-[#111111]">
                   {selectedReview.title}
                 </h3>
               )}
-              <p className="text-[13.5px] text-[#555555] leading-[1.65] whitespace-pre-wrap">
+              <p className="text-[13.5px] text-[#52525B] leading-relaxed whitespace-pre-wrap">
                 {selectedReview.comment}
               </p>
             </div>
-          </div>
+          </SellerCard>
         )}
       </DashboardModal>
 
       <DashboardModal
         open={Boolean(reviewTarget)}
         onClose={() => setReviewTarget(null)}
-        title="Write a product review"
-        subtitle="Share your experience to help other Kova shoppers."
+        title="Write a review"
         widthClass="max-w-[540px]"
         footer={
           <button
             type="submit"
             form="my-reviews-write-form"
             disabled={submitting}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 py-2 rounded-full transition-colors"
+            className="h-[36px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-4 rounded-[10px] transition-colors cursor-pointer"
           >
             {submitting ? 'Submitting...' : 'Submit review'}
           </button>
         }
       >
         {reviewTarget && (
-          <form
-            id="my-reviews-write-form"
-            onSubmit={handleSubmitReview}
-            className="flex flex-col gap-4"
-          >
-            <div className="bg-[#f7f7f7] border border-[#ececec] p-3 flex items-center gap-3 rounded-[14px]">
-              <div className="w-12 h-12 rounded-[10px] overflow-hidden border border-[#ececec] bg-white shrink-0 flex items-center justify-center">
-                {reviewTarget.productImage ? (
-                  <img
-                    src={reviewTarget.productImage}
-                    alt={reviewTarget.productName}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <FigmaIcon
-                    name="package"
-                    className="w-5 h-5 text-[#979797]"
-                  />
-                )}
+          <SellerCard padding="md">
+            <form
+              id="my-reviews-write-form"
+              onSubmit={handleSubmitReview}
+              className="flex flex-col gap-4"
+            >
+              <div className="bg-[#FAFAFB] p-3 flex items-center gap-3 rounded-[10px]">
+                <div className="w-12 h-12 rounded-[10px] overflow-hidden bg-white shrink-0 flex items-center justify-center">
+                  {reviewTarget.productImage ? (
+                    <img
+                      src={reviewTarget.productImage}
+                      alt={reviewTarget.productName}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <FigmaIcon
+                      name="package"
+                      className="w-5 h-5 text-[#9CA3AF]"
+                    />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[13.5px] font-semibold text-[#111111] truncate">
+                    {reviewTarget.productName}
+                  </p>
+                  <p className="text-[12px] text-[#71717A] truncate">
+                    {reviewTarget.storeName
+                      ? `${reviewTarget.storeName} · `
+                      : ''}
+                    #{reviewTarget.orderNumber}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-semibold text-black truncate">
-                  {reviewTarget.productName}
-                </p>
-                <p className="text-[12px] text-[#767676] truncate">
-                  {reviewTarget.storeName
-                    ? `Sold by ${reviewTarget.storeName} · `
-                    : ''}
-                  #{reviewTarget.orderNumber}
-                </p>
-              </div>
-            </div>
 
-            <div className="flex flex-col gap-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-[12.5px] font-semibold text-black">
-                  Your rating
+              <div className="flex flex-col gap-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[12px] font-semibold text-[#111111]">
+                    Rating
+                  </span>
+                  <span className="text-[12px] font-semibold text-[#ff6e20]">
+                    {displayRating}/5 · {REVIEW_RATING_LABELS[displayRating]}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <button
+                      key={star}
+                      type="button"
+                      onMouseEnter={() => setHoverRating(star)}
+                      onMouseLeave={() => setHoverRating(null)}
+                      onClick={() => setRating(star)}
+                      aria-label={`Rate ${star} out of 5`}
+                      className="p-0.5 transition-transform hover:scale-110 cursor-pointer"
+                    >
+                      <FigmaIcon
+                        name={star <= displayRating ? 'star-filled' : 'star'}
+                        className={`w-6 h-6 ${
+                          star <= displayRating
+                            ? 'text-[#ff6e20]'
+                            : 'text-[#D4D4D8]'
+                        }`}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12px] font-semibold text-[#111111]">
+                  Title{' '}
+                  <span className="font-normal text-[#71717A]">(optional)</span>
                 </span>
-                <span className="text-[12px] font-semibold text-[#ff6e20]">
-                  {displayRating}/5 · {REVIEW_RATING_LABELS[displayRating]}
+                <input
+                  type="text"
+                  maxLength={255}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Short summary..."
+                  className="h-[40px] border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] text-[#111111] outline-none"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[12px] font-semibold text-[#111111]">
+                  Review
                 </span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onMouseEnter={() => setHoverRating(star)}
-                    onMouseLeave={() => setHoverRating(null)}
-                    onClick={() => setRating(star)}
-                    aria-label={`Rate ${star} out of 5`}
-                    className={`text-[30px] leading-none transition-transform hover:scale-110 ${
-                      star <= displayRating
-                        ? 'text-[#ff6e20]'
-                        : 'text-[#dfdfdf]'
-                    }`}
-                  >
-                    ★
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-semibold text-black">
-                Review title{' '}
-                <span className="font-normal text-[#8a8a8a]">(optional)</span>
-              </span>
-              <input
-                type="text"
-                maxLength={255}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Summarize your experience..."
-                className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] text-black outline-none"
-              />
-            </label>
-
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[12.5px] font-semibold text-black">
-                Your review
-              </span>
-              <textarea
-                required
-                minLength={5}
-                maxLength={2000}
-                rows={4}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder="Share what you liked about product quality, packaging, and delivery..."
-                className="border border-[#ececec] focus:border-[#ff6e20] rounded-[12px] px-3.5 py-2.5 text-[13px] text-black outline-none resize-none"
-              />
-            </label>
-          </form>
+                <textarea
+                  required
+                  minLength={5}
+                  maxLength={2000}
+                  rows={4}
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  placeholder="Product quality, packaging, delivery..."
+                  className="border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 py-2.5 text-[13px] text-[#111111] outline-none resize-none"
+                />
+              </label>
+            </form>
+          </SellerCard>
         )}
       </DashboardModal>
     </div>
@@ -1448,9 +1769,7 @@ export function WriteReviewPage() {
     const seen = new Set<number>();
 
     for (const order of orders) {
-      if (order.status === 'cancelled' || order.status === 'refunded') {
-        continue;
-      }
+      if (order.status === 'cancelled' || order.status === 'refunded') continue;
       for (const child of order.children || []) {
         if (child.status === 'cancelled' || child.status === 'refunded') {
           continue;
@@ -1503,11 +1822,11 @@ export function WriteReviewPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) {
-      showToast('Select a purchased product.');
+      showToast('Select a purchased product.', 'warning');
       return;
     }
     if (comment.trim().length < 5) {
-      showToast('Write at least 5 characters.');
+      showToast('Write at least 5 characters.', 'warning');
       return;
     }
     setSubmitting(true);
@@ -1522,224 +1841,533 @@ export function WriteReviewPage() {
     } catch (err) {
       showToast(
         err instanceof ApiError ? err.message : 'Unable to publish review.',
+        'error',
       );
     } finally {
       setSubmitting(false);
     }
   };
 
-  return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div>
-        <h1 className="text-[22px] font-bold text-black">Write a review</h1>
-      </div>
-
-      {eligibleItems.length === 0 ? (
-        <div className="bg-white border border-[#ececec] p-8 flex flex-col items-start gap-3 text-[14px] text-[#767676] rounded-[24px]">
-          <p>Only purchased products can be reviewed.</p>
-          <Link
-            to="/account/orders"
-            className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[13px] font-semibold px-5 py-2.5 rounded-full transition-colors"
-          >
-            View my orders
-          </Link>
-        </div>
-      ) : (
-        <form
-          onSubmit={handleSubmit}
-          className="bg-white border border-[#ececec] p-2.5 sm:p-3 max-w-[700px] flex flex-col gap-2.5 sm:gap-3 rounded-[24px]"
+  if (eligibleItems.length === 0) {
+    return (
+      <SellerCard padding="lg" className="max-w-[540px] flex flex-col items-start gap-3">
+        <p className="text-[14px] font-semibold text-[#111111]">
+          No items waiting for review
+        </p>
+        <p className="text-[12.5px] text-[#71717A]">
+          Purchased products become eligible once paid or delivered.
+        </p>
+        <Link
+          to="/account/orders"
+          className="h-[36px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-4 rounded-[10px] inline-flex items-center transition-colors"
         >
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold text-black">
-              Select purchased product
-            </span>
-            <SelectDropdown
-              ariaLabel="Select purchased product"
-              value={selectedItem ? String(selectedItem.orderItemId) : ''}
-              onChange={(val) => setSelectedOrderItemId(Number(val))}
-              options={eligibleItems.map((item) => ({
-                value: String(item.orderItemId),
-                label: `${item.productName} (#${item.orderNumber})`,
-              }))}
-              className="h-[42px] border border-[#ececec] rounded-full px-4 text-[13px] bg-white"
-            />
-          </label>
+          View orders
+        </Link>
+      </SellerCard>
+    );
+  }
 
-          <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold text-black">
-              Your rating
-            </span>
-            <div className="flex gap-1.5">
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  onClick={() => setRating(star)}
-                  className={`text-[26px] transition-transform hover:scale-110 ${
-                    star <= rating ? 'text-[#ff6e20]' : 'text-[#ececec]'
+  return (
+    <SellerCard padding="md" className="max-w-[640px]">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[12px] font-semibold text-[#111111]">
+            Product
+          </span>
+          <SelectDropdown
+            ariaLabel="Select purchased product"
+            value={selectedItem ? String(selectedItem.orderItemId) : ''}
+            onChange={(val) => setSelectedOrderItemId(Number(val))}
+            options={eligibleItems.map((item) => ({
+              value: String(item.orderItemId),
+              label: `${item.productName} (#${item.orderNumber})`,
+            }))}
+            className="h-[40px] border border-[#EAEAEA] rounded-[10px] px-3.5 text-[13px] bg-white"
+          />
+        </label>
+
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[12px] font-semibold text-[#111111]">
+            Rating
+          </span>
+          <div className="flex items-center gap-1.5">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <button
+                key={star}
+                type="button"
+                onClick={() => setRating(star)}
+                aria-label={`Rate ${star} out of 5`}
+                className="p-0.5 transition-transform hover:scale-110 cursor-pointer"
+              >
+                <FigmaIcon
+                  name={star <= rating ? 'star-filled' : 'star'}
+                  className={`w-6 h-6 ${
+                    star <= rating ? 'text-[#ff6e20]' : 'text-[#D4D4D8]'
                   }`}
-                >
-                  ★
-                </button>
-              ))}
-            </div>
+                />
+              </button>
+            ))}
           </div>
+        </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-semibold text-black">
-              Your review
-            </span>
-            <textarea
-              rows={4}
-              required
-              minLength={5}
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder="Share your honest experience..."
-              className="border border-[#ececec] rounded-[14px] p-3.5 text-[13px] outline-none focus:border-[#ff6e20]"
-            />
-          </label>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[12px] font-semibold text-[#111111]">
+            Review
+          </span>
+          <textarea
+            rows={4}
+            required
+            minLength={5}
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="Share your experience..."
+            className="border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] p-3.5 text-[13px] outline-none resize-none"
+          />
+        </label>
 
-          <div className="flex gap-2.5">
-            <Link
-              to="/account/reviews"
-              className="bg-white border border-[#ececec] text-[13px] font-semibold text-black px-5 py-2.5 rounded-full"
-            >
-              Cancel
-            </Link>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[13px] font-semibold px-6 py-2.5 rounded-full"
-            >
-              {submitting ? 'Publishing...' : 'Publish review'}
-            </button>
-          </div>
-        </form>
-      )}
-    </div>
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EFEFEF]">
+          <Link
+            to="/account/reviews"
+            className="kova-seller-toolbar-btn h-[36px] rounded-[10px] border border-[#E6E6E8] bg-white px-4 text-[12.5px] font-medium text-[#27272A] inline-flex items-center"
+          >
+            Cancel
+          </Link>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="h-[36px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold px-5 rounded-[10px] cursor-pointer"
+          >
+            {submitting ? 'Publishing...' : 'Publish review'}
+          </button>
+        </div>
+      </form>
+    </SellerCard>
   );
 }
+
+const ALERT_PREF_ITEMS: {
+  key: keyof NotificationPreferences;
+  label: string;
+  desc: string;
+}[] = [
+  {
+    key: 'order_updates',
+    label: 'Order & delivery updates',
+    desc: 'Status changes, shipment tracking, and order cancellations.',
+  },
+  {
+    key: 'payment_receipts',
+    label: 'Bakong KHQR receipts',
+    desc: 'Instant confirmation when your payment is verified.',
+  },
+  {
+    key: 'chat_messages',
+    label: 'Store & support messages',
+    desc: 'New replies from sellers and Kova Support.',
+  },
+  {
+    key: 'store_promotions',
+    label: 'Followed store promotions',
+    desc: 'New voucher codes published by stores you follow.',
+  },
+  {
+    key: 'wishlist_price_drops',
+    label: 'Wishlist price drops',
+    desc: 'Alerts when a saved product goes on sale.',
+  },
+];
 
 export function NotificationPrefsPage() {
-  const { notifPrefs, updateNotifPrefs } = useStore();
-  const items = [
-    {
-      key: 'orderUpdates' as const,
-      label: 'Order & shipment updates',
-      desc: 'Confirmations, courier pickup, and delivery arrival alerts.',
-    },
-    {
-      key: 'flashSales' as const,
-      label: 'Promotion alerts',
-      desc: 'New voucher releases and store campaigns.',
-    },
-    {
-      key: 'priceDrops' as const,
-      label: 'Wishlist price drops',
-      desc: 'Alert when a saved item goes on sale.',
-    },
-    {
-      key: 'khqrVouchers' as const,
-      label: 'Bakong KHQR receipts',
-      desc: 'Payment confirmation updates.',
-    },
-    {
-      key: 'smsAlerts' as const,
-      label: 'SMS notifications',
-      desc: 'Delivery updates on your mobile number.',
-    },
-  ];
+  const { notifPrefs, updateNotifPrefs, unreadNotificationsCount } = useStore();
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+
+  const prefKeys = Object.keys(
+    DEFAULT_NOTIFICATION_PREFS,
+  ) as (keyof NotificationPreferences)[];
+  const enabledCount = prefKeys.filter((k) => notifPrefs[k]).length;
+  const allEnabled = enabledCount === prefKeys.length;
+  const isModified = prefKeys.some(
+    (k) => notifPrefs[k] !== DEFAULT_NOTIFICATION_PREFS[k],
+  );
+
+  const handleToggle = async (
+    key: keyof NotificationPreferences,
+    next: boolean,
+  ) => {
+    setBusyKey(key);
+    try {
+      await updateNotifPrefs({ [key]: next });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleToggleAll = async (next: boolean) => {
+    setBusyKey('all');
+    try {
+      await updateNotifPrefs({
+        order_updates: next,
+        payment_receipts: next,
+        chat_messages: next,
+        store_promotions: next,
+        wishlist_price_drops: next,
+        live_toast_alerts: next,
+      });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleReset = async () => {
+    setBusyKey('reset');
+    try {
+      await updateNotifPrefs(DEFAULT_NOTIFICATION_PREFS);
+    } finally {
+      setBusyKey(null);
+    }
+  };
 
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div>
-        <h1 className="text-[22px] font-bold text-black">
-          Notification preferences
-        </h1>
-        <p className="text-[12.5px] text-[#767676] mt-0.5">
-          Control which alerts Kova sends you.
-        </p>
-      </div>
-
-      <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 max-w-[820px] rounded-[24px]">
-        {items.map((item) => (
-          <div
-            key={item.key}
-            className="flex items-center justify-between gap-4 pb-4 border-b border-[#ececec] last:border-b-0 last:pb-0"
-          >
-            <div>
-              <p className="text-[14px] font-semibold text-black">
-                {item.label}
-              </p>
-              <p className="text-[12.5px] text-[#767676]">{item.desc}</p>
-            </div>
-            <ToggleSwitch
-              checked={notifPrefs[item.key]}
-              onChange={(next) => updateNotifPrefs({ [item.key]: next })}
-              ariaLabel={item.label}
-            />
+    <div className="flex flex-col gap-2.5">
+      <SellerToolbar
+        left={
+          <div className="flex items-center gap-2 text-[12.5px] text-[#71717A]">
+            <span className="font-medium text-[#111111] tabular-nums">
+              {enabledCount} of {prefKeys.length} enabled
+            </span>
+            {busyKey && (
+              <span className="inline-flex items-center gap-1 text-[12px] text-[#71717A]">
+                <Loader2
+                  size={13}
+                  strokeWidth={1.5}
+                  className="animate-spin"
+                />
+                <span>Saving</span>
+              </span>
+            )}
           </div>
-        ))}
+        }
+        right={
+          <>
+            <SellerToolbarButton
+              disabled={busyKey !== null}
+              onClick={() => void handleToggleAll(!allEnabled)}
+            >
+              <span>{allEnabled ? 'Mute all' : 'Enable all'}</span>
+            </SellerToolbarButton>
+            {isModified && (
+              <SellerToolbarButton
+                disabled={busyKey !== null}
+                onClick={() => void handleReset()}
+              >
+                <RotateCcw size={14} strokeWidth={1} absoluteStrokeWidth />
+                <span>Reset defaults</span>
+              </SellerToolbarButton>
+            )}
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)] gap-2.5 items-start">
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <SellerCard padding="md" className="flex flex-col gap-1">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-[#EFEFEF]">
+              <span className="w-8 h-8 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                <Bell size={16} strokeWidth={1} absoluteStrokeWidth />
+              </span>
+              <h2 className="text-[14.5px] font-semibold text-[#111111]">
+                Activity alerts
+              </h2>
+            </div>
+
+            <div className="divide-y divide-[#EFEFEF]">
+              {ALERT_PREF_ITEMS.map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center justify-between gap-4 py-3.5 first:pt-3 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-semibold text-[#111111]">
+                      {item.label}
+                    </p>
+                    <p className="text-[12px] text-[#71717A] mt-0.5">
+                      {item.desc}
+                    </p>
+                  </div>
+                  <ToggleSwitch
+                    checked={notifPrefs[item.key]}
+                    disabled={busyKey === 'all' || busyKey === 'reset'}
+                    onChange={(next) => void handleToggle(item.key, next)}
+                    ariaLabel={item.label}
+                  />
+                </div>
+              ))}
+            </div>
+          </SellerCard>
+
+          <SellerCard padding="md" className="flex flex-col gap-1">
+            <h2 className="text-[14.5px] font-semibold text-[#111111] pb-3 border-b border-[#EFEFEF]">
+              In-app display
+            </h2>
+            <div className="flex items-center justify-between gap-4 pt-3">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-semibold text-[#111111]">
+                  Live popup banners
+                </p>
+                <p className="text-[12px] text-[#71717A] mt-0.5">
+                  Show a real-time toast banner when a new alert arrives.
+                </p>
+              </div>
+              <ToggleSwitch
+                checked={notifPrefs.live_toast_alerts}
+                disabled={busyKey === 'all' || busyKey === 'reset'}
+                onChange={(next) => void handleToggle('live_toast_alerts', next)}
+                ariaLabel="Live popup banners"
+              />
+            </div>
+          </SellerCard>
+        </div>
+
+        <SellerCard padding="md" className="flex flex-col gap-2">
+          <h2 className="text-[14.5px] font-semibold text-[#111111]">
+            Delivery summary
+          </h2>
+          <dl className="flex flex-col divide-y divide-[#EFEFEF] text-[12.5px] mt-1">
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[#71717A]">Sync</dt>
+              <dd>
+                <SellerStatusBadge label="Account synced" tone="green" />
+              </dd>
+            </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[#71717A]">Active categories</dt>
+              <dd className="font-semibold text-[#111111] tabular-nums">
+                {enabledCount} / {prefKeys.length}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[#71717A]">Unread alerts</dt>
+              <dd className="font-semibold text-[#111111] tabular-nums">
+                {unreadNotificationsCount}
+              </dd>
+            </div>
+          </dl>
+          <Link
+            to="/notifications"
+            className="mt-2 kova-seller-toolbar-btn h-[36px] rounded-[10px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[12.5px] font-semibold text-[#111111] inline-flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <FigmaIcon name="bell" className="w-3.5 h-3.5" />
+            <span>View notification inbox</span>
+          </Link>
+        </SellerCard>
       </div>
     </div>
   );
 }
 
-export function PrivacySettingsPage() {
-  const { privacyPrefs, updatePrivacyPrefs } = useStore();
-  return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div>
-        <h1 className="text-[22px] font-bold text-black">Privacy settings</h1>
-        <p className="text-[12.5px] text-[#767676] mt-0.5">
-          Control personalization, review visibility, and browsing history.
-        </p>
-      </div>
+const PRIVACY_ITEMS: {
+  key: keyof PrivacyPreferences;
+  label: string;
+  desc: string;
+}[] = [
+  {
+    key: 'share_reviews_publicly',
+    label: 'Public review name',
+    desc: 'Display your name and photo on product reviews, or show "Kova Shopper" instead.',
+  },
+  {
+    key: 'personalized_recs',
+    label: 'Personalized storefront feed',
+    desc: 'Prioritize items from categories and stores you interact with.',
+  },
+  {
+    key: 'browsing_history',
+    label: 'Save recently viewed history',
+    desc: 'Record visited products in Recently Viewed. Pausing keeps existing items intact.',
+  },
+];
 
-      <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 max-w-[820px] rounded-[24px]">
-        {[
-          {
-            key: 'personalizedRecs' as const,
-            label: 'Personalized product recommendations',
-            desc: 'Tailor home feed deals based on categories you explore.',
-          },
-          {
-            key: 'shareReviewsPublicly' as const,
-            label: 'Display my name on reviews',
-            desc: 'Show your account name alongside reviews.',
-          },
-          {
-            key: 'browsingHistory' as const,
-            label: 'Save recently viewed history',
-            desc: 'Keep your recently viewed items list in this browser.',
-          },
-        ].map((item) => (
-          <div
-            key={item.key}
-            className="flex items-center justify-between gap-4 pb-4 border-b border-[#ececec] last:border-b-0 last:pb-0"
-          >
-            <div>
-              <p className="text-[14px] font-semibold text-black">
-                {item.label}
-              </p>
-              <p className="text-[12.5px] text-[#767676]">{item.desc}</p>
-            </div>
-            <ToggleSwitch
-              checked={privacyPrefs[item.key]}
-              onChange={(next) => updatePrivacyPrefs({ [item.key]: next })}
-              ariaLabel={item.label}
-            />
+export function PrivacySettingsPage() {
+  const {
+    user,
+    privacyPrefs,
+    updatePrivacyPrefs,
+    recentlyViewedIds,
+    clearRecentlyViewed,
+  } = useStore();
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+
+  const prefKeys = Object.keys(
+    DEFAULT_PRIVACY_PREFS,
+  ) as (keyof PrivacyPreferences)[];
+  const enabledCount = prefKeys.filter((k) => privacyPrefs[k]).length;
+  const isModified = prefKeys.some(
+    (k) => privacyPrefs[k] !== DEFAULT_PRIVACY_PREFS[k],
+  );
+
+  const handleToggle = async (key: keyof PrivacyPreferences, next: boolean) => {
+    setBusyKey(key);
+    try {
+      await updatePrivacyPrefs({ [key]: next });
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  const handleReset = async () => {
+    setBusyKey('reset');
+    try {
+      await updatePrivacyPrefs(DEFAULT_PRIVACY_PREFS);
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <SellerToolbar
+        left={
+          <div className="flex items-center gap-2 text-[12.5px] text-[#71717A]">
+            <span className="font-medium text-[#111111] tabular-nums">
+              {enabledCount} of {prefKeys.length} active
+            </span>
+            {busyKey && (
+              <span className="inline-flex items-center gap-1 text-[12px] text-[#71717A]">
+                <Loader2
+                  size={13}
+                  strokeWidth={1.5}
+                  className="animate-spin"
+                />
+                <span>Saving</span>
+              </span>
+            )}
           </div>
-        ))}
+        }
+        right={
+          <>
+            {isModified && (
+              <SellerToolbarButton
+                disabled={busyKey !== null}
+                onClick={() => void handleReset()}
+              >
+                <RotateCcw size={14} strokeWidth={1} absoluteStrokeWidth />
+                <span>Reset defaults</span>
+              </SellerToolbarButton>
+            )}
+            <Link
+              to="/privacy"
+              className="kova-seller-toolbar-btn h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] px-3 text-[12.5px] font-medium text-[#27272A] inline-flex items-center gap-1.5 transition-colors"
+            >
+              <span>Privacy policy</span>
+              <FigmaIcon name="external-link" className="w-3.5 h-3.5" />
+            </Link>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)] gap-2.5 items-start">
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <SellerCard padding="md" className="flex flex-col gap-1">
+            <div className="flex items-center gap-2.5 pb-3 border-b border-[#EFEFEF]">
+              <span className="w-8 h-8 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                <Eye size={16} strokeWidth={1} absoluteStrokeWidth />
+              </span>
+              <h2 className="text-[14.5px] font-semibold text-[#111111]">
+                Visibility &amp; personalization
+              </h2>
+            </div>
+
+            <div className="divide-y divide-[#EFEFEF]">
+              {PRIVACY_ITEMS.map((item) => (
+                <div
+                  key={item.key}
+                  className="flex items-center justify-between gap-4 py-3.5 first:pt-3 last:pb-0"
+                >
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-semibold text-[#111111]">
+                      {item.label}
+                    </p>
+                    <p className="text-[12px] text-[#71717A] mt-0.5">
+                      {item.desc}
+                    </p>
+                  </div>
+                  <ToggleSwitch
+                    checked={privacyPrefs[item.key]}
+                    disabled={busyKey === 'reset'}
+                    onChange={(next) => void handleToggle(item.key, next)}
+                    ariaLabel={item.label}
+                  />
+                </div>
+              ))}
+            </div>
+          </SellerCard>
+
+          <SellerCard padding="md">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[13.5px] font-semibold text-[#111111]">
+                  Recently viewed history
+                </p>
+                <p className="text-[12px] text-[#71717A] mt-0.5 tabular-nums">
+                  {recentlyViewedIds.length} product
+                  {recentlyViewedIds.length === 1 ? '' : 's'} stored in this
+                  browser
+                </p>
+              </div>
+              <SellerToolbarButton
+                disabled={recentlyViewedIds.length === 0}
+                onClick={clearRecentlyViewed}
+                className="hover:text-[#e5322d]"
+              >
+                <Trash2 size={14} strokeWidth={1} absoluteStrokeWidth />
+                <span>Clear history</span>
+              </SellerToolbarButton>
+            </div>
+          </SellerCard>
+        </div>
+
+        <SellerCard padding="md" className="flex flex-col gap-2">
+          <h2 className="text-[14.5px] font-semibold text-[#111111]">
+            Current visibility
+          </h2>
+          <dl className="flex flex-col divide-y divide-[#EFEFEF] text-[12.5px] mt-1">
+            <div className="flex items-center justify-between py-2.5 gap-2">
+              <dt className="text-[#71717A]">Review author</dt>
+              <dd className="font-semibold text-[#111111] truncate max-w-[155px]">
+                {privacyPrefs.share_reviews_publicly
+                  ? user?.name || 'Your name'
+                  : 'Kova Shopper'}
+              </dd>
+            </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[#71717A]">Home feed</dt>
+              <dd>
+                <SellerStatusBadge
+                  label={
+                    privacyPrefs.personalized_recs ? 'Personalized' : 'Standard'
+                  }
+                  tone={privacyPrefs.personalized_recs ? 'green' : 'neutral'}
+                />
+              </dd>
+            </div>
+            <div className="flex items-center justify-between py-2.5">
+              <dt className="text-[#71717A]">View tracking</dt>
+              <dd>
+                <SellerStatusBadge
+                  label={privacyPrefs.browsing_history ? 'Active' : 'Paused'}
+                  tone={privacyPrefs.browsing_history ? 'green' : 'amber'}
+                />
+              </dd>
+            </div>
+          </dl>
+        </SellerCard>
       </div>
     </div>
   );
 }
 
 export function AccountSecurityPage() {
-  const { user, refreshUser, deactivateAccount, showToast } = useStore();
-  const navigate = useNavigate();
+  const { user, refreshUser, showToast } = useStore();
 
   const [editingEmail, setEditingEmail] = useState(false);
   const [newEmail, setNewEmail] = useState('');
@@ -1757,59 +2385,40 @@ export function AccountSecurityPage() {
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [phoneCooldown, setPhoneCooldown] = useState(0);
 
-  const [deactivateOpen, setDeactivateOpen] = useState(false);
-  const [deactivateChannel, setDeactivateChannel] = useState<'email' | 'phone'>(
-    () => (user?.email?.trim() ? 'email' : 'phone'),
-  );
-  const [deactivateSentTo, setDeactivateSentTo] = useState<string | null>(null);
-  const [deactivateCode, setDeactivateCode] = useState('');
-  const [deactivateBusy, setDeactivateBusy] = useState(false);
-  const [deactivateError, setDeactivateError] = useState<string | null>(null);
-  const [deactivateCooldown, setDeactivateCooldown] = useState(0);
-
   useEffect(() => {
-    if (emailCooldown <= 0 && phoneCooldown <= 0 && deactivateCooldown <= 0) {
-      return;
-    }
+    if (emailCooldown <= 0 && phoneCooldown <= 0) return;
     const timer = window.setInterval(() => {
       setEmailCooldown((v) => (v > 0 ? v - 1 : 0));
       setPhoneCooldown((v) => (v > 0 ? v - 1 : 0));
-      setDeactivateCooldown((v) => (v > 0 ? v - 1 : 0));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [emailCooldown, phoneCooldown, deactivateCooldown]);
+  }, [emailCooldown, phoneCooldown]);
 
   if (!user) return null;
 
-  const hasEmail = Boolean(user.email && user.email.trim());
   const hasPhone = Boolean(user.phone && user.phone.trim());
-  const activeDeactivateChannel: 'email' | 'phone' =
-    deactivateChannel === 'email' && !hasEmail && hasPhone
-      ? 'phone'
-      : deactivateChannel === 'phone' && !hasPhone && hasEmail
-        ? 'email'
-        : deactivateChannel;
 
   const handleSendEmailChange = async () => {
-    if (!newEmail.trim()) {
-      setEmailError('Please enter your new email address.');
+    const target = newEmail.trim();
+    if (!target || !isValidEmail(target)) {
+      setEmailError('Enter a valid email address.');
       return;
     }
     setEmailBusy(true);
     setEmailError(null);
     try {
-      const res = await customerApi.sendContactChangeCode('email', newEmail);
-      const destination = res.data.sent_to || user.email;
+      const res = await customerApi.sendContactChangeCode('email', target);
+      const destination = res.data.sent_to || user.email || target;
       setEmailCodeSentTo(destination);
       setEmailCode('');
       setEmailCooldown(60);
       showToast(res.message || `Verification code sent to ${destination}.`);
     } catch (err) {
-      const msg =
+      setEmailError(
         err instanceof ApiError
           ? err.message
-          : 'We could not send the verification code right now.';
-      setEmailError(msg);
+          : 'Unable to send verification code.',
+      );
     } finally {
       setEmailBusy(false);
     }
@@ -1817,53 +2426,51 @@ export function AccountSecurityPage() {
 
   const handleConfirmEmailChange = async () => {
     if (!/^\d{6}$/.test(emailCode.trim())) {
-      setEmailError('Please enter the 6-digit verification code.');
+      setEmailError('Enter the 6-digit verification code.');
       return;
     }
     setEmailBusy(true);
     setEmailError(null);
     try {
-      const res = await customerApi.confirmContactChangeCode(
-        'email',
-        emailCode,
-      );
+      const res = await customerApi.confirmContactChangeCode('email', emailCode);
       await refreshUser();
       setEditingEmail(false);
       setNewEmail('');
       setEmailCodeSentTo(null);
       setEmailCode('');
       setEmailCooldown(0);
-      showToast(res.message || 'Email address updated and verified.');
+      showToast(res.message || 'Email address updated.');
     } catch (err) {
-      const msg =
+      setEmailError(
         err instanceof ApiError
           ? err.message
-          : 'That verification code is not correct. Please check and try again.';
-      setEmailError(msg);
+          : 'Invalid verification code.',
+      );
     } finally {
       setEmailBusy(false);
     }
   };
 
   const handleSendPhoneChange = async () => {
-    if (!newPhone.trim()) {
-      setPhoneError('Please enter your new phone number.');
+    const target = newPhone.trim();
+    if (!target || !isValidPhoneNumber(target)) {
+      setPhoneError('Enter a valid phone number (e.g. 012 345 678).');
       return;
     }
     setPhoneBusy(true);
     setPhoneError(null);
     try {
-      const res = await customerApi.sendContactChangeCode('phone', newPhone);
+      const res = await customerApi.sendContactChangeCode('phone', target);
       setPhoneCodeSentTo(res.data.target);
       setPhoneCode('');
       setPhoneCooldown(60);
       showToast(res.message || `Verification code sent to ${res.data.target}.`);
     } catch (err) {
-      const msg =
+      setPhoneError(
         err instanceof ApiError
           ? err.message
-          : 'We could not send the SMS verification code right now.';
-      setPhoneError(msg);
+          : 'Unable to send SMS verification code.',
+      );
     } finally {
       setPhoneBusy(false);
     }
@@ -1871,438 +2478,359 @@ export function AccountSecurityPage() {
 
   const handleConfirmPhoneChange = async () => {
     if (!/^\d{6}$/.test(phoneCode.trim())) {
-      setPhoneError('Please enter the 6-digit verification code.');
+      setPhoneError('Enter the 6-digit verification code.');
       return;
     }
     setPhoneBusy(true);
     setPhoneError(null);
     try {
-      const res = await customerApi.confirmContactChangeCode(
-        'phone',
-        phoneCode,
-      );
+      const res = await customerApi.confirmContactChangeCode('phone', phoneCode);
       await refreshUser();
       setEditingPhone(false);
       setNewPhone('');
       setPhoneCodeSentTo(null);
       setPhoneCode('');
       setPhoneCooldown(0);
-      showToast(res.message || 'Phone number updated and verified.');
+      showToast(res.message || 'Phone number updated.');
     } catch (err) {
-      const msg =
+      setPhoneError(
         err instanceof ApiError
           ? err.message
-          : 'That verification code is not correct. Please check and try again.';
-      setPhoneError(msg);
+          : 'Invalid verification code.',
+      );
     } finally {
       setPhoneBusy(false);
     }
   };
 
-  const handleSendDeactivateCode = async () => {
-    if (!hasEmail && !hasPhone) {
-      setDeactivateError(
-        'Please link an email address or phone number before deactivating your account.',
-      );
-      return;
-    }
-    setDeactivateBusy(true);
-    setDeactivateError(null);
-    try {
-      const res = await customerApi.sendSecurityActionCode(
-        'deactivate',
-        activeDeactivateChannel,
-      );
-      setDeactivateSentTo(res.data.target);
-      setDeactivateCode('');
-      setDeactivateCooldown(60);
-      showToast(res.message || `Verification code sent to ${res.data.target}.`);
-    } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.message
-          : 'We could not send the verification code right now.';
-      setDeactivateError(msg);
-    } finally {
-      setDeactivateBusy(false);
-    }
-  };
-
-  const handleConfirmDeactivate = async () => {
-    if (!/^\d{6}$/.test(deactivateCode.trim())) {
-      setDeactivateError('Please enter the 6-digit verification code.');
-      return;
-    }
-    setDeactivateBusy(true);
-    setDeactivateError(null);
-    try {
-      await deactivateAccount(deactivateCode.trim());
-      navigate('/login', { replace: true });
-    } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.message
-          : 'We could not deactivate your account right now.';
-      setDeactivateError(msg);
-    } finally {
-      setDeactivateBusy(false);
-    }
-  };
-
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div>
-        <h1 className="text-[22px] font-bold text-black">Account security</h1>
-        <p className="text-[12.5px] text-[#767676] mt-0.5">
-          Manage your verified email, phone number, password, and account
-          lifecycle.
-        </p>
-      </div>
+    <div className="flex flex-col gap-2.5">
+      <AccountSecuritySubNav active="security" />
 
-      <div className="bg-white border border-[#ececec] p-2.5 sm:p-3 flex flex-col gap-2.5 sm:gap-3 max-w-[820px] rounded-[24px]">
-        <div className="flex flex-col gap-3 pb-4 border-b border-[#ececec]">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-[14px] font-semibold text-black">
-                Email address
-              </p>
-              <p className="text-[12.5px] text-[#767676] truncate">
-                {user.email || 'No email address added yet'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingEmail((v) => !v);
-                setEmailError(null);
-                setEmailCodeSentTo(null);
-                setEmailCode('');
-              }}
-              className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors cursor-pointer"
-            >
-              {editingEmail
-                ? 'Close'
-                : user.email
-                  ? 'Change email'
-                  : 'Add email'}
-            </button>
-          </div>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)] gap-2.5 items-start">
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <SellerCard padding="md" className="flex flex-col gap-3.5">
+            <h2 className="text-[15px] font-semibold text-[#111111]">
+              Contact &amp; sign-in
+            </h2>
 
-          {editingEmail && (
-            <div className="bg-[#fafafa] border border-[#ececec] p-2.5 flex flex-col gap-3 rounded-[14px]">
-              <p className="text-[12.5px] text-[#555555]">
-                {user.email ? (
-                  <>
-                    Enter your new email address. We&rsquo;ll send a 6-digit
-                    verification code to your current email ({user.email}) to
-                    confirm before updating.
-                  </>
-                ) : (
-                  <>
-                    Enter the email address you want to link. We&rsquo;ll send a
-                    6-digit verification code to that email to confirm.
-                  </>
-                )}
-              </p>
-              {emailError && (
-                <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] border border-[#e5322d]/25 px-3 py-2 rounded-[14px]">
-                  {emailError}
-                </p>
-              )}
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="email"
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
-                  placeholder="new-email@example.com"
-                  className="flex-1 min-w-[210px] h-[42px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={emailBusy || emailCooldown > 0 || !newEmail.trim()}
-                  onClick={() => void handleSendEmailChange()}
-                  className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold px-4.5 py-2.5 rounded-full transition-colors cursor-pointer"
+            <div className="bg-[#FAFAFB] border border-[#EAEAEA] rounded-[10px] p-3.5 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                    <FigmaIcon name="mail" className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold text-[#111111]">
+                      Email address
+                    </p>
+                    <p className="text-[12px] text-[#71717A] truncate">
+                      {user.email || 'Not linked'}
+                    </p>
+                  </div>
+                </div>
+                <SellerToolbarButton
+                  active={editingEmail}
+                  onClick={() => {
+                    setEditingEmail((v) => !v);
+                    setEmailError(null);
+                    setEmailCodeSentTo(null);
+                    setEmailCode('');
+                  }}
                 >
-                  {emailBusy && !emailCodeSentTo
-                    ? 'Sending...'
-                    : emailCooldown > 0
-                      ? `Resend (${emailCooldown}s)`
-                      : emailCodeSentTo
-                        ? 'Resend code'
-                        : 'Send code'}
-                </button>
+                  {editingEmail
+                    ? 'Cancel'
+                    : user.email
+                      ? 'Change email'
+                      : 'Add email'}
+                </SellerToolbarButton>
               </div>
-              {emailCodeSentTo && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={emailCode}
-                    onChange={(e) =>
-                      setEmailCode(
-                        e.target.value.replace(/\D/g, '').slice(0, 6),
-                      )
-                    }
-                    placeholder={`6-digit code sent to ${emailCodeSentTo}`}
-                    className="flex-1 min-w-[210px] h-[42px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] font-mono tracking-widest outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={emailBusy || emailCode.length !== 6}
-                    onClick={() => void handleConfirmEmailChange()}
-                    className="bg-black hover:bg-black/85 disabled:opacity-45 text-white text-[12.5px] font-semibold px-5 py-2.5 rounded-full transition-colors cursor-pointer"
-                  >
-                    {emailBusy ? 'Verifying...' : 'Verify & update'}
-                  </button>
+
+              {editingEmail && (
+                <div className="pt-2.5 border-t border-[#EFEFEF] flex flex-col gap-2.5">
+                  {emailError && (
+                    <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] px-3 py-2 rounded-[10px]">
+                      {emailError}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="email"
+                      value={newEmail}
+                      onChange={(e) => {
+                        setNewEmail(e.target.value);
+                        if (emailError) setEmailError(null);
+                      }}
+                      placeholder="New email address"
+                      className="flex-1 min-w-[200px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] text-[#111111] outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={emailBusy || emailCooldown > 0 || !newEmail.trim()}
+                      onClick={() => void handleSendEmailChange()}
+                      className="h-[38px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold px-4 rounded-[10px] transition-colors cursor-pointer shrink-0"
+                    >
+                      {emailBusy && !emailCodeSentTo
+                        ? 'Sending...'
+                        : emailCooldown > 0
+                          ? `Resend (${emailCooldown}s)`
+                          : emailCodeSentTo
+                            ? 'Resend code'
+                            : 'Send 6-digit code'}
+                    </button>
+                  </div>
+                  {emailCodeSentTo && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={emailCode}
+                        onChange={(e) => {
+                          setEmailCode(
+                            e.target.value.replace(/\D/g, '').slice(0, 6),
+                          );
+                          if (emailError) setEmailError(null);
+                        }}
+                        placeholder={`6-digit code sent to ${emailCodeSentTo}`}
+                        className="flex-1 min-w-[200px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none"
+                      />
+                      <SellerPrimaryButton
+                        disabled={emailBusy || emailCode.length !== 6}
+                        onClick={() => void handleConfirmEmailChange()}
+                        className="h-[38px] px-4"
+                      >
+                        {emailBusy ? 'Verifying...' : 'Verify & update'}
+                      </SellerPrimaryButton>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
-        </div>
 
-        <div className="flex flex-col gap-3 pb-4 border-b border-[#ececec]">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-[14px] font-semibold text-black">
-                Phone number
-              </p>
-              <p className="text-[12.5px] text-[#767676] truncate">
-                {user.phone || 'No phone number linked yet'}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEditingPhone((v) => !v);
-                setPhoneError(null);
-                setPhoneCodeSentTo(null);
-                setPhoneCode('');
-              }}
-              className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors cursor-pointer"
-            >
-              {editingPhone ? 'Close' : hasPhone ? 'Change phone' : 'Add phone'}
-            </button>
-          </div>
-
-          {editingPhone && (
-            <div className="bg-[#fafafa] border border-[#ececec] p-2.5 flex flex-col gap-3 rounded-[14px]">
-              <p className="text-[12.5px] text-[#555555]">
-                Enter your new phone number (must not be used by another
-                account). We&rsquo;ll send a 6-digit SMS code to verify before
-                saving.
-              </p>
-              {phoneError && (
-                <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] border border-[#e5322d]/25 px-3 py-2 rounded-[14px]">
-                  {phoneError}
-                </p>
-              )}
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="012 345 678 or +855 ..."
-                  className="flex-1 min-w-[210px] h-[42px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] outline-none"
-                />
-                <button
-                  type="button"
-                  disabled={phoneBusy || phoneCooldown > 0 || !newPhone.trim()}
-                  onClick={() => void handleSendPhoneChange()}
-                  className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold px-4.5 py-2.5 rounded-full transition-colors cursor-pointer"
+            <div className="bg-[#FAFAFB] border border-[#EAEAEA] rounded-[10px] p-3.5 flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-[8px] kova-seller-stat-badge-green bg-[#EAF7EE] text-[#15803D] flex items-center justify-center shrink-0">
+                    <FigmaIcon name="phone" className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[13px] font-semibold text-[#111111]">
+                      Phone number
+                    </p>
+                    <p className="text-[12px] text-[#71717A] truncate">
+                      {user.phone || 'Not linked'}
+                    </p>
+                  </div>
+                </div>
+                <SellerToolbarButton
+                  active={editingPhone}
+                  onClick={() => {
+                    setEditingPhone((v) => !v);
+                    setPhoneError(null);
+                    setPhoneCodeSentTo(null);
+                    setPhoneCode('');
+                  }}
                 >
-                  {phoneBusy && !phoneCodeSentTo
-                    ? 'Sending...'
-                    : phoneCooldown > 0
-                      ? `Resend (${phoneCooldown}s)`
-                      : phoneCodeSentTo
-                        ? 'Resend code'
-                        : 'Send code'}
-                </button>
+                  {editingPhone
+                    ? 'Cancel'
+                    : hasPhone
+                      ? 'Change phone'
+                      : 'Add phone'}
+                </SellerToolbarButton>
               </div>
-              {phoneCodeSentTo && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={phoneCode}
-                    onChange={(e) =>
-                      setPhoneCode(
-                        e.target.value.replace(/\D/g, '').slice(0, 6),
-                      )
-                    }
-                    placeholder={`6-digit code sent to ${phoneCodeSentTo}`}
-                    className="flex-1 min-w-[210px] h-[42px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] font-mono tracking-widest outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={phoneBusy || phoneCode.length !== 6}
-                    onClick={() => void handleConfirmPhoneChange()}
-                    className="bg-black hover:bg-black/85 disabled:opacity-45 text-white text-[12.5px] font-semibold px-5 py-2.5 rounded-full transition-colors cursor-pointer"
-                  >
-                    {phoneBusy ? 'Verifying...' : 'Verify & update'}
-                  </button>
+
+              {editingPhone && (
+                <div className="pt-2.5 border-t border-[#EFEFEF] flex flex-col gap-2.5">
+                  {phoneError && (
+                    <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] px-3 py-2 rounded-[10px]">
+                      {phoneError}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="tel"
+                      value={newPhone}
+                      onChange={(e) => {
+                        setNewPhone(e.target.value);
+                        if (phoneError) setPhoneError(null);
+                      }}
+                      placeholder="+855 12 345 678"
+                      className="flex-1 min-w-[200px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] text-[#111111] outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={phoneBusy || phoneCooldown > 0 || !newPhone.trim()}
+                      onClick={() => void handleSendPhoneChange()}
+                      className="h-[38px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold px-4 rounded-[10px] transition-colors cursor-pointer shrink-0"
+                    >
+                      {phoneBusy && !phoneCodeSentTo
+                        ? 'Sending...'
+                        : phoneCooldown > 0
+                          ? `Resend (${phoneCooldown}s)`
+                          : phoneCodeSentTo
+                            ? 'Resend SMS'
+                            : 'Send SMS code'}
+                    </button>
+                  </div>
+                  {phoneCodeSentTo && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={phoneCode}
+                        onChange={(e) => {
+                          setPhoneCode(
+                            e.target.value.replace(/\D/g, '').slice(0, 6),
+                          );
+                          if (phoneError) setPhoneError(null);
+                        }}
+                        placeholder={`6-digit code sent to ${phoneCodeSentTo}`}
+                        className="flex-1 min-w-[200px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none"
+                      />
+                      <SellerPrimaryButton
+                        disabled={phoneBusy || phoneCode.length !== 6}
+                        onClick={() => void handleConfirmPhoneChange()}
+                        className="h-[38px] px-4"
+                      >
+                        {phoneBusy ? 'Verifying...' : 'Verify & update'}
+                      </SellerPrimaryButton>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
-        </div>
+          </SellerCard>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[#ececec]">
-          <div>
-            <p className="text-[14px] font-semibold text-black">Password</p>
-            <p className="text-[12.5px] text-[#767676]">
-              Update your Kova account password or request a password reset.
-            </p>
-          </div>
-          <Link
-            to="/account/password"
-            className="bg-white border border-[#ececec] hover:border-[#ff6e20] text-[12.5px] font-semibold text-black px-4 py-2 rounded-full transition-colors"
-          >
-            Change password
-          </Link>
-        </div>
-
-        <div className="flex flex-col gap-3 pb-4 border-b border-[#ececec]">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-[14px] font-semibold text-black">
-                Deactivate account
-              </p>
-              <p className="text-[12.5px] text-[#767676]">
-                Temporarily disable your account. You can reactivate anytime by
-                signing back in.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setDeactivateOpen((v) => !v);
-                setDeactivateError(null);
-                setDeactivateSentTo(null);
-                setDeactivateCode('');
-              }}
-              className="bg-[#fff7ed] hover:bg-[#ffefe6] border border-[#ff6e20]/30 text-[#ff6e20] text-[12.5px] font-semibold px-4 py-2 rounded-full transition-colors cursor-pointer"
-            >
-              {deactivateOpen ? 'Close' : 'Deactivate account'}
-            </button>
-          </div>
-
-          {deactivateOpen && (
-            <div className="bg-[#fafafa] border border-[#ececec] p-2.5 flex flex-col gap-3 rounded-[14px]">
-              <p className="text-[12.5px] text-[#555555]">
-                Verify your identity before deactivating your account. Your
-                profile and data will be preserved until you sign back in.
-              </p>
-
-              {deactivateError && (
-                <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] border border-[#e5322d]/25 px-3 py-2 rounded-[14px]">
-                  {deactivateError}
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2">
-                {hasEmail && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDeactivateChannel('email');
-                      setDeactivateSentTo(null);
-                    }}
-                    className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-                      activeDeactivateChannel === 'email'
-                        ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20]'
-                        : 'bg-white border-[#ececec] text-[#555555]'
-                    }`}
-                  >
-                    Verify via Email ({user.email})
-                  </button>
-                )}
-                {hasPhone && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDeactivateChannel('phone');
-                      setDeactivateSentTo(null);
-                    }}
-                    className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-                      activeDeactivateChannel === 'phone'
-                        ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20]'
-                        : 'bg-white border-[#ececec] text-[#555555]'
-                    }`}
-                  >
-                    Verify via Phone ({user.phone})
-                  </button>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={
-                    deactivateBusy ||
-                    deactivateCooldown > 0 ||
-                    (!hasEmail && !hasPhone)
-                  }
-                  onClick={() => void handleSendDeactivateCode()}
-                  className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold px-4.5 py-2.5 rounded-full transition-colors cursor-pointer"
-                >
-                  {deactivateBusy && !deactivateSentTo
-                    ? 'Sending...'
-                    : deactivateCooldown > 0
-                      ? `Resend (${deactivateCooldown}s)`
-                      : deactivateSentTo
-                        ? 'Resend code'
-                        : 'Send verification code'}
-                </button>
-              </div>
-
-              {deactivateSentTo && (
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={deactivateCode}
-                    onChange={(e) =>
-                      setDeactivateCode(
-                        e.target.value.replace(/\D/g, '').slice(0, 6),
-                      )
-                    }
-                    placeholder={`6-digit code sent to ${deactivateSentTo}`}
-                    className="flex-1 min-w-[210px] h-[42px] bg-white border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] font-mono tracking-widest outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={deactivateBusy || deactivateCode.length !== 6}
-                    onClick={() => void handleConfirmDeactivate()}
-                    className="bg-black hover:bg-black/85 disabled:opacity-45 text-white text-[12.5px] font-semibold px-5 py-2.5 rounded-full transition-colors cursor-pointer"
-                  >
-                    {deactivateBusy ? 'Deactivating...' : 'Verify & deactivate'}
-                  </button>
+          <SellerCard padding="md">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-[10px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                  <KeyRound size={16} strokeWidth={1} absoluteStrokeWidth />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[14px] font-semibold text-[#111111]">
+                    Password
+                  </p>
+                  <p className="text-[12px] text-[#71717A]">
+                    Update your password or send a reset link to your email.
+                  </p>
                 </div>
-              )}
+              </div>
+              <Link
+                to="/account/password"
+                className="kova-seller-toolbar-btn h-[34px] rounded-[10px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] px-3.5 text-[12.5px] font-medium text-[#27272A] inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span>Change password</span>
+                <FigmaIcon name="chevron-right" className="w-3.5 h-3.5" />
+              </Link>
             </div>
-          )}
+          </SellerCard>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-[14px] font-semibold text-[#e5322d]">
-              Delete account
-            </p>
-            <p className="text-[12.5px] text-[#767676]">
-              Schedule permanent deletion with a 30-day grace period (sign back
-              in within 30 days to cancel).
-            </p>
-          </div>
-          <Link
-            to="/account/delete"
-            className="bg-[#fdecec] hover:bg-[#f9dada] text-[#e5322d] text-[12.5px] font-semibold px-4 py-2 rounded-full transition-colors"
-          >
-            Delete account
-          </Link>
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <SellerCard padding="md" className="flex flex-col gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="w-8 h-8 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                <ShieldCheck size={16} strokeWidth={1} absoluteStrokeWidth />
+              </span>
+              <h2 className="text-[14.5px] font-semibold text-[#111111]">
+                Security status
+              </h2>
+            </div>
+
+            <dl className="flex flex-col divide-y divide-[#EFEFEF] text-[12.5px] mt-1">
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#71717A]">Account</dt>
+                <dd>
+                  <SellerStatusBadge label="Active" tone="green" />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#71717A]">Email</dt>
+                <dd>
+                  <SellerStatusBadge
+                    label={user.email_verified_at ? 'Verified' : 'Unverified'}
+                    tone={user.email_verified_at ? 'green' : 'amber'}
+                  />
+                </dd>
+              </div>
+              <div className="flex items-center justify-between py-2.5">
+                <dt className="text-[#71717A]">Phone</dt>
+                <dd>
+                  <SellerStatusBadge
+                    label={
+                      user.phone_verified_at
+                        ? 'Verified'
+                        : hasPhone
+                          ? 'Unverified'
+                          : 'Not linked'
+                    }
+                    tone={
+                      user.phone_verified_at
+                        ? 'green'
+                        : hasPhone
+                          ? 'amber'
+                          : 'neutral'
+                    }
+                  />
+                </dd>
+              </div>
+            </dl>
+          </SellerCard>
+
+          <SellerCard padding="md" className="flex flex-col gap-2.5">
+            <h2 className="text-[14.5px] font-semibold text-[#111111]">
+              Account closure
+            </h2>
+
+            <Link
+              to="/account/deactivate"
+              className="bg-[#FAFAFB] hover:bg-[#EFEFF1] rounded-[10px] p-3 flex items-center justify-between gap-2.5 transition-colors"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                  <PauseCircle size={16} strokeWidth={1} absoluteStrokeWidth />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-[#111111]">
+                    Deactivate account
+                  </p>
+                  <p className="text-[11.5px] text-[#71717A] truncate">
+                    Pause temporarily · reversible
+                  </p>
+                </div>
+              </div>
+              <FigmaIcon
+                name="chevron-right"
+                className="w-3.5 h-3.5 text-[#71717A] shrink-0"
+              />
+            </Link>
+
+            <Link
+              to="/account/delete"
+              className="bg-[#FAFAFB] hover:bg-[#fdecec] rounded-[10px] p-3 flex items-center justify-between gap-2.5 transition-colors group"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-8 h-8 rounded-[8px] bg-[#fdecec] text-[#e5322d] flex items-center justify-center shrink-0">
+                  <Trash2 size={16} strokeWidth={1} absoluteStrokeWidth />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-semibold text-[#e5322d]">
+                    Delete account
+                  </p>
+                  <p className="text-[11.5px] text-[#71717A] truncate">
+                    Permanent after 30 days
+                  </p>
+                </div>
+              </div>
+              <FigmaIcon
+                name="chevron-right"
+                className="w-3.5 h-3.5 text-[#71717A] group-hover:text-[#e5322d] shrink-0"
+              />
+            </Link>
+          </SellerCard>
         </div>
       </div>
     </div>
@@ -2347,13 +2875,13 @@ export function ChangePasswordPage() {
     } = {};
 
     if (!currentPassword) {
-      nextErrors.current = 'Please enter your current password.';
+      nextErrors.current = 'Enter your current password.';
     }
     if (password.length < 8) {
-      nextErrors.password = 'Your new password must be at least 8 characters.';
+      nextErrors.password = 'New password must be at least 8 characters.';
     }
     if (password !== confirm) {
-      nextErrors.confirm = "Your passwords don't match.";
+      nextErrors.confirm = 'Passwords do not match.';
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -2370,12 +2898,15 @@ export function ChangePasswordPage() {
         password,
         password_confirmation: confirm,
       });
+      setCurrentPassword('');
+      setPassword('');
+      setConfirm('');
       navigate('/account/security');
     } catch (err) {
       const msg =
         err instanceof ApiError
           ? err.message
-          : 'We could not update your password. Please try again.';
+          : 'Unable to update password.';
       if (
         err instanceof ApiError &&
         (err.errors?.current_password || /current password/i.test(msg))
@@ -2398,140 +2929,426 @@ export function ChangePasswordPage() {
     setResetFeedback(null);
     try {
       const res = await authApi.forgotPassword(user.email);
-      const msg =
-        res.message ||
-        `We sent a password reset link to ${user.email}. Please check your inbox and spam folder.`;
-      setResetFeedback({ ok: true, message: msg });
+      setResetFeedback({
+        ok: true,
+        message: res.message || `Reset link sent to ${user.email}.`,
+      });
       setResetCooldown(60);
     } catch (err) {
       const msg =
         err instanceof ApiError
           ? err.message
-          : 'We could not send the reset email right now. Please try again.';
+          : 'Unable to send reset link right now.';
       const waitMatch = msg.match(/wait (\d+) seconds?/i);
-      if (waitMatch) {
-        setResetCooldown(Number(waitMatch[1]));
-      }
+      if (waitMatch) setResetCooldown(Number(waitMatch[1]));
       setResetFeedback({ ok: false, message: msg });
     } finally {
       setSendingReset(false);
     }
   };
 
+  const hasMinLen = password.length >= 8;
+  const matchesConfirm = confirm.length > 0 && password === confirm;
+
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div>
-        <h1 className="text-[22px] font-bold text-black">Change password</h1>
-      </div>
+    <div className="flex flex-col gap-2.5">
+      <AccountSecuritySubNav active="password" />
 
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        className="bg-white border border-[#ececec] p-2.5 sm:p-3 max-w-[540px] flex flex-col gap-2.5 sm:gap-3 rounded-[24px]"
-      >
-        <div className="flex flex-col gap-1.5">
-          <PasswordInput
-            label="Current password"
-            required
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(e) => {
-              setCurrentPassword(e.target.value);
-              if (fieldErrors.current) {
-                setFieldErrors((prev) => ({ ...prev, current: undefined }));
-              }
-            }}
-            placeholder="Enter your current password"
-            error={fieldErrors.current}
-            shakeKey={shakeKey}
-            inputClassName="text-[13px]"
-          />
-          <div className="flex justify-end px-1">
-            <button
-              type="button"
-              disabled={sendingReset || resetCooldown > 0 || !user?.email}
-              onClick={() => void handleForgotPassword()}
-              className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#ff6e20] hover:underline disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)] gap-2.5 items-start">
+        <SellerCard padding="md">
+          <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-[10px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                  <KeyRound size={16} strokeWidth={1} absoluteStrokeWidth />
+                </span>
+                <h2 className="text-[15px] font-semibold text-[#111111] truncate">
+                  Change password
+                </h2>
+              </div>
+
+              <SellerToolbarButton
+                disabled={sendingReset || resetCooldown > 0 || !user?.email}
+                onClick={() => void handleForgotPassword()}
+              >
+                {sendingReset && (
+                  <Loader2 size={14} strokeWidth={1.5} className="animate-spin" />
+                )}
+                <span>
+                  {sendingReset
+                    ? 'Sending...'
+                    : resetCooldown > 0
+                      ? `Resend (${resetCooldown}s)`
+                      : 'Send reset link'}
+                </span>
+              </SellerToolbarButton>
+            </div>
+
+            {resetFeedback && (
+              <div
+                className={`text-[12.5px] font-medium px-3.5 py-2.5 rounded-[10px] ${
+                  resetFeedback.ok
+                    ? 'bg-[#e7f6e7] text-[#029500]'
+                    : 'bg-[#fdecec] text-[#e5322d]'
+                }`}
+              >
+                {resetFeedback.message}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <PasswordInput
+                variant="seller"
+                label="Current password"
+                required
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => {
+                  setCurrentPassword(e.target.value);
+                  if (fieldErrors.current) {
+                    setFieldErrors((prev) => ({ ...prev, current: undefined }));
+                  }
+                }}
+                placeholder="Current password"
+                error={fieldErrors.current}
+                shakeKey={shakeKey}
+                containerClassName="sm:col-span-2"
+              />
+
+              <PasswordInput
+                variant="seller"
+                label="New password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) {
+                    setFieldErrors((prev) => ({ ...prev, password: undefined }));
+                  }
+                }}
+                placeholder="Minimum 8 characters"
+                error={fieldErrors.password}
+                shakeKey={shakeKey}
+              />
+
+              <PasswordInput
+                variant="seller"
+                label="Confirm new password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => {
+                  setConfirm(e.target.value);
+                  if (fieldErrors.confirm) {
+                    setFieldErrors((prev) => ({ ...prev, confirm: undefined }));
+                  }
+                }}
+                placeholder="Re-enter new password"
+                error={fieldErrors.confirm}
+                shakeKey={shakeKey}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-[#EFEFEF]">
+              <SellerPrimaryButton
+                type="submit"
+                disabled={saving}
+                className="h-[38px] px-4"
+              >
+                {saving ? 'Updating...' : 'Update password'}
+              </SellerPrimaryButton>
+            </div>
+          </form>
+        </SellerCard>
+
+        <SellerCard padding="md" className="flex flex-col gap-2.5">
+          <h2 className="text-[14.5px] font-semibold text-[#111111]">
+            Password checks
+          </h2>
+          <ul className="flex flex-col gap-2 text-[12.5px]">
+            <li
+              className={`flex items-center gap-2 ${
+                hasMinLen ? 'text-[#029500] font-medium' : 'text-[#71717A]'
+              }`}
             >
-              {sendingReset && (
-                <Loader2
-                  className="w-3.5 h-3.5 animate-spin shrink-0"
-                  strokeWidth={ICON_STROKE_WIDTH}
-                />
-              )}
-              <span>
-                {sendingReset
-                  ? 'Sending reset link...'
-                  : resetCooldown > 0
-                    ? `Resend link in ${resetCooldown}s`
-                    : 'Forgot password?'}
-              </span>
-            </button>
-          </div>
+              <FigmaIcon
+                name={hasMinLen ? 'check-circle' : 'alert-circle'}
+                className="w-4 h-4 shrink-0"
+              />
+              <span>At least 8 characters</span>
+            </li>
+            <li
+              className={`flex items-center gap-2 ${
+                matchesConfirm ? 'text-[#029500] font-medium' : 'text-[#71717A]'
+              }`}
+            >
+              <FigmaIcon
+                name={matchesConfirm ? 'check-circle' : 'alert-circle'}
+                className="w-4 h-4 shrink-0"
+              />
+              <span>Confirmation matches</span>
+            </li>
+            <li className="flex items-center gap-2 text-[#71717A]">
+              <FigmaIcon name="shield" className="w-4 h-4 shrink-0" />
+              <span>Other devices will be signed out</span>
+            </li>
+          </ul>
+        </SellerCard>
+      </div>
+    </div>
+  );
+}
+
+export function DeactivateAccountPage() {
+  const { user, deactivateAccount, showToast } = useStore();
+  const navigate = useNavigate();
+
+  const [channel, setChannel] = useState<'email' | 'phone'>(() =>
+    user?.email?.trim() ? 'email' : 'phone',
+  );
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [sending, setSending] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setCooldown((v) => (v > 0 ? v - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [cooldown]);
+
+  if (!user) return null;
+
+  const hasEmail = Boolean(user.email && user.email.trim());
+  const hasPhone = Boolean(user.phone && user.phone.trim());
+  const activeChannel: 'email' | 'phone' =
+    channel === 'email' && !hasEmail && hasPhone
+      ? 'phone'
+      : channel === 'phone' && !hasPhone && hasEmail
+        ? 'email'
+        : channel;
+
+  const handleSendCode = async () => {
+    if (!hasEmail && !hasPhone) {
+      setError('Link an email or phone in Security before deactivating.');
+      return;
+    }
+    setSending(true);
+    setError(null);
+    try {
+      const res = await customerApi.sendSecurityActionCode(
+        'deactivate',
+        activeChannel,
+      );
+      setSentTo(res.data.target);
+      setCode('');
+      setCooldown(60);
+      showToast(res.message || `Verification code sent to ${res.data.target}.`);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to send verification code.',
+      );
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const handleConfirmDeactivate = async () => {
+    if (!/^\d{6}$/.test(code.trim())) {
+      setError('Enter the 6-digit verification code.');
+      return;
+    }
+    setSubmitting(true);
+    setError(null);
+    try {
+      await deactivateAccount(code.trim());
+      navigate('/login', { replace: true });
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to deactivate account.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <AccountSecuritySubNav active="deactivate" />
+
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)] gap-2.5 items-start">
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <SellerCard padding="md" className="flex flex-col gap-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-[10px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+                  <PauseCircle size={18} strokeWidth={1} absoluteStrokeWidth />
+                </span>
+                <h2 className="text-[15px] font-semibold text-[#111111]">
+                  Deactivate account
+                </h2>
+              </div>
+              <SellerStatusBadge label="Reversible anytime" tone="amber" />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="bg-[#FAFAFB] rounded-[10px] p-3 flex flex-col gap-1">
+                <p className="text-[12.5px] font-semibold text-[#111111]">
+                  Paused immediately
+                </p>
+                <p className="text-[12px] text-[#71717A] leading-snug">
+                  Active sessions are signed out right away.
+                </p>
+              </div>
+              <div className="bg-[#FAFAFB] rounded-[10px] p-3 flex flex-col gap-1">
+                <p className="text-[12.5px] font-semibold text-[#111111]">
+                  Data preserved
+                </p>
+                <p className="text-[12px] text-[#71717A] leading-snug">
+                  Orders, addresses, wishlist, and reviews stay safe.
+                </p>
+              </div>
+              <div className="bg-[#FAFAFB] rounded-[10px] p-3 flex flex-col gap-1">
+                <p className="text-[12.5px] font-semibold text-[#111111]">
+                  Instant reactivation
+                </p>
+                <p className="text-[12px] text-[#71717A] leading-snug">
+                  Sign back in anytime to restore full access.
+                </p>
+              </div>
+            </div>
+          </SellerCard>
+
+          <SellerCard padding="md" className="flex flex-col gap-3.5">
+            <h2 className="text-[14.5px] font-semibold text-[#111111]">
+              Identity verification
+            </h2>
+
+            {!hasEmail && !hasPhone ? (
+              <div className="bg-[#FAFAFB] rounded-[10px] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[12.5px] text-[#52525B]">
+                  Add an email address or phone number before deactivating.
+                </p>
+                <Link
+                  to="/account/security"
+                  className="h-[34px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-3.5 rounded-[10px] inline-flex items-center transition-colors"
+                >
+                  Open Security
+                </Link>
+              </div>
+            ) : (
+              <>
+                {error && (
+                  <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] px-3.5 py-2.5 rounded-[10px]">
+                    {error}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {hasEmail && (
+                    <SellerToolbarButton
+                      active={activeChannel === 'email'}
+                      onClick={() => {
+                        setChannel('email');
+                        setSentTo(null);
+                        setError(null);
+                      }}
+                    >
+                      <FigmaIcon name="mail" className="w-3.5 h-3.5" />
+                      <span>{user.email}</span>
+                    </SellerToolbarButton>
+                  )}
+                  {hasPhone && (
+                    <SellerToolbarButton
+                      active={activeChannel === 'phone'}
+                      onClick={() => {
+                        setChannel('phone');
+                        setSentTo(null);
+                        setError(null);
+                      }}
+                    >
+                      <FigmaIcon name="phone" className="w-3.5 h-3.5" />
+                      <span>{user.phone}</span>
+                    </SellerToolbarButton>
+                  )}
+                  <button
+                    type="button"
+                    disabled={sending || cooldown > 0}
+                    onClick={() => void handleSendCode()}
+                    className="h-[34px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold px-4 rounded-[10px] transition-colors cursor-pointer sm:ml-auto"
+                  >
+                    {sending
+                      ? 'Sending...'
+                      : cooldown > 0
+                        ? `Resend (${cooldown}s)`
+                        : sentTo
+                          ? 'Resend code'
+                          : 'Send 6-digit code'}
+                  </button>
+                </div>
+
+                {sentTo && (
+                  <div className="pt-3 border-t border-[#EFEFEF] flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={code}
+                      onChange={(e) => {
+                        setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                        if (error) setError(null);
+                      }}
+                      placeholder={`6-digit code sent to ${sentTo}`}
+                      className="flex-1 min-w-[200px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={submitting || code.length !== 6}
+                      onClick={() => void handleConfirmDeactivate()}
+                      className="h-[38px] px-4 rounded-[10px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold transition-colors cursor-pointer"
+                    >
+                      {submitting ? 'Deactivating...' : 'Deactivate account'}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </SellerCard>
         </div>
 
-        {resetFeedback && (
-          <div
-            className={`rounded-[12px] px-4 py-2.5 text-[12.5px] font-medium border ${
-              resetFeedback.ok
-                ? 'bg-[#e7f6e7] border-[#029500]/25 text-[#029500]'
-                : 'bg-[#fdecec] border-[#e5322d]/25 text-[#e5322d]'
-            }`}
-          >
-            {resetFeedback.message}
+        <SellerCard padding="md" className="flex flex-col gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-[8px] bg-[#fdecec] text-[#e5322d] flex items-center justify-center shrink-0">
+              <Trash2 size={16} strokeWidth={1} absoluteStrokeWidth />
+            </span>
+            <h2 className="text-[14.5px] font-semibold text-[#111111]">
+              Permanent removal
+            </h2>
           </div>
-        )}
-
-        <PasswordInput
-          label="New password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-            if (fieldErrors.password) {
-              setFieldErrors((prev) => ({ ...prev, password: undefined }));
-            }
-          }}
-          placeholder="New password (min 8 characters)"
-          error={fieldErrors.password}
-          shakeKey={shakeKey}
-          inputClassName="text-[13px]"
-        />
-        <PasswordInput
-          label="Confirm new password"
-          required
-          minLength={8}
-          autoComplete="new-password"
-          value={confirm}
-          onChange={(e) => {
-            setConfirm(e.target.value);
-            if (fieldErrors.confirm) {
-              setFieldErrors((prev) => ({ ...prev, confirm: undefined }));
-            }
-          }}
-          placeholder="Confirm new password"
-          error={fieldErrors.confirm}
-          shakeKey={shakeKey}
-          inputClassName="text-[13px]"
-        />
-        <div className="flex gap-2.5 pt-1">
+          <p className="text-[12.5px] text-[#71717A] leading-relaxed">
+            Deactivation preserves your account indefinitely. To erase your data
+            after a 30-day grace period, use Delete Account instead.
+          </p>
           <Link
-            to="/account/security"
-            className="bg-white border border-[#ececec] text-[13px] font-semibold text-black px-5 py-2.5 rounded-full"
+            to="/account/delete"
+            className="h-[36px] rounded-[10px] bg-[#fdecec] hover:bg-[#e5322d] text-[#e5322d] hover:text-white text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
           >
-            Cancel
+            <span>Go to Delete Account</span>
+            <FigmaIcon name="chevron-right" className="w-3.5 h-3.5" />
           </Link>
-          <button
-            type="submit"
-            disabled={saving}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[13px] font-semibold px-6 py-2.5 rounded-full cursor-pointer"
-          >
-            {saving ? 'Updating...' : 'Update password'}
-          </button>
-        </div>
-      </form>
+        </SellerCard>
+      </div>
     </div>
   );
 }
@@ -2572,9 +3389,7 @@ export function DeleteAccountPage() {
 
   const handleSendCode = async () => {
     if (!hasEmail && !hasPhone) {
-      setError(
-        'Please link an email address or phone number before deleting your account.',
-      );
+      setError('Link an email or phone in Security before deleting.');
       return;
     }
     setSending(true);
@@ -2589,11 +3404,11 @@ export function DeleteAccountPage() {
       setCooldown(60);
       showToast(res.message || `Verification code sent to ${res.data.target}.`);
     } catch (err) {
-      const msg =
+      setError(
         err instanceof ApiError
           ? err.message
-          : 'We could not send the verification code right now.';
-      setError(msg);
+          : 'Unable to send verification code.',
+      );
     } finally {
       setSending(false);
     }
@@ -2601,11 +3416,11 @@ export function DeleteAccountPage() {
 
   const handleScheduleDelete = async () => {
     if (!/^\d{6}$/.test(code.trim())) {
-      setError('Please enter the 6-digit verification code first.');
+      setError('Enter the 6-digit verification code.');
       return;
     }
-    if (confirmText !== 'DELETE') {
-      setError('Please type DELETE to confirm.');
+    if (confirmText.trim().toUpperCase() !== 'DELETE') {
+      setError('Type DELETE to confirm.');
       return;
     }
     setDeleting(true);
@@ -2614,142 +3429,210 @@ export function DeleteAccountPage() {
       await deleteAccount(code.trim());
       navigate('/login', { replace: true });
     } catch (err) {
-      const msg =
+      setError(
         err instanceof ApiError
           ? err.message
-          : 'We could not schedule account deletion right now.';
-      setError(msg);
+          : 'Unable to schedule account deletion.',
+      );
     } finally {
       setDeleting(false);
     }
   };
 
   return (
-    <div className="flex flex-col gap-1.5 md:gap-2.5">
-      <div>
-        <h1 className="text-[22px] font-bold text-[#e5322d]">
-          Delete your Kova account
-        </h1>
-      </div>
+    <div className="flex flex-col gap-2.5">
+      <AccountSecuritySubNav active="delete" />
 
-      <div className="bg-white border border-[#e5322d]/30 p-2.5 sm:p-3 max-w-[640px] flex flex-col gap-2.5 sm:gap-3 rounded-[24px]">
-        <div className="bg-[#fff7ed] border border-[#ff6e20]/25 rounded-[14px] p-4 flex flex-col gap-1">
-          <p className="text-[13.5px] font-semibold text-black">
-            30-day recovery grace period
-          </p>
-          <p className="text-[12.5px] text-[#555555] leading-[1.6]">
-            Your account will <strong>not</strong> be erased immediately. It
-            will be scheduled for permanent deletion in <strong>30 days</strong>
-            . If you change your mind and sign back in within 30 days, your
-            deletion request is cancelled automatically. If you do not sign in
-            within 30 days, your account will be permanently deleted from our
-            system.
-          </p>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)] gap-2.5 items-start">
+        <div className="flex flex-col gap-2.5 min-w-0">
+          <SellerCard padding="md" className="flex flex-col gap-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="w-9 h-9 rounded-[10px] bg-[#fdecec] text-[#e5322d] flex items-center justify-center shrink-0">
+                  <AlertTriangle size={18} strokeWidth={1} absoluteStrokeWidth />
+                </span>
+                <h2 className="text-[15px] font-semibold text-[#e5322d]">
+                  Delete account
+                </h2>
+              </div>
+              <SellerStatusBadge label="30-day grace period" tone="red" />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="bg-[#FAFAFB] rounded-[10px] p-3 flex flex-col gap-1">
+                <p className="text-[12.5px] font-semibold text-[#111111]">
+                  30-day recovery
+                </p>
+                <p className="text-[12px] text-[#71717A] leading-snug">
+                  Sign back in within 30 days to cancel deletion automatically.
+                </p>
+              </div>
+              <div className="bg-[#FAFAFB] rounded-[10px] p-3 flex flex-col gap-1">
+                <p className="text-[12.5px] font-semibold text-[#111111]">
+                  Permanent erasure
+                </p>
+                <p className="text-[12px] text-[#71717A] leading-snug">
+                  After 30 days, profile, addresses, and saved items are purged.
+                </p>
+              </div>
+              <div className="bg-[#FAFAFB] rounded-[10px] p-3 flex flex-col gap-1">
+                <p className="text-[12.5px] font-semibold text-[#111111]">
+                  Immediate sign-out
+                </p>
+                <p className="text-[12px] text-[#71717A] leading-snug">
+                  All active sessions are revoked right away.
+                </p>
+              </div>
+            </div>
+          </SellerCard>
+
+          <SellerCard padding="md" className="flex flex-col gap-3.5">
+            <h2 className="text-[14.5px] font-semibold text-[#111111]">
+              Verification &amp; confirmation
+            </h2>
+
+            {!hasEmail && !hasPhone ? (
+              <div className="bg-[#FAFAFB] rounded-[10px] p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-[12.5px] text-[#52525B]">
+                  Add an email address or phone number before deleting.
+                </p>
+                <Link
+                  to="/account/security"
+                  className="h-[34px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold px-3.5 rounded-[10px] inline-flex items-center transition-colors"
+                >
+                  Open Security
+                </Link>
+              </div>
+            ) : (
+              <>
+                {error && (
+                  <p className="text-[12px] font-medium text-[#e5322d] bg-[#fdecec] px-3.5 py-2.5 rounded-[10px]">
+                    {error}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {hasEmail && (
+                    <SellerToolbarButton
+                      active={activeChannel === 'email'}
+                      onClick={() => {
+                        setChannel('email');
+                        setSentTo(null);
+                        setError(null);
+                      }}
+                    >
+                      <FigmaIcon name="mail" className="w-3.5 h-3.5" />
+                      <span>{user.email}</span>
+                    </SellerToolbarButton>
+                  )}
+                  {hasPhone && (
+                    <SellerToolbarButton
+                      active={activeChannel === 'phone'}
+                      onClick={() => {
+                        setChannel('phone');
+                        setSentTo(null);
+                        setError(null);
+                      }}
+                    >
+                      <FigmaIcon name="phone" className="w-3.5 h-3.5" />
+                      <span>{user.phone}</span>
+                    </SellerToolbarButton>
+                  )}
+                  <button
+                    type="button"
+                    disabled={sending || cooldown > 0}
+                    onClick={() => void handleSendCode()}
+                    className="h-[34px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold px-4 rounded-[10px] transition-colors cursor-pointer sm:ml-auto"
+                  >
+                    {sending
+                      ? 'Sending...'
+                      : cooldown > 0
+                        ? `Resend (${cooldown}s)`
+                        : sentTo
+                          ? 'Resend code'
+                          : 'Send 6-digit code'}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#EFEFEF]">
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold text-[#111111]">
+                      Verification code
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={code}
+                      disabled={!sentTo}
+                      onChange={(e) => {
+                        setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                        if (error) setError(null);
+                      }}
+                      placeholder={
+                        sentTo ? `6-digit code (${sentTo})` : 'Send code first'
+                      }
+                      className="h-[38px] bg-white border border-[#EAEAEA] focus:border-[#e5322d] rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none disabled:opacity-55"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-1.5">
+                    <span className="text-[12px] font-semibold text-[#111111]">
+                      Confirmation
+                    </span>
+                    <input
+                      type="text"
+                      value={confirmText}
+                      onChange={(e) => {
+                        setConfirmText(e.target.value);
+                        if (error) setError(null);
+                      }}
+                      placeholder='Type "DELETE"'
+                      className="h-[38px] bg-white border border-[#EAEAEA] focus:border-[#e5322d] rounded-[10px] px-3.5 text-[13px] text-[#111111] outline-none"
+                    />
+                  </label>
+                </div>
+
+                <div className="flex justify-end pt-2 border-t border-[#EFEFEF]">
+                  <button
+                    type="button"
+                    disabled={
+                      confirmText.trim().toUpperCase() !== 'DELETE' ||
+                      code.length !== 6 ||
+                      deleting
+                    }
+                    onClick={() => void handleScheduleDelete()}
+                    className="h-[38px] bg-[#e5322d] hover:bg-[#c8231e] disabled:opacity-45 text-white text-[12.5px] font-semibold px-5 rounded-[10px] transition-colors cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    {deleting ? 'Scheduling...' : 'Schedule 30-day deletion'}
+                  </button>
+                </div>
+              </>
+            )}
+          </SellerCard>
         </div>
 
-        {error && (
-          <p className="text-[12.5px] font-medium text-[#e5322d] bg-[#fdecec] border border-[#e5322d]/25 px-4 py-2.5 rounded-[14px]">
-            {error}
-          </p>
-        )}
-
-        <div className="flex flex-col gap-2.5 pt-1">
-          <p className="text-[13px] font-semibold text-black">
-            1. Verify your identity
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            {hasEmail && (
-              <button
-                type="button"
-                onClick={() => {
-                  setChannel('email');
-                  setSentTo(null);
-                }}
-                className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-                  activeChannel === 'email'
-                    ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20]'
-                    : 'bg-white border-[#ececec] text-[#555555]'
-                }`}
-              >
-                Email ({user.email})
-              </button>
-            )}
-            {hasPhone && (
-              <button
-                type="button"
-                onClick={() => {
-                  setChannel('phone');
-                  setSentTo(null);
-                }}
-                className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border transition-colors cursor-pointer ${
-                  activeChannel === 'phone'
-                    ? 'bg-[#ffefe6] border-[#ff6e20] text-[#ff6e20]'
-                    : 'bg-white border-[#ececec] text-[#555555]'
-                }`}
-              >
-                Phone ({user.phone})
-              </button>
-            )}
-            <button
-              type="button"
-              disabled={sending || cooldown > 0 || (!hasEmail && !hasPhone)}
-              onClick={() => void handleSendCode()}
-              className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold px-4.5 py-2 rounded-full transition-colors cursor-pointer"
-            >
-              {sending
-                ? 'Sending...'
-                : cooldown > 0
-                  ? `Resend (${cooldown}s)`
-                  : sentTo
-                    ? 'Resend code'
-                    : 'Send verification code'}
-            </button>
+        <SellerCard padding="md" className="flex flex-col gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-[8px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center shrink-0">
+              <PauseCircle size={16} strokeWidth={1} absoluteStrokeWidth />
+            </span>
+            <h2 className="text-[14.5px] font-semibold text-[#111111]">
+              Just need a break?
+            </h2>
           </div>
-
-          {sentTo && (
-            <input
-              type="text"
-              inputMode="numeric"
-              maxLength={6}
-              value={code}
-              onChange={(e) =>
-                setCode(e.target.value.replace(/\D/g, '').slice(0, 6))
-              }
-              placeholder={`Enter 6-digit code sent to ${sentTo}`}
-              className="h-[42px] border border-[#ececec] focus:border-[#ff6e20] rounded-full px-4 text-[13px] font-mono tracking-widest outline-none"
-            />
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2 pt-1">
-          <p className="text-[13px] font-semibold text-black">
-            2. Type <span className="text-[#e5322d]">DELETE</span> to confirm
+          <p className="text-[12.5px] text-[#71717A] leading-relaxed">
+            Deactivating pauses your account without scheduling data erasure.
+            You can reactivate anytime by signing back in.
           </p>
-          <input
-            type="text"
-            value={confirmText}
-            onChange={(e) => setConfirmText(e.target.value)}
-            placeholder="Type DELETE to confirm"
-            className="h-[42px] border border-[#ececec] focus:border-[#e5322d] rounded-full px-4 text-[13px] outline-none"
-          />
-        </div>
-
-        <div className="flex gap-2.5 pt-1">
           <Link
-            to="/account/security"
-            className="bg-white border border-[#ececec] text-[13px] font-semibold text-black px-5 py-2.5 rounded-full"
+            to="/account/deactivate"
+            className="kova-seller-toolbar-btn h-[36px] rounded-[10px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#111111] text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
           >
-            Cancel
+            <span>Deactivate instead</span>
+            <FigmaIcon name="chevron-right" className="w-3.5 h-3.5" />
           </Link>
-          <button
-            type="button"
-            disabled={confirmText !== 'DELETE' || code.length !== 6 || deleting}
-            onClick={() => void handleScheduleDelete()}
-            className="bg-[#e5322d] hover:bg-[#c8231e] disabled:opacity-40 text-white text-[13px] font-semibold px-6 py-2.5 rounded-full transition-colors cursor-pointer"
-          >
-            {deleting ? 'Scheduling...' : 'Verify & schedule deletion'}
-          </button>
-        </div>
+        </SellerCard>
       </div>
     </div>
   );

@@ -1372,6 +1372,9 @@ html.kova-dashboard-dark {
 html.kova-dashboard-dark .t-toggle[data-on='false'] {
   background-color: var(--tertiary-system-background);
 }
+html.kova-dashboard-dark .t-toggle .t-toggle-thumb {
+  background-color: #ffffff !important;
+}
 
 /* ── Button press and hover ─────────────────────────────────── */
 .t-press {

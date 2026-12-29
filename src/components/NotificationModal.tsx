@@ -113,7 +113,7 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
       user?.roles?.some((r) => r === 'admin' || r === 'root_admin'),
     );
 
-    if (notif.type === 'order') {
+    if (notif.type === 'order' || notif.type === 'payment') {
       if (isAdminUser || location.pathname.startsWith('/admin')) {
         return '/admin/bakong';
       }
@@ -139,6 +139,22 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
       return orderKey
         ? `/account/orders?order=${encodeURIComponent(orderKey)}`
         : '/account/orders';
+    }
+
+    if (notif.type === 'promotion') {
+      if (notif.action_url) return notif.action_url;
+      if (notif.data?.store_slug) {
+        return `/store/${encodeURIComponent(notif.data.store_slug)}`;
+      }
+      return '/products?promo=1';
+    }
+
+    if (notif.type === 'price_drop') {
+      if (notif.action_url) return notif.action_url;
+      if (notif.data?.product_slug) {
+        return `/product/${encodeURIComponent(notif.data.product_slug)}`;
+      }
+      return '/wishlist';
     }
 
     const ticketId = notif.data?.ticket_id;
@@ -246,6 +262,9 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
         const notif = group.latest;
         const isUnread = group.unreadIds.length > 0;
         const isOrder = notif.type === 'order';
+        const isPayment = notif.type === 'payment';
+        const isPromo = notif.type === 'promotion';
+        const isPriceDrop = notif.type === 'price_drop';
         const countBadge =
           group.unreadIds.length > 1
             ? group.unreadIds.length
@@ -278,6 +297,10 @@ export function NotificationModal({ open, onClose }: NotificationModalProps) {
                   />
                 ) : isOrder ? (
                   <FigmaIcon name="shopping-bag" className="w-[17px] h-[17px]" />
+                ) : isPayment ? (
+                  <FigmaIcon name="zap" className="w-[17px] h-[17px]" />
+                ) : isPromo || isPriceDrop ? (
+                  <FigmaIcon name="tag" className="w-[17px] h-[17px]" />
                 ) : (
                   <FigmaIcon
                     name="message-circle"

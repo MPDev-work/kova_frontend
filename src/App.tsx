@@ -95,6 +95,9 @@ const AddressBookPage = lazyPage(() =>
 const ChangePasswordPage = lazyPage(() =>
   import('./pages/client/AccountPages').then((m) => m.ChangePasswordPage),
 );
+const DeactivateAccountPage = lazyPage(() =>
+  import('./pages/client/AccountPages').then((m) => m.DeactivateAccountPage),
+);
 const DeleteAccountPage = lazyPage(() =>
   import('./pages/client/AccountPages').then((m) => m.DeleteAccountPage),
 );
@@ -808,6 +811,10 @@ export default function App() {
                     <Route path="privacy" element={<PrivacySettingsPage />} />
                     <Route path="security" element={<AccountSecurityPage />} />
                     <Route path="password" element={<ChangePasswordPage />} />
+                    <Route
+                      path="deactivate"
+                      element={<DeactivateAccountPage />}
+                    />
                     <Route path="delete" element={<DeleteAccountPage />} />
                     <Route path="*" element={<NotFoundPage embedded />} />
                   </Route>

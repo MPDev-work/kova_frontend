@@ -110,7 +110,10 @@ export function NotificationsPage() {
             {groupedNotifications.map((group) => {
               const notif = group.latest;
               const isUnread = group.unreadIds.length > 0;
-              const isOrder = notif.type === 'order';
+              const isOrder = notif.type === 'order' || notif.type === 'payment';
+              const isPayment = notif.type === 'payment';
+              const isPromo = notif.type === 'promotion';
+              const isPriceDrop = notif.type === 'price_drop';
               const countBadge =
                 group.unreadIds.length > 1
                   ? group.unreadIds.length
@@ -152,6 +155,20 @@ export function NotificationsPage() {
                             : '/account/orders',
                         );
                       }
+                    } else if (isPromo) {
+                      navigate(
+                        notif.action_url ||
+                          (notif.data?.store_slug
+                            ? `/store/${encodeURIComponent(notif.data.store_slug)}`
+                            : '/products?promo=1'),
+                      );
+                    } else if (isPriceDrop) {
+                      navigate(
+                        notif.action_url ||
+                          (notif.data?.product_slug
+                            ? `/product/${encodeURIComponent(notif.data.product_slug)}`
+                            : '/wishlist'),
+                      );
                     } else {
                       navigate(
                         notif.data?.ticket_id
@@ -178,9 +195,19 @@ export function NotificationsPage() {
                             isUnread ? '' : 'opacity-70'
                           }`}
                         />
+                      ) : isPayment ? (
+                        <FigmaIcon
+                          name="zap"
+                          className="w-[17px] h-[17px]"
+                        />
                       ) : isOrder ? (
                         <FigmaIcon
                           name="shopping-bag"
+                          className="w-[17px] h-[17px]"
+                        />
+                      ) : isPromo || isPriceDrop ? (
+                        <FigmaIcon
+                          name="tag"
                           className="w-[17px] h-[17px]"
                         />
                       ) : (

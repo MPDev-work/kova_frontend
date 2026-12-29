@@ -11,8 +11,10 @@ import type {
   Category,
   ChatMessageMetadata,
   ChildOrderRecord,
+  NotificationPreferences,
   OrderRecord,
   PlatformSettings,
+  PrivacyPreferences,
   Product,
   ProductAttributeOption,
   Promotion,
@@ -1387,6 +1389,28 @@ export const orderApi = {
 export const customerApi = {
   async updateProfile(payload: { name?: string; phone?: string | null }) {
     return apiRequest<UserProfile>('/users/profile', {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getPreferences() {
+    return apiRequest<{
+      notification_preferences: NotificationPreferences;
+      privacy_preferences: PrivacyPreferences;
+    }>('/users/preferences', {
+      cache: 'no-store',
+    });
+  },
+
+  async updatePreferences(payload: {
+    notification_preferences?: Partial<NotificationPreferences>;
+    privacy_preferences?: Partial<PrivacyPreferences>;
+  }) {
+    return apiRequest<{
+      notification_preferences: NotificationPreferences;
+      privacy_preferences: PrivacyPreferences;
+    }>('/users/preferences', {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
