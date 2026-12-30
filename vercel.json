@@ -44,7 +44,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' https://www.kovashops.store https://kovashops.store; style-src 'self' 'unsafe-inline' https://www.kovashops.store https://kovashops.store https://fonts.googleapis.com; font-src 'self' https://www.kovashops.store https://kovashops.store https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https://www.kovashops.store https://kovashops.store https://api.kovashops.store https://api-kova-v1-production-zybg0r.laravel.cloud blob: data:; frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://www.kovashops.store https://kovashops.store https://api.kovashops.store https://api-kova-v1-production-zybg0r.laravel.cloud"
+          "value": "default-src 'self'; script-src 'self' https://www.kovashops.store https://kovashops.store; style-src 'self' 'unsafe-inline' https://www.kovashops.store https://kovashops.store https://fonts.googleapis.com; font-src 'self' https://www.kovashops.store https://kovashops.store https://fonts.gstatic.com data:; img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; connect-src 'self' https://www.kovashops.store https://kovashops.store https://api.kovashops.store blob: data:; frame-src 'none'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self' https://www.kovashops.store https://kovashops.store https://api.kovashops.store"
         }
       ]
     }
@@ -65,11 +65,11 @@
   "rewrites": [
     {
       "source": "/sitemap.xml",
-      "destination": "https://api-kova-v1-production-zybg0r.laravel.cloud/api/v1/sitemap.xml"
+      "destination": "https://api.kovashops.store/api/v1/sitemap.xml"
     },
     {
       "source": "/api/(.*)",
-      "destination": "https://api-kova-v1-production-zybg0r.laravel.cloud/api/$1"
+      "destination": "https://api.kovashops.store/api/$1"
     },
     {
       "source": "/((?!assets/|images/|.*\\.(?:js|css|map|png|jpg|jpeg|gif|svg|webp|ico|woff|woff2|ttf|eot|json|txt|xml|webmanifest)$).*)",
