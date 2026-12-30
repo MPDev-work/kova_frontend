@@ -106,21 +106,15 @@ export function ProductCardSkeleton() {
   return (
     <div
       aria-hidden="true"
-      className="bg-white border border-[#ececec] p-2.5 flex flex-col gap-2.5 rounded-[24px] min-w-0 overflow-hidden"
+      className="bg-white flex flex-col rounded-[14px] md:rounded-[20px] min-w-0 overflow-hidden"
     >
-      <Skeleton className="w-full aspect-square rounded-[14px]" />
-      <div className="flex flex-col gap-1.5 px-0.5 min-w-0">
-        <Skeleton className="h-3.5 w-[92%] rounded-full" />
-        <Skeleton className="h-3.5 w-[68%] rounded-full" />
-        <div className="flex items-center gap-2 pt-0.5 min-w-0">
-          <Skeleton className="h-4 w-12 max-w-[45%] rounded-full" />
-          <Skeleton className="h-3 w-16 max-w-[45%] rounded-full" />
+      <Skeleton className="w-full aspect-square rounded-none" />
+      <div className="px-2.5 pt-2.5 pb-3 md:px-3 md:pt-2.5 md:pb-3 flex flex-col gap-1.5 min-w-0">
+        <Skeleton className="h-3.5 w-[86%] rounded-full" />
+        <div className="flex items-baseline gap-1.5 pt-0.5 min-w-0">
+          <Skeleton className="h-[18px] w-16 max-w-[60%] rounded-full" />
+          <Skeleton className="h-3 w-10 max-w-[35%] rounded-full" />
         </div>
-        <div className="flex items-baseline gap-2 pt-1 min-w-0">
-          <Skeleton className="h-5 w-20 max-w-[60%] rounded-full" />
-          <Skeleton className="h-3 w-12 max-w-[35%] rounded-full" />
-        </div>
-        <Skeleton className="h-3 w-24 max-w-[80%] rounded-full" />
       </div>
     </div>
   );
