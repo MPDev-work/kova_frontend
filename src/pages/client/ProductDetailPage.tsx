@@ -1654,7 +1654,8 @@ function ProductDetailContent({
 
                 <LikeHeartButton
                   liked={isSaved}
-                  onClick={() => void toggleWishlist(product.id)}
+                  suppressBurst={!isSignedIn}
+                  onClick={() => void toggleWishlist(product.id, product)}
                   ariaLabel={
                     isSaved ? 'Remove from favorites' : 'Add to favorites'
                   }
@@ -1989,7 +1990,7 @@ function ProductDetailContent({
             </button>
             <button
               type="button"
-              onClick={() => void toggleWishlist(product.id)}
+              onClick={() => void toggleWishlist(product.id, product)}
               aria-pressed={isSaved}
               className="w-[48px] flex flex-col items-center justify-center gap-0.5 cursor-pointer"
             >

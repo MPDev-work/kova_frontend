@@ -1247,7 +1247,10 @@ export const cartApi = {
 
 export const wishlistApi = {
   async getWishlist() {
-    const res = await apiRequest<{ data?: unknown[] } | unknown[]>('/wishlist');
+    const res = await apiRequest<{ data?: unknown[] } | unknown[]>(
+      '/wishlist',
+      { bypassCache: true },
+    );
     const items = Array.isArray(res.data)
       ? res.data
       : Array.isArray(res.data?.data)

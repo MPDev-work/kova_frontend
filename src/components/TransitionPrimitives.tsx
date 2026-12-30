@@ -182,6 +182,7 @@ const LIKE_PARTICLES: BurstParticleStyle[] = [
 
 export function LikeHeartButton({
   liked,
+  suppressBurst = false,
   onClick,
   ariaLabel,
   title,
@@ -190,6 +191,7 @@ export function LikeHeartButton({
   children,
 }: {
   liked: boolean;
+  suppressBurst?: boolean;
   onClick: (e: MouseEvent<HTMLButtonElement>) => void;
   ariaLabel: string;
   title?: string;
@@ -209,7 +211,7 @@ export function LikeHeartButton({
   }, []);
 
   const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
-    if (!liked) {
+    if (!liked && !suppressBurst) {
       if (burstTimerRef.current !== null) {
         window.clearTimeout(burstTimerRef.current);
       }
@@ -219,10 +221,16 @@ export function LikeHeartButton({
         burstTimerRef.current = null;
       }, 620);
     } else {
+      if (burstTimerRef.current !== null) {
+        window.clearTimeout(burstTimerRef.current);
+        burstTimerRef.current = null;
+      }
       setBursting(false);
     }
     onClick(e);
   };
+
+  const isBursting = bursting && liked && !suppressBurst;
 
   return (
     <button
@@ -232,7 +240,7 @@ export function LikeHeartButton({
       aria-label={ariaLabel}
       title={title ?? ariaLabel}
       onClick={handleClick}
-      className={`t-like ${bursting ? 'is-bursting' : ''} ${className}`}
+      className={`t-like ${isBursting ? 'is-bursting' : ''} ${className}`}
     >
       <span className="relative inline-flex items-center justify-center">
         <span className="t-like-icon">

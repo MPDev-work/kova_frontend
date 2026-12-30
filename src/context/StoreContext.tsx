@@ -164,7 +164,7 @@ interface StoreContextValue {
   wishlist: Product[];
   wishlistIds: number[];
   refreshWishlist: () => Promise<void>;
-  toggleWishlist: (productId: number) => Promise<void>;
+  toggleWishlist: (productId: number, productHint?: Product) => Promise<void>;
   moveAllWishlistToCart: () => Promise<number>;
   followedStores: Store[];
   followedStoreIds: number[];
@@ -488,6 +488,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     null,
   );
   const [wishlist, setWishlist] = useState<Product[]>([]);
+  const [wishlistOverrides, setWishlistOverrides] = useState<
+    Record<number, boolean>
+  >({});
+  const wishlistRef = useRef<Product[]>([]);
+  const wishlistOverridesRef = useRef<Record<number, boolean>>({});
+  const wishlistPendingProductsRef = useRef<Map<number, Product>>(new Map());
+  const wishlistRollbackRef = useRef<
+    Map<number, { wasSaved: boolean; item: Product | null }>
+  >(new Map());
+  const wishlistInFlightRef = useRef<Set<number>>(new Set());
+  const wishlistFetchSeqRef = useRef(0);
+  const wishlistMutationSeqRef = useRef(0);
+  const wishlistUserEpochRef = useRef(0);
   const [followedStores, setFollowedStores] = useState<Store[]>([]);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<number[]>(() => {
     try {
@@ -992,22 +1005,82 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const resetWishlistState = useCallback(() => {
+    wishlistUserEpochRef.current += 1;
+    wishlistFetchSeqRef.current += 1;
+    wishlistMutationSeqRef.current += 1;
+    wishlistRef.current = [];
+    wishlistOverridesRef.current = {};
+    wishlistPendingProductsRef.current.clear();
+    wishlistRollbackRef.current.clear();
+    wishlistInFlightRef.current.clear();
+    setWishlist([]);
+    setWishlistOverrides({});
+  }, []);
+
+  const applyServerWishlist = useCallback((serverList: Product[]) => {
+    const overrides = wishlistOverridesRef.current;
+    const entries = Object.entries(overrides);
+    if (entries.length === 0) {
+      wishlistRef.current = serverList;
+      setWishlist(serverList);
+      return;
+    }
+
+    let merged = serverList.filter((item) => overrides[item.id] !== false);
+    const mergedIds = new Set(merged.map((item) => item.id));
+    for (const [idStr, saved] of entries) {
+      const id = Number(idStr);
+      if (saved && !mergedIds.has(id)) {
+        const hint =
+          wishlistPendingProductsRef.current.get(id) ??
+          wishlistRef.current.find((p) => p.id === id);
+        if (hint) {
+          merged = [hint, ...merged];
+          mergedIds.add(id);
+        }
+      }
+    }
+
+    wishlistRef.current = merged;
+    setWishlist(merged);
+  }, []);
+
   const refreshWishlist = useCallback(async () => {
     if (!getAuthToken() || !isCustomerAccount(userRef.current)) return;
-    try {
-      const list = await wishlistApi.getWishlist();
-      setWishlist(list);
-    } catch {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const fetchSeq = ++wishlistFetchSeqRef.current;
+      const mutationSeqAtStart = wishlistMutationSeqRef.current;
+      const epochAtStart = wishlistUserEpochRef.current;
+      try {
+        const list = await wishlistApi.getWishlist();
+        if (
+          epochAtStart !== wishlistUserEpochRef.current ||
+          fetchSeq !== wishlistFetchSeqRef.current
+        ) {
+          return;
+        }
+        if (
+          mutationSeqAtStart !== wishlistMutationSeqRef.current &&
+          wishlistInFlightRef.current.size === 0 &&
+          attempt === 0
+        ) {
+          continue;
+        }
+        applyServerWishlist(list);
+        return;
+      } catch {
+        return;
+      }
     }
-  }, [isCustomerAccount]);
+  }, [isCustomerAccount, applyServerWishlist]);
 
   const loadAuthenticatedData = useCallback(async () => {
-    const [wishRes, ordRes, followRes] = await Promise.allSettled([
-      wishlistApi.getWishlist(),
+    const [, ordRes, followRes] = await Promise.allSettled([
+      refreshWishlist(),
       orderApi.getOrders(30),
       customerApi.getFollowingStores(),
     ]);
-    if (wishRes.status === 'fulfilled') setWishlist(wishRes.value);
     if (ordRes.status === 'fulfilled') setOrders(ordRes.value);
     if (followRes.status === 'fulfilled') setFollowedStores(followRes.value);
 
@@ -1022,7 +1095,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         if (tckRes.status === 'fulfilled') setTickets(tckRes.value);
       });
     });
-  }, []);
+  }, [refreshWishlist]);
 
   const resetUserSessionState = useCallback(
     (options?: { clearStorageToken?: boolean }) => {
@@ -1038,7 +1111,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       userRef.current = null;
       setUser(null);
       setCart(EMPTY_CART);
-      setWishlist([]);
+      resetWishlistState();
       setFollowedStores([]);
       setOrders([]);
       setAddresses([]);
@@ -1048,7 +1121,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setUnreadNotificationsCount(0);
       setAppliedCoupon(null);
     },
-    [],
+    [resetWishlistState],
   );
 
   useEffect(() => {
@@ -1157,7 +1230,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         userRef.current = nextUser;
         setUser(nextUser);
         setCart(EMPTY_CART);
-        setWishlist([]);
+        resetWishlistState();
         setFollowedStores([]);
         setOrders([]);
         setAddresses([]);
@@ -1184,6 +1257,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('storage', onStorage);
   }, [
     resetUserSessionState,
+    resetWishlistState,
     refreshCart,
     refreshNotifications,
     loadAuthenticatedData,
@@ -1552,10 +1626,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             .getAddresses()
             .then(setAddresses)
             .catch(() => {});
-          void wishlistApi
-            .getWishlist()
-            .then(setWishlist)
-            .catch(() => {});
+          void refreshWishlist();
         }
       }
     });
@@ -1563,6 +1634,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     refreshCart,
     refreshUser,
     refreshFollowing,
+    refreshWishlist,
     refreshNotifications,
     isCustomerAccount,
   ]);
@@ -2152,59 +2224,254 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { is_following: nextFollowing, followers_count: optimisticCount };
   };
 
-  const toggleWishlist = async (productId: number) => {
-    if (!user) {
+  const syncWishlistItem = useCallback(
+    async (productId: number, epochAtStart: number) => {
+      wishlistInFlightRef.current.add(productId);
+      let needsServerRefresh = false;
+      const MAX_SYNC_ATTEMPTS = 4;
+
+      try {
+        for (let attempt = 0; attempt < MAX_SYNC_ATTEMPTS; attempt += 1) {
+          if (epochAtStart !== wishlistUserEpochRef.current) {
+            return;
+          }
+
+          const desired = wishlistOverridesRef.current[productId];
+          if (desired === undefined) {
+            return;
+          }
+
+          const rollbackInfo = wishlistRollbackRef.current.get(productId);
+          const confirmedSaved = rollbackInfo?.wasSaved ?? !desired;
+
+          if (desired === confirmedSaved) {
+            break;
+          }
+
+          const result = await runOptimisticMutation({
+            label: desired ? 'Save to wishlist' : 'Remove from wishlist',
+            applyOptimistic: () => {},
+            commit: () => wishlistApi.toggle(productId),
+            offlineRequest: {
+              path: '/wishlist/toggle',
+              method: 'POST',
+              body: { product_id: productId },
+            },
+            onReconcileAfterOffline: () => {
+              if (epochAtStart !== wishlistUserEpochRef.current) return;
+              const nextOverrides = { ...wishlistOverridesRef.current };
+              delete nextOverrides[productId];
+              wishlistOverridesRef.current = nextOverrides;
+              setWishlistOverrides(nextOverrides);
+              wishlistPendingProductsRef.current.delete(productId);
+              wishlistRollbackRef.current.delete(productId);
+              void refreshWishlist();
+            },
+            onToast: showToast,
+            errorToast: (err) =>
+              err instanceof ApiError
+                ? err.message
+                : 'Unable to update wishlist.',
+          });
+
+          if (epochAtStart !== wishlistUserEpochRef.current) {
+            return;
+          }
+
+          if (result.status === 'synced') {
+            const serverSaved =
+              typeof result.data?.data?.is_in_wishlist === 'boolean'
+                ? result.data.data.is_in_wishlist
+                : desired;
+
+            const knownProduct =
+              wishlistPendingProductsRef.current.get(productId) ??
+              wishlistRef.current.find((p) => p.id === productId) ??
+              rollbackInfo?.item ??
+              null;
+
+            wishlistRollbackRef.current.set(productId, {
+              wasSaved: serverSaved,
+              item: knownProduct,
+            });
+
+            if (serverSaved && !knownProduct) {
+              needsServerRefresh = true;
+            }
+
+            const latestDesired = wishlistOverridesRef.current[productId];
+            if (
+              latestDesired === undefined ||
+              latestDesired === serverSaved ||
+              attempt === MAX_SYNC_ATTEMPTS - 1
+            ) {
+              if (serverSaved) {
+                if (
+                  knownProduct &&
+                  !wishlistRef.current.some((p) => p.id === productId)
+                ) {
+                  const nextList = [knownProduct, ...wishlistRef.current];
+                  wishlistRef.current = nextList;
+                  setWishlist(nextList);
+                }
+              } else if (
+                wishlistRef.current.some((p) => p.id === productId)
+              ) {
+                const nextList = wishlistRef.current.filter(
+                  (p) => p.id !== productId,
+                );
+                wishlistRef.current = nextList;
+                setWishlist(nextList);
+              }
+              break;
+            }
+            continue;
+          }
+
+          if (result.status === 'queued') {
+            const hasInList = wishlistRef.current.some(
+              (p) => p.id === productId,
+            );
+            if (hasInList === desired) {
+              const nextOverrides = { ...wishlistOverridesRef.current };
+              delete nextOverrides[productId];
+              wishlistOverridesRef.current = nextOverrides;
+              setWishlistOverrides(nextOverrides);
+            }
+            wishlistRollbackRef.current.delete(productId);
+            return;
+          }
+
+          // Failed -> roll back to last confirmed server state
+          const fallbackSaved = confirmedSaved;
+          const fallbackItem =
+            rollbackInfo?.item ??
+            wishlistPendingProductsRef.current.get(productId) ??
+            null;
+          const nextOverrides = { ...wishlistOverridesRef.current };
+          delete nextOverrides[productId];
+          wishlistOverridesRef.current = nextOverrides;
+          setWishlistOverrides(nextOverrides);
+
+          if (fallbackSaved) {
+            if (
+              fallbackItem &&
+              !wishlistRef.current.some((p) => p.id === productId)
+            ) {
+              const nextList = [fallbackItem, ...wishlistRef.current];
+              wishlistRef.current = nextList;
+              setWishlist(nextList);
+            }
+          } else {
+            const nextList = wishlistRef.current.filter(
+              (p) => p.id !== productId,
+            );
+            wishlistRef.current = nextList;
+            setWishlist(nextList);
+          }
+          wishlistPendingProductsRef.current.delete(productId);
+          wishlistRollbackRef.current.delete(productId);
+          return;
+        }
+
+        if (epochAtStart === wishlistUserEpochRef.current) {
+          const finalSaved =
+            wishlistRollbackRef.current.get(productId)?.wasSaved;
+          const hasInList = wishlistRef.current.some(
+            (p) => p.id === productId,
+          );
+          if (!needsServerRefresh || hasInList === Boolean(finalSaved)) {
+            const nextOverrides = { ...wishlistOverridesRef.current };
+            delete nextOverrides[productId];
+            wishlistOverridesRef.current = nextOverrides;
+            setWishlistOverrides(nextOverrides);
+          }
+          wishlistPendingProductsRef.current.delete(productId);
+          wishlistRollbackRef.current.delete(productId);
+        }
+      } finally {
+        wishlistInFlightRef.current.delete(productId);
+        if (
+          needsServerRefresh &&
+          epochAtStart === wishlistUserEpochRef.current &&
+          wishlistInFlightRef.current.size === 0
+        ) {
+          const seqBeforeRefresh = wishlistMutationSeqRef.current;
+          void refreshWishlist().then(() => {
+            if (
+              epochAtStart !== wishlistUserEpochRef.current ||
+              seqBeforeRefresh !== wishlistMutationSeqRef.current ||
+              wishlistInFlightRef.current.has(productId)
+            ) {
+              return;
+            }
+            if (wishlistOverridesRef.current[productId] !== undefined) {
+              const nextOverrides = { ...wishlistOverridesRef.current };
+              delete nextOverrides[productId];
+              wishlistOverridesRef.current = nextOverrides;
+              setWishlistOverrides(nextOverrides);
+            }
+          });
+        }
+      }
+    },
+    [refreshWishlist, showToast],
+  );
+
+  const toggleWishlist = async (productId: number, productHint?: Product) => {
+    if (!userRef.current) {
       showToast('Sign in to save to wishlist.');
       return;
     }
-    const existingItem = wishlist.find((p) => p.id === productId) ?? null;
-    const isCurrentlySaved = Boolean(existingItem);
-    const nextSaved = !isCurrentlySaved;
-    const catalogProduct = products.find((p) => p.id === productId) ?? null;
 
+    const currentSaved =
+      wishlistOverridesRef.current[productId] !== undefined
+        ? wishlistOverridesRef.current[productId]
+        : wishlistRef.current.some((p) => p.id === productId);
+    const nextSaved = !currentSaved;
+
+    const existingItem =
+      wishlistRef.current.find((p) => p.id === productId) ?? null;
+    const resolvedProduct =
+      productHint ??
+      existingItem ??
+      wishlistPendingProductsRef.current.get(productId) ??
+      products.find((p) => p.id === productId) ??
+      null;
+
+    if (!wishlistRollbackRef.current.has(productId)) {
+      wishlistRollbackRef.current.set(productId, {
+        wasSaved: currentSaved,
+        item: existingItem ?? resolvedProduct,
+      });
+    }
+    if (resolvedProduct) {
+      wishlistPendingProductsRef.current.set(productId, resolvedProduct);
+    }
+
+    const nextOverrides = {
+      ...wishlistOverridesRef.current,
+      [productId]: nextSaved,
+    };
+    wishlistOverridesRef.current = nextOverrides;
+    setWishlistOverrides(nextOverrides);
+
+    const nextList = nextSaved
+      ? resolvedProduct && !wishlistRef.current.some((p) => p.id === productId)
+        ? [resolvedProduct, ...wishlistRef.current]
+        : wishlistRef.current
+      : wishlistRef.current.filter((p) => p.id !== productId);
+    wishlistRef.current = nextList;
+    setWishlist(nextList);
+
+    wishlistMutationSeqRef.current += 1;
     showToast(nextSaved ? 'Saved to wishlist.' : 'Removed from wishlist.');
-    await runOptimisticMutation({
-      label: nextSaved ? 'Save to wishlist' : 'Remove from wishlist',
-      applyOptimistic: () => {
-        setWishlist((prev) => {
-          if (!nextSaved) {
-            return prev.filter((p) => p.id !== productId);
-          }
-          if (prev.some((p) => p.id === productId)) return prev;
-          return catalogProduct ? [catalogProduct, ...prev] : prev;
-        });
-      },
-      commit: () => wishlistApi.toggle(productId),
-      onSuccess: () => {
-        void wishlistApi
-          .getWishlist()
-          .then(setWishlist)
-          .catch(() => {});
-      },
-      rollback: () => {
-        setWishlist((prev) => {
-          if (isCurrentlySaved) {
-            if (prev.some((p) => p.id === productId)) return prev;
-            return existingItem ? [existingItem, ...prev] : prev;
-          }
-          return prev.filter((p) => p.id !== productId);
-        });
-      },
-      offlineRequest: {
-        path: '/wishlist/toggle',
-        method: 'POST',
-        body: { product_id: productId },
-      },
-      onReconcileAfterOffline: () => {
-        void wishlistApi
-          .getWishlist()
-          .then(setWishlist)
-          .catch(() => {});
-      },
-      onToast: showToast,
-      errorToast: (err) =>
-        err instanceof ApiError ? err.message : 'Unable to update wishlist.',
-    });
+
+    if (wishlistInFlightRef.current.has(productId)) {
+      return;
+    }
+
+    await syncWishlistItem(productId, wishlistUserEpochRef.current);
   };
 
   const moveAllWishlistToCart = async (): Promise<number> => {
@@ -2253,14 +2520,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     const movedSet = new Set(movedIds);
-    setWishlist((prev) => prev.filter((p) => !movedSet.has(p.id)));
+    wishlistMutationSeqRef.current += 1;
+    const nextWishlist = wishlistRef.current.filter((p) => !movedSet.has(p.id));
+    wishlistRef.current = nextWishlist;
+    setWishlist(nextWishlist);
 
     await Promise.allSettled(movedIds.map((id) => wishlistApi.toggle(id)));
-    try {
-      const freshWishlist = await wishlistApi.getWishlist();
-      setWishlist(freshWishlist);
-    } catch {
-    }
+    await refreshWishlist();
 
     const skippedCount = wishlist.length - movedIds.length;
     showToast(
@@ -2641,7 +2907,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     Number(settings.khr_exchange_rate ?? settings.exchange_rate_khr) ||
     DEFAULT_KHR_RATE;
 
-  const wishlistIds = useMemo(() => wishlist.map((p) => p.id), [wishlist]);
+  const wishlistIds = useMemo(() => {
+    const ids = new Set<number>();
+    for (const item of wishlist) {
+      if (wishlistOverrides[item.id] !== false) {
+        ids.add(item.id);
+      }
+    }
+    for (const [idStr, saved] of Object.entries(wishlistOverrides)) {
+      if (saved) {
+        ids.add(Number(idStr));
+      }
+    }
+    return Array.from(ids);
+  }, [wishlist, wishlistOverrides]);
   const followedStoreIds = useMemo(
     () => followedStores.map((s) => s.id),
     [followedStores],

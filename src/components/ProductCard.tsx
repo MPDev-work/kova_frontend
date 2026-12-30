@@ -21,7 +21,7 @@ export const ProductCard = memo(function ProductCard({
   onPreviewClick,
   onNavigate,
 }: ProductCardProps) {
-  const { wishlistIds, toggleWishlist } = useStore();
+  const { isSignedIn, wishlistIds, toggleWishlist } = useStore();
   const [failedSecondaryUrl, setFailedSecondaryUrl] = useState<string | null>(
     null,
   );
@@ -33,16 +33,20 @@ export const ProductCard = memo(function ProductCard({
   const secondaryRaw =
     product.gallery?.find((url) => Boolean(url) && url !== product.image) ??
     product.variants?.find(
-      (v) => v.is_active !== false && Boolean(v.image_url) && v.image_url !== product.image,
+      (v) =>
+        v.is_active !== false &&
+        Boolean(v.image_url) &&
+        v.image_url !== product.image,
     )?.image_url ??
     null;
   const optimizedSecondary =
     secondaryRaw && failedSecondaryUrl !== secondaryRaw
       ? optimizeImageUrl(secondaryRaw, imgWidth)
       : null;
-  const secondarySrcSet = optimizedSecondary && secondaryRaw
-    ? buildImageSrcSet(secondaryRaw, [200, 400, 640])
-    : undefined;
+  const secondarySrcSet =
+    optimizedSecondary && secondaryRaw
+      ? buildImageSrcSet(secondaryRaw, [200, 400, 640])
+      : undefined;
 
   const imageSizes = compact
     ? '(min-width: 768px) 200px, 45vw'
@@ -134,15 +138,17 @@ export const ProductCard = memo(function ProductCard({
         {!previewOnly && (
           <LikeHeartButton
             liked={isSaved}
+            suppressBurst={!isSignedIn}
             onClick={(e) => {
               e.preventDefault();
-              void toggleWishlist(product.id);
+              e.stopPropagation();
+              void toggleWishlist(product.id, product);
             }}
             ariaLabel={isSaved ? 'Remove from wishlist' : 'Save to wishlist'}
             className={`absolute top-2 left-2 z-10 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-md transition-[opacity,background-color,color] duration-150 cursor-pointer ${
               isSaved
                 ? 'bg-white/85 text-[#ff6e20] opacity-100'
-                : 'bg-white/85 text-[#ff6e20] opacity-0 group-hover:opacity-100'
+                : 'bg-white/85 text-[#ff6e20] opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
             }`}
           />
         )}
