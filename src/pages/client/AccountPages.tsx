@@ -33,6 +33,7 @@ import {
 } from '../../types/marketplace';
 import { formatShortDate } from '../../utils/currency';
 import { DashboardModal } from '../../components/DashboardPrimitives';
+import { OtpInputBlocks } from '../../components/OtpInputBlocks';
 import { ContactVerificationCard } from '../../components/ContactVerificationCard';
 import { ProductCard } from '../../components/ProductCard';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
@@ -2580,28 +2581,32 @@ export function AccountSecurityPage() {
                     </button>
                   </div>
                   {emailCodeSentTo && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={emailCode}
-                        onChange={(e) => {
-                          setEmailCode(
-                            e.target.value.replace(/\D/g, '').slice(0, 6),
-                          );
-                          if (emailError) setEmailError(null);
-                        }}
-                        placeholder={`6-digit code sent to ${emailCodeSentTo}`}
-                        className="flex-1 min-w-[200px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none"
-                      />
-                      <SellerPrimaryButton
-                        disabled={emailBusy || emailCode.length !== 6}
-                        onClick={() => void handleConfirmEmailChange()}
-                        className="h-[38px] px-4"
-                      >
-                        {emailBusy ? 'Verifying...' : 'Verify & update'}
-                      </SellerPrimaryButton>
+                    <div className="flex flex-col gap-2">
+                      <p className="text-[12px] text-[#737373]">
+                        Enter the 6-digit code sent to{' '}
+                        <span className="font-semibold text-[#111111]">
+                          {emailCodeSentTo}
+                        </span>
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <OtpInputBlocks
+                          value={emailCode}
+                          onChange={(next) => {
+                            setEmailCode(next);
+                            if (emailError) setEmailError(null);
+                          }}
+                          disabled={emailBusy}
+                          error={Boolean(emailError)}
+                          ariaLabel="Email verification code"
+                        />
+                        <SellerPrimaryButton
+                          disabled={emailBusy || emailCode.length !== 6}
+                          onClick={() => void handleConfirmEmailChange()}
+                          className="h-[42px] px-4"
+                        >
+                          {emailBusy ? 'Verifying...' : 'Verify & update'}
+                        </SellerPrimaryButton>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -2674,28 +2679,32 @@ export function AccountSecurityPage() {
                     </button>
                   </div>
                   {phoneCodeSentTo && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={phoneCode}
-                        onChange={(e) => {
-                          setPhoneCode(
-                            e.target.value.replace(/\D/g, '').slice(0, 6),
-                          );
-                          if (phoneError) setPhoneError(null);
-                        }}
-                        placeholder={`6-digit code sent to ${phoneCodeSentTo}`}
-                        className="flex-1 min-w-[200px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none"
-                      />
-                      <SellerPrimaryButton
-                        disabled={phoneBusy || phoneCode.length !== 6}
-                        onClick={() => void handleConfirmPhoneChange()}
-                        className="h-[38px] px-4"
-                      >
-                        {phoneBusy ? 'Verifying...' : 'Verify & update'}
-                      </SellerPrimaryButton>
+                    <div className="flex flex-col gap-2">
+                      <p className="text-[12px] text-[#737373]">
+                        Enter the 6-digit code sent to{' '}
+                        <span className="font-semibold text-[#111111]">
+                          {phoneCodeSentTo}
+                        </span>
+                      </p>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <OtpInputBlocks
+                          value={phoneCode}
+                          onChange={(next) => {
+                            setPhoneCode(next);
+                            if (phoneError) setPhoneError(null);
+                          }}
+                          disabled={phoneBusy}
+                          error={Boolean(phoneError)}
+                          ariaLabel="Phone verification code"
+                        />
+                        <SellerPrimaryButton
+                          disabled={phoneBusy || phoneCode.length !== 6}
+                          onClick={() => void handleConfirmPhoneChange()}
+                          className="h-[42px] px-4"
+                        >
+                          {phoneBusy ? 'Verifying...' : 'Verify & update'}
+                        </SellerPrimaryButton>
+                      </div>
                     </div>
                   )}
                 </div>
@@ -3299,27 +3308,33 @@ export function DeactivateAccountPage() {
                 </div>
 
                 {sentTo && (
-                  <div className="pt-3 border-t border-[#EFEFEF] flex flex-wrap items-center gap-2">
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
-                      value={code}
-                      onChange={(e) => {
-                        setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
-                        if (error) setError(null);
-                      }}
-                      placeholder={`6-digit code sent to ${sentTo}`}
-                      className="flex-1 min-w-[200px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none"
-                    />
-                    <button
-                      type="button"
-                      disabled={submitting || code.length !== 6}
-                      onClick={() => void handleConfirmDeactivate()}
-                      className="h-[38px] px-4 rounded-[10px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[12.5px] font-semibold transition-colors cursor-pointer"
-                    >
-                      {submitting ? 'Deactivating...' : 'Deactivate account'}
-                    </button>
+                  <div className="pt-3 border-t border-[#EFEFEF] flex flex-col gap-2.5">
+                    <p className="text-[12.5px] text-[#737373]">
+                      Enter the 6-digit code sent to{' '}
+                      <span className="font-semibold text-[#111111]">
+                        {sentTo}
+                      </span>
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <OtpInputBlocks
+                        value={code}
+                        onChange={(next) => {
+                          setCode(next);
+                          if (error) setError(null);
+                        }}
+                        disabled={submitting}
+                        error={Boolean(error)}
+                        ariaLabel="Deactivation verification code"
+                      />
+                      <button
+                        type="button"
+                        disabled={submitting || code.length !== 6}
+                        onClick={() => void handleConfirmDeactivate()}
+                        className="h-[42px] px-5 rounded-[10px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-50 text-white text-[13px] font-semibold transition-colors cursor-pointer sm:ml-auto"
+                      >
+                        {submitting ? 'Deactivating...' : 'Deactivate account'}
+                      </button>
+                    </div>
                   </div>
                 )}
               </>
@@ -3554,29 +3569,26 @@ export function DeleteAccountPage() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-[#EFEFEF]">
-                  <label className="flex flex-col gap-1.5">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-3 border-t border-[#EFEFEF]">
+                  <div className="flex flex-col gap-1.5">
                     <span className="text-[12px] font-semibold text-[#111111]">
-                      Verification code
+                      {sentTo
+                        ? `Verification code sent to ${sentTo}`
+                        : 'Verification code'}
                     </span>
-                    <input
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={6}
+                    <OtpInputBlocks
                       value={code}
                       disabled={!sentTo}
-                      onChange={(e) => {
-                        setCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      error={Boolean(error)}
+                      onChange={(next) => {
+                        setCode(next);
                         if (error) setError(null);
                       }}
-                      placeholder={
-                        sentTo ? `6-digit code (${sentTo})` : 'Send code first'
-                      }
-                      className="h-[38px] bg-white border border-[#EAEAEA] focus:border-[#e5322d] rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none disabled:opacity-55"
+                      ariaLabel="Account deletion verification code"
                     />
-                  </label>
+                  </div>
 
-                  <label className="flex flex-col gap-1.5">
+                  <label className="flex flex-col gap-1.5 flex-1 max-w-[220px]">
                     <span className="text-[12px] font-semibold text-[#111111]">
                       Confirmation
                     </span>
@@ -3588,7 +3600,7 @@ export function DeleteAccountPage() {
                         if (error) setError(null);
                       }}
                       placeholder='Type "DELETE"'
-                      className="h-[38px] bg-white border border-[#EAEAEA] focus:border-[#e5322d] rounded-[10px] px-3.5 text-[13px] text-[#111111] outline-none"
+                      className="h-[42px] bg-white border border-[#EAEAEA] focus:border-[#e5322d] rounded-[10px] px-3.5 text-[13px] text-[#111111] outline-none"
                     />
                   </label>
                 </div>

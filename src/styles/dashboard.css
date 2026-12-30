@@ -2622,6 +2622,16 @@ html.kova-dashboard-dark
   html:is(.kova-dashboard-light, .kova-dashboard-dark) body input.kova-dtp-time-input:focus {
     border-color: var(--dash-primary) !important;
   }
+
+  html:is(.kova-dashboard-light, .kova-dashboard-dark) body input.kova-otp-block {
+    background-color: var(--dash-control-bg-nested) !important;
+    border: 1px solid var(--dash-border) !important;
+    color: var(--dash-text-primary) !important;
+  }
+
+  html:is(.kova-dashboard-light, .kova-dashboard-dark) body input.kova-otp-block:focus {
+    border-color: var(--dash-primary) !important;
+  }
 }
 
 /* ==========================================================================

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Clock, KeyRound, ShieldAlert, UserRound } from 'lucide-react';
+import { ArrowLeft, KeyRound, Loader2, Lock, Mail } from 'lucide-react';
 import { useStore, type LoginChallenge } from '../../context/StoreContext';
 import { ApiError, authApi, toFriendlyErrorMessage } from '../../services/api';
 import { getUserDashboardPath } from '../../utils/authRedirect';
@@ -658,103 +658,140 @@ export function LoginPage() {
           <div
             role="alert"
             aria-live="polite"
-            className="flex flex-col gap-5 w-full max-w-[430px] my-auto"
+            className="flex flex-col items-center text-center gap-6 w-full max-w-[400px] my-auto"
           >
-            <div className="flex flex-col items-center text-center gap-3">
-              <div className="w-14 h-14 rounded-full bg-[#fff3ec] border border-[#ff6e20]/15 text-[#ff6e20] flex items-center justify-center">
-                <ShieldAlert size={24} strokeWidth={1} absoluteStrokeWidth />
+            <Link
+              to="/"
+              className="lg:hidden inline-flex items-center hover:opacity-85 transition-opacity"
+            >
+              <KovaLogo size="sm" />
+            </Link>
+
+            <div className="flex flex-col items-center gap-2">
+              <div className="w-11 h-11 rounded-[12px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center mb-1">
+                <Lock size={20} strokeWidth={1.6} />
               </div>
-
-              <div className="flex flex-col gap-1.5">
-                <h1 className="text-[28px] sm:text-[32px] font-bold text-black tracking-tight leading-[1.15]">
-                  Sign-in temporarily paused
-                </h1>
-                <p className="text-[14.5px] text-[#767676] leading-relaxed">
-                  {lockout.reason === 'too_many_login_attempts'
-                    ? `You've entered the wrong password ${lockout.maxAttempts} times. To protect your account, please wait until the timer finishes before trying again.`
-                    : 'Too many sign-in attempts were made in a short time. Please wait until the timer finishes before trying again.'}
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-[14px] md:rounded-[20px] bg-[#fafafa] border border-[#ececec] p-5 flex flex-col items-center gap-3">
-              {lockout.identifier && (
-                <span className="bg-white border border-[#ececec] px-3 py-1 rounded-full text-[12px] font-medium text-[#555555] max-w-full truncate">
-                  {lockout.identifier}
-                </span>
-              )}
-
-              <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#767676]">
-                <Clock size={14} strokeWidth={1} absoluteStrokeWidth />
-                <span>You can try again in</span>
-              </span>
-
-              <div className="text-[36px] sm:text-[40px] font-bold text-black tracking-[-0.03em] tabular-nums leading-none">
-                {formatCountdown(remainingSeconds)}
-              </div>
-
-              <div className="w-full h-1.5 rounded-full bg-[#ececec] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#ff6e20] transition-[width] duration-1000 ease-linear"
-                  style={{
-                    width: `${Math.max(
-                      0,
-                      Math.min(
-                        100,
-                        (remainingSeconds / lockout.totalSeconds) * 100,
-                      ),
-                    )}%`,
-                  }}
-                />
-              </div>
-
-              <p className="text-[12px] text-[#8a8a8a] text-center">
-                This screen unlocks automatically when time is up.
+              <h1 className="text-[30px] sm:text-[34px] font-bold text-[#0a0a0a] tracking-[-0.025em] leading-[1.12]">
+                Sign-in paused
+              </h1>
+              <p className="text-[14.5px] text-[#737373] leading-relaxed max-w-[350px]">
+                {lockout.reason === 'too_many_login_attempts' ? (
+                  <>
+                    Too many wrong passwords
+                    {lockout.identifier ? (
+                      <>
+                        {' '}
+                        for{' '}
+                        <span className="font-semibold text-[#0a0a0a] break-all">
+                          {lockout.identifier}
+                        </span>
+                      </>
+                    ) : null}
+                    . Please wait before trying again.
+                  </>
+                ) : (
+                  'Too many sign-in attempts in a short time. Please wait before trying again.'
+                )}
               </p>
             </div>
 
-            <div className="flex flex-col gap-2.5">
+            {(() => {
+              const radius = 56;
+              const circumference = 2 * Math.PI * radius;
+              const ratio = Math.max(
+                0,
+                Math.min(1, remainingSeconds / Math.max(1, lockout.totalSeconds)),
+              );
+              const dashOffset = circumference * (1 - ratio);
+
+              return (
+                <div className="flex flex-col items-center gap-3 py-1">
+                  <div className="relative w-[136px] h-[136px] flex items-center justify-center">
+                    <svg
+                      viewBox="0 0 132 132"
+                      className="w-full h-full -rotate-90"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="66"
+                        cy="66"
+                        r={radius}
+                        fill="none"
+                        stroke="#ebebeb"
+                        strokeWidth="6"
+                      />
+                      <circle
+                        cx="66"
+                        cy="66"
+                        r={radius}
+                        fill="none"
+                        stroke="#ff6e20"
+                        strokeWidth="6"
+                        strokeLinecap="round"
+                        strokeDasharray={circumference}
+                        strokeDashoffset={dashOffset}
+                        className="transition-[stroke-dashoffset] duration-1000 ease-linear"
+                      />
+                    </svg>
+                    <div className="absolute inset-0 flex flex-col items-center justify-center">
+                      <span className="text-[28px] font-bold text-[#0a0a0a] tracking-[-0.03em] tabular-nums leading-none">
+                        {formatCountdown(remainingSeconds)}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#737373] mt-1">
+                        remaining
+                      </span>
+                    </div>
+                  </div>
+                  <p className="text-[12.5px] text-[#737373]">
+                    Unlocks automatically when the timer ends
+                  </p>
+                </div>
+              );
+            })()}
+
+            <div className="flex flex-col gap-2.5 w-full">
               <Link
                 to={`/forgot-password${
                   lockout.identifier.includes('@')
                     ? `?email=${encodeURIComponent(lockout.identifier)}`
                     : ''
                 }`}
-                className="w-full bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[14.5px] font-semibold py-3.5 rounded-full inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full h-[46px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[14.5px] font-semibold rounded-full inline-flex items-center justify-center transition-colors"
               >
-                <KeyRound size={16} strokeWidth={1} absoluteStrokeWidth />
-                <span>Reset password</span>
+                Reset password
               </Link>
 
               <button
                 type="button"
                 onClick={handleSwitchAccountFromLockout}
-                className="w-full bg-white border border-[#ececec] hover:border-[#ff6e20] text-[14px] font-semibold text-black py-3 rounded-full inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="w-full h-[46px] bg-[#f7f7f7] hover:bg-[#ebebeb] text-[14.5px] font-semibold text-[#0a0a0a] rounded-full inline-flex items-center justify-center transition-colors cursor-pointer"
               >
-                <UserRound size={16} strokeWidth={1} absoluteStrokeWidth />
-                <span>Try another account</span>
+                Try another account
               </button>
             </div>
 
-            <div className="flex items-center justify-center gap-3 text-[12.5px] text-[#767676] pt-1">
-              <span>Or continue with</span>
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                className="font-semibold text-black hover:text-[#ff6e20] transition-colors cursor-pointer"
-              >
-                Google
-              </button>
-              <span aria-hidden="true" className="text-[#d4d4d4]">
-                ·
-              </span>
-              <button
-                type="button"
-                onClick={handleFacebookSignIn}
-                className="font-semibold text-black hover:text-[#ff6e20] transition-colors cursor-pointer"
-              >
-                Facebook
-              </button>
+            <div className="w-full flex flex-col gap-3 pt-1">
+              <div className="flex items-center gap-3 text-[12px] text-[#a1a1a1]">
+                <span className="flex-1 h-px bg-[#ebebeb]" />
+                <span>or continue with</span>
+                <span className="flex-1 h-px bg-[#ebebeb]" />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  className="h-[40px] rounded-full bg-white border border-[#ebebeb] hover:bg-[#f7f7f7] text-[13px] font-semibold text-[#0a0a0a] transition-colors cursor-pointer"
+                >
+                  Google
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFacebookSignIn}
+                  className="h-[40px] rounded-full bg-white border border-[#ebebeb] hover:bg-[#f7f7f7] text-[13px] font-semibold text-[#0a0a0a] transition-colors cursor-pointer"
+                >
+                  Facebook
+                </button>
+              </div>
             </div>
           </div>
         ) : (
@@ -1256,114 +1293,162 @@ export function VerificationFlowPage({ mode }: { mode: 'forgot' | 'reset' }) {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#f7f7f7] flex items-center justify-center px-4 py-12">
-      <div className="bg-white border border-[#ececec] p-8 max-w-[520px] w-full flex flex-col gap-3 rounded-[24px]">
-        <div className="self-start">
-          <KovaLogo size="sm" />
-        </div>
-        <h1 className="text-[28px] font-semibold text-black">
-          {mode === 'forgot' ? 'Forgot your password?' : 'Reset your password'}
-        </h1>
-        <p className="text-[14.5px] text-[#767676]">
-          {mode === 'forgot'
-            ? 'Enter your registered email address to receive a password reset link.'
-            : email
-              ? `Choose a new password for ${email}.`
-              : 'Choose a new password for your Kova account.'}
-        </p>
+    <div className="h-screen w-full bg-white grid grid-cols-1 lg:grid-cols-2 overflow-hidden">
+      <AuthHeroPanel />
 
-        {formError && (
-          <div className="bg-[#fdecec] border border-[#e5322d]/30 text-[#e5322d] px-4 py-3 text-[13px] font-medium rounded-[14px]">
-            {formError}
+      <div className="h-full overflow-y-auto flex justify-center px-5 sm:px-10 lg:px-14 xl:px-20 py-8 sm:py-12">
+        <div className="flex flex-col gap-6 w-full max-w-[400px] my-auto">
+          <div className="flex items-center justify-between">
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#737373] hover:text-[#0a0a0a] transition-colors"
+            >
+              <ArrowLeft size={15} strokeWidth={1.6} aria-hidden="true" />
+              <span>Back to sign in</span>
+            </Link>
+            <Link
+              to="/"
+              className="lg:hidden inline-flex items-center hover:opacity-85 transition-opacity"
+            >
+              <KovaLogo size="sm" />
+            </Link>
           </div>
-        )}
 
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="flex flex-col gap-4"
-        >
-          {mode === 'forgot' ? (
-            <label className="flex flex-col gap-1.5">
-              <span
-                className={`text-[12px] font-semibold ${
-                  fieldErrors.email ? 'text-[#e5322d]' : 'text-black'
-                }`}
-              >
-                {fieldErrors.email || 'Email address'}
-              </span>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  clearFieldError('email');
-                }}
-                placeholder="Email address"
-                className={`h-[42px] border rounded-full px-4 text-[14px] outline-none transition-colors ${
-                  fieldErrors.email
-                    ? 'kova-input-error border-[#e5322d] focus:border-[#e5322d]'
-                    : 'border-[#ececec] focus:border-[#ff6e20]'
-                } ${emailShaking ? 'kova-input-shake' : ''}`}
-              />
-            </label>
-          ) : (
-            <>
-              <input type="hidden" name="email" value={email} />
-              <input type="hidden" name="token" value={token} />
-              <PasswordInput
-                label="New password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  clearFieldError('password');
-                }}
-                placeholder="New password (min 8 characters)"
-                error={fieldErrors.password}
-                shakeKey={shakeKey}
-                inputClassName="text-[14px]"
-              />
-              <PasswordInput
-                label="Confirm new password"
-                required
-                minLength={8}
-                autoComplete="new-password"
-                value={passwordConfirmation}
-                onChange={(e) => {
-                  setPasswordConfirmation(e.target.value);
-                  clearFieldError('password_confirmation');
-                }}
-                placeholder="Confirm new password"
-                error={fieldErrors.password_confirmation}
-                shakeKey={shakeKey}
-                inputClassName="text-[14px]"
-              />
-            </>
+          <div className="flex flex-col gap-2">
+            <div className="w-11 h-11 rounded-[12px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center mb-1">
+              {mode === 'forgot' ? (
+                <Mail size={20} strokeWidth={1.6} aria-hidden="true" />
+              ) : (
+                <KeyRound size={20} strokeWidth={1.6} aria-hidden="true" />
+              )}
+            </div>
+            <h1 className="text-[30px] sm:text-[34px] font-bold text-[#0a0a0a] tracking-[-0.025em] leading-[1.12]">
+              {mode === 'forgot' ? 'Forgot password?' : 'Set new password'}
+            </h1>
+            <p className="text-[14.5px] text-[#737373] leading-relaxed">
+              {mode === 'forgot'
+                ? 'Enter the email linked to your account and we’ll send you a secure reset link.'
+                : email
+                  ? `Create a strong new password for ${email}.`
+                  : 'Create a strong new password for your Kova account.'}
+            </p>
+          </div>
+
+          {formError && (
+            <div
+              role="alert"
+              className="bg-[#ffe2e2] text-[#e40014] px-4 py-3 text-[13px] font-medium rounded-[12px]"
+            >
+              {formError}
+            </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[14px] font-semibold py-3.5 rounded-full"
+          <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="flex flex-col gap-4"
           >
-            {submitting
-              ? 'Submitting...'
-              : mode === 'forgot'
-                ? 'Send reset link'
-                : 'Reset password'}
-          </button>
-        </form>
+            {mode === 'forgot' ? (
+              <label className="flex flex-col gap-1.5">
+                <span
+                  className={`text-[13px] font-semibold ${
+                    fieldErrors.email ? 'text-[#e40014]' : 'text-[#0a0a0a]'
+                  }`}
+                >
+                  {fieldErrors.email || 'Email address'}
+                </span>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    clearFieldError('email');
+                  }}
+                  placeholder="name@example.com"
+                  className={`h-[46px] rounded-[12px] px-4 text-[14px] text-[#0a0a0a] placeholder:text-[#a1a1a1] outline-none border transition-colors ${
+                    fieldErrors.email
+                      ? 'kova-input-error bg-white border-[#fb2c36] focus:border-[#fb2c36]'
+                      : 'bg-[#f7f7f7] border-[#ebebeb] focus:bg-white focus:border-[#ff6e20]'
+                  } ${emailShaking ? 'kova-input-shake' : ''}`}
+                />
+              </label>
+            ) : (
+              <>
+                <input type="hidden" name="email" value={email} />
+                <input type="hidden" name="token" value={token} />
+                <PasswordInput
+                  label="New password"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    clearFieldError('password');
+                  }}
+                  placeholder="Minimum 8 characters"
+                  error={fieldErrors.password}
+                  shakeKey={shakeKey}
+                  inputClassName="text-[14px]"
+                />
+                <PasswordInput
+                  label="Confirm new password"
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={passwordConfirmation}
+                  onChange={(e) => {
+                    setPasswordConfirmation(e.target.value);
+                    clearFieldError('password_confirmation');
+                  }}
+                  placeholder="Re-enter your new password"
+                  error={fieldErrors.password_confirmation}
+                  shakeKey={shakeKey}
+                  inputClassName="text-[14px]"
+                />
+              </>
+            )}
 
-        <Link
-          to="/login"
-          className="text-[13.5px] text-[#767676] hover:text-[#ff6e20]"
-        >
-          Back to sign in
-        </Link>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="mt-1 h-[46px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-65 text-white text-[14.5px] font-semibold rounded-full inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:cursor-not-allowed"
+            >
+              {submitting ? (
+                <>
+                  <Loader2
+                    size={16}
+                    className="animate-spin"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {mode === 'forgot' ? 'Sending link...' : 'Updating...'}
+                  </span>
+                </>
+              ) : mode === 'forgot' ? (
+                'Send reset link'
+              ) : (
+                'Reset password'
+              )}
+            </button>
+          </form>
+
+          {mode === 'forgot' && (
+            <p className="text-[12.5px] text-[#737373] leading-relaxed">
+              Remembered it?{' '}
+              <Link
+                to="/login"
+                className="font-semibold text-[#0a0a0a] hover:text-[#ff6e20] transition-colors"
+              >
+                Sign in instead
+              </Link>
+              . Check your spam folder if the email doesn’t arrive within a
+              minute.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

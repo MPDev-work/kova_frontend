@@ -5,6 +5,7 @@ import { ContactVerificationCard } from './ContactVerificationCard';
 import { AvatarCropModal } from './AvatarCropModal';
 import { FigmaIcon, ICON_STROKE_WIDTH } from './FigmaIcon';
 import { PasswordInput } from './PasswordInput';
+import { OtpInputBlocks } from './OtpInputBlocks';
 import {
   SellerCard,
   SellerPrimaryButton,
@@ -736,31 +737,32 @@ export function DashboardAccountSettingsPage({
                         </div>
 
                         {emailCodeSent && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={6}
-                              value={emailCode}
-                              onChange={(e) =>
-                                setEmailCode(e.target.value.replace(/\D/g, ''))
-                              }
-                              placeholder={
-                                user.email
-                                  ? `6-digit code sent to ${user.email}`
-                                  : '6-digit verification code'
-                              }
-                              className="flex-1 min-w-[210px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] font-mono tracking-widest text-[#111111] outline-none transition-colors"
-                            />
-                            <SellerPrimaryButton
-                              disabled={emailBusy || emailCode.length !== 6}
-                              onClick={() => void handleConfirmEmailChange()}
-                              className="h-[38px] px-4"
-                            >
-                              {emailBusy
-                                ? 'Verifying...'
-                                : 'Verify & update email'}
-                            </SellerPrimaryButton>
+                          <div className="flex flex-col gap-2">
+                            {user.email && (
+                              <p className="text-[12px] text-[#71717A]">
+                                Enter the 6-digit code sent to{' '}
+                                <span className="font-semibold text-[#111111]">
+                                  {user.email}
+                                </span>
+                              </p>
+                            )}
+                            <div className="flex flex-wrap items-center gap-3">
+                              <OtpInputBlocks
+                                value={emailCode}
+                                onChange={setEmailCode}
+                                disabled={emailBusy}
+                                ariaLabel="Email verification code"
+                              />
+                              <SellerPrimaryButton
+                                disabled={emailBusy || emailCode.length !== 6}
+                                onClick={() => void handleConfirmEmailChange()}
+                                className="h-[42px] px-4"
+                              >
+                                {emailBusy
+                                  ? 'Verifying...'
+                                  : 'Verify & update email'}
+                              </SellerPrimaryButton>
+                            </div>
                           </div>
                         )}
                       </div>
@@ -823,22 +825,17 @@ export function DashboardAccountSettingsPage({
                         </div>
 
                         {phoneCodeSent && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={6}
+                          <div className="flex flex-wrap items-center gap-3">
+                            <OtpInputBlocks
                               value={phoneCode}
-                              onChange={(e) =>
-                                setPhoneCode(e.target.value.replace(/\D/g, ''))
-                              }
-                              placeholder="Enter 6-digit SMS code"
-                              className="w-[180px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] tracking-[0.2em] font-semibold text-[#111111] outline-none transition-colors"
+                              onChange={setPhoneCode}
+                              disabled={phoneBusy}
+                              ariaLabel="Phone SMS verification code"
                             />
                             <SellerPrimaryButton
                               disabled={phoneBusy || phoneCode.length !== 6}
                               onClick={() => void handleConfirmPhoneChange()}
-                              className="h-[38px] px-4"
+                              className="h-[42px] px-4"
                             >
                               {phoneBusy
                                 ? 'Verifying...'
@@ -1048,19 +1045,12 @@ export function DashboardAccountSettingsPage({
                         </div>
 
                         {deactivateCodeSent && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={6}
+                          <div className="flex flex-wrap items-center gap-3">
+                            <OtpInputBlocks
                               value={deactivateCode}
-                              onChange={(e) =>
-                                setDeactivateCode(
-                                  e.target.value.replace(/\D/g, ''),
-                                )
-                              }
-                              placeholder="6-digit code"
-                              className="w-[170px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#ff6e20] rounded-[10px] px-3.5 text-[13px] tracking-[0.2em] font-semibold text-[#111111] outline-none transition-colors"
+                              onChange={setDeactivateCode}
+                              disabled={deactivateBusy}
+                              ariaLabel="Deactivation verification code"
                             />
                             <button
                               type="button"
@@ -1068,7 +1058,7 @@ export function DashboardAccountSettingsPage({
                                 deactivateBusy || deactivateCode.length !== 6
                               }
                               onClick={() => void handleConfirmDeactivate()}
-                              className="h-[38px] px-4 rounded-[10px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed"
+                              className="h-[42px] px-4 rounded-[10px] bg-[#ff6e20] hover:bg-[#e85d12] disabled:opacity-60 text-white text-[12.5px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed"
                             >
                               {deactivateBusy
                                 ? 'Deactivating...'
@@ -1155,17 +1145,12 @@ export function DashboardAccountSettingsPage({
                         </div>
 
                         {deleteCodeSent && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={6}
+                          <div className="flex flex-wrap items-center gap-3">
+                            <OtpInputBlocks
                               value={deleteCode}
-                              onChange={(e) =>
-                                setDeleteCode(e.target.value.replace(/\D/g, ''))
-                              }
-                              placeholder="6-digit code"
-                              className="w-[160px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#e5322d] rounded-[10px] px-3.5 text-[13px] tracking-[0.2em] font-semibold text-[#111111] outline-none transition-colors"
+                              onChange={setDeleteCode}
+                              disabled={deleteBusy}
+                              ariaLabel="Account deletion verification code"
                             />
                             <input
                               type="text"
@@ -1174,7 +1159,7 @@ export function DashboardAccountSettingsPage({
                                 setDeleteConfirmText(e.target.value)
                               }
                               placeholder='Type "DELETE"'
-                              className="w-[170px] h-[38px] bg-white border border-[#EAEAEA] focus:border-[#e5322d] rounded-[10px] px-3.5 text-[13px] font-semibold text-[#111111] outline-none transition-colors"
+                              className="w-[170px] h-[42px] bg-white border border-[#EAEAEA] focus:border-[#e5322d] rounded-[10px] px-3.5 text-[13px] font-semibold text-[#111111] outline-none transition-colors"
                             />
                             <button
                               type="button"
