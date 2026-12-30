@@ -118,7 +118,7 @@ export const ProductCard = memo(function ProductCard({
         previewOnly ? 'cursor-pointer' : ''
       }`}
     >
-      <div className="relative aspect-square w-full overflow-hidden bg-[#f5f5f5]">
+      <div className="relative aspect-square w-full overflow-hidden bg-[#f5f5f5] rounded-b-[14px] md:rounded-b-[20px]">
         {previewOnly ? (
           <div className="relative block w-full h-full">{mediaInner}</div>
         ) : (
@@ -148,14 +148,15 @@ export const ProductCard = memo(function ProductCard({
         )}
 
         {product.discount_percent > 0 && (
-          <div className="absolute top-2 right-2 z-10 bg-[#e5322d] text-white text-[10.5px] font-semibold leading-none px-2 py-1 rounded-full tabular-nums">
+          <div className="absolute top-0 right-0 z-10 bg-[#e5322d] text-white text-[11px] font-bold leading-[1.35] px-2.5 py-[3px] rounded-bl-2xl">
             -{product.discount_percent}%
           </div>
         )}
 
         {(product.has_free_delivery || product.free_shipping) && (
-          <div className="absolute bottom-2 left-2 z-10 bg-[#16a34a] text-white text-[10.5px] font-medium leading-none px-2 py-1 rounded-full">
-            Free Delivery
+          <div className="absolute bottom-0 left-0 z-10 bg-green-600 rounded-tr-[14px] px-2.5 py-1 flex items-center gap-1 leading-none shadow-sm">
+            <span className="text-[11.5px] text-[#ffe169]">Free</span>
+            <span className="text-[11.5px] text-white">Delivery</span>
           </div>
         )}
 
