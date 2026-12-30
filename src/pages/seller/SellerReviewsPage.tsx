@@ -455,25 +455,27 @@ export function SellerReviewsPage() {
             ? `Submitted on ${formatShortDate(selectedReview.created_at)}`
             : undefined
         }
-        widthClass="max-w-[580px]"
+        widthClass="max-w-[520px]"
         footer={
           selectedReview &&
           (selectedReview.product?.id || selectedReview.product_id) ? (
             <Link
               to={`/seller/products?view=${selectedReview.product?.id ?? selectedReview.product_id}`}
               onClick={() => setSelectedReview(null)}
-              className="inline-flex items-center justify-center bg-[#ffefe6] hover:bg-[#ffdfcd] text-[#ff6e20] text-[12.5px] font-semibold px-4 py-2 rounded-[10px] transition-colors"
+              className="kova-seller-primary-btn h-9 inline-flex items-center justify-center gap-1.5 bg-[#ff6e20] hover:brightness-105 text-white text-[13px] font-semibold px-4 rounded-[10px] transition-[filter]"
             >
-              View product
+              <span>View product</span>
+              <FigmaIcon name="arrow-up-right" className="w-3.5 h-3.5 shrink-0" />
             </Link>
           ) : undefined
         }
       >
         {selectedReview && (
-          <div className="flex flex-col gap-[10px]">
-            <div className="bg-[#f7f7f7] border border-[#ececec] p-[10px] flex items-center justify-between gap-[10px] rounded-[14px]">
-              <div className="flex items-center gap-[10px] min-w-0">
-                <span className="w-10 h-10 rounded-full border border-[#ececec] bg-[#ffefe6] text-[#ff6e20] overflow-hidden shrink-0 flex items-center justify-center text-[14px] font-bold">
+          <div className="flex flex-col">
+            {/* Reviewer & rating header row */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-10 h-10 rounded-full bg-[#ffefe6] text-[#ff6e20] overflow-hidden shrink-0 flex items-center justify-center text-[14px] font-bold">
                   {selectedReview.user?.avatar ? (
                     <img
                       src={selectedReview.user.avatar}
@@ -485,7 +487,7 @@ export function SellerReviewsPage() {
                   )}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-[14px] font-semibold text-black inline-flex items-center gap-1.5 max-w-full">
+                  <p className="text-[14.5px] font-semibold text-black inline-flex items-center gap-1.5 max-w-full leading-tight">
                     <span className="truncate">
                       {selectedReview.user?.name || 'Customer'}
                     </span>
@@ -494,25 +496,59 @@ export function SellerReviewsPage() {
                     )}
                   </p>
                   {selectedReview.user?.email && (
-                    <p className="text-[12px] text-[#767676] truncate">
+                    <p className="text-[12.5px] text-[#737373] truncate mt-0.5">
                       {selectedReview.user.email}
                     </p>
                   )}
                 </div>
               </div>
-              <div className="text-right shrink-0 pr-1">
-                <AmberStars
-                  rating={selectedReview.rating}
-                  sizeClass="text-[16px]"
-                />
-                <p className="text-[11.5px] font-semibold text-[#767676] mt-1 tabular-nums">
-                  {clampRating(selectedReview.rating)}.0 out of 5
-                </p>
+
+              <div className="flex flex-col items-end shrink-0">
+                <div className="inline-flex items-center gap-1.5">
+                  <span className="text-[15px] font-bold text-black tabular-nums leading-none">
+                    {clampRating(selectedReview.rating).toFixed(1)}
+                  </span>
+                  <span className="text-[12px] text-[#737373] tabular-nums leading-none">
+                    / 5
+                  </span>
+                </div>
+                <div className="mt-1">
+                  <AmberStars
+                    rating={selectedReview.rating}
+                    sizeClass="text-[14px]"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="bg-white border border-[#ececec] p-[10px] flex items-center gap-[10px] rounded-[14px]">
-              <div className="w-12 h-12 border border-[#ececec] bg-[#f7f7f7] overflow-hidden shrink-0 flex items-center justify-center rounded-[10px]">
+            {/* Review body — focal point of the modal */}
+            <div className="mt-4 flex flex-col gap-1.5">
+              {selectedReview.title && (
+                <p className="text-[15px] font-semibold text-black leading-snug">
+                  {selectedReview.title}
+                </p>
+              )}
+              <p className="text-[15px] text-black leading-[1.6] whitespace-pre-line">
+                {selectedReview.comment || 'No written comment provided.'}
+              </p>
+            </div>
+
+            {selectedReview.images && selectedReview.images.length > 0 && (
+              <div className="flex flex-wrap gap-2 mt-3.5">
+                {selectedReview.images.map((img) => (
+                  <img
+                    key={img.id}
+                    src={img.image_url}
+                    alt="Customer review"
+                    className="w-20 h-20 rounded-[10px] object-cover border border-[var(--dash-modal-border,#ebebeb)]"
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Inline product reference separated by a subtle hairline */}
+            <div className="mt-5 pt-4 border-t border-[var(--dash-modal-border,#ebebeb)] flex items-center gap-3">
+              <div className="w-11 h-11 bg-[var(--dash-modal-control-bg,#f7f7f7)] overflow-hidden shrink-0 flex items-center justify-center rounded-[10px]">
                 {selectedReview.product?.primary_image?.image_url ? (
                   <img
                     src={selectedReview.product.primary_image.image_url}
@@ -526,42 +562,18 @@ export function SellerReviewsPage() {
                   />
                 )}
               </div>
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-semibold text-black truncate">
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold text-black truncate leading-snug">
                   {selectedReview.product?.name ||
                     `Product #${selectedReview.product_id}`}
                 </p>
                 {selectedReview.product?.sku && (
-                  <p className="text-[12px] text-[#767676]">
+                  <p className="text-[12px] text-[#737373] truncate mt-0.5">
                     SKU: {selectedReview.product.sku}
                   </p>
                 )}
               </div>
             </div>
-
-            <div className="flex flex-col gap-1.5 px-0.5">
-              {selectedReview.title && (
-                <p className="text-[14.5px] font-bold text-black">
-                  {selectedReview.title}
-                </p>
-              )}
-              <p className="text-[14px] text-[#1c1c1c] leading-[1.6] whitespace-pre-line">
-                {selectedReview.comment}
-              </p>
-            </div>
-
-            {selectedReview.images && selectedReview.images.length > 0 && (
-              <div className="flex flex-wrap gap-2 pt-1">
-                {selectedReview.images.map((img) => (
-                  <img
-                    key={img.id}
-                    src={img.image_url}
-                    alt="Customer review"
-                    className="w-20 h-20 rounded-[10px] object-cover border border-[#ececec]"
-                  />
-                ))}
-              </div>
-            )}
           </div>
         )}
       </DashboardModal>

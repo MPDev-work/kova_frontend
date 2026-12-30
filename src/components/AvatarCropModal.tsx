@@ -300,44 +300,34 @@ function AvatarCropModalDialog({
       />
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`t-modal ${isOpen ? 'is-open' : ''} ${
+        className={`t-modal kova-modal-shell ${isOpen ? 'is-open' : ''} ${
           isClosing ? 'is-closing' : ''
-        } relative z-10 max-h-[90dvh] overflow-y-auto overscroll-contain ${
-          isSeller
-            ? 'w-full max-w-[420px] kova-seller-card bg-white border border-[#EAEAEA] rounded-[14px] p-4 sm:p-5 shadow-2xl flex flex-col gap-4'
-            : 'w-full max-w-[400px] bg-white border border-[#ececec] rounded-[24px] p-3.5 sm:p-4 shadow-2xl flex flex-col gap-3.5'
-        }`}
+        } relative z-10 max-h-[90dvh] overflow-hidden w-full ${
+          isSeller ? 'max-w-[420px]' : 'max-w-[400px]'
+        } bg-white border border-[#ebebeb] rounded-[20px] shadow-2xl flex flex-col`}
       >
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <h2
-              className={`text-[16px] font-bold leading-tight ${
-                isSeller ? 'text-[#111111]' : 'text-black'
-              }`}
-            >
+        <div className="kova-modal-header border-b border-[#ebebeb] px-5 py-3 flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
+            <h2 className="text-[16.5px] font-semibold tracking-[-0.015em] leading-[1.3] text-[#0a0a0a]">
               Adjust profile photo
             </h2>
-            {!isSeller && (
-              <p className="text-[12px] text-[#8a8a8a] mt-0.5 inline-flex items-center gap-1">
-                <FigmaIcon name="move" className="w-3 h-3 shrink-0" />
-                <span>Drag to reposition</span>
-              </p>
-            )}
+            <p className="text-[12.5px] text-[#737373] mt-0.5 inline-flex items-center gap-1.5 leading-[1.4]">
+              <FigmaIcon name="move" className="w-3.5 h-3.5 shrink-0" />
+              <span>Drag to reposition and scroll to zoom</span>
+            </p>
           </div>
           <button
             type="button"
             disabled={busy}
             onClick={onCancel}
             aria-label="Close cropper"
-            className={
-              isSeller
-                ? 'w-8 h-8 rounded-[8px] kova-seller-toolbar-btn border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] flex items-center justify-center transition-colors shrink-0 disabled:opacity-40 cursor-pointer'
-                : 'w-8 h-8 rounded-full bg-[#f7f7f7] hover:bg-[#ffefe6] hover:text-[#ff6e20] text-[#555555] flex items-center justify-center transition-colors shrink-0 disabled:opacity-50'
-            }
+            className="kova-modal-close-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#f7f7f7] hover:bg-[#ebebeb] text-[#525252] hover:text-[#0a0a0a] flex items-center justify-center transition-colors shrink-0 disabled:opacity-50 cursor-pointer"
           >
-            <FigmaIcon name="x" className="w-4 h-4" />
+            <FigmaIcon name="x" className="w-3.5 h-3.5" />
           </button>
         </div>
+
+        <div className="kova-modal-body flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4 flex flex-col gap-4">
 
         <div
           ref={stageRef}
@@ -440,62 +430,38 @@ function AvatarCropModalDialog({
           </p>
         )}
 
-        {isSeller ? (
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EFEFEF]">
-            <button
-              type="button"
-              disabled={busy || !naturalSize}
-              onClick={() => void handleConfirm()}
-              aria-label="Confirm and upload avatar"
-              className="h-[36px] px-4 rounded-[10px] bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 cursor-pointer"
-            >
-              {busy ? (
-                <>
-                  <Loader2
-                    className="w-4 h-4 animate-spin"
-                    strokeWidth={ICON_STROKE_WIDTH}
-                  />
-                  <span>Saving...</span>
-                </>
-              ) : (
-                <>
-                  <FigmaIcon name="check" className="w-4 h-4" />
-                  <span>Save photo</span>
-                </>
-              )}
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-center gap-4 pt-1">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={onCancel}
-              aria-label="Cancel avatar upload"
-              title="Cancel"
-              className="w-12 h-12 rounded-full bg-[#f7f7f7] hover:bg-[#fff0f0] border border-[#ececec] hover:border-[#e5322d]/40 text-[#555555] hover:text-[#e5322d] flex items-center justify-center transition-colors disabled:opacity-50"
-            >
-              <FigmaIcon name="x" className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              disabled={busy || !naturalSize}
-              onClick={() => void handleConfirm()}
-              aria-label="Confirm and upload avatar"
-              title="Save avatar"
-              className="w-12 h-12 rounded-full bg-[#ff6e20] hover:bg-[#e85d12] text-white flex items-center justify-center transition-colors disabled:opacity-50"
-            >
-              {busy ? (
+        </div>
+
+        <div className="kova-modal-footer border-t border-[#ebebeb] px-5 py-3 flex items-center justify-end gap-2.5 shrink-0">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onCancel}
+            aria-label="Cancel avatar upload"
+            className="kova-seller-toolbar-btn h-9 px-4 rounded-[10px] bg-white border border-[#ebebeb] hover:bg-[#f7f7f7] text-[#0a0a0a] text-[13px] font-medium inline-flex items-center justify-center transition-colors disabled:opacity-50 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={busy || !naturalSize}
+            onClick={() => void handleConfirm()}
+            aria-label="Confirm and upload avatar"
+            className="h-9 px-4 rounded-[10px] bg-[#ff6e20] hover:brightness-105 text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-[filter,opacity] disabled:opacity-50 cursor-pointer"
+          >
+            {busy ? (
+              <>
                 <Loader2
-                  className="w-5 h-5 animate-spin"
+                  className="w-4 h-4 animate-spin"
                   strokeWidth={ICON_STROKE_WIDTH}
                 />
-              ) : (
-                <FigmaIcon name="check" className="w-5 h-5" />
-              )}
-            </button>
-          </div>
-        )}
+                <span>Saving...</span>
+              </>
+            ) : (
+              <span>Save photo</span>
+            )}
+          </button>
+        </div>
       </div>
     </div>,
     document.body,

@@ -866,30 +866,48 @@ export function SlideOverDrawer({
           isClosing ? 'is-closing' : ''
         } relative z-10 w-full ${
           displayFullscreen
-            ? 'h-[100dvh] max-w-none max-h-none rounded-none'
-            : `${displayWidthClass} rounded-[24px] max-h-[88vh] my-auto`
-        } bg-white shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden`}
+            ? 'kova-modal-fullscreen h-[100dvh] max-w-none max-h-none rounded-none'
+            : `${displayWidthClass} rounded-[20px] max-h-[88vh] my-auto`
+        } bg-white border border-[#ebebeb] shadow-[0_24px_64px_rgba(0,0,0,0.22)] flex flex-col overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="kova-modal-header border-b border-[#ececec] flex justify-between gap-[10px] shrink-0 px-3.5 sm:px-4 py-2.5 items-center">
+        <div
+          className={`kova-modal-header border-b border-[#ebebeb] flex justify-between gap-3 shrink-0 items-center ${
+            displayFullscreen
+              ? 'px-3.5 sm:px-4 py-2.5'
+              : 'px-5 py-3'
+          }`}
+        >
           <div className="min-w-0">
-            <h2 className="font-bold text-black leading-snug truncate text-[15.5px] sm:text-[16.5px]">
+            <h2
+              className={`font-semibold text-[#0a0a0a] tracking-[-0.015em] leading-[1.3] ${
+                displayFullscreen
+                  ? 'truncate text-[15.5px] sm:text-[16.5px]'
+                  : 'text-[16.5px]'
+              }`}
+            >
               {displayTitle}
             </h2>
             {displaySubtitle && (
-              <p className="text-[11.5px] text-[#767676] mt-0.5 truncate">
+              <p
+                className={`text-[#737373] leading-[1.4] ${
+                  displayFullscreen
+                    ? 'text-[12px] mt-0.5 truncate'
+                    : 'text-[12.5px] mt-0.5'
+                }`}
+              >
                 {displaySubtitle}
               </p>
             )}
           </div>
-          <div className="flex items-center gap-[10px] shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             {displayHeaderActions}
             {!displayHideCloseButton && (
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="kova-modal-close-btn w-7 h-7 rounded-full bg-[#e8e8e8] hover:bg-[#dcdcdc] border border-[#d4d4d4] text-[#171717] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                className="kova-modal-close-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#f7f7f7] hover:bg-[#ebebeb] text-[#525252] hover:text-[#0a0a0a] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               >
                 <FigmaIcon name="x" className="w-3.5 h-3.5" />
               </button>
@@ -900,18 +918,24 @@ export function SlideOverDrawer({
         <div
           className={`flex-1 min-h-0 overflow-y-auto overscroll-contain ${
             displayFullscreen
-              ? 'kova-modal-body kova-modal-fullscreen-body bg-[#F7F7F8]'
+              ? 'kova-modal-body kova-modal-fullscreen-body bg-[#f7f7f7]'
               : 'kova-modal-body'
           } ${
             displayBodyClassName ??
-            (displayFullscreen ? 'p-3 sm:p-5' : 'p-3.5 sm:p-5')
+            (displayFullscreen ? 'p-3 sm:p-5' : 'px-5 py-4')
           }`}
         >
           {displayChildren}
         </div>
 
         {displayFooter && (
-          <div className="kova-modal-footer px-3.5 sm:px-4 py-2.5 border-t border-[#ececec] bg-[#fafafa] flex flex-nowrap items-center justify-end gap-2 overflow-x-auto shrink-0">
+          <div
+            className={`kova-modal-footer border-t border-[#ebebeb] flex flex-nowrap items-center justify-end gap-2.5 overflow-x-auto shrink-0 ${
+              displayFullscreen
+                ? 'px-3.5 sm:px-4 py-2.5 bg-white'
+                : 'px-5 py-3'
+            }`}
+          >
             {displayFooter}
           </div>
         )}

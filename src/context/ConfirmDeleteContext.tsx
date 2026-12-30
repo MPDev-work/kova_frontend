@@ -116,21 +116,21 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
             <div
               className={`t-modal kova-modal-shell ${isOpen ? 'is-open' : ''} ${
                 isClosing ? 'is-closing' : ''
-              } relative z-10 w-full max-w-[420px] max-h-[90dvh] bg-white border border-[#ececec] rounded-[24px] shadow-2xl overflow-hidden flex flex-col`}
+              } relative z-10 w-full max-w-[420px] max-h-[90dvh] bg-white border border-[#ebebeb] rounded-[20px] shadow-2xl overflow-hidden flex flex-col`}
             >
-              <div className="min-h-0 overflow-y-auto overscroll-contain px-6 pt-6 pb-4 flex items-start justify-between gap-3">
-                <div className="flex items-start gap-3.5 min-w-0">
-                  <span className="w-10 h-10 rounded-full bg-[#fdecec] text-[#e5322d] flex items-center justify-center shrink-0 mt-0.5">
-                    <FigmaIcon name="trash" className="w-4.5 h-4.5" />
+              <div className="kova-modal-header border-b border-[#ebebeb] flex items-start justify-between gap-3 shrink-0 px-5 py-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <span className="w-9 h-9 rounded-full bg-[#ffe2e2] text-[#e40014] flex items-center justify-center shrink-0 mt-0.5">
+                    <FigmaIcon name="trash" className="w-4 h-4" />
                   </span>
                   <div className="min-w-0">
                     <h2
                       id="kova-confirm-delete-title"
-                      className="text-[16.5px] font-bold text-black leading-snug"
+                      className="text-[16.5px] font-semibold tracking-[-0.015em] text-[#0a0a0a] leading-[1.3]"
                     >
                       {activeRequest.title}
                     </h2>
-                    <p className="text-[13px] text-[#767676] mt-1.5 leading-relaxed">
+                    <p className="text-[13px] text-[#737373] mt-0.5 leading-[1.45]">
                       {activeRequest.description ||
                         'Are you sure you want to delete this item?'}
                     </p>
@@ -140,17 +140,24 @@ export function ConfirmDeleteProvider({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setModalRequest(null)}
                   aria-label="Close"
-                  className="kova-modal-close-btn w-8 h-8 rounded-full bg-[#f7f7f7] hover:bg-[#eeeeee] flex items-center justify-center text-[#767676] hover:text-black transition-colors shrink-0"
+                  className="kova-modal-close-btn w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#f7f7f7] hover:bg-[#ebebeb] flex items-center justify-center text-[#525252] hover:text-[#0a0a0a] transition-colors shrink-0 cursor-pointer"
                 >
-                  <FigmaIcon name="x" className="w-4 h-4" />
+                  <FigmaIcon name="x" className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <div className="kova-modal-footer px-6 py-4 bg-[#fafafa] border-t border-[#ececec] flex items-center justify-end gap-2.5">
+              <div className="kova-modal-footer border-t border-[#ebebeb] px-5 py-3 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setModalRequest(null)}
+                  className="kova-seller-toolbar-btn h-9 px-4 rounded-[10px] bg-white border border-[#ebebeb] text-[13px] font-medium text-[#0a0a0a] hover:bg-[#f7f7f7] transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
                 <button
                   type="button"
                   onClick={() => void handleConfirmModal()}
-                  className="inline-flex items-center gap-1.5 bg-[#e5322d] hover:bg-[#c8231e] text-white text-[13px] font-semibold px-5 py-2 rounded-full transition-colors cursor-pointer"
+                  className="h-9 inline-flex items-center gap-1.5 bg-[#e5322d] hover:bg-[#c8231e] text-white text-[13px] font-semibold px-4 rounded-[10px] transition-colors cursor-pointer"
                 >
                   <FigmaIcon name="trash" className="w-3.5 h-3.5" />
                   <span>{activeRequest.confirmLabel || 'Delete'}</span>

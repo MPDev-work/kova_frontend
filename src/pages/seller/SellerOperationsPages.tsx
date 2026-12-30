@@ -50,6 +50,7 @@ import {
 } from '../../components/Skeleton';
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { SelectDropdown } from '../../components/SelectDropdown';
+import { DateTimePicker } from '../../components/DateTimePicker';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { CambodiaLocationSelector } from '../../components/CambodiaLocationSelector';
 import { OrderStatusStepper } from '../../components/OrderStatusStepper';
@@ -721,7 +722,7 @@ export function SellerOrdersPage() {
         title={selectedOrder ? `Order #${selectedOrder.order_number}` : ''}
         subtitle={
           selectedOrder
-            ? `Placed ${formatShortDate(selectedOrder.created_at)} · ${selectedOrder.payment_method || 'KHQR'} · ${selectedOrder.items?.length ?? 0} items`
+            ? `Placed ${formatShortDate(selectedOrder.created_at)}`
             : undefined
         }
         widthClass="max-w-[900px]"
@@ -2609,17 +2610,16 @@ export function SellerPromotionsPage() {
             </label>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
-            <label className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold text-black">
                 Start date &amp; time
               </span>
-              <input
-                type="datetime-local"
-                required
-                min={editingPromo ? undefined : todayMinDateTime}
+              <DateTimePicker
                 value={startDate}
-                onChange={(e) => {
-                  const nextStart = e.target.value;
+                min={editingPromo ? undefined : todayMinDateTime}
+                ariaLabel="Start date and time"
+                align="left"
+                onChange={(nextStart) => {
                   setStartDate(nextStart);
                   if (endDate && nextStart && endDate <= nextStart) {
                     const adjusted = new Date(nextStart);
@@ -2629,22 +2629,21 @@ export function SellerPromotionsPage() {
                     }
                   }
                 }}
-                className={FIELD_INPUT_CLASS}
               />
-            </label>
-            <label className="flex flex-col gap-1.5">
+            </div>
+            <div className="flex flex-col gap-1.5">
               <span className="text-[12px] font-semibold text-black">
                 End date &amp; time
               </span>
-              <input
-                type="datetime-local"
-                required
-                min={startDate || todayMinDateTime}
+              <DateTimePicker
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className={FIELD_INPUT_CLASS}
+                min={startDate || todayMinDateTime}
+                ariaLabel="End date and time"
+                align="right"
+                quickTimePreset={{ label: 'End of day', hour24: 23, minute: 59 }}
+                onChange={setEndDate}
               />
-            </label>
+            </div>
           </div>
           <label className="flex flex-col gap-1.5">
             <span className="text-[12px] font-semibold text-black">
