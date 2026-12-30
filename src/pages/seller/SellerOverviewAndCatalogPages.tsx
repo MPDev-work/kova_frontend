@@ -1325,7 +1325,7 @@ export function SellerProductsPage() {
         <div className="flex flex-col gap-2.5">
           <SellerStatsStrip items={statsItems} />
           {paged.length === 0 ? (
-        <SellerCard className="py-12 text-center flex flex-col items-center gap-3">
+        <SellerCard className="w-full min-h-[52dvh] py-12 text-center flex flex-col items-center justify-center gap-3">
           <FigmaIcon name="package" className="w-8 h-8 text-[#979797]" />
           <p className="text-[14.5px] font-semibold text-[#111111]">
             No products found

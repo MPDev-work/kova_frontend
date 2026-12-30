@@ -454,15 +454,15 @@ export function CheckoutPage() {
 
   if (!isSignedIn) {
     return (
-      <div className="kova-container px-4 py-16 text-center">
-        <div className="bg-white p-10 max-w-[520px] mx-auto flex flex-col items-center gap-2.5 sm:gap-3 lg:rounded-[24px]">
+      <div className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-7 min-h-[calc(100dvh-67px)] flex flex-col text-center">
+        <div className="bg-white border border-[#ececec] w-full flex-1 min-h-[calc(100dvh-104px)] p-10 flex flex-col items-center justify-center gap-2.5 sm:gap-3 rounded-[24px]">
           <h1 className="text-[24px] font-semibold text-black">
             Sign in to continue checkout
           </h1>
-          <p className="text-[14px] text-[#767676]">
+          <p className="text-[14px] text-[#767676] max-w-[420px]">
             Your guest cart will sync automatically once you sign in.
           </p>
-          <div className="flex gap-3">
+          <div className="flex flex-wrap justify-center gap-3">
             <Link
               to="/login"
               className="bg-[#ff6e20] hover:bg-[#e85d12] text-white text-[14px] font-semibold px-6 py-3 rounded-full"
@@ -471,7 +471,7 @@ export function CheckoutPage() {
             </Link>
             <Link
               to="/register"
-              className="bg-white text-black text-[14px] font-semibold px-6 py-3 rounded-full"
+              className="bg-white border border-[#ececec] hover:bg-[#f7f7f7] text-black text-[14px] font-semibold px-6 py-3 rounded-full"
             >
               Create account
             </Link>
@@ -483,19 +483,19 @@ export function CheckoutPage() {
 
   if (checkoutStores.length === 0 && !khqrOpen) {
     return (
-      <div className="kova-container px-4 py-16 text-center">
-        <div className="bg-white p-10 max-w-[520px] mx-auto flex flex-col items-center gap-2.5 sm:gap-3 lg:rounded-[24px]">
+      <div className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-7 min-h-[calc(100dvh-67px)] flex flex-col text-center">
+        <div className="bg-white border border-[#ececec] w-full flex-1 min-h-[calc(100dvh-104px)] p-10 flex flex-col items-center justify-center gap-2.5 sm:gap-3 rounded-[24px]">
           <h1 className="text-[24px] font-semibold">
             {storedSelection?.mode === 'cart_items'
               ? 'No items selected for checkout'
               : 'Your cart is empty'}
           </h1>
-          <p className="text-[14px] text-[#767676]">
+          <p className="text-[14px] text-[#767676] max-w-[420px]">
             {storedSelection?.mode === 'cart_items'
               ? 'Return to your cart and select the products you want to purchase.'
               : 'Add products to your cart before checking out.'}
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap justify-center gap-3">
             {storedSelection?.mode === 'cart_items' && (
               <Link
                 to="/cart"

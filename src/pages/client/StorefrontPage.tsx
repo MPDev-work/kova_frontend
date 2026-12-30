@@ -486,13 +486,13 @@ export function StorefrontPage() {
 
   if (notFound || !store) {
     return (
-      <div className="kova-container px-4 py-16">
-        <div className="bg-white border border-[#ececec] p-12 text-center max-w-[540px] mx-auto flex flex-col items-center gap-2.5 sm:gap-3 rounded-[24px]">
+      <div className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-7 min-h-[calc(100dvh-67px)] flex flex-col">
+        <div className="bg-white border border-[#ececec] w-full flex-1 min-h-[calc(100dvh-104px)] p-10 sm:p-12 text-center flex flex-col items-center justify-center gap-2.5 sm:gap-3 rounded-[24px]">
           <FigmaIcon name="home" className="w-10 h-10 text-[#979797]" />
           <h1 className="text-[24px] font-semibold text-black">
             Store not found
           </h1>
-          <p className="text-[14px] text-[#767676]">
+          <p className="text-[14px] text-[#767676] max-w-[420px]">
             This store may not be approved yet or does not exist.
           </p>
           <Link
@@ -988,14 +988,14 @@ export function StorefrontPage() {
       )}
 
       {products.length === 0 ? (
-        <div className="bg-white border border-[#ececec] py-14 px-6 flex flex-col items-center text-center gap-3 rounded-[24px]">
+        <div className="bg-white border border-[#ececec] w-full min-h-[55dvh] py-14 px-6 flex flex-col items-center justify-center text-center gap-3 rounded-[24px]">
           <FigmaIcon name="package" className="w-9 h-9 text-[#979797]" />
           <p className="text-[16px] font-semibold text-black">
             No products listed in this store yet
           </p>
         </div>
       ) : filteredProducts.length === 0 ? (
-        <div className="bg-white border border-[#ececec] py-14 px-6 flex flex-col items-center text-center gap-3 rounded-[24px]">
+        <div className="bg-white border border-[#ececec] w-full min-h-[55dvh] py-14 px-6 flex flex-col items-center justify-center text-center gap-3 rounded-[24px]">
           <FigmaIcon name="search" className="w-9 h-9 text-[#979797]" />
           <p className="text-[16px] font-semibold text-black">
             No matching products in {store.name}

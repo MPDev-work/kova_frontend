@@ -415,7 +415,7 @@ export function StatusScreen({
   };
 
   const outerClass = embedded
-    ? 'w-full min-h-[60vh] bg-white text-[#171717] flex flex-col justify-center'
+    ? 'w-full min-h-[calc(100dvh-67px)] bg-white text-[#171717] flex flex-col justify-center'
     : 'min-h-screen w-full bg-white text-[#171717] flex flex-col';
 
   return (

@@ -159,16 +159,16 @@ export function ProductDetailPage() {
 
   if (notFound || !product) {
     return (
-      <div className="kova-container px-4 py-16">
-        <div className="bg-white border border-[#ececec] p-12 text-center flex flex-col items-center gap-2.5 sm:gap-3 max-w-[560px] mx-auto rounded-[24px]">
+      <div className="kova-container px-1.5 md:px-[10px] pt-1.5 md:pt-2.5 pb-7 min-h-[calc(100dvh-67px)] flex flex-col">
+        <div className="bg-white border border-[#ececec] w-full flex-1 min-h-[calc(100dvh-104px)] p-10 sm:p-12 text-center flex flex-col items-center justify-center gap-2.5 sm:gap-3 rounded-[24px]">
           <FigmaIcon name="package" className="w-10 h-10 text-[#979797]" />
           <h1 className="text-[26px] font-semibold text-black">
             Product unavailable
           </h1>
-          <p className="text-[14.5px] text-[#767676]">
+          <p className="text-[14.5px] text-[#767676] max-w-[440px]">
             This product may have been removed or is not currently published.
           </p>
-          <div className="flex gap-3 mt-1">
+          <div className="flex flex-wrap justify-center gap-3 mt-1">
             <Link
               to="/products"
               className="bg-[#ff6e20] text-white font-semibold text-[14px] px-6 py-3 rounded-full"
@@ -1364,7 +1364,7 @@ function ProductDetailContent({
                                         }
                                         className={`rounded-[12px] overflow-hidden border font-medium flex flex-col text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#ff6e20] cursor-pointer ${
                                           selected
-                                            ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20]'
+                                            ? 'border-[#ff6e20] bg-[#ff6e20] text-white'
                                             : hasAnyStock
                                               ? 'border-[#e5e5e5] bg-white text-[#111111] hover:border-[#ff6e20]/60'
                                               : 'border-dashed border-[#dcdcdc] bg-[#f7f7f7] text-[#979797] opacity-75'
@@ -1456,7 +1456,7 @@ function ProductDetailContent({
                                         }
                                         className={`inline-flex items-center gap-2.5 p-1 pr-3.5 rounded-[12px] border text-[13px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#ff6e20] cursor-pointer ${
                                           selected
-                                            ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20]'
+                                            ? 'border-[#ff6e20] bg-[#ff6e20] text-white'
                                             : hasAnyStock
                                               ? 'border-[#e5e5e5] bg-white text-[#111111] hover:border-[#ff6e20]/60'
                                               : 'border-dashed border-[#dcdcdc] bg-[#f7f7f7] text-[#979797] line-through hover:border-[#ff6e20]/50'
@@ -1529,7 +1529,7 @@ function ProductDetailContent({
                                       }
                                       className={`min-w-[54px] h-[38px] px-3.5 rounded-[10px] text-[13px] font-medium border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#ff6e20] cursor-pointer ${
                                         selected
-                                          ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20]'
+                                          ? 'border-[#ff6e20] bg-[#ff6e20] text-white'
                                           : hasAnyStock
                                             ? 'border-[#e5e5e5] bg-white text-[#111111] hover:border-[#ff6e20]/60'
                                             : 'border-dashed border-[#dcdcdc] bg-[#f7f7f7] text-[#979797] line-through hover:border-[#ff6e20]/50'
@@ -1575,7 +1575,7 @@ function ProductDetailContent({
                               }}
                               className={`px-3.5 py-2 rounded-[10px] text-[12.5px] font-medium border transition-colors cursor-pointer ${
                                 selected
-                                  ? 'border-[#ff6e20] bg-[#fff8f4] text-[#ff6e20]'
+                                  ? 'border-[#ff6e20] bg-[#ff6e20] text-white'
                                   : 'bg-white border-[#e5e5e5] text-black hover:border-[#ff6e20]/60'
                               }`}
                             >

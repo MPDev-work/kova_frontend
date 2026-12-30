@@ -821,7 +821,7 @@ export function CatalogPage({ mode }: CatalogPageProps) {
               ))}
             </div>
           ) : (
-            <div className="bg-white border border-[#ececec] py-16 px-6 flex flex-col items-center text-center gap-2.5 sm:gap-3 rounded-[24px]">
+            <div className="bg-white border border-[#ececec] w-full min-h-[calc(100dvh-104px)] py-16 px-6 flex flex-col items-center justify-center text-center gap-2.5 sm:gap-3 rounded-[24px]">
               <div className="w-16 h-16 rounded-full bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
                 <FigmaIcon name="search" className="w-8 h-8" />
               </div>

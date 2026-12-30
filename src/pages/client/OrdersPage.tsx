@@ -1207,7 +1207,7 @@ export function OrderDetailsPage() {
 
   if (!order) {
     return (
-      <SellerCard padding="lg" className="py-12 text-center flex flex-col items-center gap-3">
+      <SellerCard padding="lg" className="w-full min-h-[calc(100dvh-180px)] py-12 text-center flex flex-col items-center justify-center gap-3">
         <p className="text-[15px] font-semibold text-[#111111]">
           Order not found
         </p>

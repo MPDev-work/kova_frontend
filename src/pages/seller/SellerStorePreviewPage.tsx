@@ -310,7 +310,7 @@ function StorefrontPreviewBody({
         </h3>
 
         {products.length === 0 ? (
-          <div className="py-10 px-6 bg-[#f7f7f7] flex flex-col items-center text-center gap-2 rounded-[12px]">
+          <div className="w-full min-h-[42dvh] py-10 px-6 bg-[#f7f7f7] flex flex-col items-center justify-center text-center gap-2 rounded-[12px]">
             <FigmaIcon name="package" className="w-8 h-8 text-[#979797]" />
             <p className="text-[14.5px] font-semibold text-[#111111]">
               No products listed in this store yet

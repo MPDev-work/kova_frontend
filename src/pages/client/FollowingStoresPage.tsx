@@ -118,7 +118,7 @@ export function FollowingStoresPage() {
       ) : followedStores.length === 0 ? (
         <SellerCard
           padding="lg"
-          className="py-12 text-center flex flex-col items-center gap-2.5"
+          className="w-full min-h-[calc(100dvh-240px)] py-12 text-center flex flex-col items-center justify-center gap-2.5"
         >
           <span className="w-11 h-11 rounded-[12px] bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
             <StoreIcon size={20} strokeWidth={1} absoluteStrokeWidth />
@@ -136,7 +136,7 @@ export function FollowingStoresPage() {
       ) : filtered.length === 0 ? (
         <SellerCard
           padding="lg"
-          className="py-12 text-center flex flex-col items-center gap-1.5"
+          className="w-full min-h-[calc(100dvh-240px)] py-12 text-center flex flex-col items-center justify-center gap-1.5"
         >
           <p className="text-[14.5px] font-semibold text-[#111111]">
             No matching stores

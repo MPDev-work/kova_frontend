@@ -681,7 +681,7 @@ export function HomePage() {
         {bootstrapping && products.length === 0 ? (
           <ProductGridSkeleton count={10} />
         ) : filteredProducts.length === 0 ? (
-          <div className="bg-[var(--client-bg)] py-14 px-6 text-center flex flex-col items-center gap-3 rounded-[24px]">
+          <div className="bg-[var(--client-bg)] w-full min-h-[50dvh] py-14 px-6 text-center flex flex-col items-center justify-center gap-3 rounded-[24px]">
             <FigmaIcon name="package" className="w-9 h-9 text-[#979797]" />
             <h3 className="text-[18px] font-semibold text-black">
               {selectedCategorySlug

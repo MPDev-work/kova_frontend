@@ -28,7 +28,7 @@ export function WishlistPage() {
   const showLoading = isSignedIn && (bootstrapping || (refreshing && wishlist.length === 0));
 
   return (
-    <div className="kova-container px-1.5 md:px-2.5 lg:px-6 pt-3 sm:pt-5 pb-12 flex flex-col gap-1.5 md:gap-2.5">
+    <div className="kova-container px-1.5 md:px-2.5 lg:px-6 pt-3 sm:pt-5 pb-12 min-h-[calc(100dvh-67px)] flex flex-col gap-1.5 md:gap-2.5">
       <p className="text-[12px] text-[#767676]">Home &nbsp;/&nbsp; Wishlist</p>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -45,7 +45,7 @@ export function WishlistPage() {
       {showLoading ? (
         <ProductGridSkeleton count={5} />
       ) : !isSignedIn ? (
-        <div className="bg-white border border-[#ececec] py-16 px-6 flex flex-col items-center text-center gap-2.5 sm:gap-3 rounded-[24px]">
+        <div className="bg-white border border-[#ececec] w-full flex-1 min-h-[calc(100dvh-220px)] py-16 px-6 flex flex-col items-center justify-center text-center gap-2.5 sm:gap-3 rounded-[24px]">
           <div className="w-16 h-16 rounded-full bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
             <FigmaIcon name="heart" className="w-8 h-8" />
           </div>
@@ -63,7 +63,7 @@ export function WishlistPage() {
           </Link>
         </div>
       ) : wishlist.length === 0 ? (
-        <div className="bg-white border border-[#ececec] py-16 px-6 flex flex-col items-center text-center gap-2.5 sm:gap-3 rounded-[24px]">
+        <div className="bg-white border border-[#ececec] w-full flex-1 min-h-[calc(100dvh-220px)] py-16 px-6 flex flex-col items-center justify-center text-center gap-2.5 sm:gap-3 rounded-[24px]">
           <div className="w-16 h-16 rounded-full bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
             <FigmaIcon name="heart" className="w-8 h-8" />
           </div>

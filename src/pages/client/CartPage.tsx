@@ -215,11 +215,11 @@ export function CartPage() {
 
   if (visibleCartStores.length === 0) {
     return (
-      <div className="kova-container px-4 lg:px-6 pt-5 pb-12 flex flex-col gap-5">
+      <div className="kova-container px-4 lg:px-6 pt-5 pb-12 min-h-[calc(100dvh-67px)] flex flex-col gap-5">
         <p className="text-[12px] text-[#767676]">
           Home &nbsp;/&nbsp; Shopping cart
         </p>
-        <div className="bg-white border border-[#ececec] py-16 px-6 flex flex-col items-center text-center gap-2.5 sm:gap-3 rounded-[24px]">
+        <div className="bg-white border border-[#ececec] w-full flex-1 min-h-[calc(100dvh-160px)] py-16 px-6 flex flex-col items-center justify-center text-center gap-2.5 sm:gap-3 rounded-[24px]">
           <div className="w-16 h-16 rounded-full bg-[#ffefe6] text-[#ff6e20] flex items-center justify-center">
             <FigmaIcon name="shopping-bag" className="w-8 h-8" />
           </div>
