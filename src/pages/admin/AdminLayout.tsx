@@ -4,6 +4,22 @@ import { useStore } from '../../context/StoreContext';
 import { useBodyScrollLock } from '../../utils/useBodyScrollLock';
 import { useDashboardTheme } from '../../utils/useDashboardTheme';
 import { adminApi } from '../../services/dashboardApi';
+import {
+  HelpCircle,
+  Home,
+  Lock,
+  LogOut,
+  Mail,
+  PanelLeft,
+  Shield,
+  ShoppingBag,
+  SlidersHorizontal,
+  Tag,
+  Truck,
+  User,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react';
 import { FigmaIcon, type FigmaIconName } from '../../components/FigmaIcon';
 import { KovaLogo } from '../../components/KovaLogo';
 import { NotificationModal } from '../../components/NotificationModal';
@@ -13,6 +29,20 @@ import {
 } from '../../components/Skeleton';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
 import { usePresenceTransition } from '../../components/TransitionPrimitives';
+
+const SIDEBAR_ICONS: Partial<Record<FigmaIconName, LucideIcon>> = {
+  home: Home,
+  'shopping-bag': ShoppingBag,
+  user: User,
+  tag: Tag,
+  zap: Zap,
+  truck: Truck,
+  mail: Mail,
+  'help-circle': HelpCircle,
+  sliders: SlidersHorizontal,
+  shield: Shield,
+  lock: Lock,
+};
 
 interface AdminNavItem {
   label: string;
@@ -382,12 +412,24 @@ export function AdminLayout() {
         )}
         {collapsed ? (
           <>
-            <FigmaIcon
-              name={item.icon}
-              className={`w-[17px] h-[17px] shrink-0 ${
-                active ? 'text-[#FF6E20]' : 'text-[#71717A]'
-              }`}
-            />
+            {(() => {
+              const Icon = SIDEBAR_ICONS[item.icon];
+              const colorClass = active ? 'text-[#FF6E20]' : 'text-[#71717A]';
+              return Icon ? (
+                <Icon
+                  size={18}
+                  strokeWidth={active ? 1.8 : 1.6}
+                  absoluteStrokeWidth
+                  aria-hidden="true"
+                  className={`shrink-0 ${colorClass}`}
+                />
+              ) : (
+                <FigmaIcon
+                  name={item.icon}
+                  className={`w-[17px] h-[17px] shrink-0 ${colorClass}`}
+                />
+              );
+            })()}
             {item.badge !== undefined && (
               <span
                 aria-hidden="true"
@@ -404,12 +446,24 @@ export function AdminLayout() {
         ) : (
           <>
             <span className="flex items-center gap-2.5 min-w-0">
-              <FigmaIcon
-                name={item.icon}
-                className={`w-[15px] h-[15px] shrink-0 ${
-                  active ? 'text-[#FF6E20]' : 'text-[#71717A]'
-                }`}
-              />
+              {(() => {
+                const Icon = SIDEBAR_ICONS[item.icon];
+                const colorClass = active ? 'text-[#FF6E20]' : 'text-[#71717A]';
+                return Icon ? (
+                  <Icon
+                    size={16}
+                    strokeWidth={active ? 1.8 : 1.6}
+                    absoluteStrokeWidth
+                    aria-hidden="true"
+                    className={`shrink-0 ${colorClass}`}
+                  />
+                ) : (
+                  <FigmaIcon
+                    name={item.icon}
+                    className={`w-[15px] h-[15px] shrink-0 ${colorClass}`}
+                  />
+                );
+              })()}
               <span className="truncate">{item.label}</span>
             </span>
             {item.badge !== undefined && (
@@ -442,7 +496,13 @@ export function AdminLayout() {
             title="Expand sidebar"
             className="kova-seller-icon-btn w-10 h-10 mx-auto rounded-[10px] border border-[#E6E6E8] bg-white hover:bg-[#F7F7F8] text-[#52525B] hover:text-[#111111] inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
           >
-            <FigmaIcon name="sidebar" className="w-[17px] h-[17px]" />
+            <PanelLeft
+              size={18}
+              strokeWidth={1.6}
+              absoluteStrokeWidth
+              aria-hidden="true"
+              className="shrink-0"
+            />
           </button>
         ) : (
           <div className="kova-seller-store-card rounded-[12px] border border-[#EAEAEA] bg-white px-2.5 py-2 flex items-center justify-between gap-2">
@@ -486,7 +546,13 @@ export function AdminLayout() {
                 title="Collapse sidebar"
                 className="w-7 h-7 rounded-[8px] text-[#71717A] hover:text-[#111111] hover:bg-[#F4F4F5] flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
-                <FigmaIcon name="sidebar" className="w-[17px] h-[17px]" />
+                <PanelLeft
+                  size={17}
+                  strokeWidth={1.6}
+                  absoluteStrokeWidth
+                  aria-hidden="true"
+                  className="shrink-0"
+                />
               </button>
             )}
           </div>
@@ -574,11 +640,12 @@ export function AdminLayout() {
               : 'gap-2.5 px-2.5 h-[34px] w-full text-left'
           }`}
         >
-          <FigmaIcon
-            name="log-out"
-            className={
-              collapsed ? 'w-[17px] h-[17px] shrink-0' : 'w-[15px] h-[15px] shrink-0'
-            }
+          <LogOut
+            size={collapsed ? 18 : 16}
+            strokeWidth={1.6}
+            absoluteStrokeWidth
+            aria-hidden="true"
+            className="shrink-0"
           />
           {!collapsed && <span className="truncate">Log out</span>}
         </button>

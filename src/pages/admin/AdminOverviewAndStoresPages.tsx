@@ -43,37 +43,15 @@ import {
 } from '../../components/Skeleton';
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { VerifiedBadge } from '../../components/VerifiedBadge';
-
-type OverviewRange = 'today' | '7d' | '30d' | 'year' | 'custom';
+import {
+  createPresetDateRange,
+  DashboardDateRangePicker,
+  formatDateRangeTriggerLabel,
+  toDashboardDateRangeParams,
+  type DashboardDateRangeValue,
+} from '../../components/DateRangePicker';
 
 const PER_PAGE_OPTIONS = [10, 20, 50];
-
-function toLocalIsoDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function getDefaultAdminCustomRange(): { start: string; end: string } {
-  const end = new Date();
-  const start = new Date();
-  start.setDate(end.getDate() - 13);
-  return { start: toLocalIsoDate(start), end: toLocalIsoDate(end) };
-}
-
-function formatAdminCompactRange(startIso: string, endIso: string): string {
-  if (!startIso || !endIso) return 'Custom';
-  const fmt = (iso: string) => {
-    const dt = new Date(`${iso}T00:00:00`);
-    return Number.isNaN(dt.getTime())
-      ? iso
-      : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  };
-  return startIso === endIso
-    ? fmt(startIso)
-    : `${fmt(startIso)} – ${fmt(endIso)}`;
-}
 
 async function fetchAllAdminStores(): Promise<AdminStoreItem[]> {
   const first = await adminApi.getStores({ page: 1, per_page: 100 });
@@ -104,13 +82,9 @@ async function fetchAllAdminStoreApplications(): Promise<
 
 export function AdminOverviewPage() {
   const { user, showToast, refreshCatalog } = useStore();
-  const defaultCustom = useMemo(() => getDefaultAdminCustomRange(), []);
-  const [range, setRange] = useState<OverviewRange>('30d');
-  const [customStart, setCustomStart] = useState(defaultCustom.start);
-  const [customEnd, setCustomEnd] = useState(defaultCustom.end);
-  const [appliedCustom, setAppliedCustom] = useState(defaultCustom);
-  const [showCustomPicker, setShowCustomPicker] = useState(false);
-  const [customDateError, setCustomDateError] = useState<string | null>(null);
+  const [dateRange, setDateRange] = useState<DashboardDateRangeValue>(() =>
+    createPresetDateRange('last_30_days'),
+  );
   const [data, setData] = useState<AdminDashboardData | null>(null);
   const [bakong, setBakong] = useState<AdminBakongOverview | null>(null);
   const [pendingApps, setPendingApps] = useState<AdminStoreApplication[]>([]);
@@ -146,15 +120,9 @@ export function AdminOverviewPage() {
   const loadDashboard = useCallback(async () => {
     setRefreshing(true);
     try {
-      const params =
-        range === 'custom'
-          ? {
-              range: 'custom' as const,
-              start_date: appliedCustom.start,
-              end_date: appliedCustom.end,
-            }
-          : { range };
-      const dash = await adminApi.getDashboard(params);
+      const dash = await adminApi.getDashboard(
+        toDashboardDateRangeParams(dateRange),
+      );
       setData(dash);
     } catch (err) {
       showToast(
@@ -166,7 +134,7 @@ export function AdminOverviewPage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [range, appliedCustom.start, appliedCustom.end, showToast]);
+  }, [dateRange, showToast]);
 
   useEffect(() => {
     let active = true;
@@ -237,40 +205,6 @@ export function AdminOverviewPage() {
     }
   };
 
-  const handleSelectPreset = (next: Exclude<OverviewRange, 'custom'>) => {
-    setRange(next);
-    setShowCustomPicker(false);
-  };
-
-  const handleToggleCustom = () => {
-    if (range === 'custom') {
-      setShowCustomPicker((prev) => !prev);
-      return;
-    }
-    setCustomStart(appliedCustom.start);
-    setCustomEnd(appliedCustom.end);
-    setShowCustomPicker(true);
-  };
-
-  const handleApplyCustom = () => {
-    if (!customStart || !customEnd) {
-      const msg = 'Please select both a start date and an end date.';
-      setCustomDateError(msg);
-      showToast(msg);
-      return;
-    }
-    if (customEnd < customStart) {
-      const msg = 'End date must be on or after the start date.';
-      setCustomDateError(msg);
-      showToast(msg);
-      return;
-    }
-    setCustomDateError(null);
-    setAppliedCustom({ start: customStart, end: customEnd });
-    setRange('custom');
-    setShowCustomPicker(false);
-  };
-
   const trendPoints: SellerRevenueBarPoint[] = useMemo(() => {
     if (!data?.trend || data.trend.length === 0) return [];
     return data.trend.map((pt) => ({
@@ -279,8 +213,6 @@ export function AdminOverviewPage() {
       secondary: Number(pt.secondary) || 0,
     }));
   }, [data]);
-
-  const todayIso = toLocalIsoDate(new Date());
 
   return (
     <SkeletonReveal
@@ -293,19 +225,7 @@ export function AdminOverviewPage() {
         const m = activeData.metrics;
         const isFiltered = activeData.range?.is_filtered ?? true;
         const activePeriodLabel =
-          activeData.range?.label ||
-          (range === 'today'
-            ? 'Today'
-            : range === '7d'
-              ? 'Last 7 days'
-              : range === '30d'
-                ? 'Last 30 days'
-                : range === 'year'
-                  ? 'This year'
-                  : formatAdminCompactRange(
-                      appliedCustom.start,
-                      appliedCustom.end,
-                    ));
+          activeData.range?.label || formatDateRangeTriggerLabel(dateRange);
 
         const avgTakeRate =
           m.total_gross_revenue > 0
@@ -521,11 +441,15 @@ export function AdminOverviewPage() {
 
   const handleExportReport = () => {
     const rangeSlug =
-      range === 'year'
+      dateRange.preset === 'this_year'
         ? 'this-year'
-        : range === 'custom'
-          ? `${appliedCustom.start}-to-${appliedCustom.end}`
-          : range;
+        : dateRange.preset === 'last_year'
+          ? 'last-year'
+          : dateRange.preset === 'all_time'
+            ? 'all-time'
+            : dateRange.start && dateRange.end
+              ? `${dateRange.start}-to-${dateRange.end}`
+              : dateRange.preset;
     exportRowsToCsv(
       `kova-platform-overview-${rangeSlug}-${new Date().toISOString().slice(0, 10)}.csv`,
       ['Period', 'Metric', 'Value'],
@@ -535,45 +459,12 @@ export function AdminOverviewPage() {
   };
 
   const rangeSwitcher = (
-    <div
-      role="group"
-      aria-label="Dashboard date range"
-      className="inline-flex flex-wrap items-center gap-1.5"
-    >
-      {(
-        [
-          { id: 'today', label: 'Today', aria: 'Today' },
-          { id: '7d', label: '7d', aria: 'Last 7 days' },
-          { id: '30d', label: '30d', aria: 'Last 30 days' },
-          { id: 'year', label: 'Year', aria: 'This year' },
-        ] as {
-          id: Exclude<OverviewRange, 'custom'>;
-          label: string;
-          aria: string;
-        }[]
-      ).map((t) => (
-        <SellerToolbarButton
-          key={t.id}
-          active={range === t.id}
-          aria-label={t.aria}
-          aria-pressed={range === t.id}
-          onClick={() => handleSelectPreset(t.id)}
-        >
-          {t.label}
-        </SellerToolbarButton>
-      ))}
-      <SellerToolbarButton
-        active={range === 'custom' || showCustomPicker}
-        onClick={handleToggleCustom}
-      >
-        <FigmaIcon name="calendar" className="w-3.5 h-3.5 shrink-0" />
-        <span>
-          {range === 'custom'
-            ? formatAdminCompactRange(appliedCustom.start, appliedCustom.end)
-            : 'Custom'}
-        </span>
-      </SellerToolbarButton>
-    </div>
+    <DashboardDateRangePicker
+      value={dateRange}
+      onChange={setDateRange}
+      align="right"
+      ariaLabel="Dashboard date range"
+    />
   );
 
   const topStores = data.top_stores ?? [];
@@ -638,55 +529,6 @@ export function AdminOverviewPage() {
               emptyHint={`No settled payments recorded for ${activePeriodLabel.toLowerCase()}.`}
               className="flex-1"
             />
-
-            <DashboardModal
-              open={showCustomPicker}
-              onClose={() => setShowCustomPicker(false)}
-              title="Custom date range"
-              widthClass="max-w-[440px]"
-              footer={
-                <SellerPrimaryButton onClick={handleApplyCustom}>
-                  Apply range
-                </SellerPrimaryButton>
-              }
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
-                <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#111111]">
-                  <span>From</span>
-                  <input
-                    type="date"
-                    value={customStart}
-                    max={todayIso}
-                    onChange={(e) => {
-                      setCustomStart(e.target.value);
-                      if (customDateError) setCustomDateError(null);
-                    }}
-                    className="kova-seller-select h-[38px] rounded-[10px] px-3 bg-white border border-[#ececec] text-[12.5px] font-normal text-[#111111] focus:outline-none focus:border-[#ff6e20]"
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#111111]">
-                  <span>To</span>
-                  <input
-                    type="date"
-                    value={customEnd}
-                    max={todayIso}
-                    onChange={(e) => {
-                      setCustomEnd(e.target.value);
-                      if (customDateError) setCustomDateError(null);
-                    }}
-                    className="kova-seller-select h-[38px] rounded-[10px] px-3 bg-white border border-[#ececec] text-[12.5px] font-normal text-[#111111] focus:outline-none focus:border-[#ff6e20]"
-                  />
-                </label>
-              </div>
-              {customDateError && (
-                <p
-                  role="alert"
-                  className="mt-3 text-[12px] font-medium text-[#e5322d]"
-                >
-                  {customDateError}
-                </p>
-              )}
-            </DashboardModal>
           </div>
 
           <DonutBreakdownCard

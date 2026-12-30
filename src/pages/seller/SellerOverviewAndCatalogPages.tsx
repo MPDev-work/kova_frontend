@@ -9,7 +9,6 @@ import { useConfirmDelete } from '../../context/ConfirmDeleteContext';
 import { ApiError } from '../../services/api';
 import {
   storeOwnerApi,
-  type DashboardDateRangeParams,
   type InventoryMovementItem,
   type SellerDashboardData,
   type SellerProductItem,
@@ -53,6 +52,13 @@ import {
 } from '../../components/Skeleton';
 import { SkeletonReveal } from '../../components/TransitionPrimitives';
 import { SelectDropdown } from '../../components/SelectDropdown';
+import {
+  createPresetDateRange,
+  DashboardDateRangePicker,
+  formatDateRangeTriggerLabel,
+  toDashboardDateRangeParams,
+  type DashboardDateRangeValue,
+} from '../../components/DateRangePicker';
 import { SellerProductFormModal } from './SellerProductFormPage';
 
 function getSellerProductPriceInfo(p: SellerProductItem) {
@@ -91,35 +97,6 @@ function getSellerProductPriceInfo(p: SellerProductItem) {
   };
 }
 
-type SellerRange = 'today' | '7d' | '30d' | 'year' | 'custom';
-
-function toLocalIsoDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-function getDefaultCustomRange(): { start: string; end: string } {
-  const end = new Date();
-  const start = new Date();
-  start.setDate(end.getDate() - 13);
-  return { start: toLocalIsoDate(start), end: toLocalIsoDate(end) };
-}
-
-function formatCompactRangeLabel(startIso: string, endIso: string): string {
-  if (!startIso || !endIso) return 'Custom';
-  const fmt = (iso: string) => {
-    const dt = new Date(`${iso}T00:00:00`);
-    return Number.isNaN(dt.getTime())
-      ? iso
-      : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  };
-  return startIso === endIso
-    ? fmt(startIso)
-    : `${fmt(startIso)} – ${fmt(endIso)}`;
-}
-
 async function fetchAllSellerProducts(): Promise<SellerProductItem[]> {
   const first = await storeOwnerApi.getProducts({ page: 1, per_page: 100 });
   if (first.last_page <= 1) return first.data;
@@ -153,13 +130,9 @@ function getProductStockBadge(p: SellerProductItem): {
 export function SellerOverviewPage() {
   const navigate = useNavigate();
   const { user, showToast } = useStore();
-  const defaultCustom = useMemo(() => getDefaultCustomRange(), []);
-  const [range, setRange] = useState<SellerRange>('30d');
-  const [customStart, setCustomStart] = useState(defaultCustom.start);
-  const [customEnd, setCustomEnd] = useState(defaultCustom.end);
-  const [appliedCustom, setAppliedCustom] = useState(defaultCustom);
-  const [showCustomPicker, setShowCustomPicker] = useState(false);
-  const [customDateError, setCustomDateError] = useState<string | null>(null);
+  const [dateRange, setDateRange] = useState<DashboardDateRangeValue>(() =>
+    createPresetDateRange('last_30_days'),
+  );
   const [data, setData] = useState<SellerDashboardData | null>(null);
   const [products, setProducts] = useState<SellerProductItem[]>([]);
   const [productsLoadFailed, setProductsLoadFailed] = useState(false);
@@ -189,15 +162,9 @@ export function SellerOverviewPage() {
     const reqId = ++dashReqIdRef.current;
     setRefreshing(true);
     try {
-      const params: DashboardDateRangeParams =
-        range === 'custom'
-          ? {
-              range: 'custom',
-              start_date: appliedCustom.start,
-              end_date: appliedCustom.end,
-            }
-          : { range };
-      const dash = await storeOwnerApi.getDashboard(params);
+      const dash = await storeOwnerApi.getDashboard(
+        toDashboardDateRangeParams(dateRange),
+      );
       if (reqId !== dashReqIdRef.current) return;
       setData(dash);
     } catch (err) {
@@ -211,7 +178,7 @@ export function SellerOverviewPage() {
         setRefreshing(false);
       }
     }
-  }, [range, appliedCustom.start, appliedCustom.end, showToast]);
+  }, [dateRange, showToast]);
 
   useEffect(() => {
     let active = true;
@@ -222,40 +189,6 @@ export function SellerOverviewPage() {
       active = false;
     };
   }, [loadDashboard]);
-
-  const handleSelectPreset = (next: Exclude<SellerRange, 'custom'>) => {
-    setRange(next);
-    setShowCustomPicker(false);
-  };
-
-  const handleToggleCustom = () => {
-    if (range === 'custom') {
-      setShowCustomPicker((prev) => !prev);
-      return;
-    }
-    setCustomStart(appliedCustom.start);
-    setCustomEnd(appliedCustom.end);
-    setShowCustomPicker(true);
-  };
-
-  const handleApplyCustom = () => {
-    if (!customStart || !customEnd) {
-      const msg = 'Please select both a start date and an end date.';
-      setCustomDateError(msg);
-      showToast(msg);
-      return;
-    }
-    if (customEnd < customStart) {
-      const msg = 'End date must be on or after the start date.';
-      setCustomDateError(msg);
-      showToast(msg);
-      return;
-    }
-    setCustomDateError(null);
-    setAppliedCustom({ start: customStart, end: customEnd });
-    setRange('custom');
-    setShowCustomPicker(false);
-  };
 
   const trendPoints: SellerRevenueBarPoint[] = useMemo(() => {
     if (!data?.trend || data.trend.length === 0) return [];
@@ -320,8 +253,6 @@ export function SellerOverviewPage() {
     [products],
   );
 
-  const todayIso = toLocalIsoDate(new Date());
-
   return (
     <SkeletonReveal
       loading={loading || !data}
@@ -334,19 +265,7 @@ export function SellerOverviewPage() {
         const o = activeData.orders;
         const inv = activeData.inventory;
         const activePeriodLabel =
-          activeData.range?.label ||
-          (range === 'today'
-            ? 'Today'
-            : range === '7d'
-              ? 'Last 7 days'
-              : range === '30d'
-                ? 'Last 30 days'
-                : range === 'year'
-                  ? 'This year'
-                  : formatCompactRangeLabel(
-                      appliedCustom.start,
-                      appliedCustom.end,
-                    ));
+          activeData.range?.label || formatDateRangeTriggerLabel(dateRange);
 
         const avgOrder = o.total > 0 ? f.gross_sales / o.total : 0;
         const publishedCount =
@@ -493,45 +412,12 @@ export function SellerOverviewPage() {
   ];
 
   const rangeSwitcher = (
-    <div
-      role="group"
-      aria-label="Dashboard date range"
-      className="inline-flex flex-wrap items-center gap-1.5"
-    >
-      {(
-        [
-          { id: 'today', label: 'Today', aria: 'Today' },
-          { id: '7d', label: '7d', aria: 'Last 7 days' },
-          { id: '30d', label: '30d', aria: 'Last 30 days' },
-          { id: 'year', label: 'Year', aria: 'This year' },
-        ] as {
-          id: Exclude<SellerRange, 'custom'>;
-          label: string;
-          aria: string;
-        }[]
-      ).map((t) => (
-        <SellerToolbarButton
-          key={t.id}
-          active={range === t.id}
-          aria-label={t.aria}
-          aria-pressed={range === t.id}
-          onClick={() => handleSelectPreset(t.id)}
-        >
-          {t.label}
-        </SellerToolbarButton>
-      ))}
-      <SellerToolbarButton
-        active={range === 'custom' || showCustomPicker}
-        onClick={handleToggleCustom}
-      >
-        <FigmaIcon name="calendar" className="w-3.5 h-3.5 shrink-0" />
-        <span>
-          {range === 'custom'
-            ? formatCompactRangeLabel(appliedCustom.start, appliedCustom.end)
-            : 'Custom'}
-        </span>
-      </SellerToolbarButton>
-    </div>
+    <DashboardDateRangePicker
+      value={dateRange}
+      onChange={setDateRange}
+      align="right"
+      ariaLabel="Dashboard date range"
+    />
   );
 
   return (
@@ -585,55 +471,6 @@ export function SellerOverviewPage() {
               emptyHint={`No settled sales recorded for ${activePeriodLabel.toLowerCase()}.`}
               className="flex-1"
             />
-
-            <DashboardModal
-              open={showCustomPicker}
-              onClose={() => setShowCustomPicker(false)}
-              title="Custom date range"
-              widthClass="max-w-[440px]"
-              footer={
-                <SellerPrimaryButton onClick={handleApplyCustom}>
-                  Apply range
-                </SellerPrimaryButton>
-              }
-            >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-[10px]">
-                <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#111111]">
-                  <span>From</span>
-                  <input
-                    type="date"
-                    value={customStart}
-                    max={todayIso}
-                    onChange={(e) => {
-                      setCustomStart(e.target.value);
-                      if (customDateError) setCustomDateError(null);
-                    }}
-                    className="kova-seller-select h-[38px] rounded-[10px] px-3 bg-white border border-[#ececec] text-[12.5px] font-normal text-[#111111] focus:outline-none focus:border-[#ff6e20]"
-                  />
-                </label>
-                <label className="flex flex-col gap-1.5 text-[12px] font-semibold text-[#111111]">
-                  <span>To</span>
-                  <input
-                    type="date"
-                    value={customEnd}
-                    max={todayIso}
-                    onChange={(e) => {
-                      setCustomEnd(e.target.value);
-                      if (customDateError) setCustomDateError(null);
-                    }}
-                    className="kova-seller-select h-[38px] rounded-[10px] px-3 bg-white border border-[#ececec] text-[12.5px] font-normal text-[#111111] focus:outline-none focus:border-[#ff6e20]"
-                  />
-                </label>
-              </div>
-              {customDateError && (
-                <p
-                  role="alert"
-                  className="mt-3 text-[12px] font-medium text-[#e5322d]"
-                >
-                  {customDateError}
-                </p>
-              )}
-            </DashboardModal>
           </div>
 
           <DonutBreakdownCard
